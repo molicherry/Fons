@@ -13,7 +13,11 @@ Fons 是以数据库保存权威状态、以 Go 运行后端模块的通用应�
 
 - [项目设计方案](docs/design.zh-CN.md)：架构、契约、实施阶段和验收基线。
 - [实施计划](docs/implementation-plan.zh-CN.md)：从空仓库开始的开发批次、依赖关系及完成条件。
+- [工程开发与决策记录规范](docs/development.md)：人类维护者与不同 coding harness 共用的开发规则、笔记状态及验证边界。
+- [贡献指南](CONTRIBUTING.md)：开发入口、提交要求和统一检查命令。
 
 实现期间先完成风险原型与最小端到端业务闭环，再逐步交付独立 UI、多数据源和发布能力。Talus 在前期提供代表性场景用于验证接口，正式迁移安排在框架发布之后。
 
 Fons、`fons` 和 `@fons/web` 均为工作命名。发行许可、精确依赖版本及正式支持矩阵将在对应实施阶段确定。
+
+开发规则入口包括 `AGENTS.md`、`CLAUDE.md`、`GEMINI.md`、Copilot 指令和 Cursor 规则；它们引用同一份公共规范。可选的仓库内 skill 也只作为入口，实际加载取决于对应客户端。使用 Node.js 22+ 可运行 `npm run verify-notes` 和 `npm run test:notes`，无需安装 npm 依赖；这些工具不属于后端运行依赖。

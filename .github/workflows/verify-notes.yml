@@ -1,0 +1,69 @@
+name: Notes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-notes:
+    name: verify-notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout with history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Fetch the event baseline when history was rewritten
+        shell: bash
+        env:
+          NOTES_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          NOTES_FETCH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$NOTES_BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            exit 0
+          fi
+          if [[ ! "$NOTES_BASE_SHA" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
+            echo "Missing or invalid comparison baseline." >&2
+            exit 1
+          fi
+          if git cat-file -e "$NOTES_BASE_SHA^{commit}" 2>/dev/null; then
+            exit 0
+          fi
+          notes_askpass="$RUNNER_TEMP/fons-notes-askpass.sh"
+          trap 'rm -f "$notes_askpass"' EXIT
+          cat > "$notes_askpass" <<'ASKPASS'
+          #!/usr/bin/env bash
+          case "$1" in
+            *Username*) printf '%s\n' 'x-access-token' ;;
+            *Password*) printf '%s\n' "$NOTES_FETCH_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          ASKPASS
+          chmod 700 "$notes_askpass"
+          GIT_ASKPASS="$notes_askpass" GIT_TERMINAL_PROMPT=0 git fetch --no-tags origin "$NOTES_BASE_SHA"
+      - name: Test validator
+        run: npm run test:notes
+      - name: Verify repository notes against the previous state
+        shell: bash
+        env:
+          NOTES_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$NOTES_BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            echo "Initial branch push: checking the current tree without a previous commit."
+            npm run verify-notes
+          elif [[ -n "$NOTES_BASE_SHA" ]]; then
+            npm run verify-notes -- --base "$NOTES_BASE_SHA"
+          else
+            echo "Missing comparison baseline." >&2
+            exit 1
+          fi
