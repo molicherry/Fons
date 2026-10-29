@@ -20,4 +20,4 @@ Fons 是以数据库保存权威状态、以 Go 运行后端模块的通用应�
 
 Fons、`fons` 和 `@fons/web` 均为工作命名。发行许可、精确依赖版本及正式支持矩阵将在对应实施阶段确定。
 
-开发规则入口包括 `AGENTS.md`、`CLAUDE.md`、`GEMINI.md`、Copilot 指令和 Cursor 规则；它们引用同一份公共规范。可选的仓库内 skill 也只作为入口，实际加载取决于对应客户端。使用 Node.js 22+ 可运行 `npm run verify-notes` 和 `npm run test:notes`，无需安装 npm 依赖；这些工具不属于后端运行依赖。
+开发要求统一写在工程规范中，`CONTRIBUTING.md` 和 `AGENTS.md` 提供通用入口。项目不维护具体开发工具的专属配置或 skill 包装。使用 Node.js 22+ 可运行 `npm run verify-notes` 和 `npm run test:notes`，无需安装 npm 依赖；这些工具不属于后端运行依赖。
