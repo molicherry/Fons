@@ -1,0 +1,684 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "backup/v1"
+    },
+    "backup_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "app_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "state": {
+      "const": "complete"
+    },
+    "framework_release": {
+      "$ref": "#/$defs/release"
+    },
+    "application_release": {
+      "$ref": "#/$defs/release"
+    },
+    "ownership": {
+      "$ref": "#/$defs/ownership"
+    },
+    "maintenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "write_quiesced_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "writers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/writer"
+          }
+        },
+        "pending_operations": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "source_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "state": {
+                "enum": [
+                  "pending-reconcile",
+                  "unknown"
+                ]
+              },
+              "evidence_ref": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              }
+            },
+            "required": [
+              "operation_id",
+              "source_id",
+              "state",
+              "evidence_ref"
+            ]
+          }
+        }
+      },
+      "required": [
+        "operation_id",
+        "write_quiesced_at",
+        "writers",
+        "pending_operations"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "plugin_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "release_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "artifact_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "required_by": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        },
+        "required": [
+          "plugin_id",
+          "release_digest",
+          "artifact_ref",
+          "required_by"
+        ]
+      }
+    },
+    "keys": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "algorithm_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recovery_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "key_id",
+          "algorithm_version",
+          "recovery_ref"
+        ]
+      }
+    },
+    "file_objects": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "owner_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "object_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "size": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "maxLength": 19
+          }
+        },
+        "required": [
+          "owner_id",
+          "object_ref",
+          "digest",
+          "size"
+        ]
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "command_retry_window_ms": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 19
+        },
+        "event_replay_window_ms": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 19
+        },
+        "task_recovery_window_ms": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 19
+        },
+        "artifact_compatibility_window_ms": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 19
+        },
+        "event_floors": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_namespace": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "stream_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "retention_floor": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$",
+                "maxLength": 19
+              }
+            },
+            "required": [
+              "source_namespace",
+              "stream_id",
+              "retention_floor"
+            ]
+          }
+        }
+      },
+      "required": [
+        "command_retry_window_ms",
+        "event_replay_window_ms",
+        "task_recovery_window_ms",
+        "artifact_compatibility_window_ms",
+        "event_floors"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "backup_id",
+    "app_id",
+    "created_at",
+    "state",
+    "framework_release",
+    "application_release",
+    "ownership",
+    "maintenance",
+    "sources",
+    "artifacts",
+    "keys",
+    "file_objects",
+    "retention"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fons:backup:v1",
+  "title": "Fons backup/v1 complete manifest",
+  "description": "Design contract. Structural validity does not prove quiescence, identity uniqueness, backups, key access, snapshots or restoration.",
+  "allOf": [
+    {
+      "properties": {
+        "sources": {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "usage": {
+                "enum": [
+                  "control",
+                  "control-business"
+                ]
+              }
+            },
+            "required": [
+              "usage"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "version",
+        "digest"
+      ]
+    },
+    "ownership": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "owner_lineage": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "owner_term": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 19
+        },
+        "host_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "owner_lineage",
+        "owner_term",
+        "host_epoch"
+      ]
+    },
+    "schemaVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "owner_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "migrations": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "migration_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "checksum": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "migration_id",
+              "checksum"
+            ]
+          }
+        }
+      },
+      "required": [
+        "owner_id",
+        "schema_version",
+        "migrations"
+      ]
+    },
+    "writer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "writer_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "state": {
+          "enum": [
+            "stopped",
+            "quiesced"
+          ]
+        },
+        "evidence_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "writer_id",
+        "state",
+        "evidence_ref"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "storage_identity": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "driver": {
+          "enum": [
+            "sqlite",
+            "postgres",
+            "redis"
+          ]
+        },
+        "driver_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "service_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1
+        },
+        "usage": {
+          "enum": [
+            "control",
+            "business",
+            "control-business",
+            "cache"
+          ]
+        },
+        "schema_versions": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/schemaVersion"
+          }
+        },
+        "snapshot_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "restore_method": {
+          "enum": [
+            "sqlite-backup",
+            "postgres-consistent-snapshot",
+            "redis-fact-snapshot",
+            "rebuild"
+          ]
+        },
+        "watermark": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ownership": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ownership"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "source_id",
+        "storage_identity",
+        "driver",
+        "driver_version",
+        "service_version",
+        "namespace",
+        "usage",
+        "schema_versions",
+        "snapshot_ref",
+        "digest",
+        "restore_method",
+        "watermark",
+        "ownership"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "usage": {
+                "const": "cache"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "snapshot_ref": {
+                "type": "null"
+              },
+              "digest": {
+                "type": "null"
+              },
+              "restore_method": {
+                "const": "rebuild"
+              },
+              "ownership": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "snapshot_ref": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "restore_method": {
+                "enum": [
+                  "sqlite-backup",
+                  "postgres-consistent-snapshot",
+                  "redis-fact-snapshot"
+                ]
+              },
+              "ownership": {
+                "$ref": "#/$defs/ownership"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "driver": {
+                "const": "sqlite"
+              },
+              "usage": {
+                "not": {
+                  "const": "cache"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "restore_method": {
+                "const": "sqlite-backup"
+              },
+              "service_version": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "driver": {
+                "const": "postgres"
+              },
+              "usage": {
+                "not": {
+                  "const": "cache"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "restore_method": {
+                "const": "postgres-consistent-snapshot"
+              },
+              "service_version": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "driver": {
+                "const": "redis"
+              },
+              "usage": {
+                "not": {
+                  "const": "cache"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "const": "business"
+              },
+              "restore_method": {
+                "const": "redis-fact-snapshot"
+              },
+              "service_version": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

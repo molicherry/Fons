@@ -1,0 +1,35 @@
+{
+  "schema": "fons.plugin/v1",
+  "id": "example.normalizer",
+  "version": "1.0.0",
+  "kinds": [
+    "processor-wasm"
+  ],
+  "requires": {
+    "host_api": {
+      "min": "1.0.0",
+      "max_exclusive": "2.0.0"
+    },
+    "processor_abi": "processor/v1"
+  },
+  "contributions": [
+    {
+      "id": "normalize",
+      "kind": "processor-wasm",
+      "contract": {
+        "id": "example.normalize",
+        "version": "1.0.0"
+      },
+      "entry": "processor.wasm",
+      "input_schema": "contracts/input.schema.json",
+      "output_schema": "contracts/output.schema.json",
+      "plan_contract": "example.document-plan/v1"
+    }
+  ],
+  "queries": [
+    {
+      "id": "example.document.get",
+      "version": "1.0.0"
+    }
+  ]
+}

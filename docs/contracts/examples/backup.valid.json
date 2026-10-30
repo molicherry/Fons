@@ -1,0 +1,74 @@
+{
+  "schema_version": "backup/v1",
+  "backup_id": "example-backup-001",
+  "app_id": "example-app",
+  "created_at": "2026-10-30T00:00:00Z",
+  "state": "complete",
+  "framework_release": {
+    "version": "0.1.0-design-example",
+    "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "application_release": {
+    "version": "0.1.0-design-example",
+    "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "ownership": {
+    "owner_lineage": "00000000000000000000000000000001",
+    "owner_term": "3",
+    "host_epoch": "example-epoch-old"
+  },
+  "maintenance": {
+    "operation_id": "backup-op-001",
+    "write_quiesced_at": "2026-10-29T23:59:00Z",
+    "writers": [
+      {
+        "writer_id": "host-example",
+        "state": "stopped",
+        "evidence_ref": "example:evidence/host-stopped"
+      }
+    ],
+    "pending_operations": []
+  },
+  "sources": [
+    {
+      "source_id": "primary",
+      "storage_identity": "00000000000000000000000000000002",
+      "driver": "sqlite",
+      "driver_version": "design-example",
+      "service_version": null,
+      "namespace": "main",
+      "usage": "control-business",
+      "schema_versions": [
+        {
+          "owner_id": "fons.control",
+          "schema_version": "1",
+          "migrations": [
+            {
+              "migration_id": "001-initial",
+              "checksum": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      ],
+      "snapshot_ref": "example:snapshots/fons.db",
+      "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "restore_method": "sqlite-backup",
+      "watermark": null,
+      "ownership": {
+        "owner_lineage": "00000000000000000000000000000001",
+        "owner_term": "3",
+        "host_epoch": "example-epoch-old"
+      }
+    }
+  ],
+  "artifacts": [],
+  "keys": [],
+  "file_objects": [],
+  "retention": {
+    "command_retry_window_ms": "86400000",
+    "event_replay_window_ms": "86400000",
+    "task_recovery_window_ms": "86400000",
+    "artifact_compatibility_window_ms": "86400000",
+    "event_floors": []
+  }
+}

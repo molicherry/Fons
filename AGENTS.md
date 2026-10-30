@@ -4,7 +4,7 @@
 
 开始工作前：
 
-1. 阅读上述规范，以及本次改动涉及的 [设计方案](docs/design.zh-CN.md) 和 [实施计划](docs/implementation-plan.zh-CN.md) 章节。
+1. 阅读上述规范，以及本次改动涉及的 [设计方案](docs/design.zh-CN.md)、[架构约束](docs/architecture-constraints.zh-CN.md)、[详细设计索引](docs/detailed-design/README.md)、[验收规格](docs/acceptance-spec.zh-CN.md) 和 [实施计划](docs/implementation-plan.zh-CN.md) 章节。索引标明当前交接状态与待决项，不把草案或目录视为已冻结契约。
 2. 用 `rg --hidden` 检索 `.agents/notes/` 的同主题活跃决策；需要追溯时再阅读归档。项目当前没有运行框架，不把设计目标表述为已实现能力。
 3. 非平凡的行为、架构、授权、事务、跨模块契约、存储格式、工具链或测试策略变更，先写或更新决策笔记，再按已有任务授权实施。记录笔记不额外要求用户重复确认。
 4. 真实取舍、验证结果和剩余限制随同代码更新；只有已经落地的范围转为 `implemented`。纯机械修改无需新建笔记。

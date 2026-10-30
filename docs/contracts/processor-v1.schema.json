@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fons:design:processor:v1",
+  "title": "Fons processor/v1 envelopes",
+  "description": "Root accepts exactly one request or response. At runtime validate the entry-specific $defs/request or $defs/response; query imports use queryRequest/queryResponse. Owner payload schemas and bounded strict JSON parser checks remain required.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+    },
+    "opaque": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 64,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 19,
+      "pattern": "^[1-9][0-9]*$",
+      "$comment": "Semantic validation additionally enforces <= 9223372036854775807."
+    },
+    "contract": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "value": {
+      "description": "Owner-defined JSON value. Its registered input/output/plan Schema and finite byte/depth budget must also validate it.",
+      "type": [
+        "null",
+        "boolean",
+        "object",
+        "array",
+        "number",
+        "string"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z][A-Za-z0-9._-]*$"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": true,
+          "$comment": "Owner error contract must constrain permitted non-sensitive keys."
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "request": {
+      "type": "object",
+      "properties": {
+        "abi": {
+          "const": "processor/v1"
+        },
+        "invocation_id": {
+          "$ref": "#/$defs/opaque"
+        },
+        "provider": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "release": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "generation": {
+              "$ref": "#/$defs/opaque"
+            }
+          },
+          "required": [
+            "id",
+            "release",
+            "generation"
+          ],
+          "additionalProperties": false
+        },
+        "contract": {
+          "$ref": "#/$defs/contract"
+        },
+        "binding_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "config_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "input": {
+          "$ref": "#/$defs/value"
+        },
+        "snapshot": {
+          "$ref": "#/$defs/value"
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true,
+          "$comment": "Must additionally validate against the selected release config schema; absent config_schema requires an empty object."
+        }
+      },
+      "required": [
+        "abi",
+        "invocation_id",
+        "provider",
+        "contract",
+        "binding_revision",
+        "config_revision",
+        "input",
+        "snapshot",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "response": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/success"
+        },
+        {
+          "$ref": "#/$defs/failure"
+        }
+      ]
+    },
+    "success": {
+      "type": "object",
+      "properties": {
+        "abi": {
+          "const": "processor/v1"
+        },
+        "invocation_id": {
+          "$ref": "#/$defs/opaque"
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "$ref": "#/$defs/value"
+        },
+        "plan": {
+          "type": "object",
+          "properties": {
+            "contract": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "value": {
+              "$ref": "#/$defs/value"
+            }
+          },
+          "required": [
+            "contract",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "abi",
+        "invocation_id",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    "failure": {
+      "type": "object",
+      "properties": {
+        "abi": {
+          "const": "processor/v1"
+        },
+        "invocation_id": {
+          "$ref": "#/$defs/opaque"
+        },
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      },
+      "required": [
+        "abi",
+        "invocation_id",
+        "ok",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "queryRequest": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "input": {
+          "$ref": "#/$defs/value"
+        }
+      },
+      "required": [
+        "query",
+        "version",
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "queryResponse": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "value": {
+              "$ref": "#/$defs/value"
+            }
+          },
+          "required": [
+            "ok",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "const": false
+            },
+            "error": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z][A-Za-z0-9._-]*$"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "ok",
+            "error"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}
