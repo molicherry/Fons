@@ -12,21 +12,32 @@
     "command": "GOOS=windows GOARCH=arm64 go build -o bin/p4-windows-arm64.exe ./p4-windows-arm64/smoke",
     "ok": true,
     "artifact": "prototypes/f0/bin/p4-windows-arm64.exe",
-    "bytes": 14440960,
+    "bytes": 14457344,
     "file_type": "PE32+ executable (console) Aarch64, for MS Windows, 14 sections",
-    "build_seconds": 21.3,
     "note": "Compilation is not execution evidence and does not close P4."
   },
   "probe_logic_verified_on_linux": {
     "evidence": "evidence/p4-windows-arm64-linux.json",
     "sqlite_ok": true,
     "wasm_round_trip_ok": true,
+    "wasm_query_imports_ok": true,
     "cancellation_ok": true,
     "cancellation_elapsed_ms": 250
   },
+  "emulation_guards": [
+    "verify.ps1 checks RuntimeInformation.OSArchitecture and ProcessArchitecture are both Arm64.",
+    "verify.ps1 checks go env GOOS/GOARCH are windows/arm64 before running.",
+    "verify.ps1 parses the probe JSON and refuses to record a result unless os=windows and arch=arm64."
+  ],
+  "still_unverified": [
+    "SQLite backup and restore on Windows arm64",
+    "the local management channel (named pipe) and file-descriptor behaviour",
+    "durable artifact publication and Windows file-locking behaviour",
+    "native stop and signal handling"
+  ],
   "how_to_unblock": [
     "Run prototypes/f0/p4-windows-arm64/verify.ps1 on a native Windows arm64 host with Go installed.",
-    "The script exits with code 2 on any other architecture and records no result.",
+    "The script exits with code 2 on any other architecture or when the probe reports a different os/arch.",
     "A passing run writes evidence/p4-windows-arm64.json with verdict=passed and the real OS/arch in the payload."
   ]
 }

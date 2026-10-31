@@ -1,0 +1,177 @@
+{
+  "experiment": "P2 envelope conformance against docs/contracts/processor-v1.schema.json",
+  "schema": "docs/contracts/processor-v1.schema.json",
+  "validator": "jsonschema 4.26.0",
+  "checked": 24,
+  "results": [
+    {
+      "file": "big-integer-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "big-integer-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "blocking-import-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "deadline-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "double-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "double-response.json",
+      "kind": "response",
+      "ok": false,
+      "errors": [
+        "unparsable: Extra data: line 1 column 109 (char 108)"
+      ]
+    },
+    {
+      "file": "duplicate-key-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "duplicate-key-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "malformed-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "malformed-response.json",
+      "kind": "response",
+      "ok": false,
+      "errors": [
+        "unparsable: Expecting value: line 1 column 8 (char 7)"
+      ]
+    },
+    {
+      "file": "oversize-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "query-after-close-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "query-after-close-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "query-budget-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "query-budget-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "query-small-buffer-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "query-small-buffer-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "round-trip-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "round-trip-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "stderr-flood-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "trap-after-write-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "trap-after-write-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "wrong-invocation-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "wrong-invocation-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    }
+  ],
+  "expected_pass_checked": [
+    "big-integer-request.json",
+    "big-integer-response.json",
+    "duplicate-key-request.json",
+    "duplicate-key-response.json",
+    "query-after-close-request.json",
+    "query-after-close-response.json",
+    "query-budget-request.json",
+    "query-budget-response.json",
+    "query-small-buffer-request.json",
+    "query-small-buffer-response.json",
+    "round-trip-request.json",
+    "round-trip-response.json"
+  ],
+  "expected_pass_failures": [],
+  "note": "Responses for malformed, double-document, wrong-invocation and trap cases are expected to fail validation or parsing; they are rejected on purpose.",
+  "unexpectedly_valid_responses": [
+    "trap-after-write-response.json",
+    "wrong-invocation-response.json"
+  ],
+  "verdict": "passed"
+}

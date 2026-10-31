@@ -1,6 +1,5 @@
-// Command p2-processor measures the processor/v1 transport through wazero using a
-// real Go guest compiled to wasip1, and compares it with an equivalent in-process
-// Go function.
+// Command p2-processor validates the documented processor/v1 envelope through
+// wazero with a real Go wasip1 guest and the four fons_query_v1 imports.
 package main
 
 import (
@@ -10,10 +9,12 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,35 +26,64 @@ import (
 const (
 	maxRequestBytes  = 64 << 10
 	maxResponseBytes = 64 << 10
-	rowsVisibleToGuest = 42
+	maxStderrBytes   = 8 << 10
+	memoryPages      = 2048
 )
 
-type guestRequest struct {
-	ContractVersion string `json:"contract_version"`
-	InvocationID    string `json:"invocation_id"`
-	Input           struct {
-		Value       int64 `json:"value"`
-		SleepMS     int64 `json:"sleep_ms,omitempty"`
-		OutputBytes int   `json:"output_bytes,omitempty"`
-		Malformed   bool  `json:"malformed,omitempty"`
-	} `json:"input"`
+type providerRef struct {
+	ID         string `json:"id"`
+	Release    string `json:"release"`
+	Generation string `json:"generation"`
 }
 
-type guestResponse struct {
-	ContractVersion string `json:"contract_version"`
-	InvocationID    string `json:"invocation_id"`
-	Result          struct {
-		Value    int64  `json:"value"`
-		RowCount string `json:"row_count"`
-	} `json:"result"`
+type contractRef struct {
+	ID      string `json:"id"`
+	Version string `json:"version"`
+}
+
+type request struct {
+	ABI             string         `json:"abi"`
+	InvocationID    string         `json:"invocation_id"`
+	Provider        providerRef    `json:"provider"`
+	Contract        contractRef    `json:"contract"`
+	BindingRevision string         `json:"binding_revision"`
+	ConfigRevision  string         `json:"config_revision"`
+	Input           map[string]any `json:"input"`
+	Snapshot        map[string]any `json:"snapshot"`
+	Config          map[string]any `json:"config"`
+}
+
+type errorBody struct {
+	Code    string          `json:"code"`
+	Message string          `json:"message"`
+	Details json.RawMessage `json:"details,omitempty"`
+}
+
+type responseEnvelope struct {
+	ABI          string          `json:"abi"`
+	InvocationID string          `json:"invocation_id"`
+	OK           *bool           `json:"ok"`
+	Result       json.RawMessage `json:"result"`
+	Plan         json.RawMessage `json:"plan"`
+	Error        *errorBody      `json:"error"`
+}
+
+type outcome struct {
+	raw         []byte
+	response    responseEnvelope
+	elapsed     time.Duration
+	stdoutBytes int
+	stderrBytes int
+	stderr      string
 }
 
 type step struct {
-	Name    string         `json:"name"`
-	OK      bool           `json:"ok"`
-	Detail  string         `json:"detail,omitempty"`
-	Metrics map[string]any `json:"metrics,omitempty"`
-	Error   string         `json:"error,omitempty"`
+	Name     string         `json:"name"`
+	OK       bool           `json:"ok"`
+	Detail   string         `json:"detail,omitempty"`
+	Error    string         `json:"error,omitempty"`
+	Metrics  map[string]any `json:"metrics,omitempty"`
+	Envelope string         `json:"envelope,omitempty"`
 }
 
 type report struct {
@@ -66,42 +96,48 @@ type report struct {
 }
 
 type limitedBuffer struct {
-	buf   bytes.Buffer
-	limit int
+	buf      bytes.Buffer
+	limit    int
+	exceeded bool
 }
 
+var errLimit = errors.New("buffer limit exceeded")
+
 func (l *limitedBuffer) Write(p []byte) (int, error) {
+	if l.exceeded {
+		return 0, errLimit
+	}
 	if l.buf.Len()+len(p) > l.limit {
-		return 0, fmt.Errorf("response exceeded %d bytes", l.limit)
+		l.exceeded = true
+		return 0, errLimit
 	}
 	return l.buf.Write(p)
 }
 
+func (l *limitedBuffer) Bytes() []byte   { return l.buf.Bytes() }
+func (l *limitedBuffer) Len() int        { return l.buf.Len() }
+func (l *limitedBuffer) String() string  { return l.buf.String() }
+
 type runner struct {
-	rt       wazero.Runtime
-	compiled wazero.CompiledModule
-	timeout  time.Duration
+	rt          wazero.Runtime
+	compiled    wazero.CompiledModule
+	queries     *queryServer
+	envelopeDir string
 }
 
-func newRunner(ctx context.Context, wasmPath string, memoryPages uint32) (*runner, time.Duration, error) {
-	rc := wazero.NewRuntimeConfigCompiler().
+func newRunner(ctx context.Context, wasmPath, envelopeDir string) (*runner, time.Duration, error) {
+	rt := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfigCompiler().
 		WithCloseOnContextDone(true).
-		WithMemoryLimitPages(memoryPages)
-	rt := wazero.NewRuntimeWithConfig(ctx, rc)
+		WithMemoryLimitPages(memoryPages))
 	if _, err := wasi_snapshot_preview1.Instantiate(ctx, rt); err != nil {
 		rt.Close(ctx)
 		return nil, 0, fmt.Errorf("instantiate wasi: %w", err)
 	}
-	_, err := rt.NewHostModuleBuilder("fons").
-		NewFunctionBuilder().
-		WithFunc(func() int64 { return rowsVisibleToGuest }).
-		Export("count_rows").
-		Instantiate(ctx)
-	if err != nil {
+	queries := newQueryServer()
+	if err := queries.register(ctx, rt); err != nil {
 		rt.Close(ctx)
-		return nil, 0, fmt.Errorf("instantiate host module: %w", err)
+		return nil, 0, fmt.Errorf("register query imports: %w", err)
 	}
-
 	wasmBytes, err := os.ReadFile(wasmPath)
 	if err != nil {
 		rt.Close(ctx)
@@ -109,85 +145,195 @@ func newRunner(ctx context.Context, wasmPath string, memoryPages uint32) (*runne
 	}
 	start := time.Now()
 	compiled, err := rt.CompileModule(ctx, wasmBytes)
-	coldCompile := time.Since(start)
+	cold := time.Since(start)
 	if err != nil {
 		rt.Close(ctx)
 		return nil, 0, fmt.Errorf("compile module: %w", err)
 	}
-	return &runner{rt: rt, compiled: compiled, timeout: 3 * time.Second}, coldCompile, nil
+	if err := os.MkdirAll(envelopeDir, 0o755); err != nil {
+		rt.Close(ctx)
+		return nil, 0, err
+	}
+	return &runner{rt: rt, compiled: compiled, queries: queries, envelopeDir: envelopeDir}, cold, nil
 }
 
-type callResult struct {
-	response guestResponse
-	elapsed  time.Duration
-}
-
-func (r *runner) invoke(ctx context.Context, req guestRequest, timeout time.Duration) (callResult, error) {
+func (r *runner) invoke(ctx context.Context, req request, timeout time.Duration) (outcome, error) {
 	raw, err := json.Marshal(req)
 	if err != nil {
-		return callResult{}, err
+		return outcome{}, err
 	}
+	return r.invokeRaw(ctx, raw, timeout, req.InvocationID)
+}
+
+func (r *runner) invokeRaw(ctx context.Context, raw []byte, timeout time.Duration, name string) (outcome, error) {
 	if len(raw) > maxRequestBytes {
-		return callResult{}, fmt.Errorf("request of %d bytes exceeds %d", len(raw), maxRequestBytes)
+		return outcome{}, fmt.Errorf("request of %d bytes exceeds %d", len(raw), maxRequestBytes)
 	}
 	stdout := &limitedBuffer{limit: maxResponseBytes}
-	stderr := &bytes.Buffer{}
+	stderr := &limitedBuffer{limit: maxStderrBytes}
 	cfg := wazero.NewModuleConfig().
 		WithStdin(bytes.NewReader(raw)).
 		WithStdout(stdout).
 		WithStderr(stderr).
 		WithSysNanotime().
 		WithSysWalltime().
+		WithName(name).
 		WithArgs("processor")
 
 	callCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
+	r.queries.begin(name, callCtx)
+	defer r.queries.end(name)
+
 	start := time.Now()
-	_, err = r.rt.InstantiateModule(callCtx, r.compiled, cfg)
+	mod, err := r.rt.InstantiateModule(callCtx, r.compiled, cfg)
 	elapsed := time.Since(start)
+	if mod != nil {
+		defer mod.Close(ctx)
+	}
+	res := outcome{
+		raw:         append([]byte(nil), stdout.Bytes()...),
+		elapsed:     elapsed,
+		stdoutBytes: stdout.Len(),
+		stderrBytes: stderr.Len(),
+		stderr:      stderr.String(),
+	}
+	if stdout.exceeded {
+		return res, fmt.Errorf("stdout exceeded %d bytes", maxResponseBytes)
+	}
+	if stderr.exceeded {
+		return res, fmt.Errorf("stderr exceeded %d bytes", maxStderrBytes)
+	}
 	if err != nil {
 		var exitErr *sys.ExitError
 		if !errors.As(err, &exitErr) || exitErr.ExitCode() != 0 {
-			return callResult{elapsed: elapsed}, fmt.Errorf("instantiate: %w (stderr: %s)", err, truncate(stderr.String(), 200))
+			return res, fmt.Errorf("guest failed: %w", err)
 		}
 	}
-	if stdout.buf.Len() == 0 {
-		return callResult{elapsed: elapsed}, fmt.Errorf("empty stdout (stderr: %s)", truncate(stderr.String(), 200))
+	if len(res.raw) == 0 {
+		return res, fmt.Errorf("empty stdout")
 	}
-	var resp guestResponse
-	if err := json.Unmarshal(stdout.buf.Bytes(), &resp); err != nil {
-		return callResult{elapsed: elapsed}, fmt.Errorf("decode response: %w (stdout: %s)", err, truncate(stdout.buf.String(), 120))
-	}
-	if resp.ContractVersion != "processor/v1" || resp.InvocationID != req.InvocationID {
-		return callResult{elapsed: elapsed}, fmt.Errorf("response envelope mismatch: %q %q", resp.ContractVersion, resp.InvocationID)
-	}
-	return callResult{response: resp, elapsed: elapsed}, nil
+	return res, nil
 }
 
-// referenceDouble is the in-process equivalent of the guest transformation.
-func referenceDouble(v int64) int64 { return v * 2 }
+func validateResponse(raw []byte, expectedInvocation string) (responseEnvelope, error) {
+	var envelope responseEnvelope
+	if err := decodeStrict(raw, &envelope); err != nil {
+		return envelope, fmt.Errorf("decode response: %w", err)
+	}
+	if envelope.ABI != "processor/v1" {
+		return envelope, fmt.Errorf("abi is %q", envelope.ABI)
+	}
+	if envelope.InvocationID != expectedInvocation {
+		return envelope, fmt.Errorf("invocation_id %q does not match %q", envelope.InvocationID, expectedInvocation)
+	}
+	if envelope.OK == nil {
+		return envelope, fmt.Errorf("ok is missing")
+	}
+	if *envelope.OK {
+		if len(envelope.Result) == 0 {
+			return envelope, fmt.Errorf("success response has no result")
+		}
+		if envelope.Error != nil {
+			return envelope, fmt.Errorf("success response carries an error")
+		}
+		if len(envelope.Plan) > 0 {
+			var plan struct {
+				Contract string          `json:"contract"`
+				Value    json.RawMessage `json:"value"`
+			}
+			if err := decodeStrict(envelope.Plan, &plan); err != nil {
+				return envelope, fmt.Errorf("decode plan: %w", err)
+			}
+			if plan.Contract == "" || len(plan.Value) == 0 {
+				return envelope, fmt.Errorf("plan lacks contract or value")
+			}
+		}
+		return envelope, nil
+	}
+	if envelope.Error == nil {
+		return envelope, fmt.Errorf("failure response has no error")
+	}
+	if envelope.Error.Code == "" || envelope.Error.Message == "" {
+		return envelope, fmt.Errorf("error lacks code or message")
+	}
+	if len(envelope.Result) > 0 {
+		return envelope, fmt.Errorf("failure response carries a result")
+	}
+	return envelope, nil
+}
+
+func decodeStrict(raw []byte, dst any) error {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(dst); err != nil {
+		return err
+	}
+	if decoder.More() {
+		return fmt.Errorf("trailing JSON document")
+	}
+	var extra json.RawMessage
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return fmt.Errorf("trailing bytes after the document")
+	}
+	return nil
+}
+
+func newRequest(invocation string, input map[string]any) request {
+	return request{
+		ABI:          "processor/v1",
+		InvocationID: invocation,
+		Provider: providerRef{
+			ID:         "example.normalizer",
+			Release:    "sha256:" + strings.Repeat("a", 64),
+			Generation: "gen-1",
+		},
+		Contract:        contractRef{ID: "example.normalize", Version: "1.0.0"},
+		BindingRevision: "7",
+		ConfigRevision:  "3",
+		Input:           input,
+		Snapshot:        map[string]any{"document_revision": "12"},
+		Config:          map[string]any{},
+	}
+}
+
+func (r *runner) saveEnvelope(name string, requestRaw, responseRaw []byte) string {
+	base := filepath.Join(r.envelopeDir, name)
+	if len(requestRaw) > 0 {
+		_ = os.WriteFile(base+"-request.json", requestRaw, 0o644)
+	}
+	if len(responseRaw) > 0 {
+		_ = os.WriteFile(base+"-response.json", responseRaw, 0o644)
+	}
+	return base + "-request.json"
+}
 
 func main() {
-	wasmPath := flag.String("wasm", "p2-processor/processor.wasm", "path to the compiled wasip1 guest")
+	wasmPath := flag.String("wasm", "p2-processor/processor.wasm", "compiled wasip1 guest")
 	out := flag.String("out", "evidence/p2-processor.json", "evidence output path")
 	flag.Parse()
 
 	ctx := context.Background()
 	rep := report{
-		Experiment: "P2 processor/v1 over wazero with a real Go wasip1 guest",
+		Experiment: "P2 processor/v1 envelope and fons_query_v1 imports over wazero",
 		StartedAt:  time.Now().UTC().Format(time.RFC3339Nano),
 		Environment: map[string]any{
-			"go_version": runtime.Version(),
-			"host_os":    runtime.GOOS,
-			"host_arch":  runtime.GOARCH,
-			"max_request_bytes":  maxRequestBytes,
-			"max_response_bytes": maxResponseBytes,
-			"memory_limit_pages": 2048,
+			"go_version":          runtime.Version(),
+			"host_os":             runtime.GOOS,
+			"host_arch":           runtime.GOARCH,
+			"max_request_bytes":   maxRequestBytes,
+			"max_response_bytes":  maxResponseBytes,
+			"max_stderr_bytes":    maxStderrBytes,
+			"memory_limit_pages":  memoryPages,
+			"query_budget":        maxQueriesPerCall,
+			"handle_budget":       maxOpenQueryHandles,
 		},
 	}
+	envelopeDir := filepath.Join(filepath.Dir(*out), "p2-envelopes")
+	os.RemoveAll(envelopeDir)
 
-	r, coldCompile, err := newRunner(ctx, *wasmPath, 2048)
+	r, cold, err := newRunner(ctx, *wasmPath, envelopeDir)
 	if err != nil {
 		fail(rep, *out, "runtime setup", err)
 	}
@@ -200,17 +346,28 @@ func main() {
 	rep.Environment["wasm_bytes"] = info.Size()
 	rep.Steps = append(rep.Steps, step{
 		Name: "guest compiled", OK: true,
-		Detail: fmt.Sprintf("%s compiled in %s", *wasmPath, coldCompile.Round(time.Microsecond)),
-		Metrics: map[string]any{"cold_compile_ms": float64(coldCompile.Microseconds()) / 1000},
+		Detail:  fmt.Sprintf("%s compiled in %s", *wasmPath, cold.Round(time.Microsecond)),
+		Metrics: map[string]any{"cold_compile_ms": float64(cold.Microseconds()) / 1000},
 	})
 
-	rep.Steps = append(rep.Steps, roundTrip(ctx, r))
-	rep.Steps = append(rep.Steps, readOnlyImport(ctx, r))
-	rep.Steps = append(rep.Steps, rejectsMalformedResponse(ctx, r))
-	rep.Steps = append(rep.Steps, enforcesResponseLimit(ctx, r))
-	rep.Steps = append(rep.Steps, enforcesDeadline(ctx, r))
-	rep.Steps = append(rep.Steps, latencyComparison(ctx, r))
-	rep.Steps = append(rep.Steps, concurrentInstances(ctx, r))
+	rep.Steps = append(rep.Steps,
+		caseRoundTrip(ctx, r),
+		caseBigInteger(ctx, r),
+		caseMalformed(ctx, r),
+		caseDoubleDocument(ctx, r),
+		caseWrongInvocation(ctx, r),
+		caseTrapAfterWrite(ctx, r),
+		caseOversize(ctx, r),
+		caseDeadlineGuest(ctx, r),
+		caseBlockingImport(ctx, r),
+		caseQuerySmallBuffer(ctx, r),
+		caseQueryBudget(ctx, r),
+		caseQueryAfterClose(ctx, r),
+		caseStderrFlood(ctx, r),
+		caseDuplicateKey(ctx, r),
+		caseLatency(ctx, r),
+		caseConcurrency(ctx, r),
+	)
 
 	rep.Verdict = "passed"
 	for _, s := range rep.Steps {
@@ -219,142 +376,275 @@ func main() {
 		}
 	}
 	rep.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
-	write(*out, rep)
+	if err := write(*out, rep); err != nil {
+		fmt.Fprintln(os.Stderr, "write evidence:", err)
+		os.Exit(1)
+	}
 	if rep.Verdict != "passed" {
 		os.Exit(1)
 	}
 }
 
-func roundTrip(ctx context.Context, r *runner) step {
-	req := guestRequest{ContractVersion: "processor/v1", InvocationID: "inv-roundtrip-1"}
-	req.Input.Value = 21
-	res, err := r.invoke(ctx, req, r.timeout)
+func caseRoundTrip(ctx context.Context, r *runner) step {
+	req := newRequest("case-round-trip", map[string]any{"value": 21})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("round-trip", mustJSON(req), out.raw)
 	if err != nil {
-		return step{Name: "Go guest round trip", OK: false, Error: err.Error()}
+		return step{Name: "processor/v1 round trip", Error: err.Error(), Envelope: env}
 	}
-	ok := res.response.Result.Value == 42
-	return step{
-		Name:   "Go guest round trip",
-		OK:     ok,
-		Detail: fmt.Sprintf("input 21 -> result %d in %s", res.response.Result.Value, res.elapsed.Round(time.Microsecond)),
-		Metrics: map[string]any{"elapsed_ms": float64(res.elapsed.Microseconds()) / 1000},
-	}
-}
-
-func readOnlyImport(ctx context.Context, r *runner) step {
-	req := guestRequest{ContractVersion: "processor/v1", InvocationID: "inv-import-1"}
-	req.Input.Value = 1
-	res, err := r.invoke(ctx, req, r.timeout)
+	resp, err := validateResponse(out.raw, req.InvocationID)
 	if err != nil {
-		return step{Name: "read-only host import", OK: false, Error: err.Error()}
+		return step{Name: "processor/v1 round trip", Error: err.Error(), Envelope: env}
 	}
-	ok := res.response.Result.RowCount == "42"
+	var result struct {
+		ValueText string `json:"value_text"`
+		QueryRows string `json:"query_rows"`
+	}
+	if err := json.Unmarshal(resp.Result, &result); err != nil {
+		return step{Name: "processor/v1 round trip", Error: err.Error(), Envelope: env}
+	}
+	ok := resp.OK != nil && *resp.OK && result.ValueText == "42" && result.QueryRows == "42"
 	return step{
-		Name:    "read-only host import",
-		OK:      ok,
-		Detail:  fmt.Sprintf("guest saw row_count=%q (64-bit integer encoded as a decimal string)", res.response.Result.RowCount),
-		Metrics: map[string]any{"row_count": res.response.Result.RowCount},
+		Name:     "processor/v1 round trip",
+		OK:       ok,
+		Detail:   fmt.Sprintf("value_text=%q query_rows=%q in %s", result.ValueText, result.QueryRows, out.elapsed.Round(time.Microsecond)),
+		Envelope: env,
+		Metrics:  map[string]any{"elapsed_ms": float64(out.elapsed.Microseconds()) / 1000},
 	}
 }
 
-func rejectsMalformedResponse(ctx context.Context, r *runner) step {
-	req := guestRequest{ContractVersion: "processor/v1", InvocationID: "inv-malformed-1"}
-	req.Input.Malformed = true
-	_, err := r.invoke(ctx, req, r.timeout)
+func caseBigInteger(ctx context.Context, r *runner) step {
+	req := newRequest("case-big-integer", map[string]any{"value": 9007199254740993})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("big-integer", mustJSON(req), out.raw)
+	if err != nil {
+		return step{Name: "64-bit integer stays a decimal string", Error: err.Error(), Envelope: env}
+	}
+	resp, err := validateResponse(out.raw, req.InvocationID)
+	if err != nil {
+		return step{Name: "64-bit integer stays a decimal string", Error: err.Error(), Envelope: env}
+	}
+	var result struct {
+		ValueText string `json:"value_text"`
+	}
+	if err := json.Unmarshal(resp.Result, &result); err != nil {
+		return step{Name: "64-bit integer stays a decimal string", Error: err.Error(), Envelope: env}
+	}
 	return step{
-		Name:    "malformed guest response rejected",
-		OK:      err != nil,
-		Detail:  fmt.Sprintf("host rejected truncated JSON with: %v", err),
-		Metrics: map[string]any{"rejected": err != nil},
+		Name:     "64-bit integer stays a decimal string",
+		OK:       result.ValueText == "18014398509481986",
+		Detail:   fmt.Sprintf("value_text=%q", result.ValueText),
+		Envelope: env,
 	}
 }
 
-func enforcesResponseLimit(ctx context.Context, r *runner) step {
-	req := guestRequest{ContractVersion: "processor/v1", InvocationID: "inv-oversize-1"}
-	req.Input.OutputBytes = maxResponseBytes * 2
-	_, err := r.invoke(ctx, req, r.timeout)
+func caseMalformed(ctx context.Context, r *runner) step {
+	req := newRequest("case-malformed", map[string]any{"value": 1, "fault": "malformed"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("malformed", mustJSON(req), out.raw)
+	if err == nil {
+		_, err = validateResponse(out.raw, req.InvocationID)
+	}
+	ok := err != nil && strings.Contains(err.Error(), "decode response")
+	return step{Name: "truncated response rejected", OK: ok, Detail: describe(err), Envelope: env}
+}
+
+func caseDoubleDocument(ctx context.Context, r *runner) step {
+	req := newRequest("case-double", map[string]any{"value": 1, "fault": "double"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("double", mustJSON(req), out.raw)
+	if err == nil {
+		_, err = validateResponse(out.raw, req.InvocationID)
+	}
+	ok := err != nil && (strings.Contains(err.Error(), "trailing") || strings.Contains(err.Error(), "decode response"))
+	return step{Name: "second JSON document rejected", OK: ok, Detail: describe(err), Envelope: env}
+}
+
+func caseWrongInvocation(ctx context.Context, r *runner) step {
+	req := newRequest("case-wrong-invocation", map[string]any{"value": 1, "fault": "wrong_invocation"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("wrong-invocation", mustJSON(req), out.raw)
+	if err == nil {
+		_, err = validateResponse(out.raw, req.InvocationID)
+	}
+	ok := err != nil && strings.Contains(err.Error(), "invocation_id")
+	return step{Name: "mismatched invocation_id rejected", OK: ok, Detail: describe(err), Envelope: env}
+}
+
+func caseTrapAfterWrite(ctx context.Context, r *runner) step {
+	req := newRequest("case-trap", map[string]any{"value": 1, "fault": "trap_after_write"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("trap-after-write", mustJSON(req), out.raw)
+	ok := err != nil && strings.Contains(err.Error(), "guest failed")
+	return step{Name: "valid response followed by a trap is rejected", OK: ok, Detail: describe(err), Envelope: env}
+}
+
+func caseOversize(ctx context.Context, r *runner) step {
+	req := newRequest("case-oversize", map[string]any{"value": 1, "fault": "oversize"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("oversize", mustJSON(req), nil)
+	ok := err != nil && strings.Contains(err.Error(), "exceeded") && !strings.Contains(err.Error(), "decode response")
 	return step{
-		Name:   "oversized response rejected",
-		OK:     err != nil,
-		Detail: fmt.Sprintf("guest tried to write %d bytes; host limit is %d: %v", maxResponseBytes*2, maxResponseBytes, err),
+		Name: "oversized but valid JSON rejected by the byte limit", OK: ok,
+		Detail:   describe(err),
+		Envelope: env,
+		Metrics:  map[string]any{"stdout_bytes": out.stdoutBytes},
 	}
 }
 
-func enforcesDeadline(ctx context.Context, r *runner) step {
-	req := guestRequest{ContractVersion: "processor/v1", InvocationID: "inv-deadline-1"}
-	req.Input.Value = 1
-	req.Input.SleepMS = 2000
+func caseDeadlineGuest(ctx context.Context, r *runner) step {
+	req := newRequest("case-deadline", map[string]any{"value": 1, "fault": "sleep", "sleep_ms": 2000})
 	start := time.Now()
-	_, err := r.invoke(ctx, req, 200*time.Millisecond)
+	out, err := r.invoke(ctx, req, 200*time.Millisecond)
 	elapsed := time.Since(start)
-	ok := err != nil && elapsed < 1500*time.Millisecond
+	env := r.saveEnvelope("deadline", mustJSON(req), out.raw)
+	ok := isDeadline(err) && elapsed >= 150*time.Millisecond && elapsed < 1500*time.Millisecond
 	return step{
-		Name:    "deadline terminates the guest",
-		OK:      ok,
-		Detail:  fmt.Sprintf("2s guest call cancelled after %s: %v", elapsed.Round(time.Millisecond), err),
-		Metrics: map[string]any{"elapsed_ms": elapsed.Milliseconds()},
+		Name: "guest sleep is cancelled by the deadline", OK: ok,
+		Detail:   fmt.Sprintf("elapsed=%s err=%v", elapsed.Round(time.Millisecond), err),
+		Envelope: env,
+		Metrics:  map[string]any{"elapsed_ms": elapsed.Milliseconds()},
 	}
 }
 
-func latencyComparison(ctx context.Context, r *runner) step {
-	const warmup, iterations = 5, 150
-	req := guestRequest{ContractVersion: "processor/v1", InvocationID: "inv-bench"}
-	for i := 0; i < warmup; i++ {
-		req.InvocationID = fmt.Sprintf("inv-bench-warm-%d", i)
-		req.Input.Value = int64(i)
-		if _, err := r.invoke(ctx, req, r.timeout); err != nil {
-			return step{Name: "latency comparison", OK: false, Error: err.Error()}
+func caseBlockingImport(ctx context.Context, r *runner) step {
+	req := newRequest("case-blocking-import", map[string]any{"value": 1, "fault": "blocking_query"})
+	start := time.Now()
+	out, err := r.invoke(ctx, req, 300*time.Millisecond)
+	elapsed := time.Since(start)
+	env := r.saveEnvelope("blocking-import", mustJSON(req), out.raw)
+	ok := isDeadline(err) && elapsed >= 250*time.Millisecond && elapsed < 1500*time.Millisecond
+	return step{
+		Name: "blocking query import is cancelled by the deadline", OK: ok,
+		Detail:   fmt.Sprintf("elapsed=%s err=%v", elapsed.Round(time.Millisecond), err),
+		Envelope: env,
+		Metrics:  map[string]any{"elapsed_ms": elapsed.Milliseconds()},
+	}
+}
+
+func caseQuerySmallBuffer(ctx context.Context, r *runner) step {
+	req := newRequest("case-small-buffer", map[string]any{"value": 1, "fault": "query_small_buffer"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("query-small-buffer", mustJSON(req), out.raw)
+	if err != nil {
+		return step{Name: "query_read returns -2 for a short buffer", Error: err.Error(), Envelope: env}
+	}
+	resp, err := validateResponse(out.raw, req.InvocationID)
+	if err != nil {
+		return step{Name: "query_read returns -2 for a short buffer", Error: err.Error(), Envelope: env}
+	}
+	if resp.Error == nil {
+		return step{Name: "query_read returns -2 for a short buffer", Detail: "response had no error body", Envelope: env}
+	}
+	ok := resp.OK != nil && !*resp.OK && strings.Contains(resp.Error.Message, "-2")
+	return step{
+		Name: "query_read returns -2 for a short buffer", OK: ok,
+		Detail:   "guest reported " + describeError(resp),
+		Envelope: env,
+	}
+}
+
+func caseQueryBudget(ctx context.Context, r *runner) step {
+	req := newRequest("case-query-budget", map[string]any{"value": 1, "fault": "query_budget"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("query-budget", mustJSON(req), out.raw)
+	if err != nil {
+		return step{Name: "query budget returns -4", Error: err.Error(), Envelope: env}
+	}
+	resp, err := validateResponse(out.raw, req.InvocationID)
+	if err != nil {
+		return step{Name: "query budget returns -4", Error: err.Error(), Envelope: env}
+	}
+	if resp.Error == nil {
+		return step{Name: "query budget returns -4", Detail: "response had no error body", Envelope: env}
+	}
+	ok := resp.OK != nil && !*resp.OK && strings.Contains(resp.Error.Message, "-4")
+	return step{Name: "query budget returns -4", OK: ok, Detail: "guest reported " + describeError(resp), Envelope: env}
+}
+
+func caseQueryAfterClose(ctx context.Context, r *runner) step {
+	req := newRequest("case-after-close", map[string]any{"value": 1, "fault": "query_after_close"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("query-after-close", mustJSON(req), out.raw)
+	if err != nil {
+		return step{Name: "closed handle returns -3", Error: err.Error(), Envelope: env}
+	}
+	resp, err := validateResponse(out.raw, req.InvocationID)
+	if err != nil {
+		return step{Name: "closed handle returns -3", Error: err.Error(), Envelope: env}
+	}
+	var result struct {
+		QueryRows string `json:"query_rows"`
+	}
+	if err := json.Unmarshal(resp.Result, &result); err != nil {
+		return step{Name: "closed handle returns -3", Error: err.Error(), Envelope: env}
+	}
+	return step{Name: "closed handle returns -3", OK: result.QueryRows == "-3", Detail: "guest observed " + result.QueryRows, Envelope: env}
+}
+
+func caseStderrFlood(ctx context.Context, r *runner) step {
+	req := newRequest("case-stderr", map[string]any{"value": 1, "fault": "stderr_flood"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("stderr-flood", mustJSON(req), nil)
+	ok := err != nil && strings.Contains(err.Error(), "stderr exceeded")
+	return step{Name: "unbounded stderr rejected", OK: ok, Detail: describe(err), Envelope: env, Metrics: map[string]any{"stderr_bytes": out.stderrBytes}}
+}
+
+func caseDuplicateKey(ctx context.Context, r *runner) step {
+	raw := mergeDuplicateKey(mustJSON(newRequest("case-duplicate", map[string]any{"value": 1})))
+	out, err := r.invokeRaw(ctx, raw, 3*time.Second, "case-duplicate")
+	env := r.saveEnvelope("duplicate-key", raw, out.raw)
+	if err != nil {
+		return step{Name: "duplicate request key rejected", Error: err.Error(), Envelope: env}
+	}
+	resp, err := validateResponse(out.raw, "case-duplicate")
+	if err != nil {
+		return step{Name: "duplicate request key rejected", Error: err.Error(), Envelope: env}
+	}
+	ok := resp.OK != nil && !*resp.OK && resp.Error != nil && resp.Error.Code == "INVALID_REQUEST"
+	return step{Name: "duplicate request key rejected", OK: ok, Detail: describeError(resp), Envelope: env}
+}
+
+func caseLatency(ctx context.Context, r *runner) step {
+	const iterations = 30
+	durations := make([]time.Duration, 0, iterations)
+	for i := 0; i < 3; i++ {
+		req := newRequest(fmt.Sprintf("case-latency-warm-%d", i), map[string]any{"value": 1})
+		if _, err := r.invoke(ctx, req, 3*time.Second); err != nil {
+			return step{Name: "round-trip latency", Error: err.Error()}
 		}
 	}
-
 	var before, after runtime.MemStats
 	runtime.GC()
 	runtime.ReadMemStats(&before)
-
-	wasmDurations := make([]time.Duration, 0, iterations)
 	for i := 0; i < iterations; i++ {
-		req.InvocationID = fmt.Sprintf("inv-bench-%d", i)
-		req.Input.Value = int64(i)
-		res, err := r.invoke(ctx, req, r.timeout)
+		req := newRequest(fmt.Sprintf("case-latency-%d", i), map[string]any{"value": int64(i)})
+		out, err := r.invoke(ctx, req, 3*time.Second)
 		if err != nil {
-			return step{Name: "latency comparison", OK: false, Error: err.Error()}
+			return step{Name: "round-trip latency", Error: err.Error()}
 		}
-		if res.response.Result.Value != int64(i)*2 {
-			return step{Name: "latency comparison", OK: false, Error: "wrong result during benchmark"}
+		if _, err := validateResponse(out.raw, req.InvocationID); err != nil {
+			return step{Name: "round-trip latency", Error: err.Error()}
 		}
-		wasmDurations = append(wasmDurations, res.elapsed)
+		durations = append(durations, out.elapsed)
 	}
-
-	const nativeIterations = 50_000_000
-	var sink int64
-	nativeStart := time.Now()
-	for i := 0; i < nativeIterations; i++ {
-		sink += referenceDouble(int64(i))
-	}
-	nativeElapsed := time.Since(nativeStart)
-	perCallNs := float64(nativeElapsed.Nanoseconds()) / float64(nativeIterations)
-	_ = sink
 	runtime.ReadMemStats(&after)
-
 	return step{
-		Name:   "latency comparison against in-process Go",
-		OK:     true,
-		Detail: fmt.Sprintf("wasm p50=%s p95=%s; equivalent Go call %.3fns; heap growth during %d wasm calls %d KiB",
-			percentile(wasmDurations, 0.50), percentile(wasmDurations, 0.95), perCallNs, iterations,
+		Name: "round-trip latency", OK: true,
+		Detail: fmt.Sprintf("p50=%s p95=%s over %d calls; heap growth %d KiB",
+			percentile(durations, 0.5), percentile(durations, 0.95), iterations,
 			(after.HeapAlloc-before.HeapAlloc)/1024),
 		Metrics: map[string]any{
-			"wasm_calls":            iterations,
-			"wasm_p50_us":           float64(percentile(wasmDurations, 0.50).Microseconds()),
-			"wasm_p95_us":           float64(percentile(wasmDurations, 0.95).Microseconds()),
-			"wasm_mean_us":          float64(mean(wasmDurations).Microseconds()),
-			"go_call_ns":            perCallNs,
-			"heap_growth_kib":       (after.HeapAlloc - before.HeapAlloc) / 1024,
+			"p50_us":          float64(percentile(durations, 0.5).Microseconds()),
+			"p95_us":          float64(percentile(durations, 0.95).Microseconds()),
+			"calls":           iterations,
+			"heap_growth_kib": (after.HeapAlloc - before.HeapAlloc) / 1024,
 		},
 	}
 }
 
-func concurrentInstances(ctx context.Context, r *runner) step {
-	const workers, perWorker = 8, 25
+func caseConcurrency(ctx context.Context, r *runner) step {
+	const workers, perWorker = 8, 15
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	failures := 0
@@ -364,10 +654,15 @@ func concurrentInstances(ctx context.Context, r *runner) step {
 		go func(w int) {
 			defer wg.Done()
 			for i := 0; i < perWorker; i++ {
-				req := guestRequest{ContractVersion: "processor/v1", InvocationID: fmt.Sprintf("inv-conc-%d-%d", w, i)}
-				req.Input.Value = int64(w*100 + i)
-				res, err := r.invoke(ctx, req, r.timeout)
-				if err != nil || res.response.Result.Value != int64(w*100+i)*2 {
+				req := newRequest(fmt.Sprintf("case-concurrent-%d-%d", w, i), map[string]any{"value": int64(w*100 + i)})
+				out, err := r.invoke(ctx, req, 3*time.Second)
+				if err != nil {
+					mu.Lock()
+					failures++
+					mu.Unlock()
+					continue
+				}
+				if _, err := validateResponse(out.raw, req.InvocationID); err != nil {
 					mu.Lock()
 					failures++
 					mu.Unlock()
@@ -379,61 +674,77 @@ func concurrentInstances(ctx context.Context, r *runner) step {
 	elapsed := time.Since(start)
 	total := workers * perWorker
 	return step{
-		Name:    "concurrent bounded instances",
-		OK:      failures == 0,
-		Detail:  fmt.Sprintf("%d calls across %d workers in %s (%d failures)", total, workers, elapsed.Round(time.Millisecond), failures),
+		Name: "concurrent instances", OK: failures == 0,
+		Detail:  fmt.Sprintf("%d calls across %d workers in %s, failures=%d", total, workers, elapsed.Round(time.Millisecond), failures),
 		Metrics: map[string]any{"calls": total, "workers": workers, "failures": failures, "elapsed_ms": elapsed.Milliseconds()},
 	}
 }
 
-func percentile(d []time.Duration, p float64) time.Duration {
-	if len(d) == 0 {
-		return 0
-	}
-	s := append([]time.Duration(nil), d...)
-	sort.Slice(s, func(i, j int) bool { return s[i] < s[j] })
-	idx := int(float64(len(s)-1) * p)
-	return s[idx]
+func mergeDuplicateKey(raw []byte) []byte {
+	var buffer bytes.Buffer
+	buffer.Write(raw[:len(raw)-1])
+	buffer.WriteString(`,"abi":"processor/v1"}`)
+	return buffer.Bytes()
 }
 
-func mean(d []time.Duration) time.Duration {
-	if len(d) == 0 {
-		return 0
+func mustJSON(v any) []byte {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		panic(err)
 	}
-	var sum time.Duration
-	for _, v := range d {
-		sum += v
-	}
-	return sum / time.Duration(len(d))
+	return raw
 }
 
-func truncate(s string, n int) string {
-	if len(s) <= n {
-		return s
+func isDeadline(err error) bool {
+	if err == nil {
+		return false
 	}
-	return s[:n] + "..."
+	return errors.Is(err, context.DeadlineExceeded) || strings.Contains(err.Error(), "context deadline exceeded")
+}
+
+func describe(err error) string {
+	if err == nil {
+		return "no error"
+	}
+	return err.Error()
+}
+
+func describeError(resp responseEnvelope) string {
+	if resp.Error == nil {
+		return "no error body"
+	}
+	return resp.Error.Code + ": " + resp.Error.Message
+}
+
+func percentile(values []time.Duration, p float64) time.Duration {
+	if len(values) == 0 {
+		return 0
+	}
+	sorted := append([]time.Duration(nil), values...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i] < sorted[j] })
+	return sorted[int(float64(len(sorted)-1)*p)]
 }
 
 func fail(rep report, out, name string, err error) {
 	rep.Steps = append(rep.Steps, step{Name: name, OK: false, Error: err.Error()})
 	rep.Verdict = "failed"
 	rep.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
-	write(out, rep)
+	if writeErr := write(out, rep); writeErr != nil {
+		fmt.Fprintln(os.Stderr, "write evidence:", writeErr)
+	}
 	os.Exit(1)
 }
 
-func write(out string, rep report) {
+func write(out string, rep report) error {
 	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
-		fmt.Fprintln(os.Stderr, "mkdir:", err)
+		return err
 	}
-	b, err := json.MarshalIndent(rep, "", "  ")
+	data, err := json.MarshalIndent(rep, "", "  ")
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "marshal:", err)
-		return
+		return err
 	}
-	if err := os.WriteFile(out, append(b, '\n'), 0o644); err != nil {
-		fmt.Fprintln(os.Stderr, "write:", err)
-		return
+	if err := os.WriteFile(out, append(data, '\n'), 0o644); err != nil {
+		return err
 	}
 	fmt.Printf("verdict=%s steps=%d evidence=%s\n", rep.Verdict, len(rep.Steps), out)
 	for _, s := range rep.Steps {
@@ -443,4 +754,5 @@ func write(out string, rep report) {
 		}
 		fmt.Printf("[%s] %s — %s%s\n", status, s.Name, s.Detail, s.Error)
 	}
+	return nil
 }

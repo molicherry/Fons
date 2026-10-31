@@ -1,82 +1,145 @@
 {
-  "experiment": "P2 processor/v1 over wazero with a real Go wasip1 guest",
-  "started_at": "2026-10-31T01:33:41.62792676Z",
-  "finished_at": "2026-10-31T01:33:44.5917465Z",
+  "experiment": "P2 processor/v1 envelope and fons_query_v1 imports over wazero",
+  "started_at": "2026-10-31T17:24:16.474943196Z",
+  "finished_at": "2026-10-31T17:24:19.115304666Z",
   "environment": {
-    "go_version": "go1.25.5",
+    "go_version": "go1.26.0",
+    "handle_budget": 2,
     "host_arch": "amd64",
     "host_os": "linux",
     "max_request_bytes": 65536,
     "max_response_bytes": 65536,
+    "max_stderr_bytes": 8192,
     "memory_limit_pages": 2048,
-    "wasm_bytes": 3200327
+    "query_budget": 4,
+    "wasm_bytes": 3429120
   },
   "steps": [
     {
       "name": "guest compiled",
       "ok": true,
-      "detail": "p2-processor/processor.wasm compiled in 1.160917s",
+      "detail": "p2-processor/processor.wasm compiled in 1.305968s",
       "metrics": {
-        "cold_compile_ms": 1160.916
+        "cold_compile_ms": 1305.968
       }
     },
     {
-      "name": "Go guest round trip",
+      "name": "processor/v1 round trip",
       "ok": true,
-      "detail": "input 21 -\u003e result 42 in 11.018ms",
+      "detail": "value_text=\"42\" query_rows=\"42\" in 16.381ms",
       "metrics": {
-        "elapsed_ms": 11.017
-      }
+        "elapsed_ms": 16.38
+      },
+      "envelope": "evidence/p2-envelopes/round-trip-request.json"
     },
     {
-      "name": "read-only host import",
+      "name": "64-bit integer stays a decimal string",
       "ok": true,
-      "detail": "guest saw row_count=\"42\" (64-bit integer encoded as a decimal string)",
+      "detail": "value_text=\"18014398509481986\"",
+      "envelope": "evidence/p2-envelopes/big-integer-request.json"
+    },
+    {
+      "name": "truncated response rejected",
+      "ok": true,
+      "detail": "decode response: unexpected EOF",
+      "envelope": "evidence/p2-envelopes/malformed-request.json"
+    },
+    {
+      "name": "second JSON document rejected",
+      "ok": true,
+      "detail": "decode response: trailing JSON document",
+      "envelope": "evidence/p2-envelopes/double-request.json"
+    },
+    {
+      "name": "mismatched invocation_id rejected",
+      "ok": true,
+      "detail": "invocation_id \"other-invocation\" does not match \"case-wrong-invocation\"",
+      "envelope": "evidence/p2-envelopes/wrong-invocation-request.json"
+    },
+    {
+      "name": "valid response followed by a trap is rejected",
+      "ok": true,
+      "detail": "guest failed: module closed with exit_code(2)",
+      "envelope": "evidence/p2-envelopes/trap-after-write-request.json"
+    },
+    {
+      "name": "oversized but valid JSON rejected by the byte limit",
+      "ok": true,
+      "detail": "stdout exceeded 65536 bytes",
       "metrics": {
-        "row_count": "42"
-      }
+        "stdout_bytes": 0
+      },
+      "envelope": "evidence/p2-envelopes/oversize-request.json"
     },
     {
-      "name": "malformed guest response rejected",
+      "name": "guest sleep is cancelled by the deadline",
       "ok": true,
-      "detail": "host rejected truncated JSON with: decode response: unexpected end of JSON input (stdout: {\"contract_version\":)",
-      "metrics": {
-        "rejected": true
-      }
-    },
-    {
-      "name": "oversized response rejected",
-      "ok": true,
-      "detail": "guest tried to write 131072 bytes; host limit is 65536: instantiate: module closed with exit_code(2) (stderr: processor: invocation inv-oversize-1 start\nprocessor: write stdout: write /dev/stdout: I/O error\n)"
-    },
-    {
-      "name": "deadline terminates the guest",
-      "ok": true,
-      "detail": "2s guest call cancelled after 200ms: instantiate: module closed with context deadline exceeded (stderr: processor: invocation inv-deadline-1 start\n)",
+      "detail": "elapsed=200ms err=guest failed: module closed with context deadline exceeded",
       "metrics": {
         "elapsed_ms": 200
+      },
+      "envelope": "evidence/p2-envelopes/deadline-request.json"
+    },
+    {
+      "name": "blocking query import is cancelled by the deadline",
+      "ok": true,
+      "detail": "elapsed=301ms err=guest failed: module closed with context deadline exceeded",
+      "metrics": {
+        "elapsed_ms": 300
+      },
+      "envelope": "evidence/p2-envelopes/blocking-import-request.json"
+    },
+    {
+      "name": "query_read returns -2 for a short buffer",
+      "ok": true,
+      "detail": "guest reported QUERY_FAILED: query_read returned -2 for a 2-byte buffer",
+      "envelope": "evidence/p2-envelopes/query-small-buffer-request.json"
+    },
+    {
+      "name": "query budget returns -4",
+      "ok": true,
+      "detail": "guest reported QUERY_FAILED: query_open returned -4",
+      "envelope": "evidence/p2-envelopes/query-budget-request.json"
+    },
+    {
+      "name": "closed handle returns -3",
+      "ok": true,
+      "detail": "guest observed -3",
+      "envelope": "evidence/p2-envelopes/query-after-close-request.json"
+    },
+    {
+      "name": "unbounded stderr rejected",
+      "ok": true,
+      "detail": "stderr exceeded 8192 bytes",
+      "metrics": {
+        "stderr_bytes": 8192
+      },
+      "envelope": "evidence/p2-envelopes/stderr-flood-request.json"
+    },
+    {
+      "name": "duplicate request key rejected",
+      "ok": true,
+      "detail": "INVALID_REQUEST: duplicate key \"abi\"",
+      "envelope": "evidence/p2-envelopes/duplicate-key-request.json"
+    },
+    {
+      "name": "round-trip latency",
+      "ok": true,
+      "detail": "p50=7.185344ms p95=12.727727ms over 30 calls; heap growth 14882 KiB",
+      "metrics": {
+        "calls": 30,
+        "heap_growth_kib": 14882,
+        "p50_us": 7185,
+        "p95_us": 12727
       }
     },
     {
-      "name": "latency comparison against in-process Go",
+      "name": "concurrent instances",
       "ok": true,
-      "detail": "wasm p50=6.08249ms p95=7.964661ms; equivalent Go call 0.655ns; heap growth during 150 wasm calls 23852 KiB",
+      "detail": "120 calls across 8 workers in 446ms, failures=0",
       "metrics": {
-        "go_call_ns": 0.6548745,
-        "heap_growth_kib": 23852,
-        "wasm_calls": 150,
-        "wasm_mean_us": 6273,
-        "wasm_p50_us": 6082,
-        "wasm_p95_us": 7964
-      }
-    },
-    {
-      "name": "concurrent bounded instances",
-      "ok": true,
-      "detail": "200 calls across 8 workers in 562ms (0 failures)",
-      "metrics": {
-        "calls": 200,
-        "elapsed_ms": 562,
+        "calls": 120,
+        "elapsed_ms": 446,
         "failures": 0,
         "workers": 8
       }

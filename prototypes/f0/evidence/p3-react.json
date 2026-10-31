@@ -1,22 +1,37 @@
 {
   "experiment": "P3 React shared runtime with independently built plugins",
-  "started_at": "2026-10-31T01:44:10.089Z",
+  "started_at": "2026-10-31T17:30:25.720Z",
   "environment": {
     "chrome": "151.0.7922.34",
     "node": "v22.23.4",
     "host_react": "19.3.1",
-    "sdk": "0.1.0-f0"
+    "sdk": "0.1.0"
   },
   "steps": [
     {
-      "name": "three plugin manifests evaluated",
+      "name": "five plugin entries evaluated",
       "ok": true,
-      "detail": "entries=[{\"id\":\"plugin-a\",\"loaded\":true},{\"id\":\"plugin-b\",\"loaded\":true},{\"id\":\"plugin-mismatch\",\"loaded\":false}]"
+      "detail": "entries=[{\"id\":\"plugin-a\",\"loaded\":true},{\"id\":\"plugin-b\",\"loaded\":true},{\"id\":\"plugin-mismatch\",\"loaded\":false},{\"id\":\"plugin-future\",\"loaded\":false},{\"id\":\"plugin-missing\",\"loaded\":false}]"
     },
     {
-      "name": "two compatible plugins loaded",
+      "name": "compatible plugins mount, incompatible ones are isolated",
       "ok": true,
-      "detail": "loaded=plugin-a,plugin-b rejected=plugin-mismatch"
+      "detail": "loaded=plugin-a,plugin-b rejected=plugin-mismatch,plugin-future,plugin-missing"
+    },
+    {
+      "name": "react upper bound enforced",
+      "ok": true,
+      "detail": "react 19.3.1 is outside [18.0.0, 19.0.0)"
+    },
+    {
+      "name": "react lower bound enforced",
+      "ok": true,
+      "detail": "react 19.3.1 is outside [19.99.0, 20.0.0)"
+    },
+    {
+      "name": "failed import does not stop other plugins",
+      "ok": true,
+      "detail": "load failed: TypeError: Failed to fetch dynamically imported module: http://127.0.0.1:4173/plugins/plugin-missing.js"
     },
     {
       "name": "plugins share the host React instance",
@@ -24,24 +39,29 @@
       "detail": "runtime=[{\"id\":\"plugin-a\",\"shared\":true},{\"id\":\"plugin-b\",\"shared\":true}]"
     },
     {
-      "name": "plugins share the host SDK context",
+      "name": "plugins share the host theme context",
       "ok": true,
-      "detail": "runtime=[{\"id\":\"plugin-a\",\"sharedContext\":true},{\"id\":\"plugin-b\",\"sharedContext\":true}]"
+      "detail": "runtime=[{\"id\":\"plugin-a\",\"shared\":true},{\"id\":\"plugin-b\",\"shared\":true}]"
     },
     {
-      "name": "incompatible peer range rejected",
+      "name": "plugins share the host route context",
       "ok": true,
-      "detail": "reason=peer react ^18.0.0 is incompatible with host 19.3.1"
+      "detail": "runtime=[{\"id\":\"plugin-a\",\"shared\":true},{\"id\":\"plugin-b\",\"shared\":true}]"
     },
     {
-      "name": "initial theme reaches both plugins",
+      "name": "initial theme and route reach both plugins",
       "ok": true,
-      "detail": "{\"host\":\"light\",\"plugins\":[\"light\",\"light\"]}"
+      "detail": "{\"theme\":\"light\",\"route\":\"/\",\"pluginThemes\":[\"light\",\"light\"],\"pluginRoutes\":[\"/\",\"/\"]}"
     },
     {
       "name": "context update propagates to both plugins",
       "ok": true,
       "detail": "{\"host\":\"dark\",\"plugins\":[\"dark\",\"dark\"]}"
+    },
+    {
+      "name": "plugin navigation updates the shared route",
+      "ok": true,
+      "detail": "{\"host\":\"/detail\",\"plugins\":[\"/detail\",\"/detail\"]}"
     },
     {
       "name": "hooks state is isolated per plugin",

@@ -1,5 +1,5 @@
-// Command smoke is the Windows arm64 F0 probe: it exercises a pure-Go SQLite
-// database, a real wasip1 guest through wazero, and context cancellation.
+// Command smoke is the Windows arm64 F0 probe: pure-Go SQLite, a real wasip1
+// guest through wazero, the four fons_query_v1 imports, and cancellation.
 package main
 
 import (
@@ -13,11 +13,14 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
+	"sync"
 	"time"
 
 	_ "modernc.org/sqlite"
 
 	"github.com/tetratelabs/wazero"
+	"github.com/tetratelabs/wazero/api"
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 	"github.com/tetratelabs/wazero/sys"
 )
@@ -61,13 +64,13 @@ func main() {
 		res.Verdict = "failed"
 	}
 
-	b, _ := json.MarshalIndent(res, "", "  ")
-	fmt.Println(string(b))
+	encoded, _ := json.MarshalIndent(res, "", "  ")
+	fmt.Println(string(encoded))
 	if *out != "" {
 		if dir := filepath.Dir(*out); dir != "." {
 			_ = os.MkdirAll(dir, 0o755)
 		}
-		if err := os.WriteFile(*out, append(b, '\n'), 0o644); err != nil {
+		if err := os.WriteFile(*out, append(encoded, '\n'), 0o644); err != nil {
 			fmt.Fprintln(os.Stderr, "write evidence:", err)
 			os.Exit(1)
 		}
@@ -121,23 +124,92 @@ func sqliteProbe(out map[string]any) error {
 
 func wasmProbe(wasmPath string, wasmOut, cancelOut map[string]any) error {
 	ctx := context.Background()
-	runtime := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfigCompiler().
+	wasmRuntime := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfigCompiler().
 		WithCloseOnContextDone(true).
 		WithMemoryLimitPages(2048))
-	defer runtime.Close(ctx)
-	if _, err := wasi_snapshot_preview1.Instantiate(ctx, runtime); err != nil {
+	defer wasmRuntime.Close(ctx)
+	if _, err := wasi_snapshot_preview1.Instantiate(ctx, wasmRuntime); err != nil {
 		return err
 	}
-	if _, err := runtime.NewHostModuleBuilder("fons").
-		NewFunctionBuilder().WithFunc(func() int64 { return 42 }).Export("count_rows").
-		Instantiate(ctx); err != nil {
+
+	payload := []byte(`{"ok":true,"value":{"rows":"42"}}`)
+	var mu sync.Mutex
+	handles := map[int32][]byte{}
+	var nextHandle int32
+	_, err := wasmRuntime.NewHostModuleBuilder("fons_query_v1").
+		NewFunctionBuilder().WithFunc(func(callCtx context.Context, mod api.Module, ptr, length uint32) int32 {
+			if length == 0 || length > 4096 {
+				return -1
+			}
+			raw, ok := mod.Memory().Read(ptr, length)
+			if !ok {
+				return -1
+			}
+			var request struct {
+				Query   string          `json:"query"`
+				Version string          `json:"version"`
+				Input   json.RawMessage `json:"input"`
+			}
+			if err := json.Unmarshal(raw, &request); err != nil || request.Query == "" || request.Input == nil {
+				return -1
+			}
+			if request.Query == "example.blocking" {
+				select {
+				case <-callCtx.Done():
+					return -5
+				case <-time.After(5 * time.Second):
+					return -6
+				}
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			nextHandle++
+			handles[nextHandle] = payload
+			return nextHandle
+		}).Export("query_open").
+		NewFunctionBuilder().WithFunc(func(callCtx context.Context, mod api.Module, handle int32) int32 {
+			mu.Lock()
+			defer mu.Unlock()
+			body, ok := handles[handle]
+			if !ok {
+				return -3
+			}
+			return int32(len(body))
+		}).Export("query_len").
+		NewFunctionBuilder().WithFunc(func(callCtx context.Context, mod api.Module, handle int32, dst, capacity uint32) int32 {
+			mu.Lock()
+			defer mu.Unlock()
+			body, ok := handles[handle]
+			if !ok {
+				return -3
+			}
+			if int(capacity) < len(body) {
+				return -2
+			}
+			if !mod.Memory().Write(dst, body) {
+				return -1
+			}
+			return int32(len(body))
+		}).Export("query_read").
+		NewFunctionBuilder().WithFunc(func(callCtx context.Context, mod api.Module, handle int32) int32 {
+			mu.Lock()
+			defer mu.Unlock()
+			if _, ok := handles[handle]; !ok {
+				return -3
+			}
+			delete(handles, handle)
+			return 0
+		}).Export("query_close").
+		Instantiate(ctx)
+	if err != nil {
 		return err
 	}
+
 	wasmBytes, err := os.ReadFile(wasmPath)
 	if err != nil {
 		return err
 	}
-	compiled, err := runtime.CompileModule(ctx, wasmBytes)
+	compiled, err := wasmRuntime.CompileModule(ctx, wasmBytes)
 	if err != nil {
 		return err
 	}
@@ -150,12 +222,16 @@ func wasmProbe(wasmPath string, wasmOut, cancelOut map[string]any) error {
 			WithStderr(&stderr).
 			WithSysNanotime().
 			WithSysWalltime().
+			WithName("arm64-probe").
 			WithArgs("processor")
 		callCtx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
 		start := time.Now()
-		_, err := runtime.InstantiateModule(callCtx, compiled, cfg)
+		mod, err := wasmRuntime.InstantiateModule(callCtx, compiled, cfg)
 		elapsed := time.Since(start)
+		if mod != nil {
+			defer mod.Close(ctx)
+		}
 		if err != nil {
 			var exitErr *sys.ExitError
 			if !errors.As(err, &exitErr) || exitErr.ExitCode() != 0 {
@@ -165,30 +241,31 @@ func wasmProbe(wasmPath string, wasmOut, cancelOut map[string]any) error {
 		return stdout.Bytes(), elapsed, nil
 	}
 
-	okRequest := []byte(`{"contract_version":"processor/v1","invocation_id":"arm64-ok","input":{"value":21}}`)
+	okRequest := []byte(`{"abi":"processor/v1","invocation_id":"arm64-ok","provider":{"id":"example.normalizer","release":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","generation":"gen-1"},"contract":{"id":"example.normalize","version":"1.0.0"},"binding_revision":"7","config_revision":"3","input":{"value":21},"snapshot":{"document_revision":"12"},"config":{}}`)
 	response, elapsed, err := call(okRequest, 5*time.Second)
 	if err != nil {
 		return err
 	}
 	var parsed struct {
+		OK     bool `json:"ok"`
 		Result struct {
-			Value    int64  `json:"value"`
-			RowCount string `json:"row_count"`
+			ValueText string `json:"value_text"`
+			QueryRows string `json:"query_rows"`
 		} `json:"result"`
 	}
 	if err := json.Unmarshal(response, &parsed); err != nil {
 		return err
 	}
-	wasmOut["ok"] = parsed.Result.Value == 42 && parsed.Result.RowCount == "42"
-	wasmOut["value"] = parsed.Result.Value
+	wasmOut["ok"] = parsed.OK && parsed.Result.ValueText == "42" && parsed.Result.QueryRows == "42"
+	wasmOut["value_text"] = parsed.Result.ValueText
 	wasmOut["elapsed_ms"] = elapsed.Milliseconds()
 	if !wasmOut["ok"].(bool) {
 		return fmt.Errorf("unexpected guest result: %s", string(response))
 	}
 
-	slowRequest := []byte(`{"contract_version":"processor/v1","invocation_id":"arm64-cancel","input":{"value":1,"sleep_ms":2000}}`)
+	slowRequest := []byte(`{"abi":"processor/v1","invocation_id":"arm64-cancel","provider":{"id":"example.normalizer","release":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","generation":"gen-1"},"contract":{"id":"example.normalize","version":"1.0.0"},"binding_revision":"7","config_revision":"3","input":{"value":1,"fault":"blocking_query"},"snapshot":{"document_revision":"12"},"config":{}}`)
 	_, elapsed, err = call(slowRequest, 250*time.Millisecond)
-	cancelOut["ok"] = err != nil && elapsed < 1500*time.Millisecond
+	cancelOut["ok"] = isDeadline(err) && elapsed < 1500*time.Millisecond
 	cancelOut["elapsed_ms"] = elapsed.Milliseconds()
 	if err != nil {
 		cancelOut["error"] = err.Error()
@@ -196,4 +273,11 @@ func wasmProbe(wasmPath string, wasmOut, cancelOut map[string]any) error {
 		cancelOut["error"] = "guest call completed instead of being cancelled"
 	}
 	return nil
+}
+
+func isDeadline(err error) bool {
+	if err == nil {
+		return false
+	}
+	return errors.Is(err, context.DeadlineExceeded) || strings.Contains(err.Error(), "context deadline exceeded")
 }

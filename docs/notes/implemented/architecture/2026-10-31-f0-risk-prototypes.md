@@ -20,21 +20,26 @@ Delivered results:
 
 | Experiment | Verdict | Evidence |
 | --- | --- | --- |
-| P1 PostgreSQL ownership, instance lock, epoch ordering | passed | `evidence/p1-ownership.json` |
-| P2 `processor/v1` over wazero with a real Go wasip1 guest | passed | `evidence/p2-processor.json` |
-| P3 React shared runtime with two independently built plugins | passed | `evidence/p3-react.json` |
+| P1 PostgreSQL ownership, instance lock, epoch ordering | passed with listed gaps | `evidence/p1-ownership.json` |
+| P2 `processor/v1` envelope and `fons_query_v1` imports | passed with listed gaps | `evidence/p2-processor.json`, `evidence/p2-schema.json` |
+| P3 React shared runtime with independently built plugins | passed with listed gaps | `evidence/p3-react.json` |
 | P4 Windows arm64 native execution | blocked | `evidence/p4-windows-arm64.json` |
+
+F0 itself is not closed by this note. The three passing experiments cover the scenarios listed under Verification; the gaps listed under Consequences still block an A01/A06/A08 support statement.
+
+A first revision of P2 used a self-invented envelope and a single `count_rows` import. That revision was rejected in review and replaced: P2 now sends the documented nine-field request, accepts only the `ok:true`/`ok:false` response forms, and calls all four `fons_query_v1` imports. Envelopes are validated independently against `docs/contracts/processor-v1.schema.json`.
 
 Toolchain actually observed on the host:
 
 | Item | Observed | Note |
 | --- | --- | --- |
 | OS / CPU | Debian 12, Linux x86_64, 4 vCPU | No Windows or ARM hardware |
-| Go | go1.26.0 linux/amd64 | The module's `go` directive moved the toolchain forward; P1/P2 binaries were produced by go1.25.5 and record that version |
+| Go | go1.26.0 linux/amd64 | The module's `go` directive moved the toolchain forward; P1 evidence records go1.25.5, which produced that binary |
 | Node | v22.23.4 | Drives Vite and Playwright |
 | PostgreSQL | postgres:16.14 | Ephemeral `--rm` container on 127.0.0.1:55432 |
 | Chrome for Testing | 151.0.7922.34 | Headless, driven by playwright-core |
 | React | 19.3.1 | Served once through the host import map |
+| jsonschema | 4.26.0 | Independent envelope validation |
 
 The PostgreSQL instance was created with `docker run --rm` for the experiment. The documented Portainer endpoint (172.18.0.2:9000) returned HTTP 000 and no credential file existed, so the compose lifecycle reserved for Portainer was not used.
 
@@ -50,11 +55,18 @@ Running the Windows arm64 probe through emulation was considered and rejected: t
 
 ## Consequences
 
-The F0 questions that needed a real database, a real guest, and a real browser now have measured answers instead of assumptions: takeover ordering, guest instantiation cost, and shared-runtime behavior are recorded with numbers.
+The F0 questions that needed a real database, a real guest, and a real browser now have measured answers instead of assumptions: takeover ordering after lock loss, serialization conflicts, guest instantiation cost, query-import budgets, and shared-runtime behavior are recorded with numbers.
 
 The prototypes stay outside the product tree, so F1 can start from a clean skeleton. Their maintenance cost is low and they may be deleted once the corresponding design contracts are revised or confirmed.
 
-Limits that remain: P4 is blocked until a native Windows arm64 host exists, so no platform support statement may cite F0. The Go archive was served through a proxy that changed its contents (a request for go1.27.3 returned go1.25.5), so any conclusion tied to compiler behavior must be re-checked if the toolchain changes. The PostgreSQL measurements use a single-host container with default settings, which exercises protocol ordering rather than production tuning. The React result comes from one headless Chrome build on Linux and says nothing about other browsers.
+Limits that remain, and that keep F0 open:
+
+- P1 does not cover statement_timeout, deadlock detection (40P01), or a race where two takeovers both start after the lock holder disappears. Its measurements come from one container with default settings.
+- P2 does not cover cross-instance handle reuse, out-of-bounds pointer arithmetic, query dependency registration, pipeline chains, or pre-registered performance thresholds. The four-import signatures are exercised but not frozen.
+- P3 does not cover an already-loaded old page talking to a newer host, tampered plugin assets beyond a 404, or a complete dependency graph across independent builds.
+- P4 stays blocked until a native Windows arm64 host exists; SQLite backup, the named-pipe channel, durable artifact publication, and native stop handling are unverified. No platform support statement may cite F0.
+- The Go archive was served through a proxy that changed its contents (a request for go1.27.3 returned go1.25.5), so conclusions tied to compiler behavior must be re-checked if the toolchain changes.
+- The React and PostgreSQL results come from one host configuration and one browser build.
 
 Revisit this decision when F1 creates real packages, when a Windows arm64 runner becomes available, or when the toolchain is pinned by the release lock.
 
@@ -62,9 +74,9 @@ Revisit this decision when F1 creates real packages, when a Windows arm64 runner
 
 Commands and observed outcomes are stored next to the evidence:
 
-- P1: takeover blocked 1.202s behind an in-flight old-epoch transaction; stale epoch row lock re-check saw `epoch-2` and its conditional update matched 0 rows; a takeover with `lock_timeout=300ms` failed with SQLSTATE 55P03; the fact committed under the old epoch survived the handover.
-- P2: a 3.2 MB Go wasip1 guest compiled in 1.16s; round trip returned 42; the read-only host import returned 42 as a decimal string; truncated JSON, an oversized response, and a 2s guest cancelled at 200ms were all rejected; 200 concurrent calls across 8 workers finished in 562ms with no failures; wasm p50 was 6.08ms against 0.655ns for the equivalent in-process call.
-- P3: two independent plugin bundles reported `reactIsHostReact=true` and `themeIsHostContext=true`; a theme change reached both; hook state stayed isolated; a plugin declaring `react ^18` was rejected against the host's 19.3.1; no uncaught page errors.
-- P4: the probe passes on linux/amd64 and cross-compiles to a 14.4 MB PE32+ AArch64 binary, but native execution is not recorded.
+- P1: after the instance-lock holder disconnected, a second session acquired the instance lock, and its takeover still blocked for 302ms behind the in-flight old-epoch transaction; the new epoch committed 2ms after that transaction. A stale epoch re-check saw `epoch-2`, its conditional update matched 0 rows, a `lock_timeout=300ms` takeover failed with SQLSTATE 55P03, and a concurrent SERIALIZABLE writer failed with SQLSTATE 40001. The fact committed under the old epoch survived the handover.
+- P2: 17 steps pass. The documented request/response round trip returns `value_text=42`. A 64-bit value (9007199254740993) returns as the decimal string `18014398509481986`. The host rejects truncated JSON, a second document, a mismatched invocation ID, a valid response followed by a trap, a 64 KiB+ valid response, an 8 KiB+ stderr flood, and a request with a duplicate key. A 2s guest sleep and a blocking query import are both cancelled by their deadlines (200ms and 301ms). The query imports return -2 for a short buffer, -4 at the budget, and -3 after close. Round-trip p50 is 7.19ms over 30 calls; 120 concurrent calls across 8 workers finish in 446ms with no failures. All 24 saved envelopes are checked with `jsonschema` against the repository schema; every envelope in the expected-valid set passes and the deliberately malformed ones fail.
+- P3: 14 steps pass. Two independently built plugins mount with `reactIsHostReact`, `themeIsHostContext` and `routeIsHostContext` all true; theme and route changes reach both; hook state stays isolated; `react 19.3.1 is outside [18.0.0, 19.0.0)` and `outside [19.99.0, 20.0.0)` are both rejected; a missing plugin yields `load failed` without stopping the others; no uncaught page errors.
+- P4: the probe passes on linux/amd64 (SQLite, guest round trip, four imports, 250ms cancellation) and cross-compiles to a 14.4 MB PE32+ AArch64 binary. `verify.ps1` refuses non-Arm64 OS or process architectures, checks `go env GOOS/GOARCH`, and rejects a probe payload that does not report `windows/arm64`. Native execution is not recorded.
 
-Not covered: production load, other browsers, other Go toolchains, and native Windows or ARM hardware.
+Not covered: production load, other browsers, other Go toolchains, native Windows or ARM hardware, and the specific gaps listed under Consequences.

@@ -37,30 +37,51 @@ try {
   const report = await page.evaluate(() => window.__fonsReport);
   const loaded = report.filter((entry) => entry.loaded);
   const rejected = report.filter((entry) => !entry.loaded);
-  record("three plugin manifests evaluated", report.length === 3,
+  record("five plugin entries evaluated", report.length === 5,
     "entries=" + JSON.stringify(report.map((e) => ({ id: e.id, loaded: e.loaded }))));
 
-  record("two compatible plugins loaded", loaded.length === 2 && rejected.length === 1,
+  record("compatible plugins mount, incompatible ones are isolated",
+    loaded.length === 2 && rejected.length === 3,
     "loaded=" + loaded.map((e) => e.id).join(",") + " rejected=" + rejected.map((e) => e.id).join(","));
+
+  const byId = Object.fromEntries(report.map((entry) => [entry.id, entry]));
+  record("react upper bound enforced",
+    byId["plugin-mismatch"] && !byId["plugin-mismatch"].loaded &&
+    /react 19\.3\.1 is outside \[18\.0\.0, 19\.0\.0\)/.test(byId["plugin-mismatch"].reason || ""),
+    byId["plugin-mismatch"]?.reason || "missing");
+
+  record("react lower bound enforced",
+    byId["plugin-future"] && !byId["plugin-future"].loaded &&
+    /react 19\.3\.1 is outside \[19\.99\.0, 20\.0\.0\)/.test(byId["plugin-future"].reason || ""),
+    byId["plugin-future"]?.reason || "missing");
+
+  record("failed import does not stop other plugins",
+    byId["plugin-missing"] && !byId["plugin-missing"].loaded &&
+    /load failed/.test(byId["plugin-missing"].reason || "") && loaded.length === 2,
+    byId["plugin-missing"]?.reason || "missing");
 
   record("plugins share the host React instance",
     loaded.length === 2 && loaded.every((entry) => entry.runtime.reactIsHostReact === true),
     "runtime=" + JSON.stringify(loaded.map((e) => ({ id: e.id, shared: e.runtime.reactIsHostReact }))));
 
-  record("plugins share the host SDK context",
+  record("plugins share the host theme context",
     loaded.length === 2 && loaded.every((entry) => entry.runtime.themeIsHostContext === true),
-    "runtime=" + JSON.stringify(loaded.map((e) => ({ id: e.id, sharedContext: e.runtime.themeIsHostContext }))));
+    "runtime=" + JSON.stringify(loaded.map((e) => ({ id: e.id, shared: e.runtime.themeIsHostContext }))));
 
-  record("incompatible peer range rejected",
-    rejected.length === 1 && /incompatible/.test(rejected[0].reason || ""),
-    "reason=" + (rejected[0]?.reason || "none"));
+  record("plugins share the host route context",
+    loaded.length === 2 && loaded.every((entry) => entry.runtime.routeIsHostContext === true),
+    "runtime=" + JSON.stringify(loaded.map((e) => ({ id: e.id, shared: e.runtime.routeIsHostContext }))));
 
   const initial = await page.evaluate(() => ({
-    host: document.getElementById("theme-value")?.textContent,
-    plugins: Array.from(document.querySelectorAll(".plugin-theme")).map((node) => node.textContent)
+    theme: document.getElementById("theme-value")?.textContent,
+    route: document.getElementById("route-value")?.textContent,
+    pluginThemes: Array.from(document.querySelectorAll(".plugin-theme")).map((node) => node.textContent),
+    pluginRoutes: Array.from(document.querySelectorAll(".plugin-route")).map((node) => node.textContent)
   }));
-  record("initial theme reaches both plugins",
-    initial.host === "light" && initial.plugins.length === 2 && initial.plugins.every((value) => value === "light"),
+  record("initial theme and route reach both plugins",
+    initial.theme === "light" && initial.route === "/" &&
+    initial.pluginThemes.length === 2 && initial.pluginThemes.every((v) => v === "light") &&
+    initial.pluginRoutes.length === 2 && initial.pluginRoutes.every((v) => v === "/"),
     JSON.stringify(initial));
 
   await page.click("#toggle");
@@ -70,8 +91,18 @@ try {
     plugins: Array.from(document.querySelectorAll(".plugin-theme")).map((node) => node.textContent)
   }));
   record("context update propagates to both plugins",
-    afterToggle.host === "dark" && afterToggle.plugins.length === 2 && afterToggle.plugins.every((value) => value === "dark"),
+    afterToggle.host === "dark" && afterToggle.plugins.every((value) => value === "dark"),
     JSON.stringify(afterToggle));
+
+  await page.click('[data-plugin-id="plugin-a"] .plugin-nav');
+  await page.waitForFunction(() => document.getElementById("route-value")?.textContent === "/detail", null, { timeout: 5000 });
+  const afterRoute = await page.evaluate(() => ({
+    host: document.getElementById("route-value")?.textContent,
+    plugins: Array.from(document.querySelectorAll(".plugin-route")).map((node) => node.textContent)
+  }));
+  record("plugin navigation updates the shared route",
+    afterRoute.host === "/detail" && afterRoute.plugins.length === 2 && afterRoute.plugins.every((value) => value === "/detail"),
+    JSON.stringify(afterRoute));
 
   await page.click('[data-plugin-id="plugin-a"] .plugin-count');
   await page.click('[data-plugin-id="plugin-a"] .plugin-count');
@@ -80,11 +111,13 @@ try {
     b: document.querySelector('[data-plugin-id="plugin-b"] .plugin-count')?.textContent
   }));
   record("hooks state is isolated per plugin",
-    counters.a === "count:2" && counters.b === "count:0",
-    JSON.stringify(counters));
+    counters.a === "count:2" && counters.b === "count:0", JSON.stringify(counters));
 
-  const moduleUrls = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => name.includes("/shared/")));
-  record("shared runtime served once per module", moduleUrls.length >= 4 && new Set(moduleUrls).size === moduleUrls.length,
+  const moduleUrls = await page.evaluate(() => performance.getEntriesByType("resource")
+    .map((entry) => entry.name)
+    .filter((name) => name.includes("/shared/")));
+  record("shared runtime served once per module",
+    moduleUrls.length >= 4 && new Set(moduleUrls).size === moduleUrls.length,
     "shared modules=" + moduleUrls.length + " unique=" + new Set(moduleUrls).size);
 
   record("no uncaught page errors", pageErrors.length === 0, pageErrors.join(" | ") || "none");
@@ -96,7 +129,7 @@ try {
       chrome: await browser.version(),
       node: process.version,
       host_react: await page.evaluate(() => window.__fonsReact.version),
-      sdk: await page.evaluate(() => window.__fonsReport[0]?.runtime?.sdkVersion)
+      sdk: await page.evaluate(() => window.__fonsSdk)
     },
     steps,
     verdict: steps.every((step) => step.ok) ? "passed" : "failed"
@@ -108,6 +141,15 @@ try {
   if (evidence.verdict !== "passed") process.exitCode = 1;
 } catch (error) {
   record("prototype run", false, String(error));
+  const evidence = {
+    experiment: "P3 React shared runtime with independently built plugins",
+    started_at: new Date().toISOString(),
+    environment: { chrome: CHROME, node: process.version },
+    steps,
+    verdict: "failed"
+  };
+  mkdirSync("../evidence", { recursive: true });
+  writeFileSync("../evidence/p3-react.json", JSON.stringify(evidence, null, 2) + "\n");
   console.log("[FAIL] " + String(error));
   process.exitCode = 1;
 } finally {

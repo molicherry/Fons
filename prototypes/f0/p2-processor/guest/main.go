@@ -1,99 +1,370 @@
 //go:build wasip1 && wasm
 
-// Command processor is the F0 Go guest used to prove the processor/v1 transport:
-// one bounded JSON request on stdin, one JSON response on stdout, logs on stderr,
-// and one read-only host import.
+// Command processor is the F0 Go guest for the documented processor/v1
+// envelope. It uses the four read-only query imports from fons_query_v1 and
+// emits exactly one JSON document on stdout.
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"strconv"
 	"time"
+	"unsafe"
 )
 
-//go:wasmimport fons count_rows
-func countRows() int64
+//go:wasmimport fons_query_v1 query_open
+func queryOpen(reqPtr unsafe.Pointer, reqLen int32) int32
 
-type request struct {
-	ContractVersion string `json:"contract_version"`
-	InvocationID    string `json:"invocation_id"`
-	Input           struct {
-		Value       int64 `json:"value"`
-		SleepMS     int64 `json:"sleep_ms,omitempty"`
-		OutputBytes int   `json:"output_bytes,omitempty"`
-		Malformed   bool  `json:"malformed,omitempty"`
-	} `json:"input"`
+//go:wasmimport fons_query_v1 query_len
+func queryLen(handle int32) int32
+
+//go:wasmimport fons_query_v1 query_read
+func queryRead(handle int32, dstPtr unsafe.Pointer, dstCapacity int32) int32
+
+//go:wasmimport fons_query_v1 query_close
+func queryClose(handle int32) int32
+
+type contractRef struct {
+	ID      string `json:"id"`
+	Version string `json:"version"`
 }
 
-type response struct {
-	ContractVersion string `json:"contract_version"`
-	InvocationID    string `json:"invocation_id"`
-	Result          struct {
-		Value    int64  `json:"value"`
-		RowCount string `json:"row_count"`
-	} `json:"result"`
+type providerRef struct {
+	ID         string `json:"id"`
+	Release    string `json:"release"`
+	Generation string `json:"generation"`
+}
+
+type request struct {
+	ABI             string          `json:"abi"`
+	InvocationID    string          `json:"invocation_id"`
+	Provider        providerRef     `json:"provider"`
+	Contract        contractRef     `json:"contract"`
+	BindingRevision string          `json:"binding_revision"`
+	ConfigRevision  string          `json:"config_revision"`
+	Input           json.RawMessage `json:"input"`
+	Snapshot        json.RawMessage `json:"snapshot"`
+	Config          json.RawMessage `json:"config"`
+}
+
+type input struct {
+	Value   int64  `json:"value"`
+	Fault   string `json:"fault,omitempty"`
+	SleepMS int64  `json:"sleep_ms,omitempty"`
+}
+
+type result struct {
+	ValueText string `json:"value_text"`
+	QueryRows string `json:"query_rows"`
+}
+
+type successEnvelope struct {
+	ABI          string `json:"abi"`
+	InvocationID string `json:"invocation_id"`
+	OK           bool   `json:"ok"`
+	Result       result `json:"result"`
+}
+
+type failureEnvelope struct {
+	ABI          string      `json:"abi"`
+	InvocationID string      `json:"invocation_id"`
+	OK           bool        `json:"ok"`
+	Error        failureBody `json:"error"`
+}
+
+type failureBody struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+type queryResponse struct {
+	OK    bool `json:"ok"`
+	Value struct {
+		Rows string `json:"rows"`
+	} `json:"value"`
 }
 
 func main() {
-	raw, err := io.ReadAll(os.Stdin)
+	raw, err := io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
 	if err != nil {
 		die("read stdin: %v", err)
 	}
 	if len(raw) == 0 {
 		die("empty request")
 	}
-
+	if err := rejectDuplicateKeys(raw); err != nil {
+		emitFailure(peekInvocationID(raw), "INVALID_REQUEST", err.Error())
+		return
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
 	var req request
-	if err := json.Unmarshal(raw, &req); err != nil {
-		die("decode request: %v", err)
-	}
-	if req.ContractVersion != "processor/v1" {
-		die("unsupported contract_version %q", req.ContractVersion)
-	}
-
-	fmt.Fprintf(os.Stderr, "processor: invocation %s start\n", req.InvocationID)
-
-	if req.Input.SleepMS > 0 {
-		time.Sleep(time.Duration(req.Input.SleepMS) * time.Millisecond)
-	}
-	if req.Input.OutputBytes > 0 {
-		chunk := make([]byte, 4096)
-		for i := range chunk {
-			chunk[i] = 'x'
-		}
-		for written := 0; written < req.Input.OutputBytes; {
-			n := req.Input.OutputBytes - written
-			if n > len(chunk) {
-				n = len(chunk)
-			}
-			if _, err := os.Stdout.Write(chunk[:n]); err != nil {
-				die("write stdout: %v", err)
-			}
-			written += n
-		}
+	if err := decoder.Decode(&req); err != nil {
+		emitFailure("unknown", "INVALID_REQUEST", "decode: "+err.Error())
 		return
 	}
-	if req.Input.Malformed {
-		os.Stdout.WriteString("{\"contract_version\":")
+	if err := validateRequest(req); err != nil {
+		emitFailure(req.InvocationID, "INVALID_REQUEST", err.Error())
 		return
 	}
 
-	var resp response
-	resp.ContractVersion = "processor/v1"
-	resp.InvocationID = req.InvocationID
-	resp.Result.Value = req.Input.Value * 2
-	resp.Result.RowCount = strconv.FormatInt(countRows(), 10)
+	var in input
+	if err := json.Unmarshal(req.Input, &in); err != nil {
+		emitFailure(req.InvocationID, "INVALID_INPUT", err.Error())
+		return
+	}
 
-	enc, err := json.Marshal(resp)
+	if in.SleepMS > 0 {
+		time.Sleep(time.Duration(in.SleepMS) * time.Millisecond)
+	}
+	if in.Fault == "stderr_flood" {
+		chunk := bytes.Repeat([]byte("s"), 4096)
+		for i := 0; i < 64; i++ {
+			os.Stderr.Write(chunk)
+		}
+	}
+
+	rows, err := queryRows(in.Fault)
 	if err != nil {
-		die("encode response: %v", err)
+		emitFailure(req.InvocationID, "QUERY_FAILED", err.Error())
+		return
 	}
-	if _, err := os.Stdout.Write(enc); err != nil {
-		die("write stdout: %v", err)
+
+	value := in.Value * 2
+	res := successEnvelope{
+		ABI:          "processor/v1",
+		InvocationID: req.InvocationID,
+		OK:           true,
+		Result: result{
+			ValueText: strconv.FormatInt(value, 10),
+			QueryRows: rows,
+		},
 	}
+
+	switch in.Fault {
+	case "malformed":
+		os.Stdout.WriteString("{\"abi\":")
+		return
+	case "double":
+		encode(res)
+		encode(res)
+		return
+	case "wrong_invocation":
+		res.InvocationID = "other-invocation"
+		encode(res)
+		return
+	case "trap_after_write":
+		encode(res)
+		panic("guest trap after writing a valid response")
+	case "oversize":
+		big := make([]byte, 70000)
+		for i := range big {
+			big[i] = 'x'
+		}
+		encoded, err := json.Marshal(map[string]any{
+			"abi":           "processor/v1",
+			"invocation_id": req.InvocationID,
+			"ok":            true,
+			"result": map[string]any{
+				"value_text": strconv.FormatInt(value, 10),
+				"query_rows": rows,
+				"padding":    string(big),
+			},
+		})
+		if err != nil {
+			die("encode oversize: %v", err)
+		}
+		os.Stdout.Write(encoded)
+		return
+	}
+	encode(res)
+}
+
+func queryRows(fault string) (string, error) {
+	switch fault {
+	case "query_budget":
+		for i := 0; i < 6; i++ {
+			handle := openQuery(`{"query":"example.row_count","version":"1.0.0","input":{}}`)
+			if handle < 0 {
+				return "", fmt.Errorf("query_open returned %d", handle)
+			}
+		}
+		return "", fmt.Errorf("query budget was not enforced")
+	case "query_after_close":
+		handle := openQuery(`{"query":"example.row_count","version":"1.0.0","input":{}}`)
+		if handle < 0 {
+			return "", fmt.Errorf("query_open returned %d", handle)
+		}
+		if code := queryClose(handle); code != 0 {
+			return "", fmt.Errorf("query_close returned %d", code)
+		}
+		length := queryLen(handle)
+		if length >= 0 {
+			return "", fmt.Errorf("query_len after close returned %d", length)
+		}
+		if length != -3 {
+			return "", fmt.Errorf("expected -3 after close, got %d", length)
+		}
+		return strconv.Itoa(int(length)), nil
+	case "query_small_buffer":
+		handle := openQuery(`{"query":"example.row_count","version":"1.0.0","input":{}}`)
+		if handle < 0 {
+			return "", fmt.Errorf("query_open returned %d", handle)
+		}
+		defer queryClose(handle)
+		length := queryLen(handle)
+		if length <= 0 {
+			return "", fmt.Errorf("query_len returned %d", length)
+		}
+		buffer := make([]byte, 2)
+		if code := queryRead(handle, unsafe.Pointer(&buffer[0]), int32(len(buffer))); code != -2 {
+			return "", fmt.Errorf("expected -2 for a small buffer, got %d", code)
+		}
+		return "", fmt.Errorf("query_read returned -2 for a 2-byte buffer")
+	case "blocking_query":
+		return queryValue(openQuery(`{"query":"example.blocking","version":"1.0.0","input":{}}`), 0)
+	}
+	handle := openQuery(`{"query":"example.row_count","version":"1.0.0","input":{}}`)
+	if handle < 0 {
+		return "", fmt.Errorf("query_open returned %d", handle)
+	}
+	defer queryClose(handle)
+	length := queryLen(handle)
+	if length < 0 {
+		return "", fmt.Errorf("query_len returned %d", length)
+	}
+	return queryValue(handle, int(length))
+}
+
+// queryValue reads and closes an open handle. length <= 0 means it still has to
+// be queried.
+func queryValue(handle int32, length int) (string, error) {
+	if handle < 0 {
+		return "", fmt.Errorf("query_open returned %d", handle)
+	}
+	defer queryClose(handle)
+	if length <= 0 {
+		length = int(queryLen(handle))
+		if length < 0 {
+			return "", fmt.Errorf("query_len returned %d", length)
+		}
+	}
+	buffer := make([]byte, length)
+	if code := queryRead(handle, unsafe.Pointer(unsafe.SliceData(buffer)), int32(len(buffer))); code != int32(length) {
+		return "", fmt.Errorf("query_read returned %d for %d bytes", code, length)
+	}
+	var parsed queryResponse
+	if err := json.Unmarshal(buffer, &parsed); err != nil {
+		return "", fmt.Errorf("decode query response: %w", err)
+	}
+	if !parsed.OK {
+		return "", fmt.Errorf("query was refused")
+	}
+	return parsed.Value.Rows, nil
+}
+
+func openQuery(request string) int32 {
+	raw := []byte(request)
+	return queryOpen(unsafe.Pointer(unsafe.SliceData(raw)), int32(len(raw)))
+}
+
+func validateRequest(req request) error {
+	if req.ABI != "processor/v1" {
+		return fmt.Errorf("abi must be processor/v1")
+	}
+	if req.InvocationID == "" {
+		return fmt.Errorf("invocation_id is required")
+	}
+	if req.Provider.ID == "" || req.Provider.Release == "" || req.Provider.Generation == "" {
+		return fmt.Errorf("provider fields are required")
+	}
+	if req.Contract.ID == "" || req.Contract.Version == "" {
+		return fmt.Errorf("contract fields are required")
+	}
+	if req.BindingRevision == "" || req.ConfigRevision == "" {
+		return fmt.Errorf("revision fields are required")
+	}
+	return nil
+}
+
+func encode(value any) {
+	data, err := json.Marshal(value)
+	if err != nil {
+		die("encode: %v", err)
+	}
+	os.Stdout.Write(data)
+}
+
+func emitFailure(invocation, code, message string) {
+	encode(failureEnvelope{
+		ABI:          "processor/v1",
+		InvocationID: invocation,
+		OK:           false,
+		Error:        failureBody{Code: code, Message: message},
+	})
+}
+
+func peekInvocationID(data []byte) string {
+	var probe struct {
+		InvocationID string `json:"invocation_id"`
+	}
+	_ = json.Unmarshal(data, &probe)
+	if probe.InvocationID == "" {
+		return "unknown"
+	}
+	return probe.InvocationID
+}
+
+func rejectDuplicateKeys(data []byte) error {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	return scanValue(decoder)
+}
+
+func scanValue(decoder *json.Decoder) error {
+	token, err := decoder.Token()
+	if err != nil {
+		return err
+	}
+	delim, ok := token.(json.Delim)
+	if !ok {
+		return nil
+	}
+	switch delim {
+	case '{':
+		seen := map[string]bool{}
+		for decoder.More() {
+			keyToken, err := decoder.Token()
+			if err != nil {
+				return err
+			}
+			key, ok := keyToken.(string)
+			if !ok {
+				return fmt.Errorf("object key is not a string")
+			}
+			if seen[key] {
+				return fmt.Errorf("duplicate key %q", key)
+			}
+			seen[key] = true
+			if err := scanValue(decoder); err != nil {
+				return err
+			}
+		}
+		_, err = decoder.Token()
+		return err
+	case '[':
+		for decoder.More() {
+			if err := scanValue(decoder); err != nil {
+				return err
+			}
+		}
+		_, err = decoder.Token()
+		return err
+	}
+	return nil
 }
 
 func die(format string, args ...any) {

@@ -7,7 +7,8 @@ const hostDist = join(root, "host/dist");
 const pluginFiles = {
   "plugin-a": join(root, "plugin-a/dist/plugin-a.js"),
   "plugin-b": join(root, "plugin-b/dist/plugin-b.js"),
-  "plugin-mismatch": join(root, "plugin-mismatch/dist/plugin-mismatch.js")
+  "plugin-mismatch": join(root, "plugin-mismatch/dist/plugin-mismatch.js"),
+  "plugin-future": join(root, "plugin-future/dist/plugin-future.js")
 };
 const types = {
   ".html": "text/html; charset=utf-8",
