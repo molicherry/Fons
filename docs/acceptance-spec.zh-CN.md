@@ -1,5 +1,7 @@
 # Fons 测试与验收规格
 
+[English](acceptance-spec.md) | 简体中文
+
 | 项目 | 内容 |
 | --- | --- |
 | 文档标识 | FONS-ACCEPTANCE |
@@ -7,7 +9,7 @@
 | 状态 | 设计规格草案；全部框架用例尚未执行 |
 | 责任边界 | 设计方规定实验、预期结果与证据；实施方建立测试入口；验收方独立复现并判定 |
 
-本文把[主设计 A01～A12](design.zh-CN.md#section-14)细化为可实施的测试规格。约束来源为[架构约束](architecture-constraints.zh-CN.md)，字段、接口和状态语义见[详细设计索引](detailed-design/README.md)。本文没有提供测试程序或运行结果；用例编号存在不表示对应功能已经完成。现有笔记检查 CI 不能证明本文任一框架用例通过。
+本文把[主设计 A01～A12](design.zh-CN.md#section-14)细化为可实施的测试规格。约束来源为[架构约束](architecture-constraints.zh-CN.md)，字段、接口和状态语义见[详细设计索引](detailed-design/README.zh-CN.md)。本文没有提供测试程序或运行结果；用例编号存在不表示对应功能已经完成。现有笔记检查 CI 不能证明本文任一框架用例通过。
 
 ## 1. 判定、环境与证据
 

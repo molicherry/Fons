@@ -1,0 +1,77 @@
+# Fons Implementation Plan
+
+English | [简体中文](implementation-plan.zh-CN.md)
+
+Updated: 2026-10-31. Based on the [project design v0.3](design.md), [architecture constraints](architecture-constraints.md), and [detailed design](detailed-design/README.md).
+
+The repository is at the design-baseline stage, with no running implementation, performance data, or platform acceptance results. This document is for the subsequent implementation team and divides the design into development batches that can be demonstrated and verified independently. The current design assignment covers architecture, detailed design, and acceptance specifications, rather than prototype or framework code; delivery order and status are in the detailed design index. Every code batch must also deliver usage examples, necessary behavior tests, and evidence. Directory/interface counts alone do not establish progress.
+
+Every batch follows the [engineering and decision-recording rules](development.md): search for and maintain relevant notes before nontrivial decisions, and change status only after actual completion and verification. The shared rules and development checks already in the repository do not mean F0 risk prototypes or framework features are complete.
+
+## 1. Implementation Order
+
+First use the detailed design index to confirm handoff readiness of the public contracts and current batch scope. The implementation team verifies high-risk assumptions; the design owner revises the affected contracts from those results. One business flow then drives the minimal framework, followed by more plugin forms and data sources. The main sequence is:
+
+```text
+F0 risk prototypes
+ → F1 SQLite + headless business flow
+ → F2a independent Wasm processors
+ → F2b independent React UI plugins
+ → F2c multiple data sources and persistent execution
+ → F3 combinations, faults, and four-platform acceptance
+ → F4 release
+```
+
+F0 prototypes may proceed in parallel, and independent F2b/F2c work may start early. Shared contracts and acceptance results connect stages; all development need not be strictly serial. When platform hardware or dependencies block work, record the unpassed items and continue unrelated work without marking the blocked stage complete.
+
+## 2. F0: Prove the Critical Assumptions First
+
+Select candidate Go, SQLite, wazero, React, and other versions, minimum OS versions, and licensing requirements; obtain native devices or trusted runners for all four targets. Use isolated, disposable prototypes to verify four risks before designing a complete SDK:
+
+| Prototype | Question to answer | Completion evidence |
+| --- | --- | --- |
+| PG ownership | If the instance-lock connection is lost, can old transactions on other connections serialize correctly with epoch replacement? | Real PG multi-connection tests: takeover waits while the old transaction holds its lock; old-epoch writes are rejected after replacement |
+| Go/WASI | Do `_start`, stdin/stdout, read-only imports, and cancellation work? Is a new instance per call affordable? | An actual Go guest round trip; reclamation after timeout and excess resource use; latency, throughput, and memory comparisons with an equivalent Go function |
+| Shared React runtime | Can independently built plugins share hooks/context and SDK? | An integration example with the Host and two independent plugins, covering shared-dependency subpaths and incompatible versions |
+| Windows arm64 | Can the candidate SQLite/Wasm combination run on the real target? | Native initialization, reads/writes, Wasm calls, and cancellation records; cross-compilation is not substitute evidence |
+
+Experiment inputs, fault stop points, and decision rules are in the [acceptance specification](acceptance-spec.md). The implementation team records dependency versions, devices, steps, metrics, and failure reasons. The design owner defines experiment questions, criteria, and contract revisions after failure. Prototypes are not full F3 platform certification and must not replace field, state, and error semantics that design authors can specify beforehand.
+
+## 3. F1: Complete the First Running Application
+
+The first business flow is a headless data-processing service without users: submit an input, transform it with a built-in Go processor, save the result, and query it by operation_id. The application explicitly declares access mode without generating a user table. This stage does not require Web, Redis, task scheduling, or reliable messaging subsystems.
+
+Use four independently reviewable batches:
+
+1. **Startup and control storage**: establish the Go module, CLI, SQLite migration ledger, minimum control records, and local instance lock; provide initialization, startup, shutdown, and diagnostics entry points.
+2. **Modules and recovery**: implement explicit registration, dependency ordering, Start/Stop, resource scopes, desired/observed, and recovery startup, covering partial startup failure and stop timeout.
+3. **Invocation and commit**: implement InvocationContext, domain Repositories, same-source transactions, epoch checks, commit gate, revision/CAS, and atomic command receipts. Fix one processing extension point first instead of prematurely generalizing every composition mode.
+4. **End-to-end example**: complete the input-to-query-result flow; verify restart, duplicate commands, concurrent conflicts, revocation, unknown commits, and recovery; establish resource and latency budgets.
+
+F1 minimally verifies local management channels, durable file publication, and shutdown on all four targets. Interface validation may add one representative Talus authorization command or cancellable operation, using independent test data without production connections or Talus private packages.
+
+F1 exits when a real business flow runs and recovers after failure, with actual SQLite evidence for relevant A01–A05 behavior and single-database A11 from the main design. Unavailable plugin or multi-source capabilities must not be reported as enabled.
+
+## 4. F2: Add Extension Capabilities Individually
+
+| Batch | Implementation scope | Exit condition |
+| --- | --- | --- |
+| F2a processing extensions | Exact processor/v1 Schema/imports, a real Go plugin project, restricted host imports, artifact validation/installation, grant/binding, snapshots, and change plans | Replace a processor through an independent artifact without changing the Host; pass authorization-intersection, stale-plan rejection, resource-limit, and installation-crash recovery checks; freeze ABI after meeting F1 budgets |
+| F2b Web extensions | React template, versioned API/contribution manifest, shared import map, independent UI artifacts, change notifications, and requery | Independently install plugins; correct hooks/context, old-page refresh, cache/subscription recovery, and version rejection; freeze Web SDK after compatibility examples |
+| F2c multiple sources and execution | PG primary/business stores, named sources, shared pools and rebinding, optional Redis, outbox/inbox, and persistent tasks | Pass both primary-store combinations; specify target fencing, connection switching, and cross-source boundaries; separately accept caches and business facts; consumer effects and inbox share a transaction; task retries and unknown outcomes can be reconciled |
+
+Split F2c further into PG adaptation, Redis caching, source switching, reliable events/tasks, and Redis fact storage. Cache tests must not stand in for fact-durability tests. If an earlier example genuinely needs reliable tasks/events, implement the minimum capability early and deliver the corresponding atomicity/recovery acceptance at the same time.
+
+## 5. F3/F4: Produce a Maintainable Release
+
+F3 runs independent headless/Web examples and the SQLite+PG+Redis and PG+Redis combinations. Inject faults from A01–A12, covering lock loss, process interruption, unknown commits, old-instance writes, missing artifacts, failed migrations, and coordinated recovery. Run one dependency lock in native environments on all four platforms and verify growth during stable operation, cleanup, and backpressure.
+
+F4 delivers SDKs, templates, binaries, optional images, upgrade tools, dependency locks, license information, and support matrices. Completion of first-release support may be claimed only after every gate for all four targets passes. Capabilities without evidence remain unverified. Formal Talus migration follows F4 and separately completes data, authorization, key, Agent/terminal-protocol, and cutover drills.
+
+## 6. Code Boundaries and Verification Methods
+
+Build code incrementally along the main design's `cmd/fons`, `core`, `control`, `storage`, `plugin`, `sdk`, and `examples` boundaries. F1 creates packages only for existing callers. SQL dialects stay in adapters; business tables stay in example applications; Wasm and Web do not become dependencies of the core. Keep implementation details in internal packages first; move interfaces into the public SDK after independent application verification.
+
+Use unit tests for pure logic, real databases for locks/transactions/migrations/receipts/recovery, subprocess tests for Host exit/two-process lock contention/crash windows, actual built artifacts for Wasm, and real-browser integration for UI. Run checks relevant to each batch; run complete combinations at stage acceptance.
+
+The current design delivery first completes consistency review of public boundaries, subsystem contracts, and acceptance specifications and closes gaps that design can settle. The subsequent implementation team supplies F0 prototypes and reproducible results under these specifications, then implements F1 startup/SQLite control storage. Design handoff readiness, interface freeze, implementation completion, and runtime acceptance are separate states and must not collapse into one “complete” label.

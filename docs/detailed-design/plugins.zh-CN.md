@@ -1,5 +1,7 @@
 # Fons 处理插件与制品详细设计
 
+[English](plugins.md) | 简体中文
+
 | 项目 | 内容 |
 | --- | --- |
 | 文档标识 | FONS-DD-PLUGINS |
@@ -8,7 +10,7 @@
 | 适用范围 | F2a；制品公共部分同时约束 F2b |
 | 上位约束 | [总体方案](../design.zh-CN.md) §5/6/8/9/10；[架构约束](../architecture-constraints.zh-CN.md) AR02～AR11 |
 
-本文规定安装器、运行宿主、处理插件 SDK 与领域 owner 之间的可观察契约。定义接口不表示已有实现、Schema 校验器、构建链或平台证明。跨文档状态及未决项统一见[详细设计索引](README.md)，执行结果见[验收规格](../acceptance-spec.zh-CN.md)。
+本文规定安装器、运行宿主、处理插件 SDK 与领域 owner 之间的可观察契约。定义接口不表示已有实现、Schema 校验器、构建链或平台证明。跨文档状态及未决项统一见[详细设计索引](README.zh-CN.md)，执行结果见[验收规格](../acceptance-spec.zh-CN.md)。
 
 ## 1. 职责与调用边界（P01）
 

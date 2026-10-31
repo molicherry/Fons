@@ -2,13 +2,15 @@
 
 Status: implemented
 
+[English](2026-10-30-shared-engineering-rules.md) | 简体中文
+
 ## Problem
 
 Fons 已有设计与实施计划，但没有会被不同 coding harness 共同发现的开发入口，也没有具体决策的记录与验证流程。只在一个客户端安装 skill 不能保证其他客户端或人工开发采用相同规则。
 
 ## Decision
 
-项目规范集中在 [工程规范](../../../../docs/development.md)，[AGENTS.md](../../../../AGENTS.md) 是公共入口。首版曾附带具体工具的引导文件；这部分决定已被[不维护具体工具适配层](2026-10-30-tool-independent-project-rules.md)取代。仓库采用四种笔记状态和六种分类，提供独立的 [Node 标准库校验](../../../../scripts/verify-notes.mjs)与 [CI 工作流](../../../../.github/workflows/verify-notes.yml)。既有架构设计继续按实际实现状态报告，本篇 implemented 仅表示开发规范与检查工具已经落地。
+项目规范集中在 [工程规范](../../../development.zh-CN.md)，[AGENTS.md](../../../AGENTS.zh-CN.md) 是公共入口。首版曾附带具体工具的引导文件；这部分决定已被[不维护具体工具适配层](2026-10-30-tool-independent-project-rules.zh-CN.md)取代。仓库采用四种笔记状态和六种分类，提供独立的 [Node 标准库校验](../../../../scripts/verify-notes.mjs)与 [CI 工作流](../../../../.github/workflows/verify-notes.yml)。既有架构设计继续按实际实现状态报告，本篇 implemented 仅表示开发规范与检查工具已经落地。
 
 校验区分当前树摘要与显式 Git 基线；无效基线失败，归档被改写或连同清单整体删除也会被检出。历史重写后的 CI 按事件 SHA 获取缺失基线，不将当前 HEAD 冒充变更前状态。校验不自动修改笔记或修复清单。
 

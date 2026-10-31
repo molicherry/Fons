@@ -8,9 +8,9 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { verifyNotes } from './verify-notes.mjs';
 
-const ACTIVE = '.agents/notes/implemented/process/2026-10-30-repository-notes.md';
-const ARCHIVE = '.agents/notes/archived/architecture/2026-10-29-old-decision.md';
-const MANIFEST = '.agents/notes/archived/manifest.json';
+const ACTIVE = 'docs/notes/implemented/process/2026-10-30-repository-notes.md';
+const ARCHIVE = 'docs/notes/archived/architecture/2026-10-29-old-decision.md';
+const MANIFEST = 'docs/notes/archived/manifest.json';
 const SCRIPT = fileURLToPath(new URL('./verify-notes.mjs', import.meta.url));
 
 function fixture(t) {
@@ -24,6 +24,9 @@ function put(root, name, content) {
   const file = path.join(root, name);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, content);
+  if (name.startsWith('docs/notes/') && name.endsWith('.md') && !name.endsWith('.zh-CN.md')) {
+    writeFileSync(file.replace(/\.md$/, '.zh-CN.md'), content);
+  }
 }
 
 function note(state = 'implemented', extra = '') {
@@ -39,8 +42,12 @@ function note(state = 'implemented', extra = '') {
 }
 
 function seal(root) {
-  const raw = readFileSync(path.join(root, ARCHIVE));
-  put(root, MANIFEST, JSON.stringify({ version: 1, files: { 'architecture/2026-10-29-old-decision.md': createHash('sha256').update(raw).digest('hex') } }));
+  const files = {};
+  for (const suffix of ['.md', '.zh-CN.md']) {
+    const name = ARCHIVE.replace(/\.md$/, suffix);
+    files[path.posix.relative('docs/notes/archived', name)] = createHash('sha256').update(readFileSync(path.join(root, name))).digest('hex');
+  }
+  put(root, MANIFEST, JSON.stringify({ version: 1, files }));
 }
 
 function git(root, ...args) {
@@ -58,22 +65,22 @@ test('valid lifecycle formats and relative links to repository documents pass', 
   const root = fixture(t);
   put(root, 'docs/design.md', '# Design\n');
   put(root, ACTIVE, note('implemented', '\n\n[设计](../../../../docs/design.md#section)'));
-  put(root, '.agents/notes/proposed/feature/2026-10-30-new-api.md', note('proposed'));
-  put(root, '.agents/notes/rejected/feature/2026-10-30-old-api.md', note('rejected'));
+  put(root, 'docs/notes/proposed/feature/2026-10-30-new-api.md', note('proposed'));
+  put(root, 'docs/notes/rejected/feature/2026-10-30-old-api.md', note('rejected'));
   assert.deepEqual(verifyNotes({ root }).errors, []);
 });
 
 test('a missing notes tree fails rather than vacuously passing', (t) => {
   const root = fixture(t);
-  rmSync(path.join(root, '.agents/notes'), { recursive: true });
+  rmSync(path.join(root, 'docs/notes'), { recursive: true });
   assert.match(verifyNotes({ root }).errors.join('\n'), /at least one decision note/);
 });
 
 test('illegal tree entries, impossible dates, and INDEX files fail', (t) => {
   const root = fixture(t);
-  put(root, '.agents/notes/implemented/process/2026-02-30-invalid.md', note());
-  put(root, '.agents/notes/implemented/process/INDEX.md', '# Index');
-  put(root, '.agents/notes/implemented/other/2026-10-30-other.md', note());
+  put(root, 'docs/notes/implemented/process/2026-02-30-invalid.md', note());
+  put(root, 'docs/notes/implemented/process/INDEX.md', '# Index');
+  put(root, 'docs/notes/implemented/other/2026-10-30-other.md', note());
   const errors = verifyNotes({ root }).errors.join('\n');
   assert.match(errors, /2026-02-30-invalid/);
   assert.match(errors, /INDEX/);
@@ -110,12 +117,12 @@ test('broken and escaping links are rejected while web and fragment links are ig
   const errors = verifyNotes({ root }).errors.join('\n');
   assert.match(errors, /missing local link target/);
   assert.match(errors, /link escapes repository/);
-  assert.equal(verifyNotes({ root }).errors.length, 2);
+  assert.equal(verifyNotes({ root }).errors.length, 4);
 });
 
 test('note symlinks are rejected', { skip: process.platform === 'win32' ? 'Windows symlink creation may require privileges' : false }, (t) => {
   const root = fixture(t);
-  symlinkSync(path.join(root, ACTIVE), path.join(root, '.agents/notes/implemented/process/2026-10-30-symlink.md'));
+  symlinkSync(path.join(root, ACTIVE), path.join(root, 'docs/notes/implemented/process/2026-10-30-symlink.md'));
   assert.match(verifyNotes({ root }).errors.join('\n'), /symbolic links are not allowed/);
 });
 
@@ -123,7 +130,7 @@ test('absolute local links are rejected rather than mistaken for external URI sc
   const root = fixture(t);
   put(root, ACTIVE, note('implemented', '\n\n[本地](file:///outside.md) [盘符](C:/outside.md)'));
   const errors = verifyNotes({ root }).errors;
-  assert.equal(errors.length, 2);
+  assert.equal(errors.length, 4);
   assert.ok(errors.every((error) => error.includes('local links must use relative POSIX paths')));
 });
 
@@ -132,7 +139,7 @@ test('a symlinked archive directory is rejected without reading its manifest', {
   const target = path.join(root, 'external-archive');
   mkdirSync(target);
   writeFileSync(path.join(target, 'manifest.json'), 'must-not-be-parsed');
-  symlinkSync(target, path.join(root, '.agents/notes/archived'));
+  symlinkSync(target, path.join(root, 'docs/notes/archived'));
   const errors = verifyNotes({ root }).errors;
   assert.equal(errors.length, 1);
   assert.match(errors[0], /symbolic links are not allowed/);
@@ -143,8 +150,8 @@ test('a symlinked notes root is rejected without parsing files through it', { sk
   const target = path.join(root, 'external-notes');
   mkdirSync(path.join(target, 'archived'), { recursive: true });
   writeFileSync(path.join(target, 'archived/manifest.json'), 'must-not-be-parsed');
-  rmSync(path.join(root, '.agents/notes'), { recursive: true });
-  symlinkSync(target, path.join(root, '.agents/notes'));
+  rmSync(path.join(root, 'docs/notes'), { recursive: true });
+  symlinkSync(target, path.join(root, 'docs/notes'));
   const errors = verifyNotes({ root }).errors.join('\n');
   assert.match(errors, /expected a real directory/);
   assert.doesNotMatch(errors, /invalid manifest/);
@@ -186,7 +193,7 @@ test('baseline prevents resealing changed history and deleting the complete arch
   seal(root);
   assert.deepEqual(verifyNotes({ root }).errors, []);
   assert.match(verifyNotes({ root, base }).errors.join('\n'), /previously sealed archive entry was changed or removed/);
-  rmSync(path.join(root, '.agents/notes/archived'), { recursive: true });
+  rmSync(path.join(root, 'docs/notes/archived'), { recursive: true });
   assert.match(verifyNotes({ root, base }).errors.join('\n'), /previously sealed archive entry was changed or removed/);
 });
 
@@ -197,6 +204,70 @@ test('first archive is allowed only against a valid baseline without a manifest'
   seal(root);
   assert.deepEqual(verifyNotes({ root, base }).errors, []);
   assert.match(verifyNotes({ root, base: 'not-a-commit' }).errors.join('\n'), /cannot read trusted archive baseline/);
+});
+
+test('every note requires its language partner and matching lifecycle status', (t) => {
+  const root = fixture(t);
+  const chinese = ACTIVE.replace(/\.md$/, '.zh-CN.md');
+  rmSync(path.join(root, chinese));
+  assert.match(verifyNotes({ root }).errors.join('\n'), /both English .md and Chinese .zh-CN.md notes are required/);
+  put(root, chinese, note('proposed'));
+  assert.match(verifyNotes({ root }).errors.join('\n'), /bilingual note Status values must match/);
+  put(root, chinese, note());
+  assert.deepEqual(verifyNotes({ root }).errors, []);
+});
+
+test('legacy notes in the working tree cannot be silently ignored', (t) => {
+  const root = fixture(t);
+  put(root, '.agents/notes/implemented/process/2026-10-30-legacy.md', note());
+  assert.match(verifyNotes({ root }).errors.join('\n'), /legacy notes must be moved to docs\/notes/);
+});
+
+test('legacy archive baseline protects the Chinese bytes after relocation and translation', (t) => {
+  const root = fixture(t);
+  const legacy = '.agents/notes/archived/architecture/2026-10-29-old-decision.md';
+  const raw = note('archived');
+  put(root, legacy, raw);
+  put(root, '.agents/notes/archived/manifest.json', JSON.stringify({ version: 1, files: {
+    'architecture/2026-10-29-old-decision.md': createHash('sha256').update(raw).digest('hex'),
+  } }));
+  const base = commit(root);
+  rmSync(path.join(root, '.agents'), { recursive: true });
+  put(root, ARCHIVE, note('archived', '\n\nNew English translation.'));
+  put(root, ARCHIVE.replace(/\.md$/, '.zh-CN.md'), raw);
+  seal(root);
+  assert.deepEqual(verifyNotes({ root, base }).errors, []);
+  put(root, ARCHIVE.replace(/\.md$/, '.zh-CN.md'), note('archived', '\n\n改写原中文。'));
+  seal(root);
+  assert.deepEqual(verifyNotes({ root }).errors, []);
+  assert.match(verifyNotes({ root, base }).errors.join('\n'), /previously sealed archive entry was changed or removed/);
+  rmSync(path.join(root, 'docs/notes/archived'), { recursive: true });
+  assert.match(verifyNotes({ root, base }).errors.join('\n'), /previously sealed archive entry was changed or removed/);
+});
+
+test('a newer baseline manifest cannot shadow conflicting legacy history', (t) => {
+  const root = fixture(t);
+  put(root, ARCHIVE, note('archived'));
+  seal(root);
+  const legacyRaw = note('archived', '\n\nDifferent trusted history.');
+  put(root, '.agents/notes/archived/architecture/2026-10-29-old-decision.md', legacyRaw);
+  put(root, '.agents/notes/archived/manifest.json', JSON.stringify({ version: 1, files: {
+    'architecture/2026-10-29-old-decision.md': createHash('sha256').update(legacyRaw).digest('hex'),
+  } }));
+  const base = commit(root);
+  rmSync(path.join(root, '.agents'), { recursive: true });
+  assert.match(verifyNotes({ root, base }).errors.join('\n'), /conflicting archive entries across note locations/);
+});
+
+test('an archive in either baseline location without its manifest is not a first archive', (t) => {
+  for (const location of ['docs/notes', '.agents/notes']) {
+    const root = fixture(t);
+    put(root, `${location}/archived/architecture/2026-10-29-old-decision.md`, note('archived'));
+    const base = commit(root);
+    rmSync(path.join(root, location, 'archived'), { recursive: true });
+    if (location.startsWith('.agents')) rmSync(path.join(root, '.agents'), { recursive: true });
+    assert.match(verifyNotes({ root, base }).errors.join('\n'), /archive exists without a manifest/);
+  }
 });
 
 test('CLI fails closed on an invalid baseline and reports the missing baseline scope', (t) => {

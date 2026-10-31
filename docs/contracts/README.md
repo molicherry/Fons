@@ -1,22 +1,24 @@
-# Fons 详细设计契约附件
+# Fons Detailed Design Contract Attachments
 
-版本：0.1。更新日期：2026-10-31。状态：设计附件；尚非生产校验器、数据库迁移或已发布 SDK。
+English | [简体中文](README.zh-CN.md)
 
-这些文件将详细设计的部分字段约束表示为可解析的 Schema、SQL 和固定样例。实现应以相同语义落实，不把设计 SQL 直接认作已经具备版本迁移、所有权取得或故障恢复的安装脚本。文档状态与尚需运行验证的条件见[详细设计交付索引](../detailed-design/README.md)。
+Version: 0.1. Updated: 2026-10-31. Status: design attachments, not production validators, database migrations, or released SDKs.
 
-| 附件 | 对应设计 | 检查边界 |
+These files express some detailed-design field constraints as parseable Schemas, SQL, and fixed examples. Implementations must preserve their semantics. Design SQL is not an installation script that already handles migration versions, ownership acquisition, or failure recovery. See the [detailed design delivery index](../detailed-design/README.md) for status and outstanding runtime validation.
+
+| Attachment | Owning design | Validation boundary |
 | --- | --- | --- |
-| [控制表 SQLite DDL](core-control.sqlite.sql) | [内核](../detailed-design/core.zh-CN.md) | 字段、键、约束、索引；不执行接管、迁移或业务提交协议 |
-| [内核固定样例](core-examples.json) | 内核管理协议、摘要与幂等 | 输入、规范化结果及预期值；不是运行报告 |
-| [插件 manifest Schema](plugin-manifest.schema.json) | [处理插件](../detailed-design/plugins.zh-CN.md) | 字段与结构；授权、文件内容、来源信任和跨字段语义仍须相应检查 |
-| [processor/v1 Schema](processor-v1.schema.json) | Wasm 请求/响应 | 信封及字段；不证明 guest/import 工具链与取消行为可行 |
-| [Web 贡献 Schema](web-contribution.schema.json) | [Web](../detailed-design/web.zh-CN.md) | UI 贡献与相关清单字段；不证明 React 共享运行时已通过 |
-| [持久执行 SQLite DDL](data-execution.sqlite.sql)、[PG DDL](data-execution.postgres.sql) | [数据源与持久执行](../detailed-design/data-execution.zh-CN.md) | 注册、所有权、事件、任务等持久模型；不提供跨源原子性 |
-| [备份清单 Schema](backup-v1.schema.json) | 联合备份与恢复 | 清单结构；摘要、密钥可恢复性与数据一致性须独立核验 |
-| [契约样例目录](examples/) | 各 Schema 的正反例 | valid/invalid 表示设计预期，语义拒绝不一定能只靠 Schema 表达 |
+| [SQLite control-table DDL](core-control.sqlite.sql) | [Core](../detailed-design/core.md) | Fields, keys, constraints, indexes; does not execute takeover, migration, or business-commit protocols |
+| [Core fixed examples](core-examples.json) | Core management protocol, digests, idempotency | Inputs, canonical output, expected values; not runtime reports |
+| [Plugin manifest Schema](plugin-manifest.schema.json) | [Processing plugins](../detailed-design/plugins.md) | Fields/structure; authorization, file contents, origin trust, and cross-field semantics need separate checks |
+| [processor/v1 Schema](processor-v1.schema.json) | Wasm requests/responses | Envelopes/fields; does not prove guest/import toolchains or cancellation feasibility |
+| [Web contribution Schema](web-contribution.schema.json) | [Web](../detailed-design/web.md) | UI contributions and related manifest fields; does not prove React runtime sharing |
+| [Durable-execution SQLite DDL](data-execution.sqlite.sql), [PG DDL](data-execution.postgres.sql) | [Data sources and durable execution](../detailed-design/data-execution.md) | Registration, ownership, event/task durable models; provides no cross-source atomicity |
+| [Backup manifest Schema](backup-v1.schema.json) | Coordinated backup and recovery | Manifest structure; digests, key recoverability, and data consistency require independent verification |
+| [Contract examples](examples/) | Positive/negative examples for each Schema | valid/invalid states design expectations; some semantic rejection cannot be expressed by Schema alone |
 
-JSON Schema 使用 Draft 2020-12。实现选用的校验器须声明所支持的 dialect 与关键字，固定依赖版本，并通过仓库样例和验收中的边界变体。外部 `$ref` 默认不允许在生产验证时任意联网解析；项目 Schema 相互引用使用固定版本的本地注册表。`$id` 是 Schema 标识，不是可假定已经上线的服务地址。
+JSON Schema uses Draft 2020-12. The selected implementation validator must declare its dialect/keyword support, lock its dependency version, and pass repository examples plus acceptance boundary variants. Production validation must not freely fetch external `$ref` URLs. Register project Schemas locally at fixed versions. `$id` identifies a Schema; it does not imply a deployed service.
 
-JSON 重复键必须由解析器在生成对象前拒绝，Schema 无法恢复已经被解析器覆盖的键。UTF-8 字节限制、request digest、路径规范化、release 摘要、内容相同与不相同的幂等重投、revision 及授权等语义要求按正文执行；通过 Schema 不等于可以提交或激活。
+JSON parsers must reject duplicate keys before constructing an object; Schema cannot recover keys a parser already overwrote. UTF-8 byte limits, request digests, path normalization, release digests, matching/conflicting idempotent redelivery, revisions, and authorization follow the prose contracts. Passing Schema does not authorize commit or activation.
 
-字段表、Schema、DDL 与示例发生冲突时，阻塞对应交接项并一并修正，不允许分别维护相互矛盾的“文档版”和“实现版”。检查设计 SQL 能否在内存数据库创建，只证明语法/部分约束成立，不证明指定驱动、WAL、锁、epoch 或四平台文件行为已经通过验收。
+If field tables, Schemas, DDL, and examples conflict, block the affected handoff and correct them together. Do not maintain contradictory “documentation” and “implementation” contracts. Creating design SQL in an in-memory database proves syntax and some constraints only, not the selected driver's WAL, locks, epoch barriers, or file behavior on four platforms.

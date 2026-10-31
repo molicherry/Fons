@@ -2,15 +2,17 @@
 
 Status: implemented
 
+[English](2026-10-30-tool-independent-project-rules.md) | 简体中文
+
 ## Problem
 
 项目要求是让任何开发者遵循同一规范。此前为各 harness 增加入口文件，把项目规则扩展成了具体工具的适配维护，偏离了这一要求。
 
 ## Decision
 
-仓库删除工具专属配置及额外 skill 包装，仅保留[公共工程规范](../../../../docs/development.md)、[贡献指南](../../../../CONTRIBUTING.md)、[通用索引](../../../../AGENTS.md)和仓库检查。使用者负责将规范提供给所用工具，项目不维护客户端适配矩阵或自动发现承诺。
+仓库删除工具专属配置及额外 skill 包装，仅保留[公共工程规范](../../../development.zh-CN.md)、[贡献指南](../../../CONTRIBUTING.zh-CN.md)、[通用索引](../../../AGENTS.zh-CN.md)和仓库检查。使用者负责将规范提供给所用工具，项目不维护客户端适配矩阵或自动发现承诺。
 
-本决定部分取代[共享工程规则](2026-10-30-shared-engineering-rules.md)中的工具适配部分；原有笔记结构、独立校验和 CI 继续有效。
+本决定部分取代[共享工程规则](2026-10-30-shared-engineering-rules.zh-CN.md)中的工具适配部分；原有笔记结构、独立校验和 CI 继续有效。
 
 ## Alternatives considered
 

@@ -1,23 +1,25 @@
-# Agent Note: 待填写的决策标题
+# Agent Note: Decision title to fill in
 
 Status: proposed
 
+English | [简体中文](proposed.zh-CN.md)
+
 ## Problem
 
-说明需要解决的问题、已有约束，以及为什么值得记录这次决定。
+Explain the problem to solve, existing constraints, and why recording the decision is worthwhile.
 
 ## Proposal
 
-描述拟采取的做法、影响范围和需要保持的边界。采纳但尚未落地的方案仍使用此状态。
+Describe the proposed approach, its scope, and boundaries that must remain intact. An adopted design that is not yet implemented retains this status.
 
 ## Alternatives considered
 
-只记录真实考虑过的备选：先说明其优点与适用条件，再说明未采用的依据。确无备选时明确原因，不编造选项。
+Record only alternatives actually considered. First explain their strengths and applicable conditions, then why they were not selected. If no real alternative exists, state the reason explicitly rather than inventing options.
 
 ## Acceptance criteria
 
-列出可观察的完成条件、验证方法和需要留下的证据。
+List observable completion conditions, validation methods, and evidence to retain.
 
 ## Risks
 
-说明代价、未验证假设、失败后的处理方式及需要重新评估的条件。
+Explain costs, unvalidated assumptions, failure handling, and conditions that require reassessment.

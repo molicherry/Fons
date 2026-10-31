@@ -2,6 +2,8 @@
 
 Status: proposed
 
+[English](2026-10-30-detailed-design-contracts.md) | 简体中文
+
 ## Problem
 
 现有主设计明确了架构方向与安全不变量，实施计划说明了开发顺序，但接口、持久状态和故障验收仍有待细化。开发者可能自行补齐不同的跨模块约定，测试者也可能根据实现反推预期结果。项目当前交付职责收敛为架构把控与详细设计，框架、原型及验收执行由后续实施团队承担。
@@ -12,7 +14,7 @@ Status: proposed
 
 各项架构决定和验收场景使用稳定编号，引用真实存在的文档。不新增具体开发工具的适配文件，不编写框架代码或风险原型。未定的版本、资源预算和原型结果列明影响范围与关闭条件；不得让未决项隐含成为已承诺能力。
 
-当前正文由[架构约束](../../../../docs/architecture-constraints.zh-CN.md)、[详细设计索引](../../../../docs/detailed-design/README.md)、[契约附件](../../../../docs/contracts/README.md)与[验收规格](../../../../docs/acceptance-spec.zh-CN.md)组织。Schema、DDL 和固定输入输出属于设计交付，不是生产校验器、已执行迁移或运行测试结果。
+当前正文由[架构约束](../../../architecture-constraints.zh-CN.md)、[详细设计索引](../../../detailed-design/README.zh-CN.md)、[契约附件](../../../contracts/README.zh-CN.md)与[验收规格](../../../acceptance-spec.zh-CN.md)组织。Schema、DDL 和固定输入输出属于设计交付，不是生产校验器、已执行迁移或运行测试结果。
 
 交叉评审发现附加源的旧换代请求可能迟到覆盖新 epoch，因此增加稳定 owner_lineage 和主库分配的单调 owner_term；目标源原子拒绝较旧任期，恢复回档只在维护窗口显式换新分支。host_epoch 仍是仅做相等核对的身份，不把随机值按大小排序。事件投递另外补齐 claim 恢复及迟到 ACK 的 CAS；有序事件采用独立连续序列，避免把可跳跃的业务 revision 当作投递序号。
 

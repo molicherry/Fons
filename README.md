@@ -1,26 +1,28 @@
-# Fons（源）
+# Fons
 
-Fons 是以数据库保存权威状态、以 Go 运行后端模块的通用应用与插件框架。默认提供 TypeScript + React 前端，也支持纯后端应用。
+English | [简体中文](docs/README.zh-CN.md)
 
-**当前状态：设计阶段。** 仓库尚无可运行框架、SDK 或发行制品；下列能力均为设计目标，支持范围以实现后的验收证据为准。
+Fons is a general application and plugin framework with a Go backend and a database as the source of authoritative state. It offers an optional TypeScript + React frontend and also supports headless applications.
 
-- 默认使用 SQLite，也计划支持 PostgreSQL 主库及按需附加数据源。
-- 提供可信内置 Go 模块、受限 Wasm 处理插件和可信 React 展示插件。
-- 分别管理持久配置与实际运行状态，明确事务、授权、生命周期和故障恢复边界。
-- 首版目标为单 Application、单 Host，面向 Linux/Windows 的 amd64 与 arm64。
+**Current status: design stage.** The repository does not yet contain a runnable framework, SDK, or release artifact. The capabilities below are design targets; support claims require implementation and acceptance evidence.
 
-## 项目文档
+- SQLite by default, with planned PostgreSQL primary storage and optional additional data sources.
+- Trusted built-in Go modules, bounded Wasm processing plugins, and trusted React presentation plugins.
+- Separate persistent configuration and observed runtime state, with explicit transaction, authorization, lifecycle, and recovery boundaries.
+- An initial target of one Application and one Host on Linux/Windows, amd64 and arm64.
 
-- [项目设计方案](docs/design.zh-CN.md)：范围、总体架构、实施阶段和验收基线。
-- [架构约束与公共契约](docs/architecture-constraints.zh-CN.md)：目录依赖、所有权、身份、错误、重试和跨模块不变量。
-- [详细设计交付索引](docs/detailed-design/README.md)：内核、处理插件、Web、数据源与持久执行的详细设计，交接标准和未决项。
-- [验收规格](docs/acceptance-spec.zh-CN.md)：A01～A12 的夹具、故障触发、预期结果与证据要求。
-- [实施计划](docs/implementation-plan.zh-CN.md)：从空仓库开始的开发批次、依赖关系及完成条件。
-- [工程开发与决策记录规范](docs/development.md)：人类维护者与不同 coding harness 共用的开发规则、笔记状态及验证边界。
-- [贡献指南](CONTRIBUTING.md)：开发入口、提交要求和统一检查命令。
+## Documentation
 
-当前工作交付到架构与详细设计，由后续实施团队执行原型、开发、测试与发布。设计先统一完整项目的公共契约，再按子系统深化；实现期间先完成风险原型与最小端到端业务闭环，随后逐步交付独立 UI、多数据源和发布能力。详细设计草案不等于契约已经冻结或功能已经验收。Talus 在前期提供代表性场景用于验证接口，正式迁移安排在框架发布之后。
+- [Project design](docs/design.md): scope, overall architecture, stages, and acceptance baseline.
+- [Architecture constraints and shared contracts](docs/architecture-constraints.md): dependencies, ownership, identity, errors, retries, and cross-module invariants.
+- [Detailed design delivery index](docs/detailed-design/README.md): core, plugins, Web, data sources, durable execution, handoff criteria, and open items.
+- [Acceptance specification](docs/acceptance-spec.md): fixtures, fault triggers, expected results, and evidence for A01–A12.
+- [Implementation plan](docs/implementation-plan.md): implementation batches, dependencies, and exit conditions.
+- [Engineering and decision-note rules](docs/development.md): common rules, note states, and verification boundaries for all contributors.
+- [Contributing](docs/CONTRIBUTING.md): entry points, submission requirements, and checks.
 
-Fons、`fons` 和 `@fons/web` 均为工作命名。发行许可、精确依赖版本及正式支持矩阵将在对应实施阶段确定。
+The current assignment delivers architecture and detailed design. Subsequent implementation teams execute prototypes, develop the framework, test it, and prepare releases. Design first establishes shared contracts for the whole project and then refines each subsystem. Implementation starts with risk prototypes and a minimal end-to-end business flow, followed by independent UI, multiple data sources, and release capabilities. A detailed-design draft does not imply frozen contracts or passed acceptance. Talus contributes representative scenarios early; formal migration follows the framework release.
 
-开发要求统一写在工程规范中，`CONTRIBUTING.md` 和 `AGENTS.md` 提供通用入口。项目不维护具体开发工具的专属配置或 skill 包装。使用 Node.js 22+ 可运行 `npm run verify-notes` 和 `npm run test:notes`，无需安装 npm 依赖；这些工具不属于后端运行依赖。
+Fons, `fons`, and `@fons/web` are working names. Distribution licensing, exact dependency versions, and the formal support matrix will be decided in their respective stages.
+
+Project rules live in the engineering documentation; [AGENTS.md](AGENTS.md) and the contributing guide provide shared entry points. The project maintains no tool-specific configuration or skill wrappers. Node.js 22+ can run `npm run verify-notes` and `npm run test:notes` without npm dependencies. These checks are development tools, not backend runtime dependencies.

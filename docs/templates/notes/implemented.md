@@ -1,23 +1,25 @@
-# Agent Note: 待填写的决策标题
+# Agent Note: Decision title to fill in
 
 Status: implemented
 
+English | [简体中文](implemented.zh-CN.md)
+
 ## Problem
 
-说明实际解决的问题及仍然成立的背景约束。
+Explain the problem actually solved and background constraints that still apply.
 
 ## Decision
 
-描述已落地的规则或行为，链接当前实现。不要把未来计划写成已经实现的能力。
+Describe the rule or behavior already in place and link to its current implementation. Do not describe future plans as implemented capabilities.
 
 ## Alternatives considered
 
-保留真实备选及未采用的原因，公平说明各自优势。
+Retain real alternatives and the reasons they were not selected, fairly explaining their strengths.
 
 ## Consequences
 
-同时记录收益、维护成本、已知限制和需要重访决定的条件。
+Record benefits, maintenance costs, known limitations, and conditions that require revisiting the decision.
 
 ## Verification
 
-记录实际执行的验证、结果和证据位置；明确尚未覆盖的范围。
+Record validation actually performed, its results, and evidence locations. Explicitly identify areas not yet covered.

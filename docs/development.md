@@ -1,144 +1,154 @@
-# Fons 工程开发与决策记录规范
+# Fons Engineering and Decision-Note Rules
 
-版本：0.3。更新日期：2026-10-31。
+English | [简体中文](development.zh-CN.md)
 
-规则适用于所有仓库贡献者，不依赖具体开发工具或技能安装位置。本文是 Fons 开发与决策记录的公共规范，要求由开发者及其使用的自动化工具共同遵守。方法参考 write-notes-like-deepseek，采用项目自己的规则与校验实现，不承诺与上游脚本完全兼容。
+Version: 0.4. Updated: 2026-10-31.
 
-## 1. 记录的职责
+These rules apply to every repository contributor, regardless of development tool or skill installation location. Developers and their automation share responsibility for following them. The method draws on write-notes-like-deepseek but uses Fons-specific rules and validation; full compatibility with upstream scripts is not promised.
 
-[项目设计方案](design.zh-CN.md)规定目标架构与边界；[架构约束](architecture-constraints.zh-CN.md)规定跨模块不变量；[详细设计](detailed-design/README.md)细化接口、持久模型和失败协议；[验收规格](acceptance-spec.zh-CN.md)规定可观察结果；[实施计划](implementation-plan.zh-CN.md)规定交付批次。决策笔记解释为什么如此、放弃了哪些真实方案、代价和验证依据，不是聊天记录、任务日志或设计文档的重复副本。
+## 1. Responsibilities of the records
 
-设计已经采纳与功能已经实现是两件事。未实现的架构仍在设计方案或 proposed 笔记中描述；可以写明“设计已采纳、实现待验证”，但不能因此转成 implemented。流程或工具规范本身已经加入仓库并完成相应检查时，可以记录为 implemented/process，其事实范围仅限该流程。
+The [project design](design.md) defines architecture and scope; [architecture constraints](architecture-constraints.md) define cross-module invariants; [detailed designs](detailed-design/README.md) refine interfaces, persistence, and failure protocols; the [acceptance specification](acceptance-spec.md) defines observable outcomes; and the [implementation plan](implementation-plan.md) defines delivery batches. Decision notes explain why a choice was made, real alternatives rejected, costs, and evidence. They are not chat transcripts, task logs, or duplicate specifications.
 
-## 2. 何时需要记录
+Design adoption and implemented functionality are different facts. Describe unimplemented architecture in the design or proposed notes. It may say “design adopted; implementation unverified,” but that does not justify `implemented` status. Process/tool rules themselves may be `implemented/process` once delivered and checked; that status applies only to the process.
 
-涉及公开行为、模块边界、跨文件契约、权限或事务不变量、持久化/网络/配置格式、工具链、测试策略，以及未来容易误判的技术取舍时，先检索已有记录，再新建或同步有关笔记。
+## 2. When a note is needed
 
-纯拼写、排版、无行为影响的机械调整通常无需新笔记。CRUD、单文件修复或依赖补丁不自动豁免：只要改变了授权、兼容、原子性、删除语义或其他重要行为，就按实际影响处理。已有笔记中路径、符号等事实受影响时应同步，不因本次变更很小而保留错误事实。
+Search existing records before creating or updating a note for public behavior, module boundaries, cross-file contracts, authorization/transaction invariants, persistence/network/configuration formats, toolchains, test strategy, or tradeoffs likely to be misunderstood later.
 
-不要求为每次提交创建一篇记录。核心决定及理由不变时更新所属笔记；决定翻转时新建记录，保留旧理由并明确取代关系。备选只写真实考虑过的方案，先说明其成立条件和优势，再解释未采用的原因；不得为了凑数量虚构方案。
+Spelling, formatting, and mechanical changes without behavioral effects usually need no new note. CRUD, a single-file fix, or a dependency patch is not automatically exempt: changes to authorization, compatibility, atomicity, deletion semantics, or other material behavior are assessed by their actual impact. Keep affected paths and symbols in existing active notes accurate even for small changes.
 
-## 3. 路径与状态
+Not every commit needs a note. Update the existing note when its core decision and reasoning remain valid. When the decision reverses, create a new record, preserve the earlier reasoning, and state the replacement relationship. Include only real alternatives: explain their strengths and applicable conditions before why they were rejected. Do not invent alternatives to meet a count.
 
-采用 `.agents/notes/<state>/<class>/YYYY-MM-DD-topic.md`。`.agents` 是仓库共享目录约定，不绑定具体开发工具。只创建已使用的目录，不维护集中式笔记目录索引。
+## 3. Paths and states
 
-状态为 proposed、implemented、rejected、archived；类别为 feature、bug-fix、simplification、architecture、process、testing。分类服务于检索，不以文件数量或是否含新增代码判断变更价值。simplification 表示能力不扩张的收敛或简化，涉及新的结构取舍时使用 architecture。
+English notes use `docs/notes/<state>/<class>/YYYY-MM-DD-topic.md`; Chinese notes use `YYYY-MM-DD-topic.zh-CN.md` in the same directory. Each note must have both files with matching status. `docs/notes` is shared project documentation, independent of tools. Create only directories in use; do not maintain a central note index.
 
-- proposed：计划执行或已采纳但尚未落地的方案，包含问题、提案、真实备选、验收条件和风险。
-- implemented：当前已经落地的事实，包含问题、决定、真实备选、收益/代价与验证结果。必须区分已验证结论和剩余限制，不能遗留尚未执行的计划冒充实现。
-- rejected：保留原方案与否决依据，只在具有防止重犯的价值时保留。
-- archived：已被完全取代、且不再约束当前实现的历史快照；仍然有效的安全、所有权和兼容边界留在活跃记录中。
+States are proposed, implemented, rejected, and archived. Classes are feature, bug-fix, simplification, architecture, process, and testing. Classification helps search; it does not measure value by file count or added code. Simplification narrows an existing capability without expanding it; new structural tradeoffs belong under architecture.
 
-文件名日期为首次提出日，使用有效的 YYYY-MM-DD 日期；topic 使用小写英文、数字与连字符。正文使用简体中文，代码、术语及机器识别字段保留其必要形式。笔记中的相对链接须随文件移动修复；目录和笔记不使用符号链接。
+- proposed: intended work or an adopted but undelivered design, with problem, proposal, actual alternatives, acceptance criteria, and risks.
+- implemented: delivered facts, with problem, decision, actual alternatives, benefits/costs, and verification. Distinguish validated conclusions from limitations; do not present pending work as implementation.
+- rejected: preserve a proposal and its rejection only when it helps prevent repeating a mistake.
+- archived: a historical snapshot fully superseded and no longer governing the current implementation. Still-valid security, ownership, and compatibility boundaries remain active.
 
-## 4. 开发流程与授权
+The filename date is the valid YYYY-MM-DD date first proposed. Topics use lowercase English, digits, and hyphens. Bodies are English or Simplified Chinese according to the filename; code, terminology, and machine-recognized fields retain their required forms. Maintain both versions in the same change with identical contract identifiers, state, and facts. Repair relative links when moving notes. Note files and directories must not be symlinks.
 
-开始相关工作前，阅读项目规则、对应设计章节及同主题活跃笔记。需要新笔记时先写足以指导实施的 proposed 草稿，随后按已有任务授权继续执行；笔记流程不额外创造“每次都必须等用户确认”的门槛。
+## 4. Workflow and authorization
 
-事实可由仓库或工具查明时先自行核对。只有授权不足、关键目标冲突或必须由维护者决定的未决取舍才提出问题。已有授权的决定不重复询问；外部发布、破坏性操作等仍遵守项目和当前会话的授权边界。
+Read the rules, affected design sections, and active notes before relevant work. When needed, first write a proposed draft sufficient to guide implementation, then continue under existing task authorization. The note process does not create a mandatory wait for user confirmation on every change.
 
-实现完成后，在同一交付变更中同步代码、验证和笔记状态。若只完成一部分，将已落地与未完成范围拆清楚，不把整篇提前标为 implemented。设计原则变化时同时更新主设计方案与受影响验收项。
+Check repository/tool evidence before asking for facts that can be found independently. Ask only when authorization is missing, key goals conflict, or a maintainer must decide an unresolved choice. Do not ask again for already authorized decisions. External publication and destructive operations still follow project and session authorization boundaries.
 
-设计交付与实现交付分别报告。设计任务应完成范围、接口/Schema、数据/事务、状态与恢复、验收预期及待决项，不要求设计作者承担原型或框架开发。原型反馈由实施者提供实际输入、环境和结果，架构负责人更新受影响契约。设计自己的缺项不能全部归为“待实现验证”。
+Deliver implementation, evidence, and note-state updates together. For partial completion, separate delivered and pending scope instead of marking the entire proposal implemented. Changes to design principles update the main design and affected acceptance items.
 
-修改跨模块契约时引用受影响的 AR 约束、详细设计与 A 编号用例，同步字段、样例、兼容和迁移影响。当前规范发生冲突时先统一修订，不由各模块挑选较宽松版本；没有改变契约的私有实现选择无需另建一份架构文档。设计评审不额外创造逐次确认流程。
+Report design delivery separately from implementation. Design tasks cover scope, interfaces/Schemas, data/transactions, state/recovery, acceptance expectations, and open items. They do not require the designer to develop prototypes or framework code. Implementers supply actual prototype inputs, environments, and outcomes; the architecture owner revises affected contracts. Missing design work cannot all be labeled “awaiting implementation validation.”
 
-## 5. 历史记录与修正
+Cross-module contract changes identify affected AR constraints, detailed designs, and A-numbered cases; synchronize fields, examples, compatibility, and migration impacts. Reconcile conflicting current specifications rather than selecting the more permissive one. Private implementation choices that do not change contracts need no separate architecture document. Design review creates no repeated-confirmation procedure.
 
-部分取代时保留仍有效的两篇记录并互链。完全取代时，新记录承接仍有价值的理由、限制和验证缺口，修复入站链接后再归档旧记录。普通维护不修改归档正文；历史中的事实错误可通过新增勘误记录解释，不能重写过去制造“当时就正确”的印象。
+## 5. History and corrections
 
-归档摘要和清单用于发现意外修改，不是安全签名，也不能阻止有权限同时修改校验器、基线或流水线的人。与可信基线比较、代码评审和合并规则共同保护历史，不能仅验证当前文件与当前清单一致。
+For partial replacement, keep both still-applicable notes active and cross-link them. For complete replacement, transfer useful reasoning, limitations, and evidence gaps, fix inbound links, then archive the old note. Ordinary maintenance does not alter archived bodies. Correct historical factual errors through a new erratum rather than rewriting history to suggest it was always correct.
 
-泄密、个人信息暴露或依法需要移除的内容不受普通冻结规则阻碍。按维护流程处理必要删除或脱敏，留下不含敏感内容的原因和授权依据；涉及共享历史重写或远程删除时遵守相应授权要求，不通过偷偷重算摘要隐藏修改。
+Archive hashes and manifests detect accidental changes; they are not signatures and cannot stop someone authorized to change the checker, baseline, or workflow. Comparison with a trusted baseline, review, and merge rules protect history together. Matching the current files to the current manifest alone is insufficient.
 
-## 6. 检查与真实保证
+Ordinary freeze rules do not prevent necessary removal/redaction of secrets, personal information, or legally removable material. Follow maintenance procedures and record nonsensitive reasons and authorization. Shared-history rewrites and remote deletion require appropriate authorization. Do not hide changes by silently recomputing hashes.
 
-提交前运行仓库统一的笔记校验命令。CI 检查目录、状态、必需章节、相对链接和归档完整性；哪些变化需要笔记、取舍是否真实、实现是否符合设计、验证是否充分，仍须评审判断。
+## 6. Checks and actual guarantees
 
-本项目检查器的确切能力及命令见第 9 节。存在 CI 配置不表示检查已在 GitHub 运行成功，也不表示分支已经要求该检查通过。只有检查成功且仓库合并规则配置为必需检查，才可声明它是合并门槛；默认权限、人工直推或管理员绕过仍是明确边界。
+Run the repository's unified note check before committing. CI checks directories, states, required sections, relative links, and archive integrity. Review must still judge which changes need notes, whether alternatives are real, whether implementation conforms to design, and whether evidence is sufficient.
 
-规范对人工和自动化提交使用相同标准。使用者负责让所用工具读取项目文档；仓库不承诺工具会自动发现或服从规则，所有交付仍通过统一检查和评审。
+Section 9 defines the exact checks and commands. A CI configuration does not prove successful execution or a required branch check. Only a successful check configured as required in merge rules may be described as a merge gate; direct pushes, default permissions, and administrator bypass remain explicit limitations.
 
-## 7. 项目规范的边界
+Human and automated contributions follow the same standards. Users must make their tools read the documentation. The repository cannot guarantee automatic discovery or compliance; all deliveries undergo common checks and review.
 
-项目只维护以下公共内容：
+## 7. Boundaries of project rules
 
-| 内容 | 职责 |
+The project maintains these shared components:
+
+| Component | Responsibility |
 | --- | --- |
-| docs/development.md | 开发与决策记录的规范正文 |
-| CONTRIBUTING.md、AGENTS.md | 通用贡献指南和开发索引 |
-| .agents/notes/、笔记模板 | 决策、真实取舍及验证依据 |
-| 仓库校验、PR 模板与 CI | 可机械检查的要求及语义评审入口 |
+| docs/development.md | Engineering and decision-note rules |
+| docs/CONTRIBUTING.md, root AGENTS.md, and their Chinese versions | Contribution guide and development index |
+| docs/notes/ and note templates | Decisions, actual tradeoffs, and evidence |
+| Repository checker, PR template, and CI | Mechanically checkable requirements and semantic review entry points |
 
-项目不维护工具专属规则文件、客户端兼容矩阵或 skill 包装，也不要求安装某个 harness。使用者如何将公共规范提供给自己的工具，属于其工作环境配置，不扩展为项目支持承诺。
+The project maintains no tool-specific rule files, client compatibility matrix, or skill wrappers and requires no particular harness. Supplying shared rules to a tool belongs to its user's environment configuration, not the project's support commitments.
 
-通用入口用于找到规范，不能代替规范正文；检查器用于验证交付物的结构与完整性，不能保证工具的行为。两者均不要求项目识别贡献者使用了哪种工具。
+Entry points locate rules rather than replace them. The checker validates deliverable structure/integrity rather than guaranteeing tool behavior. Neither requires identifying the contributor's development tool.
 
-## 8. 笔记格式与归档操作
+## 8. Note format and archiving
 
-机器识别的标题与字段固定为英文，正文使用中文。前三行为 `# Agent Note: 标题`、空行、`Status: 状态`，第四行空行。rejected 的状态行使用 `Status: rejected — 原因`。
+Machine-recognized headings and fields remain English; body prose follows the file's language. The first three lines are `# Agent Note: Title`, a blank line, and `Status: state`; the fourth is blank. Rejected notes use `Status: rejected — reason`.
 
-| 状态 | 必需二级标题，按顺序出现 | 模板 |
+| State | Required level-two headings, in order | Template |
 | --- | --- | --- |
-| proposed | Problem、Proposal、Alternatives considered、Acceptance criteria、Risks | [提案](templates/notes/proposed.md) |
-| implemented | Problem、Decision、Alternatives considered、Consequences | [已落地](templates/notes/implemented.md) |
-| rejected | 保留 proposed 的骨架，在 Status 写否决原因 | [已否决](templates/notes/rejected.md) |
-| archived | 保留 implemented 的骨架，Status 仍为 implemented，紧邻下一行插入 Archived: YYYY-MM-DD，再空行 | 从被取代的 implemented 记录迁入 |
+| proposed | Problem, Proposal, Alternatives considered, Acceptance criteria, Risks | [Proposal](templates/notes/proposed.md) |
+| implemented | Problem, Decision, Alternatives considered, Consequences | [Implemented](templates/notes/implemented.md) |
+| rejected | Retain proposed structure; put rejection reason in Status | [Rejected](templates/notes/rejected.md) |
+| archived | Retain implemented structure and Status: implemented; insert Archived: YYYY-MM-DD immediately after Status, then a blank line | Move the superseded implemented record |
 
-每个必需小节仅出现一次且内容非空；HTML 注释不能代替正文。自由小节可以记录机制或验证依据。implemented 与 archived 不保留 Proposal、Plan、Migration plan、Acceptance criteria 等计划标题。结构合格不表示内容真实：不要把模板说明当成已经完成的决策。
+Each required section appears once and has content. HTML comments do not count as content. Optional sections may record mechanisms or evidence. Implemented/archived records must not retain planning headings such as Proposal, Plan, Migration plan, or Acceptance criteria. Valid structure does not prove truth: template instructions are not completed decisions.
 
-对真正需要记录但没有真实备选的决定，可写明“无其他真实备选”及原因；不设凑数指标。验证依据优先写可运行命令、对应文件及观察结果，没有执行过的检查必须明确标为未执行。
+If a necessary decision had no actual alternative, explain that and why; no quota applies. Prefer runnable commands, affected files, and observations for evidence. Mark checks not performed explicitly.
 
-普通归档按以下顺序执行：
+Ordinary archiving proceeds as follows:
 
-1. 确认旧决定已完全失效，新笔记已承接必要理由和限制；确定变更前的 Git 提交。
-2. 先运行带该基线的检查，确认现有归档与清单完整。损坏清单不能自动当作空清单重建。
-3. 把旧文件从 implemented 移到 archived 的相同类别，保留首次提出日期，仅增加规定的 Archived 行。修复活跃文档的入站链接，取代关系写在新笔记。
-4. 对归档后的原始文件字节计算 SHA-256，在 archived/manifest.json 的 files 中新增条目。已有键和值不得修改；保持 UTF-8、LF，以便不同平台检出相同字节。
-5. 重新运行带变更前基线的检查。迁移、清单和引用更新在同一交付变更中提交。校验器只读，不会自动移动、改写或重算封印。
+1. Confirm the old decision is fully superseded and the new note carries necessary reasoning/limitations. Identify the pre-change Git commit.
+2. Run the check against that baseline to confirm existing archives/manifests are intact. A damaged manifest is not an empty initial manifest.
+3. Move both language files from implemented to the same class under archived. Preserve their original date, add only the required Archived line, and repair active inbound links. Record replacement relationships in the new note.
+4. Hash each archived file's raw bytes with SHA-256 and add its own entry to archived/manifest.json files. Never change existing keys/values. Use UTF-8 and LF for consistent bytes across platforms.
+5. Rerun against the pre-change baseline. Deliver the move, manifest, and references together. The checker is read-only; it never moves, rewrites, or reseals files.
 
-清单格式为 `{ "version": 1, "files": { "architecture/YYYY-MM-DD-topic.md": "64位小写十六进制SHA256" } }`。键相对于 archived 目录，必须与实际归档文件一一对应；只有首次归档时才需要建立清单。历史修正按第 5 节的维护流程单独处理，本检查器不提供常规“忽略历史差异”开关。
+The manifest format is `{ "version": 1, "files": { "architecture/YYYY-MM-DD-topic.md": "64-character lowercase SHA256" } }`. Keys are relative to archived and must correspond one-to-one with actual archived files, including each language. Create a manifest only on the first archive. Historical corrections follow section 5; no routine “ignore history differences” option is provided.
 
-## 9. 统一检查与 CI
+## 9. Unified checks and CI
 
-开发检查需要 **Node.js 22+**；CI 使用 Node.js 24。脚本只使用 Node 内建模块，无 npm 依赖、无需 npx 下载执行器，也不构成 Fons 后端的生产运行依赖。
+Development checks require **Node.js 22+**; CI uses Node.js 24. Scripts use Node built-ins, require no npm dependencies or npx executor download, and are not Fons backend production dependencies.
 
-在仓库根目录运行：
+Run at the repository root:
 
 ```sh
 npm run verify-notes
 npm run test:notes
-# 合并/提交前的归档历史检查：传入实际变更前提交，而不是随意使用检查后的 HEAD
-npm run verify-notes -- --base <变更前提交SHA>
+# Compare archive history with the actual pre-change commit, not the post-change HEAD.
+npm run verify-notes -- --base <pre-change-commit-SHA>
 ```
 
-也可直接运行 `node scripts/verify-notes.mjs`；`--root` 仅用于明确指定另一个待检查仓库，`--base` 必须能在该仓库解析为提交。未传基线时仅检查当前目录树和摘要，并明确提示未核验跨提交的只增不改。传入错误 ref、缺失历史或损坏的基线清单时失败；合法基线中确实没有清单，才视为首次归档。
+Direct invocation is `node scripts/verify-notes.mjs`. `--root` selects another repository explicitly; `--base` must resolve to a commit there. Without a baseline, checks cover only the current tree/hashes and report that append-only history was not checked. Invalid refs, missing history, and damaged baseline manifests fail. A valid baseline genuinely lacking a manifest means the first archive.
 
-| 自动检查的范围 | 不由该检查证明的事项 |
+| Automated scope | Not proved by this check |
 | --- | --- |
-| 状态、类别、文件名、头部、必需小节及非空内容 | 何种代码变更属于非平凡、备选理由是否真实、是否完整记录了重要决定 |
-| 活跃笔记的常规内联 Markdown 本地相对链接存在，且不逃出仓库 | 外部网络链接、锚点、reference-style 链接或完整 Markdown 语法 |
-| 归档字节摘要、清单对应关系，以及显式基线上的历史条目保留 | 防御有权更改检查器或基线的人；自动恢复遗失内容 |
-| 校验器回归样例 | Fons 业务实现、平台支持、性能达标，以及开发工具的实际行为 |
+| State, class, filename, header, required nonempty sections, bilingual note pairing and matching state | Whether a change is nontrivial, alternatives are real, or important decisions were fully recorded |
+| Ordinary inline local Markdown links in active notes exist and stay inside the repository | External links, anchors, reference-style links, or complete Markdown syntax |
+| Raw archive hashes, manifest correspondence, and preservation against an explicit Git baseline | Defense against someone authorized to change the checker/baseline; automatic recovery of lost data |
+| Checker regression fixtures | Fons business behavior, platform support, performance, or tool compliance |
 
-[Notes 工作流](../.github/workflows/verify-notes.yml)对 PR 和 main 推送运行测试与检查，使用完整 Git 历史、只读仓库权限；PR 比较目标分支的事件基线，push 比较事件中的 before 提交。首次创建分支没有前一提交时，只检查当前树并打印限制。不要用 pull_request_target 在具有写权限或 secrets 的上下文执行未信任的 PR 脚本。
+The [Notes workflow](../.github/workflows/verify-notes.yml) runs tests/checks on PRs and main pushes with full history and read-only repository permissions. PRs compare the event's base SHA; pushes compare its before SHA. Initial branch creation lacks a prior commit, so only the current tree is checked and the limitation is printed. Do not use pull_request_target to execute untrusted PR scripts with write permissions or secrets.
 
-历史重写后，事件基线可能不在当前分支的祖先中。工作流在运行仓库脚本前，按事件给定 SHA 单独获取缺失提交；只读 token 仅在该获取步骤提供，不持久写入 Git 配置或传给测试步骤。获取失败仍然失败，不能通过退回当前 HEAD 隐藏历史差异。
+Notes moved from `.agents/notes` to `docs/notes`. A leftover legacy directory in the current tree fails to prevent silent omissions. Explicit Git baselines compare both old and new archive manifests; old Chinese filenames map to new `.zh-CN.md` filenames, preserving raw-byte hash checks. Conflicting/damaged manifests or archives without a manifest fail. No archives existed in the repository at this migration. Complete language links before future archival; frozen bytes are not subsequently changed.
 
-工作流文件不等于强制合并规则。需要阻止检查失败的 PR 合并时，维护者应将该工作流的 verify-notes job 配为 required check；仓库管理员的绕过权限另行管理。PR 模板要求链接决策记录或解释免写原因，评审负责判断是否充分。本次接入不自动改变仓库合并规则。
+After a history rewrite, the event baseline may not be an ancestor of the current branch. Before running repository scripts, the workflow fetches a missing event SHA separately. Its read-only token exists only for that fetch step, is not persisted in Git config, and is not passed to test steps. Fetch failure remains failure; falling back to current HEAD must not hide history differences.
 
-## 10. 上游来源与安装边界
+A workflow file is not a required merge rule. Maintainers who need failed checks to block merging must configure its verify-notes job as required and separately manage administrator bypass. The PR template requests a note or reason for exemption; review judges sufficiency. This integration does not automatically change repository merge settings.
 
-方法来源为 [write-notes-like-deepseek](https://github.com/czm15053/write-notes-like-deepseek)，核验版本为 [72573a5b179de7798bbb7c4aeacdc0df6bf62439](https://github.com/czm15053/write-notes-like-deepseek/tree/72573a5b179de7798bbb7c4aeacdc0df6bf62439)。参考其决策记录思想，不复制完整 skill、脚本、配图、示例笔记或看板。
+## 10. Bilingual documentation and layout
 
-该版本 README 声称 MIT，但仓库树中缺少其链接的 LICENSE 文件，package.json 也没有 license 字段。因此本项目保留来源并独立编写适配内容，不把 README 标记视为已经完成第三方代码许可核验。以后引入原实现时须先核验许可、固定版本、审查差异及工具边界。
+Only English README.md and AGENTS.md remain at the root; their Chinese counterparts are docs/README.zh-CN.md and docs/AGENTS.zh-CN.md. All other explanatory documents, contribution guides, PR templates, decision notes, and templates are under docs. English Markdown uses .md; Chinese uses .zh-CN.md. Each links to the other language.
 
-| 接入方式 | 需要什么 | Fons 当前选择 |
+Update both bodies for rule/design changes. Both languages impose the same constraints; reconcile translation discrepancies rather than letting implementations choose the more permissive version. Structural checking is not semantic review. JSON Schemas, SQL, fixed machine messages, and manifests remain shared; their fields, IDs, and protocol strings are not translated. Their explanatory documentation is bilingual.
+
+## 11. Upstream source and installation boundaries
+
+The method comes from [write-notes-like-deepseek](https://github.com/czm15053/write-notes-like-deepseek), inspected at [72573a5b179de7798bbb7c4aeacdc0df6bf62439](https://github.com/czm15053/write-notes-like-deepseek/tree/72573a5b179de7798bbb7c4aeacdc0df6bf62439). Fons references its decision-recording approach without copying the full skill, scripts, artwork, sample notes, or dashboard.
+
+That version's README claims MIT, but its tree lacks the linked LICENSE file and package.json has no license field. Fons therefore records the source and independently authors adapted content; the README badge is not completed third-party license verification. Before importing upstream implementation, verify licensing, pin a version, and review differences and tool boundaries.
+
+| Integration | Requirements | Current Fons choice |
 | --- | --- | --- |
-| 公共规范与贡献入口 | 阅读仓库文档 | 已提供；不绑定开发工具或 skill 安装 |
-| Fons 结构/归档校验 | Node.js 22+；历史对比另需 Git 和可解析基线 | 独立、无第三方运行依赖的开发工具 |
-| 上游原版 skill | 按上游说明使用 Node/npm、安装器及网络；校验另需 tsx；宿主须配置命令和 CI | 未原样安装，不修改用户全局配置 |
-| CI 作为合并门槛 | 工作流成功运行，并配置仓库 required check | 提供工作流；不假定分支规则已配置 |
-| 决策看板 | 上游额外生成脚本与 HTML 资产 | 当前无此需求，不作为规范依赖 |
+| Shared rules and contribution entry points | Read repository documents | Provided without tool or skill-installation dependence |
+| Fons structure/archive check | Node.js 22+; history comparison also needs Git and a resolvable baseline | Independent development tool without third-party runtime dependencies |
+| Original upstream skill | Upstream Node/npm, installer/network; tsx for checks; host command/CI setup | Not installed unchanged; no user-global configuration edits |
+| CI merge gate | Successful workflow and configured required check | Workflow supplied; branch settings are not assumed |
+| Decision dashboard | Additional upstream generators and HTML assets | No current requirement or rules dependency |
 
-与上游的明确差异：按实际影响判断 CRUD 等变更；不为已有授权增加重复确认门；不要求虚构备选数量；区分设计采纳与实现完成；严格处理归档基线错误；保留必要历史修正路径；仅承诺已实际检查的范围。
+Explicit differences from upstream: assess CRUD and other changes by actual impact; no repeated confirmation for existing authorization; no invented alternative quota; distinguish design adoption from implementation; fail invalid archive baselines; retain necessary historical correction procedures; claim only checks actually performed.

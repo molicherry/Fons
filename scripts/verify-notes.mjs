@@ -8,7 +8,10 @@ import { fileURLToPath } from 'node:url';
 
 const LIFECYCLES = new Set(['proposed', 'implemented', 'rejected', 'archived']);
 const CLASSES = new Set(['feature', 'bug-fix', 'simplification', 'architecture', 'process', 'testing']);
-const MANIFEST = '.agents/notes/archived/manifest.json';
+const NOTES = 'docs/notes';
+const LEGACY_NOTES = '.agents/notes';
+const MANIFEST = `${NOTES}/archived/manifest.json`;
+const BASELINE_MANIFESTS = [MANIFEST, `${LEGACY_NOTES}/archived/manifest.json`];
 const DEFAULT_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const PROPOSAL = ['Problem', 'Proposal', 'Alternatives considered', 'Acceptance criteria', 'Risks'];
 const DECISION = ['Problem', 'Decision', 'Alternatives considered', 'Consequences'];
@@ -20,7 +23,7 @@ function validDate(value) {
 }
 
 function validName(name) {
-  const match = /^(\d{4}-\d{2}-\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.exec(name);
+  const match = /^(\d{4}-\d{2}-\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*(?:\.zh-CN)?\.md$/.exec(name);
   return Boolean(match && validDate(match[1]));
 }
 
@@ -185,12 +188,32 @@ function baselineManifest(root, base, errors) {
   try {
     const sha = git(root, ['rev-parse', '--verify', '--end-of-options', `${base}^{commit}`]).trim();
     if (!/^[a-f0-9]{40,64}$/.test(sha)) throw new Error('invalid resolved commit');
-    const entry = git(root, ['ls-tree', '--full-tree', sha, '--', MANIFEST]).trim();
-    if (!entry) return new Map();
-    if (!entry.startsWith('100644 blob ') && !entry.startsWith('100755 blob ')) {
-      throw new Error('baseline manifest is not a regular file');
+    const baseline = new Map();
+    // A directory move must not turn previously sealed history into a new archive.
+    // Read both locations, rather than letting a new empty manifest shadow the old one.
+    for (const manifest of BASELINE_MANIFESTS) {
+      const entry = git(root, ['ls-tree', '--full-tree', sha, '--', manifest]).trim();
+      if (!entry) {
+        const archive = path.posix.dirname(manifest);
+        if (git(root, ['ls-tree', '--full-tree', '-r', sha, '--', archive]).trim()) {
+          errors.push(`base ${sha}:${archive}: archive exists without a manifest`);
+        }
+        continue;
+      }
+      if (!entry.startsWith('100644 blob ') && !entry.startsWith('100755 blob ')) {
+        throw new Error('baseline manifest is not a regular file');
+      }
+      for (const [originalKey, hash] of parseManifest(git(root, ['show', `${sha}:${manifest}`]), `base ${sha}:${manifest}`, errors)) {
+        // Legacy notes were Chinese. Preserve their original bytes under the explicit
+        // Chinese name; the newly added English translation has its own sealed entry.
+        const key = manifest.startsWith(`${LEGACY_NOTES}/`) && !originalKey.endsWith('.zh-CN.md')
+          ? originalKey.replace(/\.md$/, '.zh-CN.md') : originalKey;
+        if (baseline.has(key) && baseline.get(key) !== hash) {
+          errors.push(`base ${sha}:${key}: conflicting archive entries across note locations`);
+        } else baseline.set(key, hash);
+      }
     }
-    return parseManifest(git(root, ['show', `${sha}:${MANIFEST}`]), `base ${sha}`, errors);
+    return baseline;
   } catch {
     errors.push(`cannot read trusted archive baseline: ${base}`);
     return new Map();
@@ -204,12 +227,15 @@ export function verifyNotes({ root = DEFAULT_ROOT, base } = {}) {
   try { resolvedRoot = realpathSync(root); } catch {
     return { errors: [`repository root does not exist: ${root}`], notes: 0, baselineChecked: Boolean(base) };
   }
-  const notesRoot = path.join(resolvedRoot, '.agents', 'notes');
-  for (const directory of [path.join(resolvedRoot, '.agents'), notesRoot]) {
+  const notesRoot = path.join(resolvedRoot, NOTES);
+  for (const directory of [path.join(resolvedRoot, 'docs'), notesRoot]) {
     const stat = statOrMissing(directory);
     if (!stat || !stat.isDirectory() || stat.isSymbolicLink()) {
       errors.push(`${path.relative(resolvedRoot, directory)}: expected a real directory`);
     }
+  }
+  if (statOrMissing(path.join(resolvedRoot, LEGACY_NOTES))) {
+    errors.push(`${LEGACY_NOTES}: legacy notes must be moved to ${NOTES}`);
   }
 
   function walk(directory, parts = []) {
@@ -237,13 +263,26 @@ export function verifyNotes({ root = DEFAULT_ROOT, base } = {}) {
   if (accessibleTree) walk(notesRoot);
   if (notes.length === 0) errors.push('at least one decision note is required');
   const archives = new Map();
+  const pairs = new Map();
   for (const note of notes) {
     const raw = readFileSync(note.file);
     const text = raw.toString('utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
     checkFormat(text, note.lifecycle, note.relative, errors);
+    const pairKey = note.relative.replace(/\.zh-CN\.md$/, '.md');
+    const language = note.relative.endsWith('.zh-CN.md') ? 'zh-CN' : 'en';
+    const pair = pairs.get(pairKey) ?? {};
+    pair[language] = /^Status: (proposed|implemented|rejected)(?: — .+)?$/m.exec(text)?.[1];
+    pairs.set(pairKey, pair);
     if (note.lifecycle === 'archived') {
       archives.set(note.relative.slice('archived/'.length), createHash('sha256').update(raw).digest('hex'));
     } else checkLinks(text, note.file, resolvedRoot, note.relative, errors);
+  }
+  for (const [key, pair] of pairs) {
+    if (!Object.hasOwn(pair, 'en') || !Object.hasOwn(pair, 'zh-CN')) {
+      errors.push(`${key}: both English .md and Chinese .zh-CN.md notes are required`);
+    } else if (pair.en !== pair['zh-CN']) {
+      errors.push(`${key}: bilingual note Status values must match`);
+    }
   }
 
   const manifestFile = path.join(resolvedRoot, MANIFEST);

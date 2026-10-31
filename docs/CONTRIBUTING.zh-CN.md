@@ -1,8 +1,10 @@
 # 参与 Fons 开发
 
-开始前阅读 [公共开发入口](AGENTS.md)、[工程开发与决策记录规范](docs/development.md) 和本次任务相关设计。规则同样适用于人工开发与不同 coding harness。
+[English](CONTRIBUTING.md) | 简体中文
 
-当前框架处于设计阶段；先按[详细设计交付索引](docs/detailed-design/README.md)核对任务范围的契约和未决项，开发批次见 [实施计划](docs/implementation-plan.zh-CN.md)。设计负责人交付架构、详细契约及验收条件；实施团队提供原型和运行证据。先用可复现样例证明关键假设，再扩展能力。
+开始前阅读 [公共开发入口](AGENTS.zh-CN.md)、[工程开发与决策记录规范](development.zh-CN.md) 和本次任务相关设计。规则同样适用于人工开发与不同 coding harness。
+
+当前框架处于设计阶段；先按[详细设计交付索引](detailed-design/README.zh-CN.md)核对任务范围的契约和未决项，开发批次见 [实施计划](implementation-plan.zh-CN.md)。设计负责人交付架构、详细契约及验收条件；实施团队提供原型和运行证据。先用可复现样例证明关键假设，再扩展能力。
 
 提交时：
 
@@ -11,5 +13,7 @@
 - 使用 Node.js 22 或以上运行 `npm run verify-notes`；修改校验器时运行 `npm run test:notes`。无需安装 npm 依赖，Node 仅用于开发检查。
 - 归档变更使用 `npm run verify-notes -- --base <变更前提交>` 核对历史；无法解析基线必须修复，不能视为首次归档。
 - PR 描述指出决策笔记，或简述无需笔记的原因。CI 不会自动判断取舍是否真实、业务行为是否正确。
+
+- 修改文档时同步中英文版本，保持要求、契约编号、示例、状态和剩余限制一致。
 
 发布、推送、历史重写、生产变更和数据删除仍按任务授权与仓库管理规则执行。笔记制度本身不授予这些操作权限。

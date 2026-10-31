@@ -1,5 +1,7 @@
 # Fons Web 与界面扩展详细设计
 
+[English](web.md) | 简体中文
+
 | 项目 | 内容 |
 | --- | --- |
 | 文档标识 | FONS-DD-WEB |
