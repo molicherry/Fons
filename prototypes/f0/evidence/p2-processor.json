@@ -1,7 +1,7 @@
 {
   "experiment": "P2 processor/v1 envelope and fons_query_v1 imports over wazero",
-  "started_at": "2026-10-31T17:24:16.474943196Z",
-  "finished_at": "2026-10-31T17:24:19.115304666Z",
+  "started_at": "2026-10-31T17:49:48.260935523Z",
+  "finished_at": "2026-10-31T17:49:50.963668975Z",
   "environment": {
     "go_version": "go1.26.0",
     "handle_budget": 2,
@@ -12,23 +12,23 @@
     "max_stderr_bytes": 8192,
     "memory_limit_pages": 2048,
     "query_budget": 4,
-    "wasm_bytes": 3429120
+    "wasm_bytes": 3431466
   },
   "steps": [
     {
       "name": "guest compiled",
       "ok": true,
-      "detail": "p2-processor/processor.wasm compiled in 1.305968s",
+      "detail": "p2-processor/processor.wasm compiled in 1.322883s",
       "metrics": {
-        "cold_compile_ms": 1305.968
+        "cold_compile_ms": 1322.883
       }
     },
     {
       "name": "processor/v1 round trip",
       "ok": true,
-      "detail": "value_text=\"42\" query_rows=\"42\" in 16.381ms",
+      "detail": "value_text=\"42\" query_rows=\"42\" in 10.163ms",
       "metrics": {
-        "elapsed_ms": 16.38
+        "elapsed_ms": 10.162
       },
       "envelope": "evidence/p2-envelopes/round-trip-request.json"
     },
@@ -123,23 +123,48 @@
       "envelope": "evidence/p2-envelopes/duplicate-key-request.json"
     },
     {
-      "name": "round-trip latency",
+      "name": "handle from one instance is invalid in another",
       "ok": true,
-      "detail": "p50=7.185344ms p95=12.727727ms over 30 calls; heap growth 14882 KiB",
+      "detail": "first instance handle=1, second instance saw -3",
+      "envelope": "evidence/p2-envelopes/cross-instance-reuse-request.json"
+    },
+    {
+      "name": "out-of-bounds pointer is rejected with -1",
+      "ok": true,
+      "detail": "query_open returned -1",
+      "envelope": "evidence/p2-envelopes/bad-pointer-request.json"
+    },
+    {
+      "name": "read-only query dependency is registered",
+      "ok": true,
+      "detail": "host registered [example.row_count@1.0.0]",
+      "envelope": "evidence/p2-envelopes/dependencies-request.json"
+    },
+    {
+      "name": "two stage pipeline carries values between instances",
+      "ok": true,
+      "detail": "stage1=42 stage2=84",
+      "envelope": "evidence/p2-envelopes/pipeline-2-request.json"
+    },
+    {
+      "name": "round-trip latency within the registered budget",
+      "ok": true,
+      "detail": "p50=7.381324ms p95=8.119877ms budget=50ms over 30 calls; heap growth 14885 KiB",
       "metrics": {
+        "budget_us": 50000,
         "calls": 30,
-        "heap_growth_kib": 14882,
-        "p50_us": 7185,
-        "p95_us": 12727
+        "heap_growth_kib": 14885,
+        "p50_us": 7381,
+        "p95_us": 8119
       }
     },
     {
       "name": "concurrent instances",
       "ok": true,
-      "detail": "120 calls across 8 workers in 446ms, failures=0",
+      "detail": "120 calls across 8 workers in 447ms, failures=0",
       "metrics": {
         "calls": 120,
-        "elapsed_ms": 446,
+        "elapsed_ms": 447,
         "failures": 0,
         "workers": 8
       }

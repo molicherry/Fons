@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -81,7 +82,10 @@ func main() {
 	rep.Steps = append(rep.Steps, lockHandoverWithInFlightTransaction(ctx, *dsn)...)
 	rep.Steps = append(rep.Steps, staleEpochIsRejected(ctx, *dsn)...)
 	rep.Steps = append(rep.Steps, takeoverRespectsLockTimeout(ctx, *dsn)...)
+	rep.Steps = append(rep.Steps, statementTimeoutIsClassified(ctx, *dsn)...)
+	rep.Steps = append(rep.Steps, deadlockIsDetected(ctx, *dsn)...)
 	rep.Steps = append(rep.Steps, serializationConflictIsReported(ctx, *dsn)...)
+	rep.Steps = append(rep.Steps, simultaneousTakeoversOnlyOneWins(ctx, *dsn)...)
 	rep.Steps = append(rep.Steps, committedFactsSurviveHandover(ctx, *dsn)...)
 
 	rep.Verdict = "passed"
@@ -124,10 +128,12 @@ func setup(ctx context.Context, c *pgx.Conn) error {
 		}
 	}
 	_, err := c.Exec(ctx,
-		"insert into ownership(slot, owner_lineage, owner_term, host_epoch) values ($1,$2,1,$3)",
-		slotKey, lineage, epochOld)
+		"insert into ownership(slot, owner_lineage, owner_term, host_epoch) values ($1,$2,1,$3), ($4,$2,1,$3)",
+		slotKey, lineage, epochOld, slotSecond)
 	return err
 }
+
+const slotSecond = "fons.f0.prototype.secondary"
 
 // lockHandoverWithInFlightTransaction reproduces the case the design calls out:
 // the instance-lock holder disconnects, a second Host acquires the instance lock,
@@ -412,6 +418,165 @@ func serializationConflictIsReported(ctx context.Context, dsn string) []step {
 	case <-time.After(10 * time.Second):
 		return []step{{Name: name, OK: false, Error: "conflict probe did not return"}}
 	}
+}
+
+// statementTimeoutIsClassified checks that a bounded statement fails with the
+// documented cancel code rather than looking like an unknown commit.
+func statementTimeoutIsClassified(ctx context.Context, dsn string) []step {
+	const name = "statement_timeout is classified as 57014"
+	c, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		return []step{{Name: name, OK: false, Error: err.Error()}}
+	}
+	defer c.Close(ctx)
+	if _, err := c.Exec(ctx, "set statement_timeout = '200ms'"); err != nil {
+		return []step{{Name: name, OK: false, Error: err.Error()}}
+	}
+	start := time.Now()
+	_, err = c.Exec(ctx, "select pg_sleep(1)")
+	elapsed := time.Since(start)
+	var pgErr *pgconn.PgError
+	cancelled := errors.As(err, &pgErr) && pgErr.Code == "57014"
+	return []step{{
+		Name: name, OK: cancelled && elapsed >= 150*time.Millisecond,
+		Detail:  fmt.Sprintf("bounded statement returned %v after %s", err, elapsed.Round(time.Millisecond)),
+		Metrics: map[string]any{"elapsed_ms": elapsed.Milliseconds(), "sqlstate": sqlState(err)},
+	}}
+}
+
+// deadlockIsDetected forces two writers to lock the same rows in opposite order.
+func deadlockIsDetected(ctx context.Context, dsn string) []step {
+	const name = "deadlock is detected as 40P01"
+	type outcome struct {
+		code string
+		err  error
+	}
+	results := make(chan outcome, 2)
+	worker := func(first, second string) {
+		c, err := pgx.Connect(ctx, dsn)
+		if err != nil {
+			results <- outcome{err: err}
+			return
+		}
+		defer c.Close(ctx)
+		tx, err := c.Begin(ctx)
+		if err != nil {
+			results <- outcome{err: err}
+			return
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		if _, err := tx.Exec(ctx, "update ownership set updated_at = now() where slot=$1", first); err != nil {
+			results <- outcome{err: err}
+			return
+		}
+		time.Sleep(150 * time.Millisecond)
+		if _, err := tx.Exec(ctx, "update ownership set updated_at = now() where slot=$1", second); err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) {
+				results <- outcome{code: pgErr.Code, err: err}
+			} else {
+				results <- outcome{err: err}
+			}
+			return
+		}
+		results <- outcome{}
+	}
+	go worker(slotKey, slotSecond)
+	go worker(slotSecond, slotKey)
+
+	deadlocked := 0
+	var details []string
+	for i := 0; i < 2; i++ {
+		result := <-results
+		if result.code == "40P01" {
+			deadlocked++
+		}
+		if result.err != nil {
+			details = append(details, result.err.Error())
+		}
+	}
+	return []step{{
+		Name: name, OK: deadlocked == 1,
+		Detail:  strings.Join(details, " | "),
+		Metrics: map[string]any{"deadlocked_transactions": deadlocked},
+	}}
+}
+
+// simultaneousTakeoversOnlyOneWins starts two takeovers from the same expected
+// epoch. Only the first may commit the new epoch; the second must re-check and
+// refuse instead of overwriting it.
+func simultaneousTakeoversOnlyOneWins(ctx context.Context, dsn string) []step {
+	const name = "simultaneous takeovers admit exactly one epoch"
+	const expected = epochNew
+	const winner = "epoch-3"
+
+	type outcome struct {
+		won      bool
+		observed string
+		err      error
+	}
+	results := make(chan outcome, 2)
+	start := make(chan struct{})
+	for i := 0; i < 2; i++ {
+		go func() {
+			c, err := pgx.Connect(ctx, dsn)
+			if err != nil {
+				results <- outcome{err: err}
+				return
+			}
+			defer c.Close(ctx)
+			tx, err := c.Begin(ctx)
+			if err != nil {
+				results <- outcome{err: err}
+				return
+			}
+			defer func() { _ = tx.Rollback(ctx) }()
+			<-start
+			var current string
+			if err := tx.QueryRow(ctx,
+				"select host_epoch from ownership where slot=$1 for update", slotKey).Scan(&current); err != nil {
+				results <- outcome{err: err}
+				return
+			}
+			if current != expected {
+				results <- outcome{won: false, observed: current}
+				return
+			}
+			tag, err := tx.Exec(ctx,
+				"update ownership set owner_term = owner_term + 1, host_epoch = $1 where slot=$2 and host_epoch=$3",
+				winner, slotKey, expected)
+			if err != nil {
+				results <- outcome{err: err}
+				return
+			}
+			if err := tx.Commit(ctx); err != nil {
+				results <- outcome{err: err}
+				return
+			}
+			results <- outcome{won: tag.RowsAffected() == 1, observed: current}
+		}()
+	}
+	close(start)
+
+	wins, losses := 0, 0
+	var observed []string
+	for i := 0; i < 2; i++ {
+		result := <-results
+		if result.err != nil {
+			return []step{{Name: name, OK: false, Error: result.err.Error()}}
+		}
+		if result.won {
+			wins++
+		} else {
+			losses++
+		}
+		observed = append(observed, result.observed)
+	}
+	return []step{{
+		Name: name, OK: wins == 1 && losses == 1,
+		Detail:  fmt.Sprintf("wins=%d losses=%d observed=%v", wins, losses, observed),
+		Metrics: map[string]any{"wins": wins, "losses": losses, "winner_epoch": winner},
+	}}
 }
 
 func committedFactsSurviveHandover(ctx context.Context, dsn string) []step {

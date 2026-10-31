@@ -61,9 +61,9 @@ Debian bookworm 自带 `golang-go` 1.19，免下载即可安装，但 wazero 与
 
 仍然存在、并使 F0 保持未关闭的限制：
 
-- P1 未覆盖 statement_timeout、死锁检测（40P01），以及实例锁持有者消失后两个接管同时开始的竞态。测量来自单个默认配置容器。
-- P2 未覆盖跨实例句柄复用、越界指针运算、查询依赖登记、处理链，以及预先登记的性能阈值。四个 import 的签名已被调用，但尚未冻结。
-- P3 未覆盖已加载旧页面与新宿主交互、404 之外的资源篡改，以及独立构建之间的完整依赖图。
+- P1 运行在单个默认配置容器中，未模拟两个独立 Host 进程在锁持有者消失后的竞争；在单进程内已覆盖 statement_timeout、死锁、序列化冲突与双接管。
+- P2 已覆盖跨实例句柄、越界指针、依赖登记、两段处理链与预先登记的 p95 预算，但未覆盖更长的链、长时间运行的资源增长和四平台目标。四个 import 的签名已被调用，但尚未冻结。
+- P3 已覆盖旧客户端版本拒绝、摘要校验的资源与各包导入图，但未覆盖缓存页面的资源保留窗口，以及跨真实历史版本的兼容样例。
 - P4 在获得原生 Windows arm64 主机前保持 blocked；SQLite 备份、命名管道通道、持久制品发布与原生停止处理都未验证。任何平台支持声明都不得引用 F0。
 - Go 归档经过会改写内容的代理（请求 go1.27.3 得到 go1.25.5），与编译器行为相关的结论在工具链变化后须重测。
 - React 与 PostgreSQL 结果来自单一宿主配置和单一浏览器构建。
@@ -74,9 +74,9 @@ F1 建立真实包、出现 Windows arm64 runner，或发行锁固定工具链�
 
 命令与观测结果与证据同存：
 
-- P1：实例锁持有者断开后，第二个会话取得实例锁，其接管仍被在途旧 epoch 事务阻塞 302ms，新 epoch 在该事务提交后 2ms 提交。旧 epoch 的行锁核对读到 `epoch-2`，条件更新命中 0 行；`lock_timeout=300ms` 的接管以 SQLSTATE 55P03 失败；并发 SERIALIZABLE 写入者以 SQLSTATE 40001 失败。旧 epoch 已提交的事实跨越换代保留。
-- P2：17 步通过。文档规定的请求／响应往返返回 `value_text=42`；64 位值 9007199254740993 以十进制字符串 `18014398509481986` 返回。宿主拒绝截断 JSON、第二个文档、不匹配的 invocation ID、写出合法响应后 trap、超过 64 KiB 的合法响应、超过 8 KiB 的 stderr 洪泛以及含重复键的请求。2 秒 guest 睡眠与阻塞查询 import 分别在 200ms、301ms 被 deadline 取消。查询 import 在短缓冲返回 -2、预算耗尽返回 -4、关闭后返回 -3。30 次调用 p50 为 7.19ms；8 个 worker 共 120 次并发调用 446ms 完成且无失败。24 个信封全部用 `jsonschema` 对照仓库 Schema 校验，预期合法集合全部通过，故意畸形的响应校验失败。
-- P3：14 步通过。两个独立构建的插件挂载后 `reactIsHostReact`、`themeIsHostContext`、`routeIsHostContext` 均为 true；主题与路由变化同时到达两者；hook 状态彼此隔离；`react 19.3.1 is outside [18.0.0, 19.0.0)` 与 `outside [19.99.0, 20.0.0)` 都被拒绝；缺失插件产生 `load failed` 而不阻塞其他插件；无未捕获页面错误。
-- P4：探针在 linux/amd64 通过（SQLite、guest 往返、四个 imports、250ms 取消），并交叉编译出 14.4 MB 的 PE32+ AArch64 二进制。`verify.ps1` 拒绝非 Arm64 的操作系统或进程架构，检查 `go env GOOS/GOARCH`，并拒绝未报告 `windows/arm64` 的探针结果。原生运行没有记录。
+- P1：9 步通过。实例锁持有者断开后，第二个会话取得锁，其接管仍被在途旧 epoch 事务阻塞 302ms，新 epoch 在该事务提交后 2ms 提交。旧 epoch 条件更新命中 0 行；`lock_timeout=300ms` 的接管以 55P03 失败；有界语句在 200ms 后以 57014 失败；逆序加锁的两个事务产生 40P01；并发 SERIALIZABLE 写入者得到 40001。两个同时发起的接管恰好一胜一拒（`observed=[epoch-2 epoch-3]`）。旧 epoch 已提交的事实保留。
+- P2：21 步通过。往返返回 `value_text=42`；9007199254740993 返回 `18014398509481986`。宿主拒绝截断 JSON、第二个文档、错误 invocation、合法写入后 trap、超过 64 KiB 的合法响应、超过 8 KiB 的 stderr 洪泛与重复键请求。睡眠与阻塞 import 分别在 200ms、301ms 被取消。imports 在短缓冲返回 -2、预算耗尽返回 -4、关闭后返回 -3、在第二个实例复用句柄返回 -3、越界指针返回 -1；宿主登记 `example.row_count@1.0.0` 依赖。两段处理链返回 42 与 84。实测 p95 8.12ms，低于预先登记的 50ms 预算。36 个信封中预期合法者全部通过 `jsonschema` 校验，故意畸形者失败。
+- P3：17 步通过。两个独立构建的插件挂载后 `reactIsHostReact`、`themeIsHostContext`、`routeIsHostContext` 均为 true；主题与路由变化同时到达两者；hook 状态彼此隔离；范围上下界均被拒绝（`[18.0.0, 19.0.0)` 与 `[19.99.0, 20.0.0)`）；摘要与清单不符的插件以 `integrity mismatch` 被拒；缺失插件产生 `load failed`；旧客户端 SDK 0.0.9 得到 `UNSUPPORTED_VERSION`，0.1.0 正常；每个包只导入 `react`、`react/jsx-runtime` 与 `@fons/web`；无未捕获页面错误。
+- P4：探针在 linux/amd64 通过（SQLite 及其 `VACUUM INTO` 备份、guest 往返、四个 imports、250ms 取消、staging 到 release 的原子发布），并交叉编译出 14.4 MB 的 PE32+ AArch64 二进制。`verify.ps1` 拒绝非 Arm64 的操作系统或进程架构，检查 `go env GOOS/GOARCH`，并拒绝未报告 `windows/arm64` 的探针结果。原生运行没有记录。
 
 未覆盖：生产负载、其他浏览器、其他 Go 工具链、原生 Windows 或 ARM 硬件，以及 Consequences 中列出的具体缺口。

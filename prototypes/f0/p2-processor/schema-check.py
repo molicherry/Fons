@@ -50,6 +50,12 @@ expected_pass = {
     "query-budget-request.json", "query-budget-response.json",
     "query-after-close-request.json", "query-after-close-response.json",
     "duplicate-key-request.json", "duplicate-key-response.json",
+    "cross-instance-leak-request.json", "cross-instance-leak-response.json",
+    "cross-instance-reuse-request.json", "cross-instance-reuse-response.json",
+    "bad-pointer-request.json", "bad-pointer-response.json",
+    "dependencies-request.json", "dependencies-response.json",
+    "pipeline-1-request.json", "pipeline-1-response.json",
+    "pipeline-2-request.json", "pipeline-2-response.json",
 }
 failures = [r for r in results if r["file"] in expected_pass and not r["ok"]]
 unexpected_passes = [r for r in results if r["file"] not in expected_pass and r["ok"] and r["kind"] == "response"]

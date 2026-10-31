@@ -1,6 +1,6 @@
 {
   "experiment": "P3 React shared runtime with independently built plugins",
-  "started_at": "2026-10-31T17:30:25.720Z",
+  "started_at": "2026-10-31T17:51:28.401Z",
   "environment": {
     "chrome": "151.0.7922.34",
     "node": "v22.23.4",
@@ -9,14 +9,14 @@
   },
   "steps": [
     {
-      "name": "five plugin entries evaluated",
+      "name": "six plugin entries evaluated",
       "ok": true,
-      "detail": "entries=[{\"id\":\"plugin-a\",\"loaded\":true},{\"id\":\"plugin-b\",\"loaded\":true},{\"id\":\"plugin-mismatch\",\"loaded\":false},{\"id\":\"plugin-future\",\"loaded\":false},{\"id\":\"plugin-missing\",\"loaded\":false}]"
+      "detail": "entries=[{\"id\":\"plugin-a\",\"loaded\":true},{\"id\":\"plugin-b\",\"loaded\":true},{\"id\":\"plugin-mismatch\",\"loaded\":false},{\"id\":\"plugin-future\",\"loaded\":false},{\"id\":\"plugin-tampered\",\"loaded\":false},{\"id\":\"plugin-missing\",\"loaded\":false}]"
     },
     {
       "name": "compatible plugins mount, incompatible ones are isolated",
       "ok": true,
-      "detail": "loaded=plugin-a,plugin-b rejected=plugin-mismatch,plugin-future,plugin-missing"
+      "detail": "loaded=plugin-a,plugin-b rejected=plugin-mismatch,plugin-future,plugin-tampered,plugin-missing"
     },
     {
       "name": "react upper bound enforced",
@@ -31,7 +31,22 @@
     {
       "name": "failed import does not stop other plugins",
       "ok": true,
-      "detail": "load failed: TypeError: Failed to fetch dynamically imported module: http://127.0.0.1:4173/plugins/plugin-missing.js"
+      "detail": "load failed: Error: not listed in the integrity manifest"
+    },
+    {
+      "name": "tampered asset is rejected by its digest",
+      "ok": true,
+      "detail": "load failed: Error: integrity mismatch"
+    },
+    {
+      "name": "an older client SDK is refused",
+      "ok": true,
+      "detail": "{\"old\":{\"ok\":false,\"code\":\"UNSUPPORTED_VERSION\"},\"current\":{\"ok\":true,\"code\":\"OK\"}}"
+    },
+    {
+      "name": "plugin bundles only import shared modules",
+      "ok": true,
+      "detail": "[{\"plugin\":\"plugin-a\",\"specifiers\":[\"react/jsx-runtime\",\"react\",\"@fons/web\"]},{\"plugin\":\"plugin-b\",\"specifiers\":[\"react/jsx-runtime\",\"react\",\"@fons/web\"]}]"
     },
     {
       "name": "plugins share the host React instance",

@@ -28,6 +28,9 @@ const (
 	maxResponseBytes = 64 << 10
 	maxStderrBytes   = 8 << 10
 	memoryPages      = 2048
+	// p95Budget is registered before measurement; the run fails if the real
+	// p95 exceeds it instead of adapting the threshold to the result.
+	p95Budget = 50 * time.Millisecond
 )
 
 type providerRef struct {
@@ -75,6 +78,7 @@ type outcome struct {
 	stdoutBytes int
 	stderrBytes int
 	stderr      string
+	deps        []string
 }
 
 type step struct {
@@ -165,7 +169,7 @@ func (r *runner) invoke(ctx context.Context, req request, timeout time.Duration)
 	return r.invokeRaw(ctx, raw, timeout, req.InvocationID)
 }
 
-func (r *runner) invokeRaw(ctx context.Context, raw []byte, timeout time.Duration, name string) (outcome, error) {
+func (r *runner) invokeRaw(ctx context.Context, raw []byte, timeout time.Duration, name string) (res outcome, retErr error) {
 	if len(raw) > maxRequestBytes {
 		return outcome{}, fmt.Errorf("request of %d bytes exceeds %d", len(raw), maxRequestBytes)
 	}
@@ -184,7 +188,10 @@ func (r *runner) invokeRaw(ctx context.Context, raw []byte, timeout time.Duratio
 	defer cancel()
 
 	r.queries.begin(name, callCtx)
-	defer r.queries.end(name)
+	defer func() {
+		r.queries.end(name)
+		res.deps = r.queries.depsOf(name)
+	}()
 
 	start := time.Now()
 	mod, err := r.rt.InstantiateModule(callCtx, r.compiled, cfg)
@@ -192,7 +199,7 @@ func (r *runner) invokeRaw(ctx context.Context, raw []byte, timeout time.Duratio
 	if mod != nil {
 		defer mod.Close(ctx)
 	}
-	res := outcome{
+	res = outcome{
 		raw:         append([]byte(nil), stdout.Bytes()...),
 		elapsed:     elapsed,
 		stdoutBytes: stdout.Len(),
@@ -365,6 +372,10 @@ func main() {
 		caseQueryAfterClose(ctx, r),
 		caseStderrFlood(ctx, r),
 		caseDuplicateKey(ctx, r),
+		caseCrossInstanceHandle(ctx, r),
+		caseBadPointer(ctx, r),
+		caseDependencies(ctx, r),
+		casePipeline(ctx, r),
 		caseLatency(ctx, r),
 		caseConcurrency(ctx, r),
 	)
@@ -605,6 +616,121 @@ func caseDuplicateKey(ctx context.Context, r *runner) step {
 	return step{Name: "duplicate request key rejected", OK: ok, Detail: describeError(resp), Envelope: env}
 }
 
+func caseCrossInstanceHandle(ctx context.Context, r *runner) step {
+	const name = "handle from one instance is invalid in another"
+	leak := newRequest("case-handle-leak", map[string]any{"value": 1, "fault": "open_leak"})
+	out, err := r.invoke(ctx, leak, 3*time.Second)
+	env := r.saveEnvelope("cross-instance-leak", mustJSON(leak), out.raw)
+	if err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env}
+	}
+	resp, err := validateResponse(out.raw, leak.InvocationID)
+	if err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env}
+	}
+	var leaked struct {
+		QueryRows string `json:"query_rows"`
+	}
+	if err := json.Unmarshal(resp.Result, &leaked); err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env}
+	}
+
+	reuse := newRequest("case-handle-reuse", map[string]any{"value": 1, "fault": "use_handle", "handle": 1})
+	second, err := r.invoke(ctx, reuse, 3*time.Second)
+	env2 := r.saveEnvelope("cross-instance-reuse", mustJSON(reuse), second.raw)
+	if err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env2}
+	}
+	resp2, err := validateResponse(second.raw, reuse.InvocationID)
+	if err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env2}
+	}
+	var reused struct {
+		QueryRows string `json:"query_rows"`
+	}
+	if err := json.Unmarshal(resp2.Result, &reused); err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env2}
+	}
+	ok := leaked.QueryRows == "1" && reused.QueryRows == "-3"
+	return step{Name: name, OK: ok, Detail: "first instance handle=" + leaked.QueryRows + ", second instance saw " + reused.QueryRows, Envelope: env2}
+}
+
+func caseBadPointer(ctx context.Context, r *runner) step {
+	const name = "out-of-bounds pointer is rejected with -1"
+	req := newRequest("case-bad-pointer", map[string]any{"value": 1, "fault": "bad_pointer"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("bad-pointer", mustJSON(req), out.raw)
+	if err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env}
+	}
+	resp, err := validateResponse(out.raw, req.InvocationID)
+	if err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env}
+	}
+	var result struct {
+		QueryRows string `json:"query_rows"`
+	}
+	if err := json.Unmarshal(resp.Result, &result); err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env}
+	}
+	return step{Name: name, OK: result.QueryRows == "-1", Detail: "query_open returned " + result.QueryRows, Envelope: env}
+}
+
+func caseDependencies(ctx context.Context, r *runner) step {
+	const name = "read-only query dependency is registered"
+	req := newRequest("case-dependencies", map[string]any{"value": 5})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("dependencies", mustJSON(req), out.raw)
+	if err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env}
+	}
+	if _, err := validateResponse(out.raw, req.InvocationID); err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env}
+	}
+	ok := len(out.deps) == 1 && out.deps[0] == "example.row_count@1.0.0"
+	return step{Name: name, OK: ok, Detail: fmt.Sprintf("host registered %v", out.deps), Envelope: env}
+}
+
+func casePipeline(ctx context.Context, r *runner) step {
+	const name = "two stage pipeline carries values between instances"
+	first := newRequest("case-pipeline-1", map[string]any{"value": 21})
+	out1, err := r.invoke(ctx, first, 3*time.Second)
+	env1 := r.saveEnvelope("pipeline-1", mustJSON(first), out1.raw)
+	if err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env1}
+	}
+	resp1, err := validateResponse(out1.raw, first.InvocationID)
+	if err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env1}
+	}
+	var result1 struct {
+		ValueText string `json:"value_text"`
+	}
+	if err := json.Unmarshal(resp1.Result, &result1); err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env1}
+	}
+
+	second := newRequest("case-pipeline-2", map[string]any{"value": 42})
+	out2, err := r.invoke(ctx, second, 3*time.Second)
+	env2 := r.saveEnvelope("pipeline-2", mustJSON(second), out2.raw)
+	if err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env2}
+	}
+	resp2, err := validateResponse(out2.raw, second.InvocationID)
+	if err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env2}
+	}
+	var result2 struct {
+		ValueText string `json:"value_text"`
+	}
+	if err := json.Unmarshal(resp2.Result, &result2); err != nil {
+		return step{Name: name, Error: err.Error(), Envelope: env2}
+	}
+	ok := result1.ValueText == "42" && result2.ValueText == "84" &&
+		len(out1.deps) == 1 && len(out2.deps) == 1
+	return step{Name: name, OK: ok, Detail: "stage1=" + result1.ValueText + " stage2=" + result2.ValueText, Envelope: env2}
+}
+
 func caseLatency(ctx context.Context, r *runner) step {
 	const iterations = 30
 	durations := make([]time.Duration, 0, iterations)
@@ -629,14 +755,16 @@ func caseLatency(ctx context.Context, r *runner) step {
 		durations = append(durations, out.elapsed)
 	}
 	runtime.ReadMemStats(&after)
+	p50 := percentile(durations, 0.5)
+	p95 := percentile(durations, 0.95)
 	return step{
-		Name: "round-trip latency", OK: true,
-		Detail: fmt.Sprintf("p50=%s p95=%s over %d calls; heap growth %d KiB",
-			percentile(durations, 0.5), percentile(durations, 0.95), iterations,
-			(after.HeapAlloc-before.HeapAlloc)/1024),
+		Name: "round-trip latency within the registered budget", OK: p95 <= p95Budget,
+		Detail: fmt.Sprintf("p50=%s p95=%s budget=%s over %d calls; heap growth %d KiB",
+			p50, p95, p95Budget, iterations, (after.HeapAlloc-before.HeapAlloc)/1024),
 		Metrics: map[string]any{
-			"p50_us":          float64(percentile(durations, 0.5).Microseconds()),
-			"p95_us":          float64(percentile(durations, 0.95).Microseconds()),
+			"p50_us":          float64(p50.Microseconds()),
+			"p95_us":          float64(p95.Microseconds()),
+			"budget_us":       p95Budget.Microseconds(),
 			"calls":           iterations,
 			"heap_growth_kib": (after.HeapAlloc - before.HeapAlloc) / 1024,
 		},

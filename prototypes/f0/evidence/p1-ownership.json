@@ -1,7 +1,7 @@
 {
   "experiment": "P1 PostgreSQL ownership, instance lock, epoch ordering and conflict handling",
-  "started_at": "2026-10-31T17:26:17.703585958Z",
-  "finished_at": "2026-10-31T17:26:18.586637097Z",
+  "started_at": "2026-10-31T17:47:18.275053534Z",
+  "finished_at": "2026-10-31T17:47:20.535483606Z",
   "environment": {
     "dsn_host": "127.0.0.1:55432",
     "go_arch": "amd64",
@@ -45,11 +45,38 @@
       }
     },
     {
+      "name": "statement_timeout is classified as 57014",
+      "ok": true,
+      "detail": "bounded statement returned ERROR: canceling statement due to statement timeout (SQLSTATE 57014) after 200ms",
+      "metrics": {
+        "elapsed_ms": 200,
+        "sqlstate": "57014"
+      }
+    },
+    {
+      "name": "deadlock is detected as 40P01",
+      "ok": true,
+      "detail": "ERROR: deadlock detected (SQLSTATE 40P01)",
+      "metrics": {
+        "deadlocked_transactions": 1
+      }
+    },
+    {
       "name": "serialization conflict surfaces as 40001",
       "ok": true,
       "detail": "second writer got sqlstate=\"40001\" err=ERROR: could not serialize access due to concurrent update (SQLSTATE 40001)",
       "metrics": {
         "sqlstate": "40001"
+      }
+    },
+    {
+      "name": "simultaneous takeovers admit exactly one epoch",
+      "ok": true,
+      "detail": "wins=1 losses=1 observed=[epoch-2 epoch-3]",
+      "metrics": {
+        "losses": 1,
+        "winner_epoch": "epoch-3",
+        "wins": 1
       }
     },
     {

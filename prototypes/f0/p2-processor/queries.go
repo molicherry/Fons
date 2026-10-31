@@ -21,20 +21,22 @@ const (
 // queryServer implements the four read-only imports from fons_query_v1.
 // Handles belong to one module instance and are released when it exits.
 type queryServer struct {
-	mu       sync.Mutex
-	sessions map[string]*querySession
+	mu        sync.Mutex
+	sessions  map[string]*querySession
+	completed map[string][]string
 }
 
 type querySession struct {
-	ctx        context.Context
-	queries    int
-	nextHandle int32
-	handles    map[int32][]byte
-	bytes      int
+	ctx          context.Context
+	queries      int
+	nextHandle   int32
+	handles      map[int32][]byte
+	bytes        int
+	dependencies []string
 }
 
 func newQueryServer() *queryServer {
-	return &queryServer{sessions: map[string]*querySession{}}
+	return &queryServer{sessions: map[string]*querySession{}, completed: map[string][]string{}}
 }
 
 func (s *queryServer) begin(name string, ctx context.Context) {
@@ -46,7 +48,16 @@ func (s *queryServer) begin(name string, ctx context.Context) {
 func (s *queryServer) end(name string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if session, ok := s.sessions[name]; ok {
+		s.completed[name] = append([]string(nil), session.dependencies...)
+	}
 	delete(s.sessions, name)
+}
+
+func (s *queryServer) depsOf(name string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.completed[name]...)
 }
 
 func (s *queryServer) session(name string) *querySession {
@@ -125,6 +136,7 @@ func (s *queryServer) open(ctx context.Context, mod api.Module, ptr, length uint
 		return -4
 	}
 	sess.bytes += len(payload)
+	sess.dependencies = append(sess.dependencies, req.Query+"@"+req.Version)
 	sess.nextHandle++
 	handle := sess.nextHandle
 	sess.handles[handle] = payload

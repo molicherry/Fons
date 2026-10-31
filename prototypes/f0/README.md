@@ -66,14 +66,21 @@ pnpm build
 node verify.mjs
 ```
 
-## What these prototypes do not cover
+## What is covered
+
+- P1: instance-lock loss with an in-flight transaction, stale epoch re-check, lock timeout (55P03), statement timeout (57014), deadlock (40P01), serialization conflict (40001), and two simultaneous takeovers where exactly one wins.
+- P2: the nine-field request and both response forms, 64-bit decimal strings, truncated and duplicated responses, wrong invocation, a trap after a valid write, byte limits, stderr limits, duplicate request keys, short buffers (-2), budget exhaustion (-4), closed handles (-3), cross-instance handle reuse (-3), out-of-bounds pointers (-1), dependency registration, a two-stage pipeline, and a pre-registered p95 budget.
+- P3: min/max_exclusive range checks on both bounds, per-plugin import isolation, shared React/SDK/theme/route contexts, digest verification against a published manifest, refusal of an older client SDK, and a check that plugin bundles only import shared modules.
+- P4: the probe logic for SQLite (including VACUUM INTO backup), the guest round trip, the four imports, deadline cancellation, and atomic staging-to-release publishing all pass on linux/amd64; native Windows arm64 execution is not recorded.
+
+## What these prototypes still do not cover
 
 | Area | Not covered |
 | --- | --- |
-| PostgreSQL | statement_timeout and deadlock (40P01) paths; a two-host race where both takeovers start after the lock holder disappears; production tuning |
-| processor/v1 | cross-instance handle reuse, out-of-bounds pointer arithmetic, query dependency registration, pipeline chains, and pre-registered performance thresholds |
-| React | already-loaded old pages talking to a newer host, tampered or missing plugin assets beyond a 404, and a complete dependency graph across independent builds |
-| Windows arm64 | SQLite backup, the named-pipe management channel, durable artifact publication, and native stop handling |
+| PostgreSQL | A true multi-process race where two Hosts start after the lock holder dies; production tuning and long-running contention |
+| processor/v1 | Chains longer than two stages, sustained resource growth over long runs, four-platform runs, and a frozen performance baseline |
+| React | Asset-retention windows for cached old pages, and compatibility samples across real previous releases |
+| Windows arm64 | Native execution of every item above, the named-pipe management channel, and Windows file-locking behaviour |
 
 ## Cleanup
 

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const CHROME = "/root/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome";
@@ -37,11 +37,11 @@ try {
   const report = await page.evaluate(() => window.__fonsReport);
   const loaded = report.filter((entry) => entry.loaded);
   const rejected = report.filter((entry) => !entry.loaded);
-  record("five plugin entries evaluated", report.length === 5,
+  record("six plugin entries evaluated", report.length === 6,
     "entries=" + JSON.stringify(report.map((e) => ({ id: e.id, loaded: e.loaded }))));
 
   record("compatible plugins mount, incompatible ones are isolated",
-    loaded.length === 2 && rejected.length === 3,
+    loaded.length === 2 && rejected.length === 4,
     "loaded=" + loaded.map((e) => e.id).join(",") + " rejected=" + rejected.map((e) => e.id).join(","));
 
   const byId = Object.fromEntries(report.map((entry) => [entry.id, entry]));
@@ -59,6 +59,29 @@ try {
     byId["plugin-missing"] && !byId["plugin-missing"].loaded &&
     /load failed/.test(byId["plugin-missing"].reason || "") && loaded.length === 2,
     byId["plugin-missing"]?.reason || "missing");
+
+  record("tampered asset is rejected by its digest",
+    byId["plugin-tampered"] && !byId["plugin-tampered"].loaded &&
+    /integrity mismatch/.test(byId["plugin-tampered"].reason || ""),
+    byId["plugin-tampered"]?.reason || "missing");
+
+  const client = await page.evaluate(() => ({
+    old: window.__fonsRequest("0.0.9"),
+    current: window.__fonsRequest("0.1.0")
+  }));
+  record("an older client SDK is refused",
+    client.old.ok === false && client.old.code === "UNSUPPORTED_VERSION" && client.current.ok === true,
+    JSON.stringify(client));
+
+  const allowedSpecifiers = new Set(["react", "react/jsx-runtime", "react-dom", "react-dom/client", "@fons/web"]);
+  const graph = ["plugin-a", "plugin-b"].map((plugin) => {
+    const text = readFileSync(plugin + "/dist/" + plugin + ".js", "utf8");
+    const specifiers = [...text.matchAll(/(?:from|import)\s*["']([^"']+)["']/g)].map((match) => match[1]);
+    return { plugin, specifiers: [...new Set(specifiers)] };
+  });
+  record("plugin bundles only import shared modules",
+    graph.every((entry) => entry.specifiers.length > 0 && entry.specifiers.every((name) => allowedSpecifiers.has(name))),
+    JSON.stringify(graph));
 
   record("plugins share the host React instance",
     loaded.length === 2 && loaded.every((entry) => entry.runtime.reactIsHostReact === true),

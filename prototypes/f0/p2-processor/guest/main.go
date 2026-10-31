@@ -55,6 +55,7 @@ type input struct {
 	Value   int64  `json:"value"`
 	Fault   string `json:"fault,omitempty"`
 	SleepMS int64  `json:"sleep_ms,omitempty"`
+	Handle  int32  `json:"handle,omitempty"`
 }
 
 type result struct {
@@ -128,7 +129,7 @@ func main() {
 		}
 	}
 
-	rows, err := queryRows(in.Fault)
+	rows, err := queryRows(in)
 	if err != nil {
 		emitFailure(req.InvocationID, "QUERY_FAILED", err.Error())
 		return
@@ -184,8 +185,21 @@ func main() {
 	encode(res)
 }
 
-func queryRows(fault string) (string, error) {
+func queryRows(in input) (string, error) {
+	fault := in.Fault
 	switch fault {
+	case "open_leak":
+		handle := openQuery(`{"query":"example.row_count","version":"1.0.0","input":{}}`)
+		if handle < 0 {
+			return "", fmt.Errorf("query_open returned %d", handle)
+		}
+		return strconv.Itoa(int(handle)), nil
+	case "use_handle":
+		return strconv.Itoa(int(queryLen(in.Handle))), nil
+	case "bad_pointer":
+		probe := []byte("{}{}")
+		far := unsafe.Add(unsafe.Pointer(unsafe.SliceData(probe)), 1<<30)
+		return strconv.Itoa(int(queryOpen(far, 2))), nil
 	case "query_budget":
 		for i := 0; i < 6; i++ {
 			handle := openQuery(`{"query":"example.row_count","version":"1.0.0","input":{}}`)

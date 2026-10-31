@@ -32,6 +32,7 @@ type result struct {
 	SQLite    map[string]any `json:"sqlite"`
 	Wasm      map[string]any `json:"wasm"`
 	Cancel    map[string]any `json:"cancel"`
+	Publish   map[string]any `json:"publish"`
 	Verdict   string         `json:"verdict"`
 }
 
@@ -47,6 +48,7 @@ func main() {
 		SQLite:    map[string]any{},
 		Wasm:      map[string]any{},
 		Cancel:    map[string]any{},
+		Publish:   map[string]any{},
 	}
 	res.Verdict = "passed"
 
@@ -61,6 +63,11 @@ func main() {
 		res.Verdict = "failed"
 	}
 	if ok, _ := res.Cancel["ok"].(bool); !ok {
+		res.Verdict = "failed"
+	}
+	if err := publishProbe(res.Publish); err != nil {
+		res.Publish["ok"] = false
+		res.Publish["error"] = err.Error()
 		res.Verdict = "failed"
 	}
 
@@ -115,10 +122,95 @@ func sqliteProbe(out map[string]any) error {
 	if err := db.QueryRow("pragma journal_mode").Scan(&journal); err != nil {
 		return err
 	}
+
+	// A consistent backup must be produced by SQLite itself, not by copying a
+	// file that may be mid-WAL.
+	backupPath := filepath.Join(dir, "backup.db")
+	if _, err := db.Exec("vacuum into ?", backupPath); err != nil {
+		return fmt.Errorf("vacuum into: %w", err)
+	}
+	backup, err := sql.Open("sqlite", backupPath)
+	if err != nil {
+		return err
+	}
+	defer backup.Close()
+	var backupRows int
+	if err := backup.QueryRow("select count(*) from ownership").Scan(&backupRows); err != nil {
+		return err
+	}
+	if backupRows != 1 {
+		return fmt.Errorf("backup has %d rows", backupRows)
+	}
+
 	out["ok"] = true
 	out["elapsed_ms"] = time.Since(start).Milliseconds()
 	out["journal_mode"] = journal
 	out["file"] = "temp"
+	out["backup_rows"] = backupRows
+	return nil
+}
+
+// publishProbe writes to a private staging directory, fsyncs, and renames it
+// into an immutable release path inside the same filesystem.
+func publishProbe(out map[string]any) error {
+	root, err := os.MkdirTemp("", "fons-publish-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(root)
+
+	staging := filepath.Join(root, "staging")
+	releases := filepath.Join(root, "releases")
+	final := filepath.Join(releases, "sha256-aaaaaaaa")
+	if err := os.MkdirAll(staging, 0o755); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(releases, 0o755); err != nil {
+		return err
+	}
+
+	payload := []byte(`{"schema":"fons.plugin/v1","id":"probe"}`)
+	file := filepath.Join(staging, "plugin.json")
+	handle, err := os.OpenFile(file, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	if err != nil {
+		return err
+	}
+	if _, err := handle.Write(payload); err != nil {
+		handle.Close()
+		return err
+	}
+	if err := handle.Sync(); err != nil {
+		handle.Close()
+		return err
+	}
+	if err := handle.Close(); err != nil {
+		return err
+	}
+	dirHandle, err := os.Open(staging)
+	if err != nil {
+		return err
+	}
+	if err := dirHandle.Sync(); err != nil {
+		dirHandle.Close()
+		return err
+	}
+	dirHandle.Close()
+
+	start := time.Now()
+	if err := os.Rename(staging, final); err != nil {
+		return fmt.Errorf("publish rename: %w", err)
+	}
+	published, err := os.ReadFile(filepath.Join(final, "plugin.json"))
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(published, payload) {
+		return fmt.Errorf("published bytes differ")
+	}
+	out["ok"] = true
+	out["elapsed_ms"] = time.Since(start).Milliseconds()
+	out["atomic_rename"] = true
+	out["bytes"] = len(published)
 	return nil
 }
 

@@ -3,11 +3,7 @@ import { createRoot } from "react-dom/client";
 import { RouteContext, ThemeContext, sdkVersion, type RouteValue, type ThemeValue } from "@fons/web";
 
 type Range = { min: string; max_exclusive: string };
-
-type Requirements = {
-  react?: Range;
-  web_sdk?: Range;
-};
+type Requirements = { react?: Range; web_sdk?: Range };
 
 type PluginRuntime = {
   reactIsHostReact: boolean;
@@ -16,18 +12,8 @@ type PluginRuntime = {
   sdkVersion: string;
 };
 
-type LoadedPlugin = {
-  id: string;
-  Component: React.ComponentType;
-  runtime: PluginRuntime;
-};
-
-type PluginEntry = {
-  id: string;
-  loaded: boolean;
-  runtime?: PluginRuntime;
-  reason?: string;
-};
+type LoadedPlugin = { id: string; Component: React.ComponentType; runtime: PluginRuntime };
+type PluginEntry = { id: string; loaded: boolean; runtime?: PluginRuntime; reason?: string };
 
 declare global {
   interface Window {
@@ -36,6 +22,7 @@ declare global {
     __fonsRoute: typeof RouteContext;
     __fonsSdk: string;
     __fonsReport: PluginEntry[];
+    __fonsRequest: (clientSdk: string) => { ok: boolean; code: string };
   }
 }
 
@@ -44,9 +31,7 @@ window.__fonsTheme = ThemeContext;
 window.__fonsRoute = RouteContext;
 window.__fonsSdk = sdkVersion;
 
-// plugin-missing is intentionally not built: its import must fail without
-// stopping the other plugins from mounting.
-const PLUGIN_IDS = ["plugin-a", "plugin-b", "plugin-mismatch", "plugin-future", "plugin-missing"];
+const PLUGIN_IDS = ["plugin-a", "plugin-b", "plugin-mismatch", "plugin-future", "plugin-tampered", "plugin-missing"];
 
 const parseVersion = (value: string): [number, number, number] => {
   const match = /^([0-9]+)\.([0-9]+)\.([0-9]+)$/.exec(value);
@@ -80,6 +65,38 @@ const requirementFailure = (requirements: Requirements, reactVersion: string): s
   return null;
 };
 
+// A page loaded with an older SDK is refused instead of being served newer
+// rules it does not understand.
+window.__fonsRequest = (clientSdk: string) => {
+  if (!inRange(clientSdk, { min: "0.1.0", max_exclusive: "0.2.0" })) {
+    return { ok: false, code: "UNSUPPORTED_VERSION" };
+  }
+  return { ok: true, code: "OK" };
+};
+
+const sha256Hex = async (text: string): Promise<string> => {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+};
+
+const loadVerifiedPlugin = async (id: string, integrity: Record<string, string> | null) => {
+  if (!integrity) throw new Error("integrity manifest unavailable");
+  const expected = integrity[id + ".js"];
+  if (!expected) throw new Error("not listed in the integrity manifest");
+  const response = await fetch("/plugins/" + id + ".js");
+  if (!response.ok) throw new Error("asset request failed with " + response.status);
+  const text = await response.text();
+  const actual = "sha256-" + (await sha256Hex(text));
+  if (actual !== expected) throw new Error("integrity mismatch");
+  const blobUrl = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+  try {
+    return await import(/* @vite-ignore */ blobUrl);
+  } finally {
+    URL.revokeObjectURL(blobUrl);
+  }
+};
+
 function App() {
   const [theme, setTheme] = useState("light");
   const [route, setRoute] = useState(() => window.location.hash.slice(1) || "/");
@@ -97,9 +114,16 @@ function App() {
     (async () => {
       const loaded: LoadedPlugin[] = [];
       const report: PluginEntry[] = [];
+      let integrity: Record<string, string> | null = null;
+      try {
+        const response = await fetch("/plugins-integrity.json");
+        if (response.ok) integrity = await response.json();
+      } catch {
+        integrity = null;
+      }
       for (const id of PLUGIN_IDS) {
         try {
-          const mod = await import("/plugins/" + id + ".js");
+          const mod = await loadVerifiedPlugin(id, integrity);
           const failure = requirementFailure(mod.manifest && mod.manifest.requires, React.version);
           if (failure) {
             report.push({ id: mod.manifest.id, loaded: false, reason: failure });

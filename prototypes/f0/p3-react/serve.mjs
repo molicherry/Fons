@@ -21,21 +21,28 @@ const port = Number(process.argv[2] || 4173);
 
 createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://127.0.0.1");
-  let file = null;
-  if (url.pathname.startsWith("/plugins/")) {
-    const name = url.pathname.slice("/plugins/".length).replace(/\.js$/, "");
-    file = pluginFiles[name] || null;
-  } else {
-    const rel = url.pathname === "/" ? "/index.html" : url.pathname;
-    const candidate = join(hostDist, normalize(rel));
-    if (candidate.startsWith(hostDist)) file = candidate;
-  }
-  if (!file) {
-    res.writeHead(404);
-    res.end("not found");
-    return;
-  }
   try {
+    if (url.pathname === "/plugins/plugin-tampered.js") {
+      // Served bytes differ from the digest recorded in the manifest.
+      const original = await readFile(pluginFiles["plugin-a"], "utf8");
+      res.writeHead(200, { "content-type": types[".js"] });
+      res.end(original + "\n// tampered payload\n");
+      return;
+    }
+    let file = null;
+    if (url.pathname.startsWith("/plugins/")) {
+      const name = url.pathname.slice("/plugins/".length).replace(/\.js$/, "");
+      file = pluginFiles[name] || null;
+    } else {
+      const rel = url.pathname === "/" ? "/index.html" : url.pathname;
+      const candidate = join(hostDist, normalize(rel));
+      if (candidate.startsWith(hostDist)) file = candidate;
+    }
+    if (!file) {
+      res.writeHead(404);
+      res.end("not found");
+      return;
+    }
     const data = await readFile(file);
     res.writeHead(200, { "content-type": types[extname(file)] || "application/octet-stream" });
     res.end(data);

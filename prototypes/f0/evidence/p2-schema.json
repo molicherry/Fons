@@ -2,8 +2,20 @@
   "experiment": "P2 envelope conformance against docs/contracts/processor-v1.schema.json",
   "schema": "docs/contracts/processor-v1.schema.json",
   "validator": "jsonschema 4.26.0",
-  "checked": 24,
+  "checked": 36,
   "results": [
+    {
+      "file": "bad-pointer-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "bad-pointer-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
     {
       "file": "big-integer-request.json",
       "kind": "request",
@@ -23,8 +35,44 @@
       "errors": []
     },
     {
+      "file": "cross-instance-leak-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "cross-instance-leak-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "cross-instance-reuse-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "cross-instance-reuse-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
+    {
       "file": "deadline-request.json",
       "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "dependencies-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "dependencies-response.json",
+      "kind": "response",
       "ok": true,
       "errors": []
     },
@@ -71,6 +119,30 @@
     {
       "file": "oversize-request.json",
       "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "pipeline-1-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "pipeline-1-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "pipeline-2-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "pipeline-2-response.json",
+      "kind": "response",
       "ok": true,
       "errors": []
     },
@@ -154,10 +226,22 @@
     }
   ],
   "expected_pass_checked": [
+    "bad-pointer-request.json",
+    "bad-pointer-response.json",
     "big-integer-request.json",
     "big-integer-response.json",
+    "cross-instance-leak-request.json",
+    "cross-instance-leak-response.json",
+    "cross-instance-reuse-request.json",
+    "cross-instance-reuse-response.json",
+    "dependencies-request.json",
+    "dependencies-response.json",
     "duplicate-key-request.json",
     "duplicate-key-response.json",
+    "pipeline-1-request.json",
+    "pipeline-1-response.json",
+    "pipeline-2-request.json",
+    "pipeline-2-response.json",
     "query-after-close-request.json",
     "query-after-close-response.json",
     "query-budget-request.json",
