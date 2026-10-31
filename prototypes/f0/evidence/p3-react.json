@@ -1,0 +1,63 @@
+{
+  "experiment": "P3 React shared runtime with independently built plugins",
+  "started_at": "2026-10-31T01:44:10.089Z",
+  "environment": {
+    "chrome": "151.0.7922.34",
+    "node": "v22.23.4",
+    "host_react": "19.3.1",
+    "sdk": "0.1.0-f0"
+  },
+  "steps": [
+    {
+      "name": "three plugin manifests evaluated",
+      "ok": true,
+      "detail": "entries=[{\"id\":\"plugin-a\",\"loaded\":true},{\"id\":\"plugin-b\",\"loaded\":true},{\"id\":\"plugin-mismatch\",\"loaded\":false}]"
+    },
+    {
+      "name": "two compatible plugins loaded",
+      "ok": true,
+      "detail": "loaded=plugin-a,plugin-b rejected=plugin-mismatch"
+    },
+    {
+      "name": "plugins share the host React instance",
+      "ok": true,
+      "detail": "runtime=[{\"id\":\"plugin-a\",\"shared\":true},{\"id\":\"plugin-b\",\"shared\":true}]"
+    },
+    {
+      "name": "plugins share the host SDK context",
+      "ok": true,
+      "detail": "runtime=[{\"id\":\"plugin-a\",\"sharedContext\":true},{\"id\":\"plugin-b\",\"sharedContext\":true}]"
+    },
+    {
+      "name": "incompatible peer range rejected",
+      "ok": true,
+      "detail": "reason=peer react ^18.0.0 is incompatible with host 19.3.1"
+    },
+    {
+      "name": "initial theme reaches both plugins",
+      "ok": true,
+      "detail": "{\"host\":\"light\",\"plugins\":[\"light\",\"light\"]}"
+    },
+    {
+      "name": "context update propagates to both plugins",
+      "ok": true,
+      "detail": "{\"host\":\"dark\",\"plugins\":[\"dark\",\"dark\"]}"
+    },
+    {
+      "name": "hooks state is isolated per plugin",
+      "ok": true,
+      "detail": "{\"a\":\"count:2\",\"b\":\"count:0\"}"
+    },
+    {
+      "name": "shared runtime served once per module",
+      "ok": true,
+      "detail": "shared modules=8 unique=8"
+    },
+    {
+      "name": "no uncaught page errors",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "verdict": "passed"
+}

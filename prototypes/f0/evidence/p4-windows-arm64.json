@@ -1,0 +1,32 @@
+{
+  "experiment": "P4 Windows arm64 native execution",
+  "status": "blocked",
+  "blocked_reason": "No native Windows arm64 host or trusted runner is available to this environment; the only host is Debian 12 on linux/amd64.",
+  "observed_host": {
+    "os": "linux",
+    "arch": "amd64",
+    "kernel": "6.1.0-49-amd64",
+    "distribution": "Debian GNU/Linux 12 (bookworm)"
+  },
+  "cross_compile": {
+    "command": "GOOS=windows GOARCH=arm64 go build -o bin/p4-windows-arm64.exe ./p4-windows-arm64/smoke",
+    "ok": true,
+    "artifact": "prototypes/f0/bin/p4-windows-arm64.exe",
+    "bytes": 14440960,
+    "file_type": "PE32+ executable (console) Aarch64, for MS Windows, 14 sections",
+    "build_seconds": 21.3,
+    "note": "Compilation is not execution evidence and does not close P4."
+  },
+  "probe_logic_verified_on_linux": {
+    "evidence": "evidence/p4-windows-arm64-linux.json",
+    "sqlite_ok": true,
+    "wasm_round_trip_ok": true,
+    "cancellation_ok": true,
+    "cancellation_elapsed_ms": 250
+  },
+  "how_to_unblock": [
+    "Run prototypes/f0/p4-windows-arm64/verify.ps1 on a native Windows arm64 host with Go installed.",
+    "The script exits with code 2 on any other architecture and records no result.",
+    "A passing run writes evidence/p4-windows-arm64.json with verdict=passed and the real OS/arch in the payload."
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "experiment": "P1 PostgreSQL ownership, instance lock and epoch ordering",
+  "started_at": "2026-10-31T01:30:28.806753876Z",
+  "finished_at": "2026-10-31T01:30:30.377872765Z",
+  "environment": {
+    "dsn_host": "127.0.0.1:55432",
+    "go_arch": "amd64",
+    "go_os": "linux",
+    "go_version": "go1.25.5",
+    "postgres_version": "PostgreSQL 16.14 (Debian 16.14-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit"
+  },
+  "steps": [
+    {
+      "name": "schema and ownership row initialized",
+      "ok": true
+    },
+    {
+      "name": "second host denied by instance lock",
+      "ok": true,
+      "detail": "first holding session acquired=true, competing session acquired=false",
+      "metrics": {
+        "lock_key": 8421
+      }
+    },
+    {
+      "name": "takeover waits for in-flight old-epoch transaction",
+      "ok": true,
+      "detail": "old epoch \"epoch-1\" held the share lock for 1.201s; takeover blocked 1.202s before committing \"epoch-2\"",
+      "metrics": {
+        "new_epoch": "epoch-2",
+        "old_commit_unix_nano": 1793410230050574752,
+        "old_epoch": "epoch-1",
+        "old_hold_ms": 1201,
+        "takeover_blocked_ms": 1201
+      }
+    },
+    {
+      "name": "stale epoch rejected by ownership re-check",
+      "ok": true,
+      "detail": "locked read returned \"epoch-2\"; expected old epoch \"epoch-1\"; CAS rows affected=0",
+      "metrics": {
+        "cas_rows_affected": 0,
+        "observed_epoch": "epoch-2",
+        "stale_epoch": "epoch-1"
+      }
+    },
+    {
+      "name": "takeover times out without stealing ownership",
+      "ok": true,
+      "detail": "attempted takeover returned ERROR: canceling statement due to lock timeout (SQLSTATE 55P03) after 301ms",
+      "metrics": {
+        "elapsed_ms": 301,
+        "sqlstate": "55P03"
+      }
+    },
+    {
+      "name": "committed old-epoch facts survive handover",
+      "ok": true,
+      "detail": "rows written under \"epoch-1\"=1, rows written under \"epoch-2\"=0",
+      "metrics": {
+        "new_epoch_rows": 0,
+        "old_epoch_rows": 1
+      }
+    }
+  ],
+  "verdict": "passed"
+}
