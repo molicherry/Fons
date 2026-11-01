@@ -1,7 +1,7 @@
 {
   "experiment": "P1 PostgreSQL ownership, instance lock, epoch ordering and conflict handling",
-  "started_at": "2026-10-31T17:47:18.275053534Z",
-  "finished_at": "2026-10-31T17:47:20.535483606Z",
+  "started_at": "2026-11-01T03:45:52.022059439Z",
+  "finished_at": "2026-11-01T03:45:53.834023794Z",
   "environment": {
     "dsn_host": "127.0.0.1:55432",
     "go_arch": "amd64",
@@ -17,13 +17,13 @@
     {
       "name": "takeover after lock-holder loss waits for the in-flight transaction",
       "ok": true,
-      "detail": "instance lock: first=true competitor=false after-disconnect=true; takeover blocked 302ms; new epoch committed 2ms after the old transaction committed",
+      "detail": "instance lock: first=true competitor=false after-disconnect=true; takeover blocked 202ms; new epoch committed 2ms after the old transaction committed",
       "metrics": {
         "commit_delta_vs_old_ms": 2,
         "competitor_after_loss": true,
         "competitor_before_loss": false,
         "lock_held_by_first": true,
-        "takeover_blocked_ms": 301
+        "takeover_blocked_ms": 201
       }
     },
     {
@@ -38,7 +38,7 @@
     {
       "name": "takeover times out without stealing ownership",
       "ok": true,
-      "detail": "takeover returned ERROR: canceling statement due to lock timeout (SQLSTATE 55P03) after 301ms",
+      "detail": "takeover returned ERROR: canceling statement due to lock timeout (SQLSTATE 55P03) after 302ms",
       "metrics": {
         "elapsed_ms": 301,
         "sqlstate": "55P03"

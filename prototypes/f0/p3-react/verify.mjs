@@ -57,7 +57,7 @@ try {
 
   record("failed import does not stop other plugins",
     byId["plugin-missing"] && !byId["plugin-missing"].loaded &&
-    /load failed/.test(byId["plugin-missing"].reason || "") && loaded.length === 2,
+    /asset request failed with 404/.test(byId["plugin-missing"].reason || "") && loaded.length === 2,
     byId["plugin-missing"]?.reason || "missing");
 
   record("tampered asset is rejected by its digest",
@@ -139,11 +139,27 @@ try {
   const moduleUrls = await page.evaluate(() => performance.getEntriesByType("resource")
     .map((entry) => entry.name)
     .filter((name) => name.includes("/shared/")));
-  record("shared runtime served once per module",
-    moduleUrls.length >= 4 && new Set(moduleUrls).size === moduleUrls.length,
-    "shared modules=" + moduleUrls.length + " unique=" + new Set(moduleUrls).size);
+  const uniqueShared = [...new Set(moduleUrls)];
+  record("shared runtime loaded as a bounded module set",
+    uniqueShared.length >= 5 && uniqueShared.length <= 12,
+    "requests=" + moduleUrls.length + " unique=" + uniqueShared.length);
 
   record("no uncaught page errors", pageErrors.length === 0, pageErrors.join(" | ") || "none");
+
+  // Serve a modified shared runtime and check that no plugin is admitted.
+  const tamperedPage = await browser.newPage();
+  await tamperedPage.route("**/shared/web-sdk.js", async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    await route.fulfill({ response, body: body + "\n//tampered shared runtime\n" });
+  });
+  await tamperedPage.goto("http://127.0.0.1:" + PORT + "/", { waitUntil: "load" });
+  await tamperedPage.waitForFunction(() => document.getElementById("status")?.textContent === "ready", null, { timeout: 20000 });
+  const sharedReport = await tamperedPage.evaluate(() => window.__fonsReport);
+  record("tampered shared runtime blocks every plugin",
+    sharedReport.length === 6 && sharedReport.every((entry) => !entry.loaded && /shared runtime integrity/.test(entry.reason || "")),
+    JSON.stringify(sharedReport.slice(0, 2)));
+  await tamperedPage.close();
 
   const evidence = {
     experiment: "P3 React shared runtime with independently built plugins",

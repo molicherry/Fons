@@ -12,7 +12,7 @@
     "command": "GOOS=windows GOARCH=arm64 go build -o bin/p4-windows-arm64.exe ./p4-windows-arm64/smoke",
     "ok": true,
     "artifact": "prototypes/f0/bin/p4-windows-arm64.exe",
-    "bytes": 14469120,
+    "bytes": 14468096,
     "file_type": "PE32+ executable (console) Aarch64, for MS Windows, 14 sections",
     "note": "Compilation is not execution evidence and does not close P4."
   },
@@ -26,6 +26,7 @@
     "cancellation_elapsed_ms": 250,
     "atomic_publish_ok": true
   },
+  "platform_difference": "Directory fsync is implemented for non-Windows builds. On Windows the probe skips it because FlushFileBuffers requires a writable handle, which os.Open does not provide; file data is still flushed through the file handle before the rename.",
   "emulation_guards": [
     "verify.ps1 checks RuntimeInformation.OSArchitecture and ProcessArchitecture are both Arm64.",
     "verify.ps1 checks go env GOOS/GOARCH are windows/arm64 before running.",

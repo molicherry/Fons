@@ -20,4 +20,11 @@ for (const plugin of plugins) {
   integrity[plugin + ".js"] = "sha256-" + createHash("sha256").update(readFileSync(file)).digest("hex");
 }
 integrity["plugin-tampered.js"] = "sha256-" + "0".repeat(64);
+
+// Shared runtime entries are served through the import map, so their bytes must
+// be covered by the same manifest as the plugins.
+for (const name of ["react", "jsx-runtime", "react-dom", "react-dom-client", "web-sdk"]) {
+  const file = resolve(process.cwd(), "host", "dist", "shared", name + ".js");
+  integrity["shared/" + name + ".js"] = "sha256-" + createHash("sha256").update(readFileSync(file)).digest("hex");
+}
 writeFileSync(resolve(outDir, "plugins-integrity.json"), JSON.stringify(integrity, null, 2) + "\n");

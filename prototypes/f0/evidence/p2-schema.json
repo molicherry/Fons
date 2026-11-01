@@ -2,7 +2,7 @@
   "experiment": "P2 envelope conformance against docs/contracts/processor-v1.schema.json",
   "schema": "docs/contracts/processor-v1.schema.json",
   "validator": "jsonschema 4.26.0",
-  "checked": 36,
+  "checked": 40,
   "results": [
     {
       "file": "bad-pointer-request.json",
@@ -101,6 +101,32 @@
       "kind": "response",
       "ok": true,
       "errors": []
+    },
+    {
+      "file": "duplicate-response-key-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "duplicate-response-key-response.json",
+      "kind": "response",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "failure-with-plan-request.json",
+      "kind": "request",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "file": "failure-with-plan-response.json",
+      "kind": "response",
+      "ok": false,
+      "errors": [
+        ": {'abi': 'processor/v1', 'invocation_id': 'case-failure-plan', 'ok': False, 'error': {'code': 'X', 'message': 'y'}, 'plan': {'contract': 'c', 'value': 1}} is not valid under any of the given schemas"
+      ]
     },
     {
       "file": "malformed-request.json",
@@ -251,9 +277,12 @@
     "round-trip-request.json",
     "round-trip-response.json"
   ],
+  "missing_expected": [],
   "expected_pass_failures": [],
+  "big_integer_transport": "decimal string",
   "note": "Responses for malformed, double-document, wrong-invocation and trap cases are expected to fail validation or parsing; they are rejected on purpose.",
   "unexpectedly_valid_responses": [
+    "duplicate-response-key-response.json",
     "trap-after-write-response.json",
     "wrong-invocation-response.json"
   ],

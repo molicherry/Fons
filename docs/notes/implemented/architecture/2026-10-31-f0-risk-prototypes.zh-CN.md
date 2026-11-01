@@ -74,9 +74,9 @@ F1 建立真实包、出现 Windows arm64 runner，或发行锁固定工具链�
 
 命令与观测结果与证据同存：
 
-- P1：9 步通过。实例锁持有者断开后，第二个会话取得锁，其接管仍被在途旧 epoch 事务阻塞 302ms，新 epoch 在该事务提交后 2ms 提交。旧 epoch 条件更新命中 0 行；`lock_timeout=300ms` 的接管以 55P03 失败；有界语句在 200ms 后以 57014 失败；逆序加锁的两个事务产生 40P01；并发 SERIALIZABLE 写入者得到 40001。两个同时发起的接管恰好一胜一拒（`observed=[epoch-2 epoch-3]`）。旧 epoch 已提交的事实保留。
-- P2：21 步通过。往返返回 `value_text=42`；9007199254740993 返回 `18014398509481986`。宿主拒绝截断 JSON、第二个文档、错误 invocation、合法写入后 trap、超过 64 KiB 的合法响应、超过 8 KiB 的 stderr 洪泛与重复键请求。睡眠与阻塞 import 分别在 200ms、301ms 被取消。imports 在短缓冲返回 -2、预算耗尽返回 -4、关闭后返回 -3、在第二个实例复用句柄返回 -3、越界指针返回 -1；宿主登记 `example.row_count@1.0.0` 依赖。两段处理链返回 42 与 84。实测 p95 8.12ms，低于预先登记的 50ms 预算。36 个信封中预期合法者全部通过 `jsonschema` 校验，故意畸形者失败。
-- P3：17 步通过。两个独立构建的插件挂载后 `reactIsHostReact`、`themeIsHostContext`、`routeIsHostContext` 均为 true；主题与路由变化同时到达两者；hook 状态彼此隔离；范围上下界均被拒绝（`[18.0.0, 19.0.0)` 与 `[19.99.0, 20.0.0)`）；摘要与清单不符的插件以 `integrity mismatch` 被拒；缺失插件产生 `load failed`；旧客户端 SDK 0.0.9 得到 `UNSUPPORTED_VERSION`，0.1.0 正常；每个包只导入 `react`、`react/jsx-runtime` 与 `@fons/web`；无未捕获页面错误。
+- P1：9 步通过。旧事务先取得所有权行，随后实例锁持有者断开；第二个会话取得锁后，其接管仍被该在途事务阻塞 202ms，新 epoch 在其提交后 2ms 提交。旧 epoch 条件更新命中 0 行；`lock_timeout=300ms` 的接管以 55P03 失败；有界语句在 200ms 后以 57014 失败；逆序加锁的两个事务产生 40P01；并发 SERIALIZABLE 写入者得到 40001。两个同时发起的接管恰好一胜一拒（`observed=[epoch-2 epoch-3]`）。旧 epoch 已提交的事实保留。
+- P2：23 步通过。往返返回 `value_text=42`；9007199254740993 返回 `18014398509481986`。宿主拒绝截断 JSON、第二个文档、错误 invocation、合法写入后 trap、超过 64 KiB 的合法响应、超过 8 KiB 的 stderr 洪泛与重复键请求。睡眠与阻塞 import 分别在 200ms、301ms 被取消。imports 在短缓冲返回 -2、预算耗尽返回 -4、关闭后返回 -3、在第二个实例复用句柄返回 -3、越界指针返回 -1；预算用例每次都关闭句柄，只有单次调用查询计数能终止循环；重复 `ok` 键的响应与携带 plan 的失败响应都被拒绝；宿主登记 `example.row_count@1.0.0` 依赖。两段处理链返回 42 与 84。实测 p95 8.12ms，低于预先登记的 50ms 预算。40 个信封中预期合法者全部通过 `jsonschema` 校验，故意畸形者失败。
+- P3：18 步通过。两个独立构建的插件挂载后 `reactIsHostReact`、`themeIsHostContext`、`routeIsHostContext` 均为 true；主题与路由变化同时到达两者；hook 状态彼此隔离；范围上下界均被拒绝（`[18.0.0, 19.0.0)` 与 `[19.99.0, 20.0.0)`）；摘要与清单不符的插件以 `integrity mismatch` 被拒；缺失插件产生 `load failed`；旧客户端 SDK 0.0.9 得到 `UNSUPPORTED_VERSION`，0.1.0 正常；每个包只导入 `react`、`react/jsx-runtime` 与 `@fons/web`；共享运行时被篡改时所有插件都被拒；无未捕获页面错误。
 - P4：探针在 linux/amd64 通过（SQLite 及其 `VACUUM INTO` 备份、guest 往返、四个 imports、250ms 取消、staging 到 release 的原子发布），并交叉编译出 14.4 MB 的 PE32+ AArch64 二进制。`verify.ps1` 拒绝非 Arm64 的操作系统或进程架构，检查 `go env GOOS/GOARCH`，并拒绝未报告 `windows/arm64` 的探针结果。原生运行没有记录。
 
 未覆盖：生产负载、其他浏览器、其他 Go 工具链、原生 Windows 或 ARM 硬件，以及 Consequences 中列出的具体缺口。

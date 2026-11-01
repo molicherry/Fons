@@ -1,6 +1,6 @@
 {
   "experiment": "P3 React shared runtime with independently built plugins",
-  "started_at": "2026-10-31T17:51:28.401Z",
+  "started_at": "2026-11-01T03:49:57.706Z",
   "environment": {
     "chrome": "151.0.7922.34",
     "node": "v22.23.4",
@@ -31,7 +31,7 @@
     {
       "name": "failed import does not stop other plugins",
       "ok": true,
-      "detail": "load failed: Error: not listed in the integrity manifest"
+      "detail": "load failed: Error: asset request failed with 404"
     },
     {
       "name": "tampered asset is rejected by its digest",
@@ -84,14 +84,19 @@
       "detail": "{\"a\":\"count:2\",\"b\":\"count:0\"}"
     },
     {
-      "name": "shared runtime served once per module",
+      "name": "shared runtime loaded as a bounded module set",
       "ok": true,
-      "detail": "shared modules=8 unique=8"
+      "detail": "requests=13 unique=9"
     },
     {
       "name": "no uncaught page errors",
       "ok": true,
       "detail": "none"
+    },
+    {
+      "name": "tampered shared runtime blocks every plugin",
+      "ok": true,
+      "detail": "[{\"id\":\"plugin-a\",\"loaded\":false,\"reason\":\"shared runtime integrity: shared/web-sdk.js digest mismatch\"},{\"id\":\"plugin-b\",\"loaded\":false,\"reason\":\"shared runtime integrity: shared/web-sdk.js digest mismatch\"}]"
     }
   ],
   "verdict": "passed"

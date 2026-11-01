@@ -80,13 +80,34 @@ const sha256Hex = async (text: string): Promise<string> => {
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 };
 
+const SHARED_MODULES = [
+  "shared/react.js",
+  "shared/jsx-runtime.js",
+  "shared/react-dom.js",
+  "shared/react-dom-client.js",
+  "shared/web-sdk.js"
+];
+
+const verifySharedRuntime = async (integrity: Record<string, string>) => {
+  for (const name of SHARED_MODULES) {
+    const expected = integrity[name];
+    if (!expected) return { ok: false, detail: name + " is not listed" };
+    const response = await fetch("/" + name);
+    if (!response.ok) return { ok: false, detail: name + " request failed with " + response.status };
+    const text = await response.text();
+    const actual = "sha256-" + (await sha256Hex(text));
+    if (actual !== expected) return { ok: false, detail: name + " digest mismatch" };
+  }
+  return { ok: true, detail: "ok" };
+};
+
 const loadVerifiedPlugin = async (id: string, integrity: Record<string, string> | null) => {
   if (!integrity) throw new Error("integrity manifest unavailable");
-  const expected = integrity[id + ".js"];
-  if (!expected) throw new Error("not listed in the integrity manifest");
   const response = await fetch("/plugins/" + id + ".js");
   if (!response.ok) throw new Error("asset request failed with " + response.status);
   const text = await response.text();
+  const expected = integrity[id + ".js"];
+  if (!expected) throw new Error("not listed in the integrity manifest");
   const actual = "sha256-" + (await sha256Hex(text));
   if (actual !== expected) throw new Error("integrity mismatch");
   const blobUrl = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
@@ -120,6 +141,19 @@ function App() {
         if (response.ok) integrity = await response.json();
       } catch {
         integrity = null;
+      }
+      const shared = integrity ? await verifySharedRuntime(integrity) : { ok: false, detail: "integrity manifest unavailable" };
+      if (!shared.ok) {
+        const reason = "shared runtime integrity: " + shared.detail;
+        const blocked = PLUGIN_IDS.map((id) => ({ id, loaded: false, reason }));
+        if (!cancelled) {
+          setPlugins([]);
+          setEntries(blocked);
+          window.__fonsReport = blocked;
+          const status = document.getElementById("status");
+          if (status) status.textContent = "ready";
+        }
+        return;
       }
       for (const id of PLUGIN_IDS) {
         try {

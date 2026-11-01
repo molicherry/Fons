@@ -186,15 +186,9 @@ func publishProbe(out map[string]any) error {
 	if err := handle.Close(); err != nil {
 		return err
 	}
-	dirHandle, err := os.Open(staging)
-	if err != nil {
+	if err := syncDir(staging); err != nil {
 		return err
 	}
-	if err := dirHandle.Sync(); err != nil {
-		dirHandle.Close()
-		return err
-	}
-	dirHandle.Close()
 
 	start := time.Now()
 	if err := os.Rename(staging, final); err != nil {

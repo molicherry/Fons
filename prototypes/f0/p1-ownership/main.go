@@ -153,19 +153,9 @@ func lockHandoverWithInFlightTransaction(ctx context.Context, dsn string) []step
 	}
 	defer competitor.Close(ctx)
 
-	var heldByFirst, acquiredBySecond, acquiredAfterDisconnect bool
-	if err := holder.QueryRow(ctx, "select pg_try_advisory_lock($1)", lockKey).Scan(&heldByFirst); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	if err := competitor.QueryRow(ctx, "select pg_try_advisory_lock($1)", lockKey).Scan(&acquiredBySecond); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	holder.Close(ctx)
-
-	if err := competitor.QueryRow(ctx, "select pg_try_advisory_lock($1)", lockKey).Scan(&acquiredAfterDisconnect); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-
+	// The old transaction takes the ownership row first. Only then does the
+	// instance-lock holder disappear, so the takeover must wait on a
+	// transaction that was already in flight.
 	oldConn, err := pgx.Connect(ctx, dsn)
 	if err != nil {
 		return []step{{Name: name, OK: false, Error: err.Error()}}
@@ -186,6 +176,20 @@ func lockHandoverWithInFlightTransaction(ctx context.Context, dsn string) []step
 		return []step{{Name: name, OK: false, Error: err.Error()}}
 	}
 
+	var heldByFirst, acquiredBySecond bool
+	if err := holder.QueryRow(ctx, "select pg_try_advisory_lock($1)", lockKey).Scan(&heldByFirst); err != nil {
+		return []step{{Name: name, OK: false, Error: err.Error()}}
+	}
+	if err := competitor.QueryRow(ctx, "select pg_try_advisory_lock($1)", lockKey).Scan(&acquiredBySecond); err != nil {
+		return []step{{Name: name, OK: false, Error: err.Error()}}
+	}
+	holder.Close(ctx)
+
+	var acquiredAfterDisconnect bool
+	if err := competitor.QueryRow(ctx, "select pg_try_advisory_lock($1)", lockKey).Scan(&acquiredAfterDisconnect); err != nil {
+		return []step{{Name: name, OK: false, Error: err.Error()}}
+	}
+
 	newConn, err := pgx.Connect(ctx, dsn)
 	if err != nil {
 		return []step{{Name: name, OK: false, Error: err.Error()}}
@@ -198,15 +202,17 @@ func lockHandoverWithInFlightTransaction(ctx context.Context, dsn string) []step
 		err        error
 	}
 	done := make(chan takeoverResult, 1)
-	started := make(chan time.Time, 1)
+	beginCh := make(chan error, 1)
+	lockHeld := make(chan struct{}, 1)
 	go func() {
 		tx, err := newConn.Begin(ctx)
 		if err != nil {
+			beginCh <- err
 			done <- takeoverResult{err: err}
 			return
 		}
+		beginCh <- nil
 		start := time.Now()
-		started <- start
 		var current string
 		if err := tx.QueryRow(ctx,
 			"select host_epoch from ownership where slot=$1 for update", slotKey).Scan(&current); err != nil {
@@ -215,6 +221,7 @@ func lockHandoverWithInFlightTransaction(ctx context.Context, dsn string) []step
 			return
 		}
 		blocked := time.Since(start)
+		lockHeld <- struct{}{}
 		if _, err := tx.Exec(ctx,
 			"update ownership set owner_term = owner_term + 1, host_epoch = $1, updated_at = now() where slot = $2",
 			epochNew, slotKey); err != nil {
@@ -229,12 +236,26 @@ func lockHandoverWithInFlightTransaction(ctx context.Context, dsn string) []step
 		done <- takeoverResult{blockedFor: blocked, committed: time.Now()}
 	}()
 
-	<-started
-	time.Sleep(300 * time.Millisecond)
+	// A failed Begin must fail the step instead of waiting forever.
+	if err := <-beginCh; err != nil {
+		return []step{{Name: name, OK: false, Error: err.Error()}}
+	}
+	select {
+	case <-lockHeld:
+		return []step{{Name: name, OK: false, Error: "takeover acquired the ownership row while the old transaction still held it"}}
+	case <-time.After(200 * time.Millisecond):
+	}
+
 	oldCommittedAt := time.Now()
 	if err := oldTx.Commit(ctx); err != nil {
 		return []step{{Name: name, OK: false, Error: err.Error()}}
 	}
+	select {
+	case <-lockHeld:
+	case <-time.After(10 * time.Second):
+		return []step{{Name: name, OK: false, Error: "takeover did not acquire the row after the old transaction committed"}}
+	}
+
 
 	select {
 	case result := <-done:
@@ -242,7 +263,7 @@ func lockHandoverWithInFlightTransaction(ctx context.Context, dsn string) []step
 			return []step{{Name: name, OK: false, Error: result.err.Error()}}
 		}
 		ok := heldByFirst && !acquiredBySecond && acquiredAfterDisconnect &&
-			result.blockedFor >= 250*time.Millisecond &&
+			result.blockedFor >= 150*time.Millisecond &&
 			!result.committed.Before(oldCommittedAt)
 		return []step{{
 			Name: name,
@@ -381,6 +402,7 @@ func serializationConflictIsReported(ctx context.Context, dsn string) []step {
 		err  error
 	}
 	result := make(chan conflict, 1)
+	readDone := make(chan struct{})
 	go func() {
 		txB, err := b.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable})
 		if err != nil {
@@ -393,6 +415,7 @@ func serializationConflictIsReported(ctx context.Context, dsn string) []step {
 			result <- conflict{err: err}
 			return
 		}
+		close(readDone)
 		_, err = txB.Exec(ctx, "update ownership set owner_term = owner_term + 1 where slot=$1", slotKey)
 		var pgErr *pgconn.PgError
 		code := ""
@@ -402,7 +425,7 @@ func serializationConflictIsReported(ctx context.Context, dsn string) []step {
 		result <- conflict{code: code, err: err}
 	}()
 
-	time.Sleep(200 * time.Millisecond)
+	<-readDone
 	if err := txA.Commit(ctx); err != nil {
 		return []step{{Name: name, OK: false, Error: err.Error()}}
 	}
@@ -452,7 +475,24 @@ func deadlockIsDetected(ctx context.Context, dsn string) []step {
 		err  error
 	}
 	results := make(chan outcome, 2)
-	worker := func(first, second string) {
+	firstLocked := make(chan struct{})
+	secondLocked := make(chan struct{})
+	release := make(chan struct{})
+
+	finish := func(tx pgx.Tx, slot string) {
+		if _, err := tx.Exec(ctx, "update ownership set updated_at = now() where slot=$1", slot); err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) {
+				results <- outcome{code: pgErr.Code, err: err}
+			} else {
+				results <- outcome{err: err}
+			}
+			return
+		}
+		results <- outcome{}
+	}
+
+	go func() {
 		c, err := pgx.Connect(ctx, dsn)
 		if err != nil {
 			results <- outcome{err: err}
@@ -465,24 +505,41 @@ func deadlockIsDetected(ctx context.Context, dsn string) []step {
 			return
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
-		if _, err := tx.Exec(ctx, "update ownership set updated_at = now() where slot=$1", first); err != nil {
+		if _, err := tx.Exec(ctx, "update ownership set updated_at = now() where slot=$1", slotKey); err != nil {
 			results <- outcome{err: err}
 			return
 		}
-		time.Sleep(150 * time.Millisecond)
-		if _, err := tx.Exec(ctx, "update ownership set updated_at = now() where slot=$1", second); err != nil {
-			var pgErr *pgconn.PgError
-			if errors.As(err, &pgErr) {
-				results <- outcome{code: pgErr.Code, err: err}
-			} else {
-				results <- outcome{err: err}
-			}
+		close(firstLocked)
+		<-secondLocked
+		<-release
+		finish(tx, slotSecond)
+	}()
+
+	go func() {
+		c, err := pgx.Connect(ctx, dsn)
+		if err != nil {
+			results <- outcome{err: err}
 			return
 		}
-		results <- outcome{}
-	}
-	go worker(slotKey, slotSecond)
-	go worker(slotSecond, slotKey)
+		defer c.Close(ctx)
+		tx, err := c.Begin(ctx)
+		if err != nil {
+			results <- outcome{err: err}
+			return
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		<-firstLocked
+		if _, err := tx.Exec(ctx, "update ownership set updated_at = now() where slot=$1", slotSecond); err != nil {
+			results <- outcome{err: err}
+			return
+		}
+		close(secondLocked)
+		<-release
+		finish(tx, slotKey)
+	}()
+
+	<-secondLocked
+	close(release)
 
 	deadlocked := 0
 	var details []string

@@ -68,9 +68,9 @@ node verify.mjs
 
 ## What is covered
 
-- P1: instance-lock loss with an in-flight transaction, stale epoch re-check, lock timeout (55P03), statement timeout (57014), deadlock (40P01), serialization conflict (40001), and two simultaneous takeovers where exactly one wins.
-- P2: the nine-field request and both response forms, 64-bit decimal strings, truncated and duplicated responses, wrong invocation, a trap after a valid write, byte limits, stderr limits, duplicate request keys, short buffers (-2), budget exhaustion (-4), closed handles (-3), cross-instance handle reuse (-3), out-of-bounds pointers (-1), dependency registration, a two-stage pipeline, and a pre-registered p95 budget.
-- P3: min/max_exclusive range checks on both bounds, per-plugin import isolation, shared React/SDK/theme/route contexts, digest verification against a published manifest, refusal of an older client SDK, and a check that plugin bundles only import shared modules.
+- P1: the old transaction takes the ownership row before the instance-lock holder disconnects; stale epoch re-check, lock timeout (55P03), statement timeout (57014), deadlock (40P01), serialization conflict (40001), and two simultaneous takeovers where exactly one wins.
+- P2: the nine-field request and both response forms, 64-bit values carried as decimal strings, truncated and duplicated responses, duplicate response keys, a failure response carrying a plan, wrong invocation, a trap after a valid write, byte limits, stderr limits, duplicate request keys, short buffers (-2), budget exhaustion (-4) with handles closed between calls, closed handles (-3), cross-instance handle reuse (-3), out-of-bounds pointers (-1), dependency registration, a two-stage pipeline, and a pre-registered p95 budget.
+- P3: min/max_exclusive range checks on both bounds, per-plugin import isolation, shared React/SDK/theme/route contexts, digest verification for plugins and shared runtime entries, refusal of an older client SDK, a real 404 path, and a check that plugin bundles only import shared modules.
 - P4: the probe logic for SQLite (including VACUUM INTO backup), the guest round trip, the four imports, deadline cancellation, and atomic staging-to-release publishing all pass on linux/amd64; native Windows arm64 execution is not recorded.
 
 ## What these prototypes still do not cover

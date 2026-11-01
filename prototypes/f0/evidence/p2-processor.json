@@ -1,7 +1,7 @@
 {
   "experiment": "P2 processor/v1 envelope and fons_query_v1 imports over wazero",
-  "started_at": "2026-10-31T17:49:48.260935523Z",
-  "finished_at": "2026-10-31T17:49:50.963668975Z",
+  "started_at": "2026-11-01T03:47:24.31200724Z",
+  "finished_at": "2026-11-01T03:47:27.02679959Z",
   "environment": {
     "go_version": "go1.26.0",
     "handle_budget": 2,
@@ -12,23 +12,23 @@
     "max_stderr_bytes": 8192,
     "memory_limit_pages": 2048,
     "query_budget": 4,
-    "wasm_bytes": 3431466
+    "wasm_bytes": 3641400
   },
   "steps": [
     {
       "name": "guest compiled",
       "ok": true,
-      "detail": "p2-processor/processor.wasm compiled in 1.322883s",
+      "detail": "p2-processor/processor.wasm compiled in 1.342531s",
       "metrics": {
-        "cold_compile_ms": 1322.883
+        "cold_compile_ms": 1342.53
       }
     },
     {
       "name": "processor/v1 round trip",
       "ok": true,
-      "detail": "value_text=\"42\" query_rows=\"42\" in 10.163ms",
+      "detail": "value_text=\"42\" query_rows=\"42\" in 17.203ms",
       "metrics": {
-        "elapsed_ms": 10.162
+        "elapsed_ms": 17.202
       },
       "envelope": "evidence/p2-envelopes/round-trip-request.json"
     },
@@ -41,7 +41,7 @@
     {
       "name": "truncated response rejected",
       "ok": true,
-      "detail": "decode response: unexpected EOF",
+      "detail": "decode response: EOF",
       "envelope": "evidence/p2-envelopes/malformed-request.json"
     },
     {
@@ -123,6 +123,18 @@
       "envelope": "evidence/p2-envelopes/duplicate-key-request.json"
     },
     {
+      "name": "duplicate response key rejected",
+      "ok": true,
+      "detail": "decode response: duplicate key \"ok\"",
+      "envelope": "evidence/p2-envelopes/duplicate-response-key-request.json"
+    },
+    {
+      "name": "failure response carrying a plan rejected",
+      "ok": true,
+      "detail": "failure response carries a plan",
+      "envelope": "evidence/p2-envelopes/failure-with-plan-request.json"
+    },
+    {
       "name": "handle from one instance is invalid in another",
       "ok": true,
       "detail": "first instance handle=1, second instance saw -3",
@@ -149,22 +161,22 @@
     {
       "name": "round-trip latency within the registered budget",
       "ok": true,
-      "detail": "p50=7.381324ms p95=8.119877ms budget=50ms over 30 calls; heap growth 14885 KiB",
+      "detail": "p50=7.284524ms p95=8.472796ms budget=50ms over 30 calls; heap growth 15282 KiB",
       "metrics": {
         "budget_us": 50000,
         "calls": 30,
-        "heap_growth_kib": 14885,
-        "p50_us": 7381,
-        "p95_us": 8119
+        "heap_growth_kib": 15282,
+        "p50_us": 7284,
+        "p95_us": 8472
       }
     },
     {
       "name": "concurrent instances",
       "ok": true,
-      "detail": "120 calls across 8 workers in 447ms, failures=0",
+      "detail": "120 calls across 8 workers in 435ms, failures=0",
       "metrics": {
         "calls": 120,
-        "elapsed_ms": 447,
+        "elapsed_ms": 434,
         "failures": 0,
         "workers": 8
       }

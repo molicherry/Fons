@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/big"
 	"os"
 	"strconv"
 	"time"
@@ -52,10 +53,11 @@ type request struct {
 }
 
 type input struct {
-	Value   int64  `json:"value"`
-	Fault   string `json:"fault,omitempty"`
-	SleepMS int64  `json:"sleep_ms,omitempty"`
-	Handle  int32  `json:"handle,omitempty"`
+	Value     int64  `json:"value"`
+	ValueText string `json:"value_text,omitempty"`
+	Fault     string `json:"fault,omitempty"`
+	SleepMS   int64  `json:"sleep_ms,omitempty"`
+	Handle    int32  `json:"handle,omitempty"`
 }
 
 type result struct {
@@ -136,12 +138,21 @@ func main() {
 	}
 
 	value := in.Value * 2
+	valueText := strconv.FormatInt(value, 10)
+	if in.ValueText != "" {
+		doubled, err := doubleDecimal(in.ValueText)
+		if err != nil {
+			emitFailure(req.InvocationID, "INVALID_INPUT", err.Error())
+			return
+		}
+		valueText = doubled
+	}
 	res := successEnvelope{
 		ABI:          "processor/v1",
 		InvocationID: req.InvocationID,
 		OK:           true,
 		Result: result{
-			ValueText: strconv.FormatInt(value, 10),
+			ValueText: valueText,
 			QueryRows: rows,
 		},
 	}
@@ -149,6 +160,12 @@ func main() {
 	switch in.Fault {
 	case "malformed":
 		os.Stdout.WriteString("{\"abi\":")
+		return
+	case "duplicate_response_key":
+		os.Stdout.WriteString("{\"abi\":\"processor/v1\",\"invocation_id\":\"" + req.InvocationID + "\",\"ok\":false,\"ok\":true,\"result\":{}}")
+		return
+	case "failure_with_plan":
+		os.Stdout.WriteString("{\"abi\":\"processor/v1\",\"invocation_id\":\"" + req.InvocationID + "\",\"ok\":false,\"error\":{\"code\":\"X\",\"message\":\"y\"},\"plan\":{\"contract\":\"c\",\"value\":1}}")
 		return
 	case "double":
 		encode(res)
@@ -201,11 +218,14 @@ func queryRows(in input) (string, error) {
 		far := unsafe.Add(unsafe.Pointer(unsafe.SliceData(probe)), 1<<30)
 		return strconv.Itoa(int(queryOpen(far, 2))), nil
 	case "query_budget":
+		// Close each handle so the handle limit is never reached; only the
+		// per-call query count can stop the loop.
 		for i := 0; i < 6; i++ {
 			handle := openQuery(`{"query":"example.row_count","version":"1.0.0","input":{}}`)
 			if handle < 0 {
 				return "", fmt.Errorf("query_open returned %d", handle)
 			}
+			queryClose(handle)
 		}
 		return "", fmt.Errorf("query budget was not enforced")
 	case "query_after_close":
@@ -320,6 +340,14 @@ func emitFailure(invocation, code, message string) {
 		OK:           false,
 		Error:        failureBody{Code: code, Message: message},
 	})
+}
+
+func doubleDecimal(text string) (string, error) {
+	value, ok := new(big.Int).SetString(text, 10)
+	if !ok {
+		return "", fmt.Errorf("value_text is not a decimal integer")
+	}
+	return value.Mul(value, big.NewInt(2)).String(), nil
 }
 
 func peekInvocationID(data []byte) string {

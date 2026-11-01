@@ -268,10 +268,16 @@ func validateResponse(raw []byte, expectedInvocation string) (responseEnvelope, 
 	if len(envelope.Result) > 0 {
 		return envelope, fmt.Errorf("failure response carries a result")
 	}
+	if len(envelope.Plan) > 0 {
+		return envelope, fmt.Errorf("failure response carries a plan")
+	}
 	return envelope, nil
 }
 
 func decodeStrict(raw []byte, dst any) error {
+	if err := rejectDuplicateKeys(raw); err != nil {
+		return err
+	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(dst); err != nil {
@@ -283,6 +289,56 @@ func decodeStrict(raw []byte, dst any) error {
 	var extra json.RawMessage
 	if err := decoder.Decode(&extra); err != io.EOF {
 		return fmt.Errorf("trailing bytes after the document")
+	}
+	return nil
+}
+
+// rejectDuplicateKeys rejects an object that names the same key twice; the
+// standard decoder would silently keep the last value.
+func rejectDuplicateKeys(data []byte) error {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	return scanJSONValue(decoder)
+}
+
+func scanJSONValue(decoder *json.Decoder) error {
+	token, err := decoder.Token()
+	if err != nil {
+		return err
+	}
+	delim, ok := token.(json.Delim)
+	if !ok {
+		return nil
+	}
+	switch delim {
+	case '{':
+		seen := map[string]bool{}
+		for decoder.More() {
+			keyToken, err := decoder.Token()
+			if err != nil {
+				return err
+			}
+			key, ok := keyToken.(string)
+			if !ok {
+				return fmt.Errorf("object key is not a string")
+			}
+			if seen[key] {
+				return fmt.Errorf("duplicate key %q", key)
+			}
+			seen[key] = true
+			if err := scanJSONValue(decoder); err != nil {
+				return err
+			}
+		}
+		_, err = decoder.Token()
+		return err
+	case '[':
+		for decoder.More() {
+			if err := scanJSONValue(decoder); err != nil {
+				return err
+			}
+		}
+		_, err = decoder.Token()
+		return err
 	}
 	return nil
 }
@@ -372,6 +428,8 @@ func main() {
 		caseQueryAfterClose(ctx, r),
 		caseStderrFlood(ctx, r),
 		caseDuplicateKey(ctx, r),
+		caseDuplicateResponseKey(ctx, r),
+		caseFailureWithPlan(ctx, r),
 		caseCrossInstanceHandle(ctx, r),
 		caseBadPointer(ctx, r),
 		caseDependencies(ctx, r),
@@ -425,7 +483,9 @@ func caseRoundTrip(ctx context.Context, r *runner) step {
 }
 
 func caseBigInteger(ctx context.Context, r *runner) step {
-	req := newRequest("case-big-integer", map[string]any{"value": 9007199254740993})
+	// The request carries the value as a decimal string so a JavaScript host
+	// can parse it without losing precision.
+	req := newRequest("case-big-integer", map[string]any{"value_text": "9007199254740993"})
 	out, err := r.invoke(ctx, req, 3*time.Second)
 	env := r.saveEnvelope("big-integer", mustJSON(req), out.raw)
 	if err != nil {
@@ -616,6 +676,30 @@ func caseDuplicateKey(ctx context.Context, r *runner) step {
 	return step{Name: "duplicate request key rejected", OK: ok, Detail: describeError(resp), Envelope: env}
 }
 
+func caseDuplicateResponseKey(ctx context.Context, r *runner) step {
+	const name = "duplicate response key rejected"
+	req := newRequest("case-dup-response", map[string]any{"value": 1, "fault": "duplicate_response_key"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("duplicate-response-key", mustJSON(req), out.raw)
+	if err == nil {
+		_, err = validateResponse(out.raw, req.InvocationID)
+	}
+	ok := err != nil && strings.Contains(err.Error(), "duplicate key")
+	return step{Name: name, OK: ok, Detail: describe(err), Envelope: env}
+}
+
+func caseFailureWithPlan(ctx context.Context, r *runner) step {
+	const name = "failure response carrying a plan rejected"
+	req := newRequest("case-failure-plan", map[string]any{"value": 1, "fault": "failure_with_plan"})
+	out, err := r.invoke(ctx, req, 3*time.Second)
+	env := r.saveEnvelope("failure-with-plan", mustJSON(req), out.raw)
+	if err == nil {
+		_, err = validateResponse(out.raw, req.InvocationID)
+	}
+	ok := err != nil && strings.Contains(err.Error(), "carries a plan")
+	return step{Name: name, OK: ok, Detail: describe(err), Envelope: env}
+}
+
 func caseCrossInstanceHandle(ctx context.Context, r *runner) step {
 	const name = "handle from one instance is invalid in another"
 	leak := newRequest("case-handle-leak", map[string]any{"value": 1, "fault": "open_leak"})
@@ -710,7 +794,7 @@ func casePipeline(ctx context.Context, r *runner) step {
 		return step{Name: name, Error: err.Error(), Envelope: env1}
 	}
 
-	second := newRequest("case-pipeline-2", map[string]any{"value": 42})
+	second := newRequest("case-pipeline-2", map[string]any{"value_text": result1.ValueText})
 	out2, err := r.invoke(ctx, second, 3*time.Second)
 	env2 := r.saveEnvelope("pipeline-2", mustJSON(second), out2.raw)
 	if err != nil {
