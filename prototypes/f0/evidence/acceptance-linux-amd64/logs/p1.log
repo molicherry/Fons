@@ -1,10 +1,10 @@
-verdict=passed steps=9 evidence=/workspace/Fons/prototypes/f0/evidence/acceptance-linux-amd64/p1-ownership.json
+verdict=passed steps=9 evidence=/tmp/fons-f0-bskpf9es/p1-ownership.json
 [PASS] two-process takeover after loss waits for old transaction — 
 [PASS] stale epoch business write rejected without fact or receipt — 
 [PASS] takeover times out without stealing ownership — takeover returned ERROR: canceling statement due to lock timeout (SQLSTATE 55P03) after 301ms
 [PASS] takeover connection disconnection fails without effects — terminated backend returned FATAL: terminating connection due to administrator command (SQLSTATE 57P01)
 [PASS] serialization conflict surfaces as 40001 — second writer returned ERROR: could not serialize access due to concurrent update (SQLSTATE 40001)
-[PASS] statement_timeout is classified as 57014 — bounded statement returned ERROR: canceling statement due to statement timeout (SQLSTATE 57014) after 200ms
+[PASS] statement_timeout is classified as 57014 — bounded statement returned ERROR: canceling statement due to statement timeout (SQLSTATE 57014) after 201ms
 [PASS] deadlock is detected as 40P01 — 
 [PASS] simultaneous takeovers admit exactly one epoch — 
 [PASS] committed old-epoch facts survive handover — rows under "epoch-1"=1, rows under "epoch-2"=1

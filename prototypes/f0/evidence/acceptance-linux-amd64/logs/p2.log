@@ -1,13 +1,13 @@
-verdict=passed steps=36 evidence=/workspace/Fons/prototypes/f0/evidence/acceptance-linux-amd64/p2-processor.json
-[PASS] guest compiled — /workspace/Fons/prototypes/f0/evidence/acceptance-linux-amd64/bin/processor.wasm compiled in 706.907ms
-[PASS] processor/v1 round trip — value_text="42" query_rows="42" in 6.562ms
+verdict=passed steps=36 evidence=/tmp/fons-f0-bskpf9es/p2-processor.json
+[PASS] guest compiled — /tmp/fons-f0-bskpf9es/bin/processor.wasm compiled in 697.919ms
+[PASS] processor/v1 round trip — value_text="42" query_rows="42" in 6.819ms
 [PASS] 64-bit integer stays a decimal string — value_text="18014398509481986"
 [PASS] truncated response rejected — decode response: EOF
 [PASS] second JSON document rejected — decode response: trailing JSON document
 [PASS] mismatched invocation_id rejected — invocation_id "other-invocation" does not match "case-wrong-invocation"
 [PASS] valid response followed by a trap is rejected — guest failed: module closed with exit_code(2)
 [PASS] oversized but valid JSON rejected by the byte limit — stdout exceeded 65536 bytes
-[PASS] guest sleep is cancelled by the deadline — elapsed=201ms err=guest failed: module closed with context deadline exceeded
+[PASS] guest sleep is cancelled by the deadline — elapsed=200ms err=guest failed: module closed with context deadline exceeded
 [PASS] blocking query import is cancelled by the deadline — elapsed=301ms err=guest failed: module closed with context deadline exceeded
 [PASS] query_read returns -2 for a short buffer — guest reported QUERY_FAILED: query_read returned -2 for a 2-byte buffer
 [PASS] query budget returns -4 — guest reported QUERY_FAILED: query_open returned -4
@@ -20,18 +20,18 @@ verdict=passed steps=36 evidence=/workspace/Fons/prototypes/f0/evidence/acceptan
 [PASS] out-of-bounds pointer is rejected with -1 — query_open returned -1
 [PASS] read-only query dependency is registered — host registered [example.row_count@1.0.0]
 [PASS] two stage pipeline carries values between instances — stage1=42 stage2=84
-[PASS] round-trip latency within the registered budget — p50=4.519679ms p95=5.098458ms budget=50ms over 30 calls; heap growth 15291 KiB
-[PASS] concurrent instances — 120 calls across 8 workers in 389ms, failures=0
+[PASS] round-trip latency within the registered budget — p50=4.297386ms p95=5.078392ms budget=50ms over 30 calls; heap growth 15295 KiB
+[PASS] concurrent instances — 120 calls across 8 workers in 396ms, failures=0
 [PASS] lossless empty data — text="" binary="" instance=case-data-empty-instance-176 reclaimed=true
 [PASS] lossless utf8 data — text="空数据 / café / 🙂\x00" binary="" instance=case-data-utf8-instance-177 reclaimed=true
 [PASS] lossless binary data — text="" binary="AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==" instance=case-data-binary-instance-178 reclaimed=true
-[PASS] fresh instances do not retain mutable guest memory — compiled=sha256:b3d481e3b9f659049f1c54810e4a9374c1fd668a4b56d780ef251bf3993d520b first=case-state-one-instance-179 state=0->99 second=case-state-two-instance-180 state=0->7
+[PASS] fresh instances do not retain mutable guest memory — compiled=sha256:637c4f066ea8fa0cf6a43d5d9cfe3ddb8f48e756dfa909eabf9435222eb61049 first=case-state-one-instance-179 state=0->99 second=case-state-two-instance-180 state=0->7
 [PASS] Host-retained grant refuses an ungranted read — response=QUERY_FAILED: query was refused dependencies=[] reclaimed=true
 [PASS] malformed query attempts consume the budget — guest result=-4 dependencies=[]
-[PASS] real Go memory growth is bounded — limit_bytes=134217728 elapsed=4.64624ms reclaimed=true allocator=runtime: out of memory: cannot allocate 268435456-byte block (360448 in use) cause=guest failed: module closed with exit_code(2)
-[PASS] pure-compute cancellation and reclamation — entered=true elapsed=200.576126ms reclamation=200.576126ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-pure-compute-instance-184 reclaimed=true
-[PASS] blocking-import cancellation and reclamation — entered=true elapsed=300.314314ms reclamation=300.314314ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-blocking-import-instance-185 reclaimed=true
-[PASS] deadline cancellation and reclamation — entered=true elapsed=200.173195ms reclamation=200.173195ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-deadline-instance-186 reclaimed=true
-[PASS] upstream-cancel cancellation and reclamation — entered=true elapsed=6.060035ms reclamation=62.399µs err=guest failed: module closed with context canceled instance=case-cancel-upstream-cancel-instance-187 reclaimed=true
+[PASS] real Go memory growth is bounded — limit_bytes=134217728 elapsed=16.316152ms reclaimed=true allocator=runtime: out of memory: cannot allocate 268435456-byte block (360448 in use) cause=guest failed: module closed with exit_code(2)
+[PASS] pure-compute cancellation and reclamation — entered=true elapsed=200.894078ms reclamation=200.894078ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-pure-compute-instance-184 reclaimed=true
+[PASS] blocking-import cancellation and reclamation — entered=true elapsed=300.816714ms reclamation=300.816714ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-blocking-import-instance-185 reclaimed=true
+[PASS] deadline cancellation and reclamation — entered=true elapsed=200.569502ms reclamation=200.569502ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-deadline-instance-186 reclaimed=true
+[PASS] upstream-cancel cancellation and reclamation — entered=true elapsed=8.702207ms reclamation=76.239µs err=guest failed: module closed with context canceled instance=case-cancel-upstream-cancel-instance-187 reclaimed=true
 [PASS] all invocation resources reclaimed — active=0 sessions=0 handles=0 completed=0 database_connections=0
 [PASS] fixed-input native, single Wasm and three-stage costs — Native and Wasm distributions and fresh-instantiation costs recorded separately; budgets were fixed before the run

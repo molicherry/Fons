@@ -299,14 +299,33 @@ def result_exit_code(result, require_linux=False, require_native=False):
     status = result["linux_status"] if require_linux else result["verdict"]
     if require_native:
         status = combine([result["linux_status"], result["native_status"]])
-    if not require_linux and not require_native:
-        return 1 if status == "failed" else 0
     return 0 if status == "passed" else 2 if status in {"blocked", "not-run"} else 1
+
+
+def current_evidence_directory(evidence_root=None):
+    root = pathlib.Path(evidence_root if evidence_root is not None else HERE / "evidence").resolve()
+    index, error = load_document(root / "index.json")
+    if error:
+        raise ValueError("cannot select current evidence: " + error)
+    if index.get("version") != 1:
+        raise ValueError("current evidence index must use version 1")
+    selector = index.get("current_linux_run")
+    if not isinstance(selector, str) or not selector or "\\" in selector:
+        raise ValueError("index.current_linux_run must be a nonempty relative directory")
+    relative = pathlib.PurePosixPath(selector)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError("index.current_linux_run must stay inside the evidence directory")
+    directory = (root / selector).resolve()
+    if directory == root or not directory.is_relative_to(root):
+        raise ValueError("indexed run escapes the evidence directory")
+    if not directory.is_dir():
+        raise ValueError("indexed current run does not exist or is not a directory")
+    return directory
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dir", type=pathlib.Path, default=HERE / "evidence")
+    parser.add_argument("--dir", type=pathlib.Path, help="run directory; defaults to evidence/index.json current_linux_run")
     parser.add_argument("--out", type=pathlib.Path)
     parser.add_argument("--repo", type=pathlib.Path, default=REPO)
     parser.add_argument("--registry", type=pathlib.Path, default=HERE / "acceptance-cases.json")
@@ -314,6 +333,7 @@ def main(argv=None):
     parser.add_argument("--require-native", action="store_true", help="also require genuine native Windows arm64 evidence")
     args = parser.parse_args(argv)
     try:
+        args.dir = args.dir.resolve() if args.dir is not None else current_evidence_directory()
         result = build_coverage(args.dir, args.repo, json.loads(args.registry.read_text()))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print("coverage error:", error, file=sys.stderr)

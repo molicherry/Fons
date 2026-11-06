@@ -1,11 +1,14 @@
 """Evidence-gate regressions: omissions, blockers and stale bytes never pass."""
 import copy
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("f0_coverage", HERE / "coverage.py")
@@ -63,8 +66,29 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(result["linux_status"], "passed")
         self.assertEqual(result["native_status"], "blocked")
         self.assertEqual(result["verdict"], "blocked")
+        self.assertEqual(coverage.result_exit_code(result), 2)
         self.assertEqual(coverage.result_exit_code(result, require_linux=True), 0)
         self.assertEqual(coverage.result_exit_code(result, require_native=True), 2)
+        self.assertEqual(coverage.result_exit_code(result, require_linux=True, require_native=True), 2)
+
+    def test_exit_codes_match_selected_status_in_every_mode(self):
+        for status, expected in [("passed", 0), ("failed", 1), ("blocked", 2), ("not-run", 2)]:
+            result = {"linux_status": status, "native_status": "passed", "verdict": status}
+            for linux, native in [(False, False), (True, False), (False, True), (True, True)]:
+                with self.subTest(status=status, linux=linux, native=native):
+                    self.assertEqual(coverage.result_exit_code(result, linux, native), expected)
+
+    def test_only_explicit_linux_gate_ignores_native_failure(self):
+        result = {"linux_status": "passed", "native_status": "failed", "verdict": "failed"}
+        self.assertEqual(coverage.result_exit_code(result), 1)
+        self.assertEqual(coverage.result_exit_code(result, require_linux=True), 0)
+        self.assertEqual(coverage.result_exit_code(result, require_native=True), 1)
+
+    def test_explicit_directory_bypasses_default_index(self):
+        with mock.patch.object(coverage, "current_evidence_directory", side_effect=AssertionError("default index used")), contextlib.redirect_stdout(io.StringIO()):
+            code = coverage.main(["--dir", str(self.out), "--repo", str(self.repo), "--registry", str(HERE / "acceptance-cases.json"), "--require-linux"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads((self.out / "coverage.json").read_text())["linux_status"], "passed")
 
     def test_required_case_omission_is_not_success(self):
         group = REGISTRY["experiments"][1]

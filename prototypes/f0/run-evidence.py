@@ -16,6 +16,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -24,6 +25,12 @@ _spec = importlib.util.spec_from_file_location("f0_coverage", HERE / "coverage.p
 coverage = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(coverage)
 DEFAULT_DSN = "postgres://postgres:f0proto@127.0.0.1:55432/fons?sslmode=disable"
+
+
+def output_directory(requested=None):
+    if requested is None:
+        return pathlib.Path(tempfile.mkdtemp(prefix="fons-f0-")).resolve()
+    return pathlib.Path(requested).expanduser().resolve()
 
 
 def git(*args):
@@ -104,8 +111,8 @@ class Runner:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=pathlib.Path, default=HERE / "evidence", help="new or empty output directory; historical evidence is never overwritten")
-    parser.add_argument("--go", default=os.environ.get("FONS_GO", "go"))
+    parser.add_argument("--out", type=pathlib.Path, help="new or empty output directory; omitted: retain a fresh system temporary directory")
+    parser.add_argument("--go", default=os.environ.get("FONS_GO", "go"), help="Go 1.26.0 compiler path, or set FONS_GO")
     parser.add_argument("--pnpm", default="pnpm")
     parser.add_argument("--node", default="node")
     parser.add_argument("--dsn", default=os.environ.get("F0_PG_DSN", DEFAULT_DSN), help="disposable PostgreSQL fixture, also exported as F0_PG_DSN")
@@ -115,11 +122,11 @@ def main(argv=None):
     parser.add_argument("--require-linux", action="store_true")
     parser.add_argument("--require-native", action="store_true")
     args = parser.parse_args(argv)
-    output = args.out.resolve()
     if platform.system() != "Linux":
         parser.error("this entry point runs Linux experiments; use the native PowerShell probe on Windows arm64")
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
+    output = output_directory(args.out)
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         parser.error("--out must be new or empty; choose a fresh directory to preserve prior evidence")
     if output == REPO or output in HERE.parents or output == HERE:
@@ -132,6 +139,7 @@ def main(argv=None):
     except (subprocess.CalledProcessError, OSError, ValueError) as error:
         parser.error(str(error))
     output.mkdir(parents=True, exist_ok=True)
+    print("evidence output: " + str(output), flush=True)
     (output / "bin").mkdir()
     env = dict(os.environ)
     go_path = shutil.which(args.go) or args.go

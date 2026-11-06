@@ -14,6 +14,8 @@ Repair the disposable experiments under `prototypes/f0` against the unchanged ac
 
 Record each required case and variant independently, with commands, versions, source/lock identities, limits, and results. A whole F0 experiment passes only when its required cases have valid evidence. Missing prerequisites remain blocked, unexecuted cases remain not-run, and historical measurements are not relabeled as current execution. Keep Windows native acceptance blocked until it actually runs on Windows arm64.
 
+The follow-up entry-point correction uses exit 0/1/2 for every selected passed/failed/blocked-or-not-run aggregate. Omitted output allocates a retained fresh temporary run; omitted coverage input follows the confined current-run index rather than historical top-level reports, with no fallback on an invalid index. Explicit output still refuses a nonempty directory. The short README states Go 1.26.0, local-toolchain behaviour and explicit compiler selection.
+
 ## Alternatives considered
 
 Keeping the current scripts and narrowing the wording would preserve useful measurements, but would leave known false positives and missing test entry points. Completing the production framework before these experiments would enlarge scope and delay the risk decisions F0 is intended to inform. Use bounded, independently runnable fixtures instead.
@@ -33,6 +35,8 @@ The available Linux combination now has actual execution evidence. Native Window
 The only new module dependency is Windows-only `github.com/Microsoft/go-winio v0.6.2`; its locked LICENSE was checked as MIT. It avoids inventing overlapped-pipe cancellation and memory ownership. The core/SDK licensing decision is not made by this repair.
 
 ## Verification
+
+The follow-up entry-point regressions passed 20 evidence/CLI tests and 4 Schema tests. Bare `npm run verify:f0` completed all 18 command executions in a fresh `/tmp/fons-f0-*` directory, then correctly exited 2 because native Windows acceptance remained blocked. With that run retained through the index, bare coverage, `--require-linux`, and `--require-native` returned 2, 0, and 2 respectively. The earlier retained run remains available at Git `c5a9d43`; no old verdict was relabeled.
 
 - Official Go 1.26.0 linux/amd64 archive size/SHA256 verified against go.dev metadata before extraction; all module sums verified.
 - Complete unified Linux execution passed: two-process PostgreSQL 16.14, actual Go/WASI and real PostgreSQL waiting imports, independent Schema checks, Chromium 156.0.8078.4, and Linux SQLite/channel/publication probes.

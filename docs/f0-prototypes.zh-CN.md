@@ -45,7 +45,11 @@ npm run verify:f0 -- --out /tmp/fons-f0-run-2 --require-linux
 python3 prototypes/f0/coverage.py --dir /tmp/fons-f0-run-1 --require-linux
 ```
 
-`--go /path/to/go` 或 `FONS_GO` 指定编译器，`--dsn` 指定另一个一次性 PG，`--timeout` 限制每个命令。输出目录非空时拒绝运行，避免重跑复用旧成功。
+需要自动分配输出时，`npm run verify:f0 -- --require-linux` 会创建、打印并保留新的系统临时目录。裸 `npm run verify:f0` 选择全局检查，因此即使 Linux 实验全部通过，原生 Windows 验收 blocked 时仍退出 2。新的临时运行不改写保留运行的索引。
+
+`--go /path/to/go` 或 `FONS_GO` 指定 Go 1.26.0 编译器；runner 设置 `GOTOOLCHAIN=local`，不会将 Go 1.25 自动升级。`--dsn` 指定另一个一次性 PG，`--timeout` 限制每个命令。显式输出目录非空时拒绝运行，避免重跑复用旧成功。
+
+覆盖检查省略 `--dir` 时，按 `evidence/index.json` 的 `current_linux_run` 选择目录，不使用历史顶层报告。索引缺失、格式错误或指向外部目录均报错；显式 `--dir` 不使用索引。
 
 runner 构建真实 guest，执行 Go／证据回归、PG／Wasm／Linux 探针、正反例信封校验、锁定 UI 构建、Node 测试、真实 Chromium 集成及 Windows arm64 交叉编译。交叉编译仅算构建证据。
 
@@ -56,7 +60,7 @@ runner 构建真实 guest，执行 Go／证据回归、PG／Wasm／Linux 探针�
 - `p1-ownership.json`、`p2-processor.json`、`p2-schema.json`、`p3-react.json`、`p4-windows-arm64-linux.json`：原始实验结果。
 - `logs/`、`p2-envelopes/`、`bin/`：原始日志、协议夹具和编译探针。
 
-`acceptance-cases.json` 登记必需用例，不把缺失／失败／阻塞提升为通过。退出 0 表示请求的检查通过，1 表示失败，2 表示必需项 blocked／not-run。Linux 可通过而全局 F0 仍 blocked。`--require-native` 额外要求带有原生检查的 Windows arm64 原始报告。
+`acceptance-cases.json` 登记必需用例，不把缺失／失败／阻塞提升为通过。所有模式均以 0 表示所选检查 passed、1 表示 failed、2 表示 blocked／not-run。默认选择全局 verdict；`--require-linux` 显式选择 Linux；`--require-native` 要求 Linux 加上带有原生检查的 Windows arm64 原始报告。Linux 可通过而全局结果仍 blocked。
 
 源码身份包含工作树新增代码、机器表示、依赖锁和规范性契约，排除生成产物及非规范性结果／使用说明。记录结果不改变被测代码。代码／规范／依赖锁或保留制品字节变化都会使校验失效。摘要用于发现意外替换，不是签名。
 

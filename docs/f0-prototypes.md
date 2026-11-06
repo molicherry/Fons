@@ -45,7 +45,11 @@ npm run verify:f0 -- --out /tmp/fons-f0-run-2 --require-linux
 python3 prototypes/f0/coverage.py --dir /tmp/fons-f0-run-1 --require-linux
 ```
 
-`--go /path/to/go` or `FONS_GO` selects the compiler, `--dsn` another disposable PG, and `--timeout` a per-command deadline. Nonempty output is refused so a rerun cannot reuse old success.
+For automatic output allocation, `npm run verify:f0 -- --require-linux` retains a fresh system temporary directory and prints its path. Bare `npm run verify:f0` selects the global gate, so it exits 2 when native Windows acceptance is blocked even if every Linux experiment passes. A new temporary run does not rewrite the retained-run index.
+
+`--go /path/to/go` or `FONS_GO` selects the Go 1.26.0 compiler; the runner sets `GOTOOLCHAIN=local` and will not upgrade Go 1.25 automatically. `--dsn` selects another disposable PG, and `--timeout` a per-command deadline. Explicit nonempty output is refused so a rerun cannot reuse old success.
+
+Omitting coverage `--dir` follows `evidence/index.json` and its `current_linux_run`, never the historical top-level reports. A missing, malformed or escaping index is an error; explicit `--dir` bypasses it.
 
 The runner builds the actual guest, runs Go/evidence regressions, PG/Wasm/Linux probes, positive and negative envelope validation, locked UI build, Node tests, real Chromium integration, and a Windows arm64 cross-build. Cross-compilation is build evidence only.
 
@@ -56,7 +60,7 @@ Keep the complete run directory:
 - `p1-ownership.json`, `p2-processor.json`, `p2-schema.json`, `p3-react.json`, `p4-windows-arm64-linux.json`: original experiment outcomes.
 - `logs/`, `p2-envelopes/`, `bin/`: raw logs, protocol fixtures and compiled probes.
 
-`acceptance-cases.json` registers required cases. Missing/failed/blocked evidence is never promoted. Exit 0 means the requested gate passed, 1 means failure, and 2 means a required blocker/not-run. Linux can pass while global F0 stays blocked. `--require-native` additionally requires a guarded original Windows arm64 report.
+`acceptance-cases.json` registers required cases. Missing/failed/blocked evidence is never promoted. In every mode, exit 0 means the selected gate passed, 1 means failure, and 2 means blocked/not-run. The default selects the global verdict; `--require-linux` explicitly selects Linux, and `--require-native` requires Linux plus a guarded original Windows arm64 report. Linux can pass while the global result stays blocked.
 
 Source identity includes new working-tree code, manifests, locks and normative contracts, excluding generated output and nonnormative outcome/usage Markdown. Recording results does not rewrite measured code. Code/specification/lock or retained artifact changes invalidate verification. Hashes detect accidental substitution; they are not signatures.
 

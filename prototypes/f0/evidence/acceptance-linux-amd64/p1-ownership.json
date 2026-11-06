@@ -1,13 +1,13 @@
 {
   "experiment": "F0-E01 PostgreSQL ownership and epoch ordering",
-  "started_at": "2026-11-02T07:51:07.312361141Z",
-  "finished_at": "2026-11-02T07:51:08.921319274Z",
+  "started_at": "2026-11-02T11:53:07.464915906Z",
+  "finished_at": "2026-11-02T11:53:09.09820909Z",
   "environment": {
-    "advisory_lock_key": "1251555006783987024",
+    "advisory_lock_key": "6452525288291745662",
     "case_timeout_ms": 30000,
     "database": "fons",
     "dsn_host": "127.0.0.1:55432",
-    "fixture_schema": "f0_p1_915e6aa5cc389d50",
+    "fixture_schema": "f0_p1_d98bf99010dabf7e",
     "go_arch": "amd64",
     "go_os": "linux",
     "go_version": "go1.26.0",
@@ -32,111 +32,111 @@
           "receipts": 0
         },
         "commit_order_basis": "database lock wait plus committed old fact visible inside H2; not network reply arrival order",
-        "h1_business_pid": 965,
-        "h1_process_id": 21530,
-        "h2_business_pid": 967,
-        "h2_process_id": 21538,
-        "instance_lock_lost": "2026-11-02T07:51:07.343529306Z",
+        "h1_business_pid": 109,
+        "h1_process_id": 23892,
+        "h2_business_pid": 111,
+        "h2_process_id": 23900,
+        "instance_lock_lost": "2026-11-02T11:53:07.491564027Z",
         "lock_graph": [
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "AccessExclusiveLock",
             "granted": true,
             "locktype": "tuple",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
-            "mode": "ShareLock",
-            "granted": false,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              965
-            ]
-          },
-          {
-            "pid": 965,
+            "pid": 109,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              109
+            ]
           }
         ],
-        "new_epoch_commit_confirmed": "2026-11-02T07:51:07.351214424Z",
-        "old_commit_confirmed": "2026-11-02T07:51:07.349105651Z",
+        "new_epoch_commit_confirmed": "2026-11-02T11:53:07.508221192Z",
+        "old_commit_confirmed": "2026-11-02T11:53:07.5065528Z",
         "old_facts_visible_in_new_epoch_transaction": 1,
-        "old_transaction_ready": "2026-11-02T07:51:07.337271721Z",
+        "old_transaction_ready": "2026-11-02T11:53:07.485909355Z",
         "while_waiting": {
           "epoch": "epoch-1",
           "term": "1",
@@ -160,111 +160,111 @@
           "receipts": 0
         },
         "commit_order_basis": "database lock wait plus committed old fact visible inside H2; not network reply arrival order",
-        "h1_business_pid": 965,
-        "h1_process_id": 21530,
-        "h2_business_pid": 967,
-        "h2_process_id": 21538,
-        "instance_lock_lost": "2026-11-02T07:51:07.343529306Z",
+        "h1_business_pid": 109,
+        "h1_process_id": 23892,
+        "h2_business_pid": 111,
+        "h2_process_id": 23900,
+        "instance_lock_lost": "2026-11-02T11:53:07.491564027Z",
         "lock_graph": [
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "AccessExclusiveLock",
             "granted": true,
             "locktype": "tuple",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
-            "mode": "ShareLock",
-            "granted": false,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              965
-            ]
-          },
-          {
-            "pid": 965,
+            "pid": 109,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              109
+            ]
           }
         ],
-        "new_epoch_commit_confirmed": "2026-11-02T07:51:07.351214424Z",
-        "old_commit_confirmed": "2026-11-02T07:51:07.349105651Z",
+        "new_epoch_commit_confirmed": "2026-11-02T11:53:07.508221192Z",
+        "old_commit_confirmed": "2026-11-02T11:53:07.5065528Z",
         "old_facts_visible_in_new_epoch_transaction": 1,
-        "old_transaction_ready": "2026-11-02T07:51:07.337271721Z",
+        "old_transaction_ready": "2026-11-02T11:53:07.485909355Z",
         "while_waiting": {
           "epoch": "epoch-1",
           "term": "1",
@@ -357,86 +357,86 @@
         },
         "lock_graph": [
           {
-            "pid": 971,
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 971,
+            "pid": 115,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 971,
+            "pid": 115,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 972,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "virtualxid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
+            "pid": 116,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "tuple",
             "blocking_pids": [
-              971
+              115
             ]
           },
           {
-            "pid": 972,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "ShareLock",
-            "granted": false,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 971,
+            "pid": 115,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
           }
         ],
         "sqlstate": "57P01"
@@ -459,86 +459,86 @@
         },
         "lock_graph": [
           {
-            "pid": 971,
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 971,
+            "pid": 115,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 971,
+            "pid": 115,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 972,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "virtualxid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
+            "pid": 116,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "tuple",
             "blocking_pids": [
-              971
+              115
             ]
           },
           {
-            "pid": 972,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "ShareLock",
-            "granted": false,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 971,
+            "pid": 115,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
           }
         ],
         "sqlstate": "57P01"
@@ -551,128 +551,128 @@
       "actual": {
         "lock_graph": [
           {
-            "pid": 974,
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 975,
-            "mode": "AccessShareLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "AccessShareLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
+            "pid": 119,
             "mode": "ExclusiveLock",
             "granted": true,
-            "locktype": "virtualxid",
+            "locktype": "tuple",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 975,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
+            "pid": 119,
             "mode": "ShareLock",
             "granted": false,
             "locktype": "transactionid",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 975,
+            "pid": 119,
             "mode": "ExclusiveLock",
             "granted": true,
-            "locktype": "tuple",
+            "locktype": "transactionid",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
           },
           {
-            "pid": 975,
-            "mode": "SIReadLock",
-            "granted": true,
-            "locktype": "tuple",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 974,
+            "pid": 118,
             "mode": "SIReadLock",
             "granted": true,
             "locktype": "page",
             "blocking_pids": []
           },
           {
-            "pid": 975,
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
             "mode": "SIReadLock",
             "granted": true,
             "locktype": "page",
             "blocking_pids": [
-              974
+              118
             ]
           }
         ],
@@ -684,128 +684,128 @@
       "metrics": {
         "lock_graph": [
           {
-            "pid": 974,
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 975,
-            "mode": "AccessShareLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "AccessShareLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
+            "pid": 119,
             "mode": "ExclusiveLock",
             "granted": true,
-            "locktype": "virtualxid",
+            "locktype": "tuple",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 975,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
+            "pid": 119,
             "mode": "ShareLock",
             "granted": false,
             "locktype": "transactionid",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 975,
+            "pid": 119,
             "mode": "ExclusiveLock",
             "granted": true,
-            "locktype": "tuple",
+            "locktype": "transactionid",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
           },
           {
-            "pid": 975,
-            "mode": "SIReadLock",
-            "granted": true,
-            "locktype": "tuple",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 974,
+            "pid": 118,
             "mode": "SIReadLock",
             "granted": true,
             "locktype": "page",
             "blocking_pids": []
           },
           {
-            "pid": 975,
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
             "mode": "SIReadLock",
             "granted": true,
             "locktype": "page",
             "blocking_pids": [
-              974
+              118
             ]
           }
         ],
@@ -822,7 +822,7 @@
       },
       "name": "statement_timeout is classified as 57014",
       "ok": true,
-      "detail": "bounded statement returned ERROR: canceling statement due to statement timeout (SQLSTATE 57014) after 200ms",
+      "detail": "bounded statement returned ERROR: canceling statement due to statement timeout (SQLSTATE 57014) after 201ms",
       "metrics": {
         "elapsed_ms": 200,
         "sqlstate": "57014"
@@ -848,90 +848,90 @@
       "status": "passed",
       "expected": "both candidates are waiting before release; exactly one epoch wins",
       "actual": {
-        "coordinator_backend_pid": 981,
+        "coordinator_backend_pid": 124,
         "lock_graphs": [
           [
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "ExclusiveLock",
               "granted": true,
               "locktype": "virtualxid",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
-              "mode": "AccessExclusiveLock",
-              "granted": true,
-              "locktype": "tuple",
-              "blocking_pids": [
-                981
-              ]
-            },
-            {
-              "pid": 983,
+              "pid": 126,
               "mode": "ShareLock",
               "granted": false,
               "locktype": "transactionid",
               "blocking_pids": [
-                981
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "AccessExclusiveLock",
+              "granted": true,
+              "locktype": "tuple",
+              "blocking_pids": [
+                124
               ]
             }
           ],
           [
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "ExclusiveLock",
               "granted": true,
               "locktype": "virtualxid",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "AccessExclusiveLock",
               "granted": false,
               "locktype": "tuple",
               "blocking_pids": [
-                983
+                126
               ]
             }
           ]
@@ -946,90 +946,90 @@
       "name": "simultaneous takeovers admit exactly one epoch",
       "ok": true,
       "metrics": {
-        "coordinator_backend_pid": 981,
+        "coordinator_backend_pid": 124,
         "lock_graphs": [
           [
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "ExclusiveLock",
               "granted": true,
               "locktype": "virtualxid",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
-              "mode": "AccessExclusiveLock",
-              "granted": true,
-              "locktype": "tuple",
-              "blocking_pids": [
-                981
-              ]
-            },
-            {
-              "pid": 983,
+              "pid": 126,
               "mode": "ShareLock",
               "granted": false,
               "locktype": "transactionid",
               "blocking_pids": [
-                981
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "AccessExclusiveLock",
+              "granted": true,
+              "locktype": "tuple",
+              "blocking_pids": [
+                124
               ]
             }
           ],
           [
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "ExclusiveLock",
               "granted": true,
               "locktype": "virtualxid",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "AccessExclusiveLock",
               "granted": false,
               "locktype": "tuple",
               "blocking_pids": [
-                983
+                126
               ]
             }
           ]
@@ -1095,111 +1095,111 @@
           "receipts": 0
         },
         "commit_order_basis": "database lock wait plus committed old fact visible inside H2; not network reply arrival order",
-        "h1_business_pid": 965,
-        "h1_process_id": 21530,
-        "h2_business_pid": 967,
-        "h2_process_id": 21538,
-        "instance_lock_lost": "2026-11-02T07:51:07.343529306Z",
+        "h1_business_pid": 109,
+        "h1_process_id": 23892,
+        "h2_business_pid": 111,
+        "h2_process_id": 23900,
+        "instance_lock_lost": "2026-11-02T11:53:07.491564027Z",
         "lock_graph": [
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "AccessExclusiveLock",
             "granted": true,
             "locktype": "tuple",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
-            "mode": "ShareLock",
-            "granted": false,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              965
-            ]
-          },
-          {
-            "pid": 965,
+            "pid": 109,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              109
+            ]
           }
         ],
-        "new_epoch_commit_confirmed": "2026-11-02T07:51:07.351214424Z",
-        "old_commit_confirmed": "2026-11-02T07:51:07.349105651Z",
+        "new_epoch_commit_confirmed": "2026-11-02T11:53:07.508221192Z",
+        "old_commit_confirmed": "2026-11-02T11:53:07.5065528Z",
         "old_facts_visible_in_new_epoch_transaction": 1,
-        "old_transaction_ready": "2026-11-02T07:51:07.337271721Z",
+        "old_transaction_ready": "2026-11-02T11:53:07.485909355Z",
         "while_waiting": {
           "epoch": "epoch-1",
           "term": "1",
@@ -1223,111 +1223,111 @@
           "receipts": 0
         },
         "commit_order_basis": "database lock wait plus committed old fact visible inside H2; not network reply arrival order",
-        "h1_business_pid": 965,
-        "h1_process_id": 21530,
-        "h2_business_pid": 967,
-        "h2_process_id": 21538,
-        "instance_lock_lost": "2026-11-02T07:51:07.343529306Z",
+        "h1_business_pid": 109,
+        "h1_process_id": 23892,
+        "h2_business_pid": 111,
+        "h2_process_id": 23900,
+        "instance_lock_lost": "2026-11-02T11:53:07.491564027Z",
         "lock_graph": [
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 965,
+            "pid": 109,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 967,
+            "pid": 111,
             "mode": "AccessExclusiveLock",
             "granted": true,
             "locktype": "tuple",
             "blocking_pids": [
-              965
+              109
             ]
           },
           {
-            "pid": 967,
-            "mode": "ShareLock",
-            "granted": false,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              965
-            ]
-          },
-          {
-            "pid": 965,
+            "pid": 109,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              109
+            ]
           }
         ],
-        "new_epoch_commit_confirmed": "2026-11-02T07:51:07.351214424Z",
-        "old_commit_confirmed": "2026-11-02T07:51:07.349105651Z",
+        "new_epoch_commit_confirmed": "2026-11-02T11:53:07.508221192Z",
+        "old_commit_confirmed": "2026-11-02T11:53:07.5065528Z",
         "old_facts_visible_in_new_epoch_transaction": 1,
-        "old_transaction_ready": "2026-11-02T07:51:07.337271721Z",
+        "old_transaction_ready": "2026-11-02T11:53:07.485909355Z",
         "while_waiting": {
           "epoch": "epoch-1",
           "term": "1",
@@ -1404,86 +1404,86 @@
         },
         "lock_graph": [
           {
-            "pid": 971,
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 971,
+            "pid": 115,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 971,
+            "pid": 115,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 972,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "virtualxid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
+            "pid": 116,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "tuple",
             "blocking_pids": [
-              971
+              115
             ]
           },
           {
-            "pid": 972,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "ShareLock",
-            "granted": false,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 971,
+            "pid": 115,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
           }
         ],
         "sqlstate": "57P01"
@@ -1506,86 +1506,86 @@
         },
         "lock_graph": [
           {
-            "pid": 971,
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 971,
+            "pid": 115,
             "mode": "RowShareLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 971,
+            "pid": 115,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 972,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "virtualxid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
+            "pid": 116,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "tuple",
             "blocking_pids": [
-              971
+              115
             ]
           },
           {
-            "pid": 972,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 972,
-            "mode": "ShareLock",
-            "granted": false,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              971
-            ]
-          },
-          {
-            "pid": 971,
+            "pid": 115,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
           }
         ],
         "sqlstate": "57P01"
@@ -1598,128 +1598,128 @@
       "actual": {
         "lock_graph": [
           {
-            "pid": 974,
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 975,
-            "mode": "AccessShareLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "AccessShareLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
+            "pid": 119,
             "mode": "ExclusiveLock",
             "granted": true,
-            "locktype": "virtualxid",
+            "locktype": "tuple",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 975,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
+            "pid": 119,
             "mode": "ShareLock",
             "granted": false,
             "locktype": "transactionid",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 975,
+            "pid": 119,
             "mode": "ExclusiveLock",
             "granted": true,
-            "locktype": "tuple",
+            "locktype": "transactionid",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
           },
           {
-            "pid": 975,
-            "mode": "SIReadLock",
-            "granted": true,
-            "locktype": "tuple",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 974,
+            "pid": 118,
             "mode": "SIReadLock",
             "granted": true,
             "locktype": "page",
             "blocking_pids": []
           },
           {
-            "pid": 975,
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
             "mode": "SIReadLock",
             "granted": true,
             "locktype": "page",
             "blocking_pids": [
-              974
+              118
             ]
           }
         ],
@@ -1731,128 +1731,128 @@
       "metrics": {
         "lock_graph": [
           {
-            "pid": 974,
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "RowExclusiveLock",
             "granted": true,
             "locktype": "relation",
             "blocking_pids": []
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "virtualxid",
             "blocking_pids": []
           },
           {
-            "pid": 975,
-            "mode": "AccessShareLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "AccessShareLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
-            "mode": "RowExclusiveLock",
-            "granted": true,
-            "locktype": "relation",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
+            "pid": 119,
             "mode": "ExclusiveLock",
             "granted": true,
-            "locktype": "virtualxid",
+            "locktype": "tuple",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 975,
-            "mode": "ExclusiveLock",
-            "granted": true,
-            "locktype": "transactionid",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 975,
+            "pid": 119,
             "mode": "ShareLock",
             "granted": false,
             "locktype": "transactionid",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 975,
+            "pid": 119,
             "mode": "ExclusiveLock",
             "granted": true,
-            "locktype": "tuple",
+            "locktype": "transactionid",
             "blocking_pids": [
-              974
+              118
             ]
           },
           {
-            "pid": 974,
+            "pid": 118,
             "mode": "ExclusiveLock",
             "granted": true,
             "locktype": "transactionid",
             "blocking_pids": []
           },
           {
-            "pid": 975,
-            "mode": "SIReadLock",
-            "granted": true,
-            "locktype": "tuple",
-            "blocking_pids": [
-              974
-            ]
-          },
-          {
-            "pid": 974,
+            "pid": 118,
             "mode": "SIReadLock",
             "granted": true,
             "locktype": "page",
             "blocking_pids": []
           },
           {
-            "pid": 975,
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
             "mode": "SIReadLock",
             "granted": true,
             "locktype": "page",
             "blocking_pids": [
-              974
+              118
             ]
           }
         ],
@@ -1880,90 +1880,90 @@
       "status": "passed",
       "expected": "both candidates are waiting before release; exactly one epoch wins",
       "actual": {
-        "coordinator_backend_pid": 981,
+        "coordinator_backend_pid": 124,
         "lock_graphs": [
           [
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "ExclusiveLock",
               "granted": true,
               "locktype": "virtualxid",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
-              "mode": "AccessExclusiveLock",
-              "granted": true,
-              "locktype": "tuple",
-              "blocking_pids": [
-                981
-              ]
-            },
-            {
-              "pid": 983,
+              "pid": 126,
               "mode": "ShareLock",
               "granted": false,
               "locktype": "transactionid",
               "blocking_pids": [
-                981
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "AccessExclusiveLock",
+              "granted": true,
+              "locktype": "tuple",
+              "blocking_pids": [
+                124
               ]
             }
           ],
           [
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "ExclusiveLock",
               "granted": true,
               "locktype": "virtualxid",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "AccessExclusiveLock",
               "granted": false,
               "locktype": "tuple",
               "blocking_pids": [
-                983
+                126
               ]
             }
           ]
@@ -1978,90 +1978,90 @@
       "name": "simultaneous takeovers admit exactly one epoch",
       "ok": true,
       "metrics": {
-        "coordinator_backend_pid": 981,
+        "coordinator_backend_pid": 124,
         "lock_graphs": [
           [
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
+              "pid": 126,
               "mode": "ExclusiveLock",
               "granted": true,
               "locktype": "virtualxid",
               "blocking_pids": [
-                981
+                124
               ]
             },
             {
-              "pid": 983,
-              "mode": "AccessExclusiveLock",
-              "granted": true,
-              "locktype": "tuple",
-              "blocking_pids": [
-                981
-              ]
-            },
-            {
-              "pid": 983,
+              "pid": 126,
               "mode": "ShareLock",
               "granted": false,
               "locktype": "transactionid",
               "blocking_pids": [
-                981
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "AccessExclusiveLock",
+              "granted": true,
+              "locktype": "tuple",
+              "blocking_pids": [
+                124
               ]
             }
           ],
           [
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "RowShareLock",
               "granted": true,
               "locktype": "relation",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "ExclusiveLock",
               "granted": true,
               "locktype": "virtualxid",
               "blocking_pids": [
-                983
+                126
               ]
             },
             {
-              "pid": 984,
+              "pid": 127,
               "mode": "AccessExclusiveLock",
               "granted": false,
               "locktype": "tuple",
               "blocking_pids": [
-                983
+                126
               ]
             }
           ]
@@ -2099,7 +2099,7 @@
       },
       "name": "statement_timeout is classified as 57014",
       "ok": true,
-      "detail": "bounded statement returned ERROR: canceling statement due to statement timeout (SQLSTATE 57014) after 200ms",
+      "detail": "bounded statement returned ERROR: canceling statement due to statement timeout (SQLSTATE 57014) after 201ms",
       "metrics": {
         "elapsed_ms": 200,
         "sqlstate": "57014"
