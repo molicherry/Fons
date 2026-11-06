@@ -1,13 +1,8 @@
 import React, { useContext, useState } from "react";
 import { RouteContext, ThemeContext, sdkVersion } from "@fons/web";
 
-export const manifest = {
-  id: "plugin-b",
-  requires: {
-    react: { min: "19.0.0", max_exclusive: "20.0.0" },
-    web_sdk: { min: "0.1.0", max_exclusive: "0.2.0" }
-  }
-};
+import manifest from "../manifest.json";
+export { manifest };
 
 export const runtime = {
   reactIsHostReact: React === (window as any).__fonsReact,

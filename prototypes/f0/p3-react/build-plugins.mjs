@@ -1,30 +1,74 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
-const plugins = ["plugin-a", "plugin-b", "plugin-mismatch", "plugin-future"];
-const viteBin = resolve(process.cwd(), "node_modules/vite/bin/vite.js");
-for (const plugin of plugins) {
-  execFileSync(process.execPath, [viteBin, "build"], { cwd: plugin, stdio: "inherit" });
+const projects = ["plugin-a", "plugin-b", "plugin-mismatch", "plugin-future"];
+const viteBin = resolve("node_modules/vite/bin/vite.js");
+for (const project of projects) {
+  execFileSync(process.execPath, [viteBin, "build"], { cwd: project, stdio: "inherit" });
 }
-
-// The host verifies plugin bytes against this manifest before executing them.
-// plugin-tampered.js is listed with a deliberately wrong digest so the host
-// must reject it even though the entry exists.
-const outDir = resolve(process.cwd(), "host/dist");
-mkdirSync(outDir, { recursive: true });
-const integrity = {};
-for (const plugin of plugins) {
-  const file = resolve(process.cwd(), plugin, "dist", plugin + ".js");
-  integrity[plugin + ".js"] = "sha256-" + createHash("sha256").update(readFileSync(file)).digest("hex");
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const files = {};
+const contents = new Map();
+const graph = [];
+function collect(directory, prefix) {
+  for (const entry of readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const source = join(directory, entry.name);
+    const path = prefix + entry.name;
+    if (entry.isDirectory()) collect(source, path + "/");
+    else if (entry.isFile()) {
+      const bytes = readFileSync(source);
+      if (bytes.length > 8 * 1024 * 1024) throw new Error("asset exceeds 8 MiB: " + path);
+      files[path] = { size: bytes.length, sha256: sha256(bytes) };
+      contents.set(path, bytes);
+      if (entry.name === "artifact-graph.json") {
+        const base = prefix;
+        for (const chunk of JSON.parse(bytes)) {
+          graph.push({ ...chunk, path: base + chunk.file, base });
+        }
+      }
+    } else throw new Error("unsupported artifact entry: " + source);
+  }
 }
-integrity["plugin-tampered.js"] = "sha256-" + "0".repeat(64);
-
-// Shared runtime entries are served through the import map, so their bytes must
-// be covered by the same manifest as the plugins.
-for (const name of ["react", "jsx-runtime", "react-dom", "react-dom-client", "web-sdk"]) {
-  const file = resolve(process.cwd(), "host", "dist", "shared", name + ".js");
-  integrity["shared/" + name + ".js"] = "sha256-" + createHash("sha256").update(readFileSync(file)).digest("hex");
+collect("host/dist", "");
+for (const project of projects) collect(project + "/dist", "plugins/" + project + "/");
+for (const entry of graph) {
+  for (const field of ["imports", "dynamicImports"]) entry[field] = entry[field].map((name) => contents.has(entry.base + name) ? entry.base + name : name);
 }
-writeFileSync(resolve(outDir, "plugins-integrity.json"), JSON.stringify(integrity, null, 2) + "\n");
+if ([...contents.values()].reduce((sum, bytes) => sum + bytes.length, 0) > 64 * 1024 * 1024) throw new Error("artifact exceeds 64 MiB");
+const orderedFiles = Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b)));
+const release = sha256(Buffer.from(JSON.stringify(orderedFiles)));
+const versions = {
+  react: JSON.parse(readFileSync("host/node_modules/react/package.json")).version,
+  react_dom: JSON.parse(readFileSync("host/node_modules/react-dom/package.json")).version,
+  web_sdk: "0.1.0"
+};
+const shared = {
+  react: "shared/react.js", "react/jsx-runtime": "shared/jsx-runtime.js", "react/jsx-dev-runtime": "shared/jsx-dev-runtime.js",
+  "react-dom": "shared/react-dom.js", "react-dom/client": "shared/react-dom-client.js", "@fons/web": "shared/web-sdk.js"
+};
+const plugins = projects.map((id) => ({ ...JSON.parse(readFileSync(id + "/manifest.json", "utf8")), entry: "plugins/" + id + "/" + id + ".js" }));
+plugins.push({ id: "plugin-missing", entry: "plugins/plugin-missing.js" });
+const index = { schema: 1, release, files: orderedFiles, graph, shared_runtime: { versions, imports: shared }, plugins };
+const artifactRoot = resolve("artifacts");
+const target = join(artifactRoot, release);
+mkdirSync(artifactRoot, { recursive: true });
+if (existsSync(target)) {
+  for (const [path, expected] of Object.entries(orderedFiles)) {
+    const actual = readFileSync(join(target, "content", path));
+    if (actual.length !== expected.size || sha256(actual) !== expected.sha256) throw new Error("existing immutable release is corrupt: " + path);
+  }
+} else {
+  const staging = join(artifactRoot, ".staging-" + process.pid);
+  rmSync(staging, { recursive: true, force: true });
+  for (const [path, bytes] of contents) {
+    const dest = join(staging, "content", path);
+    mkdirSync(resolve(dest, ".."), { recursive: true });
+    writeFileSync(dest, bytes);
+  }
+  writeFileSync(join(staging, "index.json"), JSON.stringify(index, null, 2) + "\n");
+  renameSync(staging, target);
+}
+writeFileSync(join(artifactRoot, "index.json"), JSON.stringify(index, null, 2) + "\n");
+console.log("published immutable release=" + release + " files=" + Object.keys(files).length + " modules=" + graph.length);

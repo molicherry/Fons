@@ -1,0 +1,105 @@
+{
+  "experiment": "F0-E04 platform minimum probe",
+  "started_at": "2026-11-02T07:51:12.445576443Z",
+  "finished_at": "2026-11-02T07:51:13.426633559Z",
+  "os": "linux",
+  "arch": "amd64",
+  "os_description": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "minimum_os_candidate": "Linux probe only",
+  "go_version": "go1.26.0",
+  "build": {
+    "GOARCH": "amd64",
+    "GOOS": "linux",
+    "dependencies": {
+      "github.com/dustin/go-humanize": "v1.1.0",
+      "github.com/google/uuid": "v1.6.0",
+      "github.com/remyoudompheng/bigfft": "v0.0.0-20230129092748-24d4a6f8daec",
+      "github.com/tetratelabs/wazero": "v1.12.0",
+      "golang.org/x/sys": "v0.49.0",
+      "modernc.org/libc": "v1.79.0",
+      "modernc.org/mathutil": "v1.7.1",
+      "modernc.org/memory": "v1.12.1",
+      "modernc.org/sqlite": "v1.61.0"
+    },
+    "go.mod_sha256": "f0e614fdbd3567c822c77fbc549e6d12e993186d1682190be6a2e0da27aebca5",
+    "go.sum_sha256": "a7b7d0446b8419403b9624068e35cdadfd864e9ca2a6fb8a7ecb3eae59c39a35"
+  },
+  "sqlite": {
+    "backup_epoch_after_source_update": "epoch-1",
+    "backup_integrity_check": "ok",
+    "backup_rows": 1,
+    "elapsed_ms": 1,
+    "file": "temp",
+    "journal_mode": "wal",
+    "ok": true
+  },
+  "wasm": {
+    "elapsed_ms": 8,
+    "guest_bytes": 3641659,
+    "guest_sha256": "b3d481e3b9f659049f1c54810e4a9374c1fd668a4b56d780ef251bf3993d520b",
+    "ok": true,
+    "value_text": "42"
+  },
+  "cancel": {
+    "budget_ms": 1500,
+    "elapsed_ms": 250,
+    "error": "module closed with context deadline exceeded (stderr: )",
+    "ok": true,
+    "remaining_handles": 0
+  },
+  "publish": {
+    "atomic_rename": true,
+    "bytes": 40,
+    "durability": {
+      "mechanism": "file Sync, staging-directory Sync, RENAME_NOREPLACE, source-parent Sync, destination-parent Sync",
+      "power_loss_survival": "not-run",
+      "scope": "the filesystem accepted all persistence calls; no power-loss hardware qualification is inferred",
+      "status": "passed"
+    },
+    "elapsed_ms": 0,
+    "existing_release_refused": true,
+    "occupied_file": {
+      "expected": "open readers permit rename on Linux",
+      "rename_succeeded": true,
+      "status": "passed"
+    },
+    "ok": true
+  },
+  "local_channel": {
+    "deadline_ms": 5000,
+    "elapsed_ms": 0,
+    "identity_boundary": "private 0700 directory, 0600 socket, peer UID checked on both ends",
+    "ok": true,
+    "protocol": "fons-control/v1",
+    "request_bytes": 92,
+    "response_bytes": 113,
+    "transport": "unix-domain-socket"
+  },
+  "cases": [
+    {
+      "id": "F0-E04-SQLITE",
+      "status": "passed"
+    },
+    {
+      "id": "F0-E04-WASM",
+      "status": "passed"
+    },
+    {
+      "id": "F0-E04-CANCEL",
+      "status": "passed"
+    },
+    {
+      "id": "F0-E04-LOCAL-CHANNEL",
+      "status": "passed"
+    },
+    {
+      "id": "F0-E04-FILE-PUBLICATION",
+      "status": "passed"
+    }
+  ],
+  "native_acceptance": {
+    "reason": "this run is not native Windows arm64; local probe results do not close F0-E04",
+    "status": "blocked"
+  },
+  "verdict": "passed"
+}

@@ -1,218 +1,147 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { version as reactDomVersion } from "react-dom";
 import { RouteContext, ThemeContext, sdkVersion, type RouteValue, type ThemeValue } from "@fons/web";
 
 type Range = { min: string; max_exclusive: string };
-type Requirements = { react?: Range; web_sdk?: Range };
-
-type PluginRuntime = {
-  reactIsHostReact: boolean;
-  themeIsHostContext: boolean;
-  routeIsHostContext: boolean;
-  sdkVersion: string;
+type Versions = { react: string; react_dom: string; web_sdk: string };
+type Manifest = {
+  manifest_revision: string; generation: string; binding_revision: string; contract_version: string;
+  shared_runtime: { versions: Versions; imports: Record<string, string> };
+  plugins: { id: string; entry: string; requires?: unknown; shared_runtime?: Versions }[];
 };
-
+type PluginRuntime = { reactIsHostReact: boolean; themeIsHostContext: boolean; routeIsHostContext: boolean; sdkVersion: string };
 type LoadedPlugin = { id: string; Component: React.ComponentType; runtime: PluginRuntime };
 type PluginEntry = { id: string; loaded: boolean; runtime?: PluginRuntime; reason?: string };
 
 declare global {
   interface Window {
-    __fonsReact: typeof React;
-    __fonsTheme: typeof ThemeContext;
-    __fonsRoute: typeof RouteContext;
-    __fonsSdk: string;
-    __fonsReport: PluginEntry[];
-    __fonsRequest: (clientSdk: string) => { ok: boolean; code: string };
+    __fonsReact: typeof React; __fonsTheme: typeof ThemeContext; __fonsRoute: typeof RouteContext; __fonsSdk: string;
+    __fonsManifest: Manifest; __fonsReport: PluginEntry[];
+    __fonsRequest: (overrides?: Record<string, unknown>) => Promise<{ status: number; body: unknown }>;
+    __fonsRefresh: () => Promise<Manifest>;
+    __fonsStartDelayedQuery: () => Promise<{ applied: boolean; generation: string }>;
   }
 }
-
 window.__fonsReact = React;
 window.__fonsTheme = ThemeContext;
 window.__fonsRoute = RouteContext;
 window.__fonsSdk = sdkVersion;
-
-const PLUGIN_IDS = ["plugin-a", "plugin-b", "plugin-mismatch", "plugin-future", "plugin-tampered", "plugin-missing"];
-
-const parseVersion = (value: string): [number, number, number] => {
-  const match = /^([0-9]+)\.([0-9]+)\.([0-9]+)$/.exec(value);
-  if (!match) return [-1, -1, -1];
-  return [Number(match[1]), Number(match[2]), Number(match[3])];
-};
-
-const compareVersion = (a: [number, number, number], b: [number, number, number]): number =>
-  a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
-
-const inRange = (version: string, range: Range): boolean => {
+const versions: Versions = { react: React.version, react_dom: reactDomVersion, web_sdk: sdkVersion };
+const parseVersion = (text: string): number[] | null => /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(text) ? text.split(".").map(Number) : null;
+const compare = (a: number[], b: number[]): number => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+const inRange = (value: string, range: Range): boolean => {
   if (!range || typeof range.min !== "string" || typeof range.max_exclusive !== "string") return false;
-  const current = parseVersion(version);
-  const min = parseVersion(range.min);
-  const max = parseVersion(range.max_exclusive);
-  if (current[0] < 0 || min[0] < 0 || max[0] < 0) return false;
-  if (compareVersion(min, max) >= 0) return false;
-  return compareVersion(current, min) >= 0 && compareVersion(current, max) < 0;
+  const current = parseVersion(value), min = parseVersion(range.min), max = parseVersion(range.max_exclusive);
+  return !!current && !!min && !!max && [...current, ...min, ...max].every(Number.isSafeInteger) && compare(min, max) < 0 && compare(current, min) >= 0 && compare(current, max) < 0;
 };
-
-const requirementFailure = (requirements: Requirements, reactVersion: string): string | null => {
-  if (!requirements || !requirements.react || !requirements.web_sdk) {
-    return "manifest lacks react or web_sdk requirements";
+function compatibilityFailure(manifest: any): string | null {
+  for (const [name, value] of [["react", versions.react], ["web_sdk", versions.web_sdk]]) {
+    const range = manifest?.requires?.[name];
+    if (!inRange(value, range)) return name + " " + value + " is outside [" + range?.min + ", " + range?.max_exclusive + ")";
   }
-  if (!inRange(reactVersion, requirements.react)) {
-    return "react " + reactVersion + " is outside [" + requirements.react.min + ", " + requirements.react.max_exclusive + ")";
-  }
-  if (!inRange(sdkVersion, requirements.web_sdk)) {
-    return "web_sdk " + sdkVersion + " is outside [" + requirements.web_sdk.min + ", " + requirements.web_sdk.max_exclusive + ")";
+  for (const name of ["react", "react_dom", "web_sdk"] as const) {
+    if (manifest?.shared_runtime?.[name] !== versions[name]) return "shared runtime tuple mismatch: " + name;
   }
   return null;
-};
-
-// A page loaded with an older SDK is refused instead of being served newer
-// rules it does not understand.
-window.__fonsRequest = (clientSdk: string) => {
-  if (!inRange(clientSdk, { min: "0.1.0", max_exclusive: "0.2.0" })) {
-    return { ok: false, code: "UNSUPPORTED_VERSION" };
+}
+let etag: string | null = null;
+let cachedManifest: Manifest | null = null;
+async function fetchManifest(): Promise<Manifest> {
+  const response = await fetch("/manifest", { headers: etag ? { "if-none-match": etag } : {} });
+  if (response.status === 304 && cachedManifest) return cachedManifest;
+  if (!response.ok) throw new Error("manifest request failed with " + response.status);
+  const next: Manifest = await response.json();
+  for (const name of ["react", "react_dom", "web_sdk"] as const) {
+    if (next.shared_runtime?.versions?.[name] !== versions[name]) throw new Error("shared runtime changed; full page refresh required");
   }
-  return { ok: true, code: "OK" };
-};
-
-const sha256Hex = async (text: string): Promise<string> => {
-  const bytes = new TextEncoder().encode(text);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-};
-
-const SHARED_MODULES = [
-  "shared/react.js",
-  "shared/jsx-runtime.js",
-  "shared/react-dom.js",
-  "shared/react-dom-client.js",
-  "shared/web-sdk.js"
-];
-
-const verifySharedRuntime = async (integrity: Record<string, string>) => {
-  for (const name of SHARED_MODULES) {
-    const expected = integrity[name];
-    if (!expected) return { ok: false, detail: name + " is not listed" };
-    const response = await fetch("/" + name);
-    if (!response.ok) return { ok: false, detail: name + " request failed with " + response.status };
-    const text = await response.text();
-    const actual = "sha256-" + (await sha256Hex(text));
-    if (actual !== expected) return { ok: false, detail: name + " digest mismatch" };
-  }
-  return { ok: true, detail: "ok" };
-};
-
-const loadVerifiedPlugin = async (id: string, integrity: Record<string, string> | null) => {
-  if (!integrity) throw new Error("integrity manifest unavailable");
-  const response = await fetch("/plugins/" + id + ".js");
-  if (!response.ok) throw new Error("asset request failed with " + response.status);
-  const text = await response.text();
-  const expected = integrity[id + ".js"];
-  if (!expected) throw new Error("not listed in the integrity manifest");
-  const actual = "sha256-" + (await sha256Hex(text));
-  if (actual !== expected) throw new Error("integrity mismatch");
-  const blobUrl = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
-  try {
-    return await import(/* @vite-ignore */ blobUrl);
-  } finally {
-    URL.revokeObjectURL(blobUrl);
-  }
-};
+  etag = response.headers.get("etag");
+  cachedManifest = next;
+  return next;
+}
 
 function App() {
   const [theme, setTheme] = useState("light");
   const [route, setRoute] = useState(() => window.location.hash.slice(1) || "/");
   const [plugins, setPlugins] = useState<LoadedPlugin[]>([]);
   const [entries, setEntries] = useState<PluginEntry[]>([]);
-
+  const [status, setStatus] = useState("loading");
+  const [queryValue, setQueryValue] = useState("none");
+  const current = useRef<Manifest | null>(null);
+  const sequence = useRef(0);
+  const querySequence = useRef(0);
   useEffect(() => {
     const onHash = () => setRoute(window.location.hash.slice(1) || "/");
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    const activate = async (next: Manifest) => {
+      const load = ++sequence.current;
+      current.current = next;
+      window.__fonsManifest = next;
+      setPlugins([]);
+      setQueryValue("none");
+      setStatus("loading");
       const loaded: LoadedPlugin[] = [];
       const report: PluginEntry[] = [];
-      let integrity: Record<string, string> | null = null;
-      try {
-        const response = await fetch("/plugins-integrity.json");
-        if (response.ok) integrity = await response.json();
-      } catch {
-        integrity = null;
-      }
-      const shared = integrity ? await verifySharedRuntime(integrity) : { ok: false, detail: "integrity manifest unavailable" };
-      if (!shared.ok) {
-        const reason = "shared runtime integrity: " + shared.detail;
-        const blocked = PLUGIN_IDS.map((id) => ({ id, loaded: false, reason }));
-        if (!cancelled) {
-          setPlugins([]);
-          setEntries(blocked);
-          window.__fonsReport = blocked;
-          const status = document.getElementById("status");
-          if (status) status.textContent = "ready";
-        }
-        return;
-      }
-      for (const id of PLUGIN_IDS) {
+      for (const plugin of next.plugins) {
         try {
-          const mod = await loadVerifiedPlugin(id, integrity);
-          const failure = requirementFailure(mod.manifest && mod.manifest.requires, React.version);
-          if (failure) {
-            report.push({ id: mod.manifest.id, loaded: false, reason: failure });
-            continue;
+          // Validate static contribution metadata before executing its entry.
+          if (plugin.id !== "plugin-missing") {
+            const reason = compatibilityFailure(plugin);
+            if (reason) { report.push({ id: plugin.id, loaded: false, reason }); continue; }
           }
-          loaded.push({ id: mod.manifest.id, Component: mod.Component, runtime: mod.runtime });
-          report.push({ id: mod.manifest.id, loaded: true, runtime: mod.runtime });
-        } catch (error) {
-          report.push({ id, loaded: false, reason: "load failed: " + String(error) });
-        }
+          // The server verifies this entry and every imported chunk before
+          // sending any bytes. Import the immutable URL itself, once.
+          const response = await fetch(plugin.entry, { method: "HEAD" });
+          if (!response.ok) throw new Error("asset request failed with " + response.status);
+          const mod = await import(/* @vite-ignore */ plugin.entry);
+          const reason = compatibilityFailure(mod.manifest);
+          if (reason) report.push({ id: plugin.id, loaded: false, reason });
+          else if (mod.manifest.id !== plugin.id || typeof mod.Component !== "function") report.push({ id: plugin.id, loaded: false, reason: "invalid plugin exports" });
+          else { loaded.push({ id: plugin.id, Component: mod.Component, runtime: mod.runtime }); report.push({ id: plugin.id, loaded: true, runtime: mod.runtime }); }
+        } catch (error) { report.push({ id: plugin.id, loaded: false, reason: "load failed: " + String(error) }); }
       }
-      if (!cancelled) {
-        setPlugins(loaded);
-        setEntries(report);
-        window.__fonsReport = report;
-        const status = document.getElementById("status");
-        if (status) status.textContent = "ready";
+      if (!cancelled && sequence.current === load) {
+        setPlugins(loaded); setEntries(report); window.__fonsReport = report; setStatus("ready");
       }
-    })();
-    return () => {
-      cancelled = true;
     };
+    window.__fonsRefresh = async () => {
+      const next = await fetchManifest();
+      if (current.current?.manifest_revision !== next.manifest_revision) await activate(next);
+      return next;
+    };
+    window.__fonsRequest = async (overrides = {}) => {
+      const manifest = current.current;
+      if (!manifest) throw new Error("manifest is unavailable");
+      const response = await fetch("/api/command", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_sdk: sdkVersion, binding_revision: manifest.binding_revision, contract_version: manifest.contract_version, generation: manifest.generation, value: 1, ...overrides }) });
+      return { status: response.status, body: await response.json() };
+    };
+    window.__fonsStartDelayedQuery = async () => {
+      const generation = current.current?.generation;
+      const request = ++querySequence.current;
+      const response = await fetch("/api/query?defer=1");
+      if (!response.ok) throw new Error("query request failed with " + response.status);
+      const result = await response.json();
+      const applied = !cancelled && generation === current.current?.generation && result.generation === generation && request === querySequence.current;
+      if (applied) setQueryValue(result.value);
+      return { applied, generation: result.generation };
+    };
+    window.__fonsRefresh().catch((error) => { if (!cancelled) setStatus("failed: " + String(error)); });
+    return () => { cancelled = true; ++sequence.current; ++querySequence.current; };
   }, []);
-
-  const themeValue: ThemeValue = {
-    theme,
-    toggle: () => setTheme((current) => (current === "light" ? "dark" : "light"))
-  };
-  const routeValue: RouteValue = {
-    route,
-    navigate: (next: string) => {
-      window.location.hash = next;
-    }
-  };
-
+  const themeValue: ThemeValue = { theme, toggle: () => setTheme((value) => value === "light" ? "dark" : "light") };
+  const routeValue: RouteValue = { route, navigate: (next) => { window.location.hash = next; } };
   return (
-    <ThemeContext.Provider value={themeValue}>
-      <RouteContext.Provider value={routeValue}>
-        <div id="host">
-          <button id="toggle" onClick={themeValue.toggle}>toggle</button>
-          <span id="theme-value">{theme}</span>
-          <span id="route-value">{route}</span>
-          <div id="slots">
-            {plugins.map((plugin) => (
-              <section key={plugin.id} data-plugin={plugin.id}>
-                <plugin.Component />
-              </section>
-            ))}
-          </div>
-          <pre id="status">loading</pre>
-          <pre id="report">{JSON.stringify(entries)}</pre>
-        </div>
-      </RouteContext.Provider>
-    </ThemeContext.Provider>
+    <ThemeContext.Provider value={themeValue}><RouteContext.Provider value={routeValue}>
+      <div id="host"><button id="toggle" onClick={themeValue.toggle}>toggle</button>
+        <span id="theme-value">{theme}</span><span id="route-value">{route}</span><span id="query-value">{queryValue}</span>
+        <div id="slots">{plugins.map((plugin) => <section key={plugin.id} data-plugin={plugin.id}><plugin.Component /></section>)}</div>
+        <pre id="status">{status}</pre><pre id="report">{JSON.stringify(entries)}</pre>
+      </div>
+    </RouteContext.Provider></ThemeContext.Provider>
   );
 }
-
 createRoot(document.getElementById("root")!).render(<App />);

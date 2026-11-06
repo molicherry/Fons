@@ -7,11 +7,13 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
 	"math/big"
 	"os"
+	"runtime"
 	"strconv"
 	"time"
 	"unsafe"
@@ -58,12 +60,24 @@ type input struct {
 	Fault     string `json:"fault,omitempty"`
 	SleepMS   int64  `json:"sleep_ms,omitempty"`
 	Handle    int32  `json:"handle,omitempty"`
+	Text      string `json:"text,omitempty"`
+	Binary    string `json:"binary,omitempty"`
+	StateSet  int    `json:"state_set,omitempty"`
 }
 
 type result struct {
-	ValueText string `json:"value_text"`
-	QueryRows string `json:"query_rows"`
+	ValueText   string `json:"value_text"`
+	QueryRows   string `json:"query_rows"`
+	Text        string `json:"text"`
+	Binary      string `json:"binary"`
+	StateBefore int    `json:"state_before"`
+	StateAfter  int    `json:"state_after"`
 }
+
+// This state is intentionally mutable. A new invocation must get a new Wasm
+// instance, rather than a pooled instance whose previous state survives.
+var mutableState int
+var heldMemory []byte
 
 type successEnvelope struct {
 	ABI          string `json:"abi"`
@@ -122,7 +136,30 @@ func main() {
 	}
 
 	if in.SleepMS > 0 {
+		handle := openQuery(`{"query":"example.row_count","version":"1.0.0","input":{}}`)
+		if handle < 0 {
+			die("sleep readiness query failed: %d", handle)
+		}
 		time.Sleep(time.Duration(in.SleepMS) * time.Millisecond)
+		queryClose(handle)
+	}
+	if in.Fault == "compute_loop" {
+		handle := openQuery(`{"query":"example.row_count","version":"1.0.0","input":{}}`)
+		if handle < 0 {
+			die("compute readiness query failed: %d", handle)
+		}
+		for {
+			mutableState++
+		}
+	}
+	if in.Fault == "memory_limit" {
+		// The Host limit is 128 MiB. Retaining a 256 MiB allocation must fail
+		// instead of growing the instance or completing with a success response.
+		heldMemory = make([]byte, 256<<20)
+		heldMemory[len(heldMemory)-1] = 1
+		runtime.KeepAlive(heldMemory)
+		emitFailure(req.InvocationID, "LIMIT_NOT_ENFORCED", "allocation exceeded the configured memory limit")
+		return
 	}
 	if in.Fault == "stderr_flood" {
 		chunk := bytes.Repeat([]byte("s"), 4096)
@@ -147,13 +184,28 @@ func main() {
 		}
 		valueText = doubled
 	}
+	binaryValue, err := base64.StdEncoding.DecodeString(in.Binary)
+	if err != nil {
+		emitFailure(req.InvocationID, "INVALID_INPUT", "binary is not bounded base64")
+		return
+	}
+	if len(binaryValue) > 4096 {
+		emitFailure(req.InvocationID, "INVALID_INPUT", "binary exceeds 4096 bytes")
+		return
+	}
+	before := mutableState
+	mutableState = in.StateSet
 	res := successEnvelope{
 		ABI:          "processor/v1",
 		InvocationID: req.InvocationID,
 		OK:           true,
 		Result: result{
-			ValueText: valueText,
-			QueryRows: rows,
+			ValueText:   valueText,
+			QueryRows:   rows,
+			Text:        in.Text,
+			Binary:      base64.StdEncoding.EncodeToString(binaryValue),
+			StateBefore: before,
+			StateAfter:  mutableState,
 		},
 	}
 
@@ -228,6 +280,21 @@ func queryRows(in input) (string, error) {
 			queryClose(handle)
 		}
 		return "", fmt.Errorf("query budget was not enforced")
+	case "malformed_query_budget":
+		// Malformed attempts consume the same query count as valid requests.
+		for i := 0; i < 6; i++ {
+			code := openQuery(`{"query":`)
+			if code == -4 {
+				if i != 4 {
+					return "", fmt.Errorf("budget exhausted at attempt %d, expected 5", i+1)
+				}
+				return strconv.Itoa(int(code)), nil
+			}
+			if code != -1 {
+				return "", fmt.Errorf("malformed query returned %d", code)
+			}
+		}
+		return "", fmt.Errorf("malformed attempts bypassed the query budget")
 	case "query_after_close":
 		handle := openQuery(`{"query":"example.row_count","version":"1.0.0","input":{}}`)
 		if handle < 0 {

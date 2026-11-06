@@ -5,10 +5,14 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -21,93 +25,169 @@ import (
 
 const (
 	slotKey    = "fons.f0.prototype"
-	lockKey    = 8421
 	epochOld   = "epoch-1"
 	epochNew   = "epoch-2"
 	lineage    = "lineage-1"
 	defaultDSN = "postgres://postgres:f0proto@127.0.0.1:55432/fons?sslmode=disable"
 )
 
+var lockKey int64 = 8421
+
 type step struct {
-	Name    string         `json:"name"`
-	OK      bool           `json:"ok"`
-	Detail  string         `json:"detail,omitempty"`
-	Metrics map[string]any `json:"metrics,omitempty"`
-	Error   string         `json:"error,omitempty"`
+	CaseID   string         `json:"case_id"`
+	Status   string         `json:"status"`
+	Expected string         `json:"expected"`
+	Actual   map[string]any `json:"actual,omitempty"`
+	Name     string         `json:"name"`
+	OK       bool           `json:"ok"`
+	Detail   string         `json:"detail,omitempty"`
+	Metrics  map[string]any `json:"metrics,omitempty"`
+	Error    string         `json:"error,omitempty"`
 }
 
 type report struct {
-	Experiment  string         `json:"experiment"`
-	StartedAt   string         `json:"started_at"`
-	FinishedAt  string         `json:"finished_at"`
-	Environment map[string]any `json:"environment"`
-	Steps       []step         `json:"steps"`
-	Verdict     string         `json:"verdict"`
+	Experiment  string          `json:"experiment"`
+	StartedAt   string          `json:"started_at"`
+	FinishedAt  string          `json:"finished_at"`
+	Environment map[string]any  `json:"environment"`
+	Steps       []step          `json:"steps"`
+	Verdict     string          `json:"verdict"`
+	Cases       map[string]step `json:"cases"`
 }
 
-func main() {
-	dsn := flag.String("dsn", defaultDSN, "PostgreSQL DSN")
+func main() { os.Exit(commandMain()) }
+
+func commandMain() int {
+	dsn := flag.String("dsn", defaultDSN, "PostgreSQL DSN; a private fixture schema is created")
 	out := flag.String("out", "evidence/p1-ownership.json", "evidence output path")
+	timeout := flag.Duration("timeout", 30*time.Second, "maximum duration of each experiment")
+	worker := flag.String("worker", "", "internal helper process role")
 	flag.Parse()
-
-	ctx := context.Background()
-	rep := report{
-		Experiment: "P1 PostgreSQL ownership, instance lock, epoch ordering and conflict handling",
-		StartedAt:  time.Now().UTC().Format(time.RFC3339Nano),
-		Environment: map[string]any{
-			"go_version": runtime.Version(),
-			"go_os":      runtime.GOOS,
-			"go_arch":    runtime.GOARCH,
-			"dsn_host":   "127.0.0.1:55432",
-		},
+	if *worker != "" {
+		return workerMain(*worker)
 	}
-
+	if *timeout <= 0 {
+		fmt.Fprintln(os.Stderr, "timeout must be positive")
+		return 1
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*(*timeout))
+	defer cancel()
+	rep := report{Experiment: "F0-E01 PostgreSQL ownership and epoch ordering", StartedAt: stamp(), Cases: map[string]step{},
+		Environment: map[string]any{"go_version": runtime.Version(), "go_os": runtime.GOOS, "go_arch": runtime.GOARCH, "case_timeout_ms": timeout.Milliseconds()}}
+	finish := func(status string, failure error) int {
+		rep.Verdict, rep.FinishedAt = status, stamp()
+		if failure != nil {
+			rep.Steps = append(rep.Steps, step{CaseID: "environment", Name: "environment", Status: status, Error: failure.Error()})
+		}
+		if err := write(*out, rep); err != nil {
+			fmt.Fprintln(os.Stderr, "write evidence:", err)
+			return 1
+		}
+		if status == "blocked" {
+			return 2
+		}
+		if status != "passed" {
+			return 1
+		}
+		return 0
+	}
+	config, err := pgx.ParseConfig(*dsn)
+	if err != nil {
+		return finish("blocked", err)
+	}
+	rep.Environment["dsn_host"] = fmt.Sprintf("%s:%d", config.Host, config.Port)
+	rep.Environment["database"] = config.Database
 	admin, err := pgx.Connect(ctx, *dsn)
 	if err != nil {
-		fail(rep, *out, "connect", err)
+		return finish("blocked", err)
 	}
-	defer admin.Close(ctx)
-
+	defer func() {
+		closeCtx, closeCancel := context.WithTimeout(context.Background(), time.Second)
+		defer closeCancel()
+		_ = admin.Close(closeCtx)
+	}()
+	var seed [8]byte
+	if _, err := rand.Read(seed[:]); err != nil {
+		return finish("failed", err)
+	}
+	schema := "f0_p1_" + hex.EncodeToString(seed[:])
+	lockKey = int64(binary.BigEndian.Uint64(seed[:]) & 0x7fffffffffffffff)
+	if lockKey == 0 {
+		lockKey = 1
+	}
+	if _, err := admin.Exec(ctx, "create schema "+pgx.Identifier{schema}.Sanitize()); err != nil {
+		return finish("blocked", err)
+	}
+	defer func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_, _ = admin.Exec(cleanup, "drop schema "+pgx.Identifier{schema}.Sanitize()+" cascade")
+	}()
+	*dsn, err = withSearchPath(*dsn, schema)
+	if err != nil {
+		return finish("failed", err)
+	}
+	if _, err := admin.Exec(ctx, "select set_config('search_path',$1,false)", schema); err != nil {
+		return finish("failed", err)
+	}
 	var version string
 	if err := admin.QueryRow(ctx, "select version()").Scan(&version); err != nil {
-		fail(rep, *out, "server_version", err)
+		return finish("failed", err)
 	}
-	rep.Environment["postgres_version"] = version
-
+	rep.Environment["postgres_version"], rep.Environment["fixture_schema"] = version, schema
+	rep.Environment["advisory_lock_key"] = fmt.Sprint(lockKey)
 	if err := setup(ctx, admin); err != nil {
-		fail(rep, *out, "setup", err)
+		return finish("failed", err)
 	}
-	rep.Steps = append(rep.Steps, step{Name: "schema and ownership row initialized", OK: true})
-
-	rep.Steps = append(rep.Steps, lockHandoverWithInFlightTransaction(ctx, *dsn)...)
-	rep.Steps = append(rep.Steps, staleEpochIsRejected(ctx, *dsn)...)
-	rep.Steps = append(rep.Steps, takeoverRespectsLockTimeout(ctx, *dsn)...)
-	rep.Steps = append(rep.Steps, statementTimeoutIsClassified(ctx, *dsn)...)
-	rep.Steps = append(rep.Steps, deadlockIsDetected(ctx, *dsn)...)
-	rep.Steps = append(rep.Steps, serializationConflictIsReported(ctx, *dsn)...)
-	rep.Steps = append(rep.Steps, simultaneousTakeoversOnlyOneWins(ctx, *dsn)...)
-	rep.Steps = append(rep.Steps, committedFactsSurviveHandover(ctx, *dsn)...)
-
-	rep.Verdict = "passed"
-	for _, s := range rep.Steps {
-		if !s.OK {
-			rep.Verdict = "failed"
+	cases := []struct {
+		id, expected string
+		run          func(context.Context, string) []step
+	}{
+		{"A01-03.lock-loss", "two helper processes; database lock graph proves H2 waits for H1; old fact is visible inside the new-epoch transaction", lockHandoverWithInFlightTransaction},
+		{"A01-03.stale-write", "old epoch business write rejected without facts or receipts; current epoch positive control commits both", staleEpochIsRejected},
+		{"F0-E01.timeout", "takeover fails with 55P03 without changing epoch", takeoverRespectsLockTimeout},
+		{"F0-E01.disconnect", "terminate the waiting takeover backend; it fails without changing facts or epoch", takeoverDisconnection},
+		{"F0-E01.serialization", "concurrent SERIALIZABLE writer fails with 40001 after observed lock waiting", serializationConflictIsReported},
+		{"P1.statement-timeout", "statement timeout returns 57014", statementTimeoutIsClassified},
+		{"P1.deadlock", "both first locks are observed before release; exactly one 40P01", deadlockIsDetected},
+		{"P1.competing-takeovers", "both candidates are waiting before release; exactly one epoch wins", simultaneousTakeoversOnlyOneWins},
+		{"A01-03.durable-facts", "committed old facts and positive-control receipts survive takeover", committedFactsSurviveHandover},
+	}
+	verdict := "passed"
+	for _, c := range cases {
+		caseCtx, caseCancel := context.WithTimeout(ctx, *timeout)
+		results := c.run(caseCtx, *dsn)
+		caseCancel()
+		for _, result := range results {
+			result.CaseID, result.Expected = c.id, c.expected
+			result.Status = "passed"
+			if !result.OK {
+				result.Status = "failed"
+				verdict = "failed"
+			}
+			result.Actual = result.Metrics
+			if result.Actual == nil {
+				result.Actual = map[string]any{"ok": result.OK, "error": result.Error, "detail": result.Detail}
+			}
+			rep.Steps = append(rep.Steps, result)
+			rep.Cases[c.id] = result
+		}
+		if verdict != "passed" {
+			break
 		}
 	}
-	rep.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
-	if err := write(*out, rep); err != nil {
-		fmt.Fprintln(os.Stderr, "write evidence:", err)
-		os.Exit(1)
+	for _, c := range cases {
+		if _, ok := rep.Cases[c.id]; !ok {
+			rep.Cases[c.id] = step{CaseID: c.id, Name: c.id, Status: "not-run", Expected: c.expected}
+		}
 	}
-	if rep.Verdict != "passed" {
-		os.Exit(1)
-	}
+	return finish(verdict, nil)
 }
+
+func stamp() string { return time.Now().UTC().Format(time.RFC3339Nano) }
 
 func setup(ctx context.Context, c *pgx.Conn) error {
 	statements := []string{
-		"drop table if exists facts",
-		"drop table if exists ownership",
 		`create table ownership (
 			slot text primary key,
 			owner_lineage text not null,
@@ -115,6 +195,7 @@ func setup(ctx context.Context, c *pgx.Conn) error {
 			host_epoch text not null,
 			updated_at timestamptz not null default now()
 		)`,
+		`create table receipts (operation_id text primary key, epoch text not null)`,
 		`create table facts (
 			id bigserial primary key,
 			epoch text not null,
@@ -140,185 +221,7 @@ const slotSecond = "fons.f0.prototype.secondary"
 // but an old business transaction still holds the ownership row. The takeover must
 // wait for that transaction; the two mechanisms are not interchangeable.
 func lockHandoverWithInFlightTransaction(ctx context.Context, dsn string) []step {
-	const name = "takeover after lock-holder loss waits for the in-flight transaction"
-
-	holder, err := pgx.Connect(ctx, dsn)
-	if err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	competitor, err := pgx.Connect(ctx, dsn)
-	if err != nil {
-		holder.Close(ctx)
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	defer competitor.Close(ctx)
-
-	// The old transaction takes the ownership row first. Only then does the
-	// instance-lock holder disappear, so the takeover must wait on a
-	// transaction that was already in flight.
-	oldConn, err := pgx.Connect(ctx, dsn)
-	if err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	defer oldConn.Close(ctx)
-	oldTx, err := oldConn.Begin(ctx)
-	if err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	defer func() { _ = oldTx.Rollback(ctx) }()
-	var oldEpoch string
-	if err := oldTx.QueryRow(ctx,
-		"select host_epoch from ownership where slot=$1 for share", slotKey).Scan(&oldEpoch); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	if _, err := oldTx.Exec(ctx,
-		"insert into facts(epoch,payload) values($1,'committed-by-old-epoch')", oldEpoch); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-
-	var heldByFirst, acquiredBySecond bool
-	if err := holder.QueryRow(ctx, "select pg_try_advisory_lock($1)", lockKey).Scan(&heldByFirst); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	if err := competitor.QueryRow(ctx, "select pg_try_advisory_lock($1)", lockKey).Scan(&acquiredBySecond); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	holder.Close(ctx)
-
-	var acquiredAfterDisconnect bool
-	if err := competitor.QueryRow(ctx, "select pg_try_advisory_lock($1)", lockKey).Scan(&acquiredAfterDisconnect); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-
-	newConn, err := pgx.Connect(ctx, dsn)
-	if err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	defer newConn.Close(ctx)
-
-	type takeoverResult struct {
-		blockedFor time.Duration
-		committed  time.Time
-		err        error
-	}
-	done := make(chan takeoverResult, 1)
-	beginCh := make(chan error, 1)
-	lockHeld := make(chan struct{}, 1)
-	go func() {
-		tx, err := newConn.Begin(ctx)
-		if err != nil {
-			beginCh <- err
-			done <- takeoverResult{err: err}
-			return
-		}
-		beginCh <- nil
-		start := time.Now()
-		var current string
-		if err := tx.QueryRow(ctx,
-			"select host_epoch from ownership where slot=$1 for update", slotKey).Scan(&current); err != nil {
-			_ = tx.Rollback(ctx)
-			done <- takeoverResult{err: err}
-			return
-		}
-		blocked := time.Since(start)
-		lockHeld <- struct{}{}
-		if _, err := tx.Exec(ctx,
-			"update ownership set owner_term = owner_term + 1, host_epoch = $1, updated_at = now() where slot = $2",
-			epochNew, slotKey); err != nil {
-			_ = tx.Rollback(ctx)
-			done <- takeoverResult{err: err}
-			return
-		}
-		if err := tx.Commit(ctx); err != nil {
-			done <- takeoverResult{err: err}
-			return
-		}
-		done <- takeoverResult{blockedFor: blocked, committed: time.Now()}
-	}()
-
-	// A failed Begin must fail the step instead of waiting forever.
-	if err := <-beginCh; err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	select {
-	case <-lockHeld:
-		return []step{{Name: name, OK: false, Error: "takeover acquired the ownership row while the old transaction still held it"}}
-	case <-time.After(200 * time.Millisecond):
-	}
-
-	oldCommittedAt := time.Now()
-	if err := oldTx.Commit(ctx); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	select {
-	case <-lockHeld:
-	case <-time.After(10 * time.Second):
-		return []step{{Name: name, OK: false, Error: "takeover did not acquire the row after the old transaction committed"}}
-	}
-
-
-	select {
-	case result := <-done:
-		if result.err != nil {
-			return []step{{Name: name, OK: false, Error: result.err.Error()}}
-		}
-		ok := heldByFirst && !acquiredBySecond && acquiredAfterDisconnect &&
-			result.blockedFor >= 150*time.Millisecond &&
-			!result.committed.Before(oldCommittedAt)
-		return []step{{
-			Name: name,
-			OK:   ok,
-			Detail: fmt.Sprintf(
-				"instance lock: first=%v competitor=%v after-disconnect=%v; takeover blocked %s; new epoch committed %s after the old transaction committed",
-				heldByFirst, acquiredBySecond, acquiredAfterDisconnect,
-				result.blockedFor.Round(time.Millisecond),
-				result.committed.Sub(oldCommittedAt).Round(time.Millisecond)),
-			Metrics: map[string]any{
-				"lock_held_by_first":          heldByFirst,
-				"competitor_before_loss":      acquiredBySecond,
-				"competitor_after_loss":       acquiredAfterDisconnect,
-				"takeover_blocked_ms":         result.blockedFor.Milliseconds(),
-				"commit_delta_vs_old_ms":      result.committed.Sub(oldCommittedAt).Milliseconds(),
-			},
-		}}
-	case <-time.After(15 * time.Second):
-		return []step{{Name: name, OK: false, Error: "takeover did not return within 15s"}}
-	}
-}
-
-func staleEpochIsRejected(ctx context.Context, dsn string) []step {
-	const name = "stale epoch rejected by ownership re-check"
-	c, err := pgx.Connect(ctx, dsn)
-	if err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	defer c.Close(ctx)
-
-	tx, err := c.Begin(ctx)
-	if err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	var current string
-	if err := tx.QueryRow(ctx,
-		"select host_epoch from ownership where slot=$1 for share", slotKey).Scan(&current); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	recheckOK := current == epochNew
-	staleMatches := current == epochOld
-	tag, err := tx.Exec(ctx,
-		"update ownership set updated_at = now() where slot=$1 and host_epoch=$2", slotKey, epochOld)
-	if err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	ok := recheckOK && !staleMatches && tag.RowsAffected() == 0
-	return []step{{
-		Name: name, OK: ok,
-		Detail: fmt.Sprintf("locked read returned %q; stale comparison matched=%v; conditional update affected %d rows",
-			current, staleMatches, tag.RowsAffected()),
-		Metrics: map[string]any{"observed_epoch": current, "cas_rows_affected": tag.RowsAffected()},
-	}}
+	return helperHandover(ctx, dsn)
 }
 
 func takeoverRespectsLockTimeout(ctx context.Context, dsn string) []step {
@@ -370,81 +273,6 @@ func takeoverRespectsLockTimeout(ctx context.Context, dsn string) []step {
 
 // serializationConflictIsReported shows that concurrent SERIALIZABLE writers on
 // the ownership row surface a serialization failure instead of silently winning.
-func serializationConflictIsReported(ctx context.Context, dsn string) []step {
-	const name = "serialization conflict surfaces as 40001"
-	a, err := pgx.Connect(ctx, dsn)
-	if err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	defer a.Close(ctx)
-	b, err := pgx.Connect(ctx, dsn)
-	if err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	defer b.Close(ctx)
-
-	txA, err := a.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable})
-	if err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	defer func() { _ = txA.Rollback(ctx) }()
-
-	var termA int64
-	if err := txA.QueryRow(ctx, "select owner_term from ownership where slot=$1", slotKey).Scan(&termA); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-	if _, err := txA.Exec(ctx, "update ownership set owner_term = owner_term + 1 where slot=$1", slotKey); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-
-	type conflict struct {
-		code string
-		err  error
-	}
-	result := make(chan conflict, 1)
-	readDone := make(chan struct{})
-	go func() {
-		txB, err := b.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable})
-		if err != nil {
-			result <- conflict{err: err}
-			return
-		}
-		defer func() { _ = txB.Rollback(ctx) }()
-		var termB int64
-		if err := txB.QueryRow(ctx, "select owner_term from ownership where slot=$1", slotKey).Scan(&termB); err != nil {
-			result <- conflict{err: err}
-			return
-		}
-		close(readDone)
-		_, err = txB.Exec(ctx, "update ownership set owner_term = owner_term + 1 where slot=$1", slotKey)
-		var pgErr *pgconn.PgError
-		code := ""
-		if errors.As(err, &pgErr) {
-			code = pgErr.Code
-		}
-		result <- conflict{code: code, err: err}
-	}()
-
-	<-readDone
-	if err := txA.Commit(ctx); err != nil {
-		return []step{{Name: name, OK: false, Error: err.Error()}}
-	}
-
-	select {
-	case got := <-result:
-		ok := got.code == "40001"
-		return []step{{
-			Name: name, OK: ok,
-			Detail: fmt.Sprintf("second writer got sqlstate=%q err=%v", got.code, got.err),
-			Metrics: map[string]any{"sqlstate": got.code},
-		}}
-	case <-time.After(10 * time.Second):
-		return []step{{Name: name, OK: false, Error: "conflict probe did not return"}}
-	}
-}
-
-// statementTimeoutIsClassified checks that a bounded statement fails with the
-// documented cancel code rather than looking like an unknown commit.
 func statementTimeoutIsClassified(ctx context.Context, dsn string) []step {
 	const name = "statement_timeout is classified as 57014"
 	c, err := pgx.Connect(ctx, dsn)
@@ -468,174 +296,6 @@ func statementTimeoutIsClassified(ctx context.Context, dsn string) []step {
 }
 
 // deadlockIsDetected forces two writers to lock the same rows in opposite order.
-func deadlockIsDetected(ctx context.Context, dsn string) []step {
-	const name = "deadlock is detected as 40P01"
-	type outcome struct {
-		code string
-		err  error
-	}
-	results := make(chan outcome, 2)
-	firstLocked := make(chan struct{})
-	secondLocked := make(chan struct{})
-	release := make(chan struct{})
-
-	finish := func(tx pgx.Tx, slot string) {
-		if _, err := tx.Exec(ctx, "update ownership set updated_at = now() where slot=$1", slot); err != nil {
-			var pgErr *pgconn.PgError
-			if errors.As(err, &pgErr) {
-				results <- outcome{code: pgErr.Code, err: err}
-			} else {
-				results <- outcome{err: err}
-			}
-			return
-		}
-		results <- outcome{}
-	}
-
-	go func() {
-		c, err := pgx.Connect(ctx, dsn)
-		if err != nil {
-			results <- outcome{err: err}
-			return
-		}
-		defer c.Close(ctx)
-		tx, err := c.Begin(ctx)
-		if err != nil {
-			results <- outcome{err: err}
-			return
-		}
-		defer func() { _ = tx.Rollback(ctx) }()
-		if _, err := tx.Exec(ctx, "update ownership set updated_at = now() where slot=$1", slotKey); err != nil {
-			results <- outcome{err: err}
-			return
-		}
-		close(firstLocked)
-		<-secondLocked
-		<-release
-		finish(tx, slotSecond)
-	}()
-
-	go func() {
-		c, err := pgx.Connect(ctx, dsn)
-		if err != nil {
-			results <- outcome{err: err}
-			return
-		}
-		defer c.Close(ctx)
-		tx, err := c.Begin(ctx)
-		if err != nil {
-			results <- outcome{err: err}
-			return
-		}
-		defer func() { _ = tx.Rollback(ctx) }()
-		<-firstLocked
-		if _, err := tx.Exec(ctx, "update ownership set updated_at = now() where slot=$1", slotSecond); err != nil {
-			results <- outcome{err: err}
-			return
-		}
-		close(secondLocked)
-		<-release
-		finish(tx, slotKey)
-	}()
-
-	<-secondLocked
-	close(release)
-
-	deadlocked := 0
-	var details []string
-	for i := 0; i < 2; i++ {
-		result := <-results
-		if result.code == "40P01" {
-			deadlocked++
-		}
-		if result.err != nil {
-			details = append(details, result.err.Error())
-		}
-	}
-	return []step{{
-		Name: name, OK: deadlocked == 1,
-		Detail:  strings.Join(details, " | "),
-		Metrics: map[string]any{"deadlocked_transactions": deadlocked},
-	}}
-}
-
-// simultaneousTakeoversOnlyOneWins starts two takeovers from the same expected
-// epoch. Only the first may commit the new epoch; the second must re-check and
-// refuse instead of overwriting it.
-func simultaneousTakeoversOnlyOneWins(ctx context.Context, dsn string) []step {
-	const name = "simultaneous takeovers admit exactly one epoch"
-	const expected = epochNew
-	const winner = "epoch-3"
-
-	type outcome struct {
-		won      bool
-		observed string
-		err      error
-	}
-	results := make(chan outcome, 2)
-	start := make(chan struct{})
-	for i := 0; i < 2; i++ {
-		go func() {
-			c, err := pgx.Connect(ctx, dsn)
-			if err != nil {
-				results <- outcome{err: err}
-				return
-			}
-			defer c.Close(ctx)
-			tx, err := c.Begin(ctx)
-			if err != nil {
-				results <- outcome{err: err}
-				return
-			}
-			defer func() { _ = tx.Rollback(ctx) }()
-			<-start
-			var current string
-			if err := tx.QueryRow(ctx,
-				"select host_epoch from ownership where slot=$1 for update", slotKey).Scan(&current); err != nil {
-				results <- outcome{err: err}
-				return
-			}
-			if current != expected {
-				results <- outcome{won: false, observed: current}
-				return
-			}
-			tag, err := tx.Exec(ctx,
-				"update ownership set owner_term = owner_term + 1, host_epoch = $1 where slot=$2 and host_epoch=$3",
-				winner, slotKey, expected)
-			if err != nil {
-				results <- outcome{err: err}
-				return
-			}
-			if err := tx.Commit(ctx); err != nil {
-				results <- outcome{err: err}
-				return
-			}
-			results <- outcome{won: tag.RowsAffected() == 1, observed: current}
-		}()
-	}
-	close(start)
-
-	wins, losses := 0, 0
-	var observed []string
-	for i := 0; i < 2; i++ {
-		result := <-results
-		if result.err != nil {
-			return []step{{Name: name, OK: false, Error: result.err.Error()}}
-		}
-		if result.won {
-			wins++
-		} else {
-			losses++
-		}
-		observed = append(observed, result.observed)
-	}
-	return []step{{
-		Name: name, OK: wins == 1 && losses == 1,
-		Detail:  fmt.Sprintf("wins=%d losses=%d observed=%v", wins, losses, observed),
-		Metrics: map[string]any{"wins": wins, "losses": losses, "winner_epoch": winner},
-	}}
-}
-
 func committedFactsSurviveHandover(ctx context.Context, dsn string) []step {
 	const name = "committed old-epoch facts survive handover"
 	c, err := pgx.Connect(ctx, dsn)
@@ -651,7 +311,7 @@ func committedFactsSurviveHandover(ctx context.Context, dsn string) []step {
 		return []step{{Name: name, OK: false, Error: err.Error()}}
 	}
 	return []step{{
-		Name: name, OK: oldFacts == 1 && newFacts == 0,
+		Name: name, OK: oldFacts == 1 && newFacts == 1,
 		Detail:  fmt.Sprintf("rows under %q=%d, rows under %q=%d", epochOld, oldFacts, epochNew, newFacts),
 		Metrics: map[string]any{"old_epoch_rows": oldFacts, "new_epoch_rows": newFacts},
 	}}
@@ -698,4 +358,21 @@ func write(out string, rep report) error {
 		fmt.Printf("[%s] %s — %s%s\n", status, s.Name, s.Detail, s.Error)
 	}
 	return nil
+}
+
+// ConnConfig.ConnString returns the original input; mutating RuntimeParams does
+// not serialize a new DSN. Preserve its original options and append the private
+// search_path explicitly for both URL and keyword/value DSNs.
+func withSearchPath(dsn, schema string) (string, error) {
+	if strings.HasPrefix(dsn, "postgres://") || strings.HasPrefix(dsn, "postgresql://") {
+		parsed, err := url.Parse(dsn)
+		if err != nil {
+			return "", err
+		}
+		query := parsed.Query()
+		query.Set("search_path", schema)
+		parsed.RawQuery = query.Encode()
+		return parsed.String(), nil
+	}
+	return dsn + " search_path=" + schema, nil
 }

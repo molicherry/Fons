@@ -18,10 +18,11 @@ Fons is a general application and plugin framework with a Go backend and a datab
 - [Detailed design delivery index](docs/detailed-design/README.md): core, plugins, Web, data sources, durable execution, handoff criteria, and open items.
 - [Acceptance specification](docs/acceptance-spec.md): fixtures, fault triggers, expected results, and evidence for A01–A12.
 - [Implementation plan](docs/implementation-plan.md): implementation batches, dependencies, and exit conditions.
+- [F0 prototype execution](docs/f0-prototypes.md): disposable experiments, case coverage, reproduction, and native-platform blockers.
 - [Engineering and decision-note rules](docs/development.md): common rules, note states, and verification boundaries for all contributors.
 - [Contributing](docs/CONTRIBUTING.md): entry points, submission requirements, and checks.
 
-The current assignment delivers architecture and detailed design. Subsequent implementation teams execute prototypes, develop the framework, test it, and prepare releases. Design first establishes shared contracts for the whole project and then refines each subsystem. Implementation starts with risk prototypes and a minimal end-to-end business flow, followed by independent UI, multiple data sources, and release capabilities. A detailed-design draft does not imply frozen contracts or passed acceptance. Talus contributes representative scenarios early; formal migration follows the framework release.
+The design baseline establishes shared contracts and subsystem designs. Disposable F0 experiments now have executable entries and scoped evidence under `prototypes/f0`; these are not a runnable framework, a frozen SDK, or four-platform qualification. Subsequent implementation develops the minimal business flow, independent UI, multiple data sources, and release capabilities. A detailed-design draft does not imply frozen contracts or passed acceptance. Talus contributes representative scenarios early; formal migration follows the framework release.
 
 Fons, `fons`, and `@fons/web` are working names. Distribution licensing, exact dependency versions, and the formal support matrix will be decided in their respective stages.
 
