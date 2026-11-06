@@ -1,0 +1,103 @@
+{
+  "experiment": "P3 React shared runtime with independently built plugins",
+  "started_at": "2026-11-01T03:49:57.706Z",
+  "environment": {
+    "chrome": "151.0.7922.34",
+    "node": "v22.23.4",
+    "host_react": "19.3.1",
+    "sdk": "0.1.0"
+  },
+  "steps": [
+    {
+      "name": "six plugin entries evaluated",
+      "ok": true,
+      "detail": "entries=[{\"id\":\"plugin-a\",\"loaded\":true},{\"id\":\"plugin-b\",\"loaded\":true},{\"id\":\"plugin-mismatch\",\"loaded\":false},{\"id\":\"plugin-future\",\"loaded\":false},{\"id\":\"plugin-tampered\",\"loaded\":false},{\"id\":\"plugin-missing\",\"loaded\":false}]"
+    },
+    {
+      "name": "compatible plugins mount, incompatible ones are isolated",
+      "ok": true,
+      "detail": "loaded=plugin-a,plugin-b rejected=plugin-mismatch,plugin-future,plugin-tampered,plugin-missing"
+    },
+    {
+      "name": "react upper bound enforced",
+      "ok": true,
+      "detail": "react 19.3.1 is outside [18.0.0, 19.0.0)"
+    },
+    {
+      "name": "react lower bound enforced",
+      "ok": true,
+      "detail": "react 19.3.1 is outside [19.99.0, 20.0.0)"
+    },
+    {
+      "name": "failed import does not stop other plugins",
+      "ok": true,
+      "detail": "load failed: Error: asset request failed with 404"
+    },
+    {
+      "name": "tampered asset is rejected by its digest",
+      "ok": true,
+      "detail": "load failed: Error: integrity mismatch"
+    },
+    {
+      "name": "an older client SDK is refused",
+      "ok": true,
+      "detail": "{\"old\":{\"ok\":false,\"code\":\"UNSUPPORTED_VERSION\"},\"current\":{\"ok\":true,\"code\":\"OK\"}}"
+    },
+    {
+      "name": "plugin bundles only import shared modules",
+      "ok": true,
+      "detail": "[{\"plugin\":\"plugin-a\",\"specifiers\":[\"react/jsx-runtime\",\"react\",\"@fons/web\"]},{\"plugin\":\"plugin-b\",\"specifiers\":[\"react/jsx-runtime\",\"react\",\"@fons/web\"]}]"
+    },
+    {
+      "name": "plugins share the host React instance",
+      "ok": true,
+      "detail": "runtime=[{\"id\":\"plugin-a\",\"shared\":true},{\"id\":\"plugin-b\",\"shared\":true}]"
+    },
+    {
+      "name": "plugins share the host theme context",
+      "ok": true,
+      "detail": "runtime=[{\"id\":\"plugin-a\",\"shared\":true},{\"id\":\"plugin-b\",\"shared\":true}]"
+    },
+    {
+      "name": "plugins share the host route context",
+      "ok": true,
+      "detail": "runtime=[{\"id\":\"plugin-a\",\"shared\":true},{\"id\":\"plugin-b\",\"shared\":true}]"
+    },
+    {
+      "name": "initial theme and route reach both plugins",
+      "ok": true,
+      "detail": "{\"theme\":\"light\",\"route\":\"/\",\"pluginThemes\":[\"light\",\"light\"],\"pluginRoutes\":[\"/\",\"/\"]}"
+    },
+    {
+      "name": "context update propagates to both plugins",
+      "ok": true,
+      "detail": "{\"host\":\"dark\",\"plugins\":[\"dark\",\"dark\"]}"
+    },
+    {
+      "name": "plugin navigation updates the shared route",
+      "ok": true,
+      "detail": "{\"host\":\"/detail\",\"plugins\":[\"/detail\",\"/detail\"]}"
+    },
+    {
+      "name": "hooks state is isolated per plugin",
+      "ok": true,
+      "detail": "{\"a\":\"count:2\",\"b\":\"count:0\"}"
+    },
+    {
+      "name": "shared runtime loaded as a bounded module set",
+      "ok": true,
+      "detail": "requests=13 unique=9"
+    },
+    {
+      "name": "no uncaught page errors",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "tampered shared runtime blocks every plugin",
+      "ok": true,
+      "detail": "[{\"id\":\"plugin-a\",\"loaded\":false,\"reason\":\"shared runtime integrity: shared/web-sdk.js digest mismatch\"},{\"id\":\"plugin-b\",\"loaded\":false,\"reason\":\"shared runtime integrity: shared/web-sdk.js digest mismatch\"}]"
+    }
+  ],
+  "verdict": "passed"
+}

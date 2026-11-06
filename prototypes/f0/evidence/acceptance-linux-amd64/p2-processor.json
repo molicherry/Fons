@@ -1,0 +1,744 @@
+{
+  "experiment": "P2 processor/v1 envelope and fons_query_v1 imports over wazero",
+  "started_at": "2026-11-02T11:53:09.186005884Z",
+  "finished_at": "2026-11-02T11:53:12.636555147Z",
+  "environment": {
+    "blocking_import_fixture": {
+      "host": "127.0.0.1",
+      "mode": "postgresql",
+      "port": 55432
+    },
+    "budgets": {
+      "benchmark_calls": 30,
+      "binary_input_max_bytes": 4096,
+      "cancellation_reclamation_ms": 1500,
+      "host_rss_max_bytes": 1073741824,
+      "wasm_memory_max_bytes": 134217728,
+      "wasm_single_p95_us": 50000,
+      "wasm_three_stage_p95_us": 150000
+    },
+    "compiled_cache_identity": "sha256:637c4f066ea8fa0cf6a43d5d9cfe3ddb8f48e756dfa909eabf9435222eb61049",
+    "go_version": "go1.26.0",
+    "handle_budget": 2,
+    "host_arch": "amd64",
+    "host_os": "linux",
+    "max_request_bytes": 65536,
+    "max_response_bytes": 65536,
+    "max_stderr_bytes": 8192,
+    "memory_limit_pages": 2048,
+    "query_budget": 4,
+    "query_fixture": {
+      "collection_revision": "1",
+      "consistency": "immutable fixture of 42 rows",
+      "generation": "fixture-generation-1",
+      "source_id": "f0.fixed-row-count"
+    },
+    "wasm_bytes": 3641659
+  },
+  "steps": [
+    {
+      "name": "guest compiled",
+      "ok": true,
+      "detail": "/tmp/fons-f0-bskpf9es/bin/processor.wasm compiled in 697.919ms",
+      "metrics": {
+        "cold_compile_ms": 697.919
+      }
+    },
+    {
+      "name": "processor/v1 round trip",
+      "ok": true,
+      "detail": "value_text=\"42\" query_rows=\"42\" in 6.819ms",
+      "metrics": {
+        "elapsed_ms": 6.819
+      },
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/round-trip-request.json"
+    },
+    {
+      "name": "64-bit integer stays a decimal string",
+      "ok": true,
+      "detail": "value_text=\"18014398509481986\"",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/big-integer-request.json"
+    },
+    {
+      "name": "truncated response rejected",
+      "ok": true,
+      "detail": "decode response: EOF",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/malformed-request.json"
+    },
+    {
+      "name": "second JSON document rejected",
+      "ok": true,
+      "detail": "decode response: trailing JSON document",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/double-request.json"
+    },
+    {
+      "name": "mismatched invocation_id rejected",
+      "ok": true,
+      "detail": "invocation_id \"other-invocation\" does not match \"case-wrong-invocation\"",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/wrong-invocation-request.json"
+    },
+    {
+      "name": "valid response followed by a trap is rejected",
+      "ok": true,
+      "detail": "guest failed: module closed with exit_code(2)",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/trap-after-write-request.json"
+    },
+    {
+      "name": "oversized but valid JSON rejected by the byte limit",
+      "ok": true,
+      "detail": "stdout exceeded 65536 bytes",
+      "metrics": {
+        "stdout_bytes": 0
+      },
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/oversize-request.json"
+    },
+    {
+      "name": "guest sleep is cancelled by the deadline",
+      "ok": true,
+      "detail": "elapsed=200ms err=guest failed: module closed with context deadline exceeded",
+      "metrics": {
+        "elapsed_ms": 200
+      },
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/deadline-request.json"
+    },
+    {
+      "name": "blocking query import is cancelled by the deadline",
+      "ok": true,
+      "detail": "elapsed=301ms err=guest failed: module closed with context deadline exceeded",
+      "metrics": {
+        "elapsed_ms": 300
+      },
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/blocking-import-request.json"
+    },
+    {
+      "name": "query_read returns -2 for a short buffer",
+      "ok": true,
+      "detail": "guest reported QUERY_FAILED: query_read returned -2 for a 2-byte buffer",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/query-small-buffer-request.json"
+    },
+    {
+      "name": "query budget returns -4",
+      "ok": true,
+      "detail": "guest reported QUERY_FAILED: query_open returned -4",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/query-budget-request.json"
+    },
+    {
+      "name": "closed handle returns -3",
+      "ok": true,
+      "detail": "guest observed -3",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/query-after-close-request.json"
+    },
+    {
+      "name": "unbounded stderr rejected",
+      "ok": true,
+      "detail": "stderr exceeded 8192 bytes",
+      "metrics": {
+        "stderr_bytes": 8192
+      },
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/stderr-flood-request.json"
+    },
+    {
+      "name": "duplicate request key rejected",
+      "ok": true,
+      "detail": "INVALID_REQUEST: duplicate key \"abi\"",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/duplicate-key-request.json"
+    },
+    {
+      "name": "duplicate response key rejected",
+      "ok": true,
+      "detail": "decode response: duplicate key \"ok\"",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/duplicate-response-key-request.json"
+    },
+    {
+      "name": "failure response carrying a plan rejected",
+      "ok": true,
+      "detail": "failure response carries a plan",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/failure-with-plan-request.json"
+    },
+    {
+      "name": "handle from one instance is invalid in another",
+      "ok": true,
+      "detail": "first instance handle=1, second instance saw -3",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/cross-instance-reuse-request.json"
+    },
+    {
+      "name": "out-of-bounds pointer is rejected with -1",
+      "ok": true,
+      "detail": "query_open returned -1",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/bad-pointer-request.json"
+    },
+    {
+      "name": "read-only query dependency is registered",
+      "ok": true,
+      "detail": "host registered [example.row_count@1.0.0]",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/dependencies-request.json"
+    },
+    {
+      "name": "two stage pipeline carries values between instances",
+      "ok": true,
+      "detail": "stage1=42 stage2=84",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/pipeline-2-request.json"
+    },
+    {
+      "name": "round-trip latency within the registered budget",
+      "ok": true,
+      "detail": "p50=4.297386ms p95=5.078392ms budget=50ms over 30 calls; heap growth 15295 KiB",
+      "metrics": {
+        "budget_us": 50000,
+        "calls": 30,
+        "heap_growth_kib": 15295,
+        "p50_us": 4297,
+        "p95_us": 5078
+      }
+    },
+    {
+      "name": "concurrent instances",
+      "ok": true,
+      "detail": "120 calls across 8 workers in 396ms, failures=0",
+      "metrics": {
+        "calls": 120,
+        "elapsed_ms": 396,
+        "failures": 0,
+        "workers": 8
+      }
+    },
+    {
+      "case_id": "A06-01/empty",
+      "expected": "Echo the exact bounded value, return the read-only query, and destroy the instance",
+      "name": "lossless empty data",
+      "ok": true,
+      "detail": "text=\"\" binary=\"\" instance=case-data-empty-instance-176 reclaimed=true",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/data-empty-request.json"
+    },
+    {
+      "case_id": "A06-01/utf8",
+      "expected": "Echo the exact bounded value, return the read-only query, and destroy the instance",
+      "name": "lossless utf8 data",
+      "ok": true,
+      "detail": "text=\"空数据 / café / 🙂\\x00\" binary=\"\" instance=case-data-utf8-instance-177 reclaimed=true",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/data-utf8-request.json"
+    },
+    {
+      "case_id": "A06-01/binary",
+      "expected": "Echo the exact bounded value, return the read-only query, and destroy the instance",
+      "name": "lossless binary data",
+      "ok": true,
+      "detail": "text=\"\" binary=\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==\" instance=case-data-binary-instance-178 reclaimed=true",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/data-binary-request.json"
+    },
+    {
+      "case_id": "A06-01/instance-memory",
+      "expected": "Two different instance identities start with state 0 while reusing one compiled module",
+      "name": "fresh instances do not retain mutable guest memory",
+      "ok": true,
+      "detail": "compiled=sha256:637c4f066ea8fa0cf6a43d5d9cfe3ddb8f48e756dfa909eabf9435222eb61049 first=case-state-one-instance-179 state=0-\u003e99 second=case-state-two-instance-180 state=0-\u003e7"
+    },
+    {
+      "case_id": "F0-E02/authorization",
+      "expected": "The same named query succeeds with the reader fixture but returns no value/dependency with an empty Host grant",
+      "name": "Host-retained grant refuses an ungranted read",
+      "ok": true,
+      "detail": "response=QUERY_FAILED: query was refused dependencies=[] reclaimed=true",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/authorization-denied-request.json"
+    },
+    {
+      "case_id": "F0-E02/malformed-query-budget",
+      "expected": "Four malformed attempts return -1 and attempt five returns -4",
+      "name": "malformed query attempts consume the budget",
+      "ok": true,
+      "detail": "guest result=-4 dependencies=[]",
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/malformed-query-budget-request.json"
+    },
+    {
+      "case_id": "F0-E02/memory-budget",
+      "expected": "A 256 MiB retained allocation fails under the configured 128 MiB memory maximum; the instance is destroyed",
+      "name": "real Go memory growth is bounded",
+      "ok": true,
+      "detail": "limit_bytes=134217728 elapsed=16.316152ms reclaimed=true allocator=runtime: out of memory: cannot allocate 268435456-byte block (360448 in use) cause=guest failed: module closed with exit_code(2)"
+    },
+    {
+      "case_id": "A06-04/pure-compute",
+      "expected": "Observe the fault entry, the exact cancellation cause, and zero surviving instance/session/handles",
+      "name": "pure-compute cancellation and reclamation",
+      "ok": true,
+      "detail": "entered=true elapsed=200.894078ms reclamation=200.894078ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-pure-compute-instance-184 reclaimed=true",
+      "metrics": {
+        "active_instances": 0,
+        "elapsed_ms": 200,
+        "query_handles": 0,
+        "query_sessions": 0,
+        "reclamation_ms": 200
+      },
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/cancel-pure-compute-request.json"
+    },
+    {
+      "case_id": "A06-04/blocking-import",
+      "expected": "Observe the fault entry, the exact cancellation cause, and zero surviving instance/session/handles",
+      "name": "blocking-import cancellation and reclamation",
+      "ok": true,
+      "detail": "entered=true elapsed=300.816714ms reclamation=300.816714ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-blocking-import-instance-185 reclaimed=true",
+      "metrics": {
+        "active_instances": 0,
+        "elapsed_ms": 300,
+        "query_handles": 0,
+        "query_sessions": 0,
+        "reclamation_ms": 300
+      },
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/cancel-blocking-import-request.json"
+    },
+    {
+      "case_id": "A06-04/deadline",
+      "expected": "Observe the fault entry, the exact cancellation cause, and zero surviving instance/session/handles",
+      "name": "deadline cancellation and reclamation",
+      "ok": true,
+      "detail": "entered=true elapsed=200.569502ms reclamation=200.569502ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-deadline-instance-186 reclaimed=true",
+      "metrics": {
+        "active_instances": 0,
+        "elapsed_ms": 200,
+        "query_handles": 0,
+        "query_sessions": 0,
+        "reclamation_ms": 200
+      },
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/cancel-deadline-request.json"
+    },
+    {
+      "case_id": "A06-04/upstream-cancel",
+      "expected": "Observe the fault entry, the exact cancellation cause, and zero surviving instance/session/handles",
+      "name": "upstream-cancel cancellation and reclamation",
+      "ok": true,
+      "detail": "entered=true elapsed=8.702207ms reclamation=76.239µs err=guest failed: module closed with context canceled instance=case-cancel-upstream-cancel-instance-187 reclaimed=true",
+      "metrics": {
+        "active_instances": 0,
+        "elapsed_ms": 8,
+        "query_handles": 0,
+        "query_sessions": 0,
+        "reclamation_ms": 0
+      },
+      "envelope": "/tmp/fons-f0-bskpf9es/p2-envelopes/cancel-upstream-cancel-request.json"
+    },
+    {
+      "case_id": "A06-04/reclamation",
+      "expected": "No module, active invocation, query session, handle, database connection or completed dependency entry remains",
+      "name": "all invocation resources reclaimed",
+      "ok": true,
+      "detail": "active=0 sessions=0 handles=0 completed=0 database_connections=0"
+    },
+    {
+      "case_id": "A06-04/cost-native-single-three",
+      "expected": "The same fixed input is correct in native/one/three-stage modes, with declared p95 and RSS budgets respected",
+      "name": "fixed-input native, single Wasm and three-stage costs",
+      "ok": true,
+      "detail": "Native and Wasm distributions and fresh-instantiation costs recorded separately; budgets were fixed before the run",
+      "metrics": {
+        "native_one": {
+          "calls": 30,
+          "measurement_scope": "Host process RSS sampled after complete calls; compiled cache is shared; a fresh instance is used for every Wasm stage",
+          "p50_us": 20.851,
+          "p95_us": 34.261,
+          "p99_us": 95.313,
+          "sampled_peak_host_rss_bytes": 68345856,
+          "stages": 1,
+          "throughput_calls_per_second": 36343.46023662015
+        },
+        "native_three": {
+          "calls": 30,
+          "measurement_scope": "Host process RSS sampled after complete calls; compiled cache is shared; a fresh instance is used for every Wasm stage",
+          "p50_us": 60.681,
+          "p95_us": 68.202,
+          "p99_us": 77.235,
+          "sampled_peak_host_rss_bytes": 68354048,
+          "stages": 3,
+          "throughput_calls_per_second": 15449.726076356666
+        },
+        "wasm_one": {
+          "calls": 30,
+          "fresh_instantiation_p50_us": 1324.797,
+          "fresh_instantiation_p95_us": 3181.782,
+          "measurement_scope": "Host process RSS sampled after complete calls; compiled cache is shared; a fresh instance is used for every Wasm stage",
+          "p50_us": 5125.938,
+          "p95_budget_us": 50000,
+          "p95_us": 17929.211,
+          "p99_us": 19427.214,
+          "sampled_peak_host_rss_bytes": 69148672,
+          "stages": 1,
+          "throughput_calls_per_second": 139.414151066107
+        },
+        "wasm_three": {
+          "calls": 30,
+          "fresh_instantiation_p50_us": 1229.845,
+          "fresh_instantiation_p95_us": 1614.141,
+          "measurement_scope": "Host process RSS sampled after complete calls; compiled cache is shared; a fresh instance is used for every Wasm stage",
+          "p50_us": 15279.933,
+          "p95_budget_us": 150000,
+          "p95_us": 29015.525,
+          "p99_us": 45368.038,
+          "sampled_peak_host_rss_bytes": 65794048,
+          "stages": 3,
+          "throughput_calls_per_second": 51.596384659901574
+        }
+      }
+    }
+  ],
+  "verdict": "passed",
+  "cases": [
+    {
+      "id": "F0-E02/regression/guest-compiled",
+      "case_id": "F0-E02/regression/guest-compiled",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "/tmp/fons-f0-bskpf9es/bin/processor.wasm compiled in 697.919ms",
+      "metrics": {
+        "cold_compile_ms": 697.919
+      }
+    },
+    {
+      "id": "F0-E02/imports",
+      "case_id": "F0-E02/imports",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "value_text=\"42\" query_rows=\"42\" in 6.819ms",
+      "metrics": {
+        "elapsed_ms": 6.819
+      }
+    },
+    {
+      "id": "A06-01/int64",
+      "case_id": "A06-01/int64",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "value_text=\"18014398509481986\""
+    },
+    {
+      "id": "F0-E02/regression/truncated-response-rejected",
+      "case_id": "F0-E02/regression/truncated-response-rejected",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "decode response: EOF"
+    },
+    {
+      "id": "F0-E02/regression/second-json-document-rejected",
+      "case_id": "F0-E02/regression/second-json-document-rejected",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "decode response: trailing JSON document"
+    },
+    {
+      "id": "F0-E02/regression/mismatched-invocation_id-rejected",
+      "case_id": "F0-E02/regression/mismatched-invocation_id-rejected",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "invocation_id \"other-invocation\" does not match \"case-wrong-invocation\""
+    },
+    {
+      "id": "F0-E02/regression/valid-response-followed-by-a-trap-is-rejected",
+      "case_id": "F0-E02/regression/valid-response-followed-by-a-trap-is-rejected",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "guest failed: module closed with exit_code(2)"
+    },
+    {
+      "id": "F0-E02/regression/oversized-but-valid-json-rejected-by-the-byte-limit",
+      "case_id": "F0-E02/regression/oversized-but-valid-json-rejected-by-the-byte-limit",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "stdout exceeded 65536 bytes",
+      "metrics": {
+        "stdout_bytes": 0
+      }
+    },
+    {
+      "id": "F0-E02/regression/guest-sleep-is-cancelled-by-the-deadline",
+      "case_id": "F0-E02/regression/guest-sleep-is-cancelled-by-the-deadline",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "elapsed=200ms err=guest failed: module closed with context deadline exceeded",
+      "metrics": {
+        "elapsed_ms": 200
+      }
+    },
+    {
+      "id": "F0-E02/regression/blocking-query-import-is-cancelled-by-the-deadline",
+      "case_id": "F0-E02/regression/blocking-query-import-is-cancelled-by-the-deadline",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "elapsed=301ms err=guest failed: module closed with context deadline exceeded",
+      "metrics": {
+        "elapsed_ms": 300
+      }
+    },
+    {
+      "id": "F0-E02/regression/query_read-returns--2-for-a-short-buffer",
+      "case_id": "F0-E02/regression/query_read-returns--2-for-a-short-buffer",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "guest reported QUERY_FAILED: query_read returned -2 for a 2-byte buffer"
+    },
+    {
+      "id": "F0-E02/query-budget",
+      "case_id": "F0-E02/query-budget",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "guest reported QUERY_FAILED: query_open returned -4"
+    },
+    {
+      "id": "F0-E02/regression/closed-handle-returns--3",
+      "case_id": "F0-E02/regression/closed-handle-returns--3",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "guest observed -3"
+    },
+    {
+      "id": "F0-E02/regression/unbounded-stderr-rejected",
+      "case_id": "F0-E02/regression/unbounded-stderr-rejected",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "stderr exceeded 8192 bytes",
+      "metrics": {
+        "stderr_bytes": 8192
+      }
+    },
+    {
+      "id": "F0-E02/regression/duplicate-request-key-rejected",
+      "case_id": "F0-E02/regression/duplicate-request-key-rejected",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "INVALID_REQUEST: duplicate key \"abi\""
+    },
+    {
+      "id": "F0-E02/regression/duplicate-response-key-rejected",
+      "case_id": "F0-E02/regression/duplicate-response-key-rejected",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "decode response: duplicate key \"ok\""
+    },
+    {
+      "id": "F0-E02/regression/failure-response-carrying-a-plan-rejected",
+      "case_id": "F0-E02/regression/failure-response-carrying-a-plan-rejected",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "failure response carries a plan"
+    },
+    {
+      "id": "F0-E02/regression/handle-from-one-instance-is-invalid-in-another",
+      "case_id": "F0-E02/regression/handle-from-one-instance-is-invalid-in-another",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "first instance handle=1, second instance saw -3"
+    },
+    {
+      "id": "F0-E02/regression/out-of-bounds-pointer-is-rejected-with--1",
+      "case_id": "F0-E02/regression/out-of-bounds-pointer-is-rejected-with--1",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "query_open returned -1"
+    },
+    {
+      "id": "F0-E02/regression/read-only-query-dependency-is-registered",
+      "case_id": "F0-E02/regression/read-only-query-dependency-is-registered",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "host registered [example.row_count@1.0.0]"
+    },
+    {
+      "id": "F0-E02/regression/two-stage-pipeline-carries-values-between-instances",
+      "case_id": "F0-E02/regression/two-stage-pipeline-carries-values-between-instances",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "stage1=42 stage2=84"
+    },
+    {
+      "id": "F0-E02/regression/round-trip-latency-within-the-registered-budget",
+      "case_id": "F0-E02/regression/round-trip-latency-within-the-registered-budget",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "p50=4.297386ms p95=5.078392ms budget=50ms over 30 calls; heap growth 15295 KiB",
+      "metrics": {
+        "budget_us": 50000,
+        "calls": 30,
+        "heap_growth_kib": 15295,
+        "p50_us": 4297,
+        "p95_us": 5078
+      }
+    },
+    {
+      "id": "F0-E02/regression/concurrent-instances",
+      "case_id": "F0-E02/regression/concurrent-instances",
+      "status": "passed",
+      "expected": "The named protocol assertion must hold without an exceeded budget or retained instance.",
+      "actual": "120 calls across 8 workers in 396ms, failures=0",
+      "metrics": {
+        "calls": 120,
+        "elapsed_ms": 396,
+        "failures": 0,
+        "workers": 8
+      }
+    },
+    {
+      "id": "A06-01/empty",
+      "case_id": "A06-01/empty",
+      "status": "passed",
+      "expected": "Echo the exact bounded value, return the read-only query, and destroy the instance",
+      "actual": "text=\"\" binary=\"\" instance=case-data-empty-instance-176 reclaimed=true"
+    },
+    {
+      "id": "A06-01/utf8",
+      "case_id": "A06-01/utf8",
+      "status": "passed",
+      "expected": "Echo the exact bounded value, return the read-only query, and destroy the instance",
+      "actual": "text=\"空数据 / café / 🙂\\x00\" binary=\"\" instance=case-data-utf8-instance-177 reclaimed=true"
+    },
+    {
+      "id": "A06-01/binary",
+      "case_id": "A06-01/binary",
+      "status": "passed",
+      "expected": "Echo the exact bounded value, return the read-only query, and destroy the instance",
+      "actual": "text=\"\" binary=\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==\" instance=case-data-binary-instance-178 reclaimed=true"
+    },
+    {
+      "id": "A06-01/instance-memory",
+      "case_id": "A06-01/instance-memory",
+      "status": "passed",
+      "expected": "Two different instance identities start with state 0 while reusing one compiled module",
+      "actual": "compiled=sha256:637c4f066ea8fa0cf6a43d5d9cfe3ddb8f48e756dfa909eabf9435222eb61049 first=case-state-one-instance-179 state=0-\u003e99 second=case-state-two-instance-180 state=0-\u003e7"
+    },
+    {
+      "id": "F0-E02/authorization",
+      "case_id": "F0-E02/authorization",
+      "status": "passed",
+      "expected": "The same named query succeeds with the reader fixture but returns no value/dependency with an empty Host grant",
+      "actual": "response=QUERY_FAILED: query was refused dependencies=[] reclaimed=true"
+    },
+    {
+      "id": "F0-E02/malformed-query-budget",
+      "case_id": "F0-E02/malformed-query-budget",
+      "status": "passed",
+      "expected": "Four malformed attempts return -1 and attempt five returns -4",
+      "actual": "guest result=-4 dependencies=[]"
+    },
+    {
+      "id": "F0-E02/memory-budget",
+      "case_id": "F0-E02/memory-budget",
+      "status": "passed",
+      "expected": "A 256 MiB retained allocation fails under the configured 128 MiB memory maximum; the instance is destroyed",
+      "actual": "limit_bytes=134217728 elapsed=16.316152ms reclaimed=true allocator=runtime: out of memory: cannot allocate 268435456-byte block (360448 in use) cause=guest failed: module closed with exit_code(2)"
+    },
+    {
+      "id": "A06-04/pure-compute",
+      "case_id": "A06-04/pure-compute",
+      "status": "passed",
+      "expected": "Observe the fault entry, the exact cancellation cause, and zero surviving instance/session/handles",
+      "actual": "entered=true elapsed=200.894078ms reclamation=200.894078ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-pure-compute-instance-184 reclaimed=true",
+      "metrics": {
+        "active_instances": 0,
+        "elapsed_ms": 200,
+        "query_handles": 0,
+        "query_sessions": 0,
+        "reclamation_ms": 200
+      }
+    },
+    {
+      "id": "A06-04/blocking-import",
+      "case_id": "A06-04/blocking-import",
+      "status": "passed",
+      "expected": "Observe the fault entry, the exact cancellation cause, and zero surviving instance/session/handles",
+      "actual": "entered=true elapsed=300.816714ms reclamation=300.816714ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-blocking-import-instance-185 reclaimed=true",
+      "metrics": {
+        "active_instances": 0,
+        "elapsed_ms": 300,
+        "query_handles": 0,
+        "query_sessions": 0,
+        "reclamation_ms": 300
+      }
+    },
+    {
+      "id": "A06-04/deadline",
+      "case_id": "A06-04/deadline",
+      "status": "passed",
+      "expected": "Observe the fault entry, the exact cancellation cause, and zero surviving instance/session/handles",
+      "actual": "entered=true elapsed=200.569502ms reclamation=200.569502ms err=guest failed: module closed with context deadline exceeded instance=case-cancel-deadline-instance-186 reclaimed=true",
+      "metrics": {
+        "active_instances": 0,
+        "elapsed_ms": 200,
+        "query_handles": 0,
+        "query_sessions": 0,
+        "reclamation_ms": 200
+      }
+    },
+    {
+      "id": "A06-04/upstream-cancel",
+      "case_id": "A06-04/upstream-cancel",
+      "status": "passed",
+      "expected": "Observe the fault entry, the exact cancellation cause, and zero surviving instance/session/handles",
+      "actual": "entered=true elapsed=8.702207ms reclamation=76.239µs err=guest failed: module closed with context canceled instance=case-cancel-upstream-cancel-instance-187 reclaimed=true",
+      "metrics": {
+        "active_instances": 0,
+        "elapsed_ms": 8,
+        "query_handles": 0,
+        "query_sessions": 0,
+        "reclamation_ms": 0
+      }
+    },
+    {
+      "id": "A06-04/reclamation",
+      "case_id": "A06-04/reclamation",
+      "status": "passed",
+      "expected": "No module, active invocation, query session, handle, database connection or completed dependency entry remains",
+      "actual": "active=0 sessions=0 handles=0 completed=0 database_connections=0"
+    },
+    {
+      "id": "A06-04/cost-native-single-three",
+      "case_id": "A06-04/cost-native-single-three",
+      "status": "passed",
+      "expected": "The same fixed input is correct in native/one/three-stage modes, with declared p95 and RSS budgets respected",
+      "actual": "Native and Wasm distributions and fresh-instantiation costs recorded separately; budgets were fixed before the run",
+      "metrics": {
+        "native_one": {
+          "calls": 30,
+          "measurement_scope": "Host process RSS sampled after complete calls; compiled cache is shared; a fresh instance is used for every Wasm stage",
+          "p50_us": 20.851,
+          "p95_us": 34.261,
+          "p99_us": 95.313,
+          "sampled_peak_host_rss_bytes": 68345856,
+          "stages": 1,
+          "throughput_calls_per_second": 36343.46023662015
+        },
+        "native_three": {
+          "calls": 30,
+          "measurement_scope": "Host process RSS sampled after complete calls; compiled cache is shared; a fresh instance is used for every Wasm stage",
+          "p50_us": 60.681,
+          "p95_us": 68.202,
+          "p99_us": 77.235,
+          "sampled_peak_host_rss_bytes": 68354048,
+          "stages": 3,
+          "throughput_calls_per_second": 15449.726076356666
+        },
+        "wasm_one": {
+          "calls": 30,
+          "fresh_instantiation_p50_us": 1324.797,
+          "fresh_instantiation_p95_us": 3181.782,
+          "measurement_scope": "Host process RSS sampled after complete calls; compiled cache is shared; a fresh instance is used for every Wasm stage",
+          "p50_us": 5125.938,
+          "p95_budget_us": 50000,
+          "p95_us": 17929.211,
+          "p99_us": 19427.214,
+          "sampled_peak_host_rss_bytes": 69148672,
+          "stages": 1,
+          "throughput_calls_per_second": 139.414151066107
+        },
+        "wasm_three": {
+          "calls": 30,
+          "fresh_instantiation_p50_us": 1229.845,
+          "fresh_instantiation_p95_us": 1614.141,
+          "measurement_scope": "Host process RSS sampled after complete calls; compiled cache is shared; a fresh instance is used for every Wasm stage",
+          "p50_us": 15279.933,
+          "p95_budget_us": 150000,
+          "p95_us": 29015.525,
+          "p99_us": 45368.038,
+          "sampled_peak_host_rss_bytes": 65794048,
+          "stages": 3,
+          "throughput_calls_per_second": 51.596384659901574
+        }
+      }
+    }
+  ]
+}

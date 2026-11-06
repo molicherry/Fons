@@ -1,0 +1,28 @@
+import React, { useContext, useState } from "react";
+import { RouteContext, ThemeContext, sdkVersion } from "@fons/web";
+
+import manifest from "../manifest.json";
+export { manifest };
+
+export const runtime = {
+  reactIsHostReact: React === (window as any).__fonsReact,
+  themeIsHostContext: ThemeContext === (window as any).__fonsTheme,
+  routeIsHostContext: RouteContext === (window as any).__fonsRoute,
+  sdkVersion
+};
+
+export function Component() {
+  const theme = useContext(ThemeContext);
+  const route = useContext(RouteContext);
+  const [count, setCount] = useState(0);
+  return (
+    <div className="plugin" data-plugin-id="plugin-a">
+      <span className="plugin-theme">{theme.theme}</span>
+      <span className="plugin-route">{route.route}</span>
+      <button className="plugin-count" onClick={() => setCount((current) => current + 1)}>
+        count:{count}
+      </button>
+      <button className="plugin-nav" onClick={() => route.navigate("/detail")}>go-detail</button>
+    </div>
+  );
+}

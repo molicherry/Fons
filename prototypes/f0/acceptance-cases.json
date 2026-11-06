@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "specification": "docs/acceptance-spec.md#15-f0-risk-experiment-deliverables",
+  "experiments": [
+    {
+      "id": "F0-E01",
+      "report": "p1-ownership.json",
+      "commands": ["evidence-tests", "go-tests", "p1"],
+      "cases": ["A01-03.lock-loss", "A01-03.stale-write", "F0-E01.timeout", "F0-E01.disconnect", "F0-E01.serialization", "P1.statement-timeout", "P1.deadlock", "P1.competing-takeovers", "A01-03.durable-facts"]
+    },
+    {
+      "id": "F0-E02",
+      "report": "p2-processor.json",
+      "commands": ["guest-build", "go-tests", "schema-tests", "p2", "p2-schema"],
+      "support_reports": ["p2-schema.json"],
+      "cases": ["A06-01/empty", "A06-01/utf8", "A06-01/binary", "A06-01/int64", "A06-01/instance-memory", "F0-E02/imports", "F0-E02/authorization", "F0-E02/memory-budget", "F0-E02/query-budget", "F0-E02/malformed-query-budget", "A06-04/pure-compute", "A06-04/blocking-import", "A06-04/deadline", "A06-04/upstream-cancel", "A06-04/reclamation", "A06-04/cost-native-single-three"]
+    },
+    {
+      "id": "F0-E03",
+      "report": "p3-react.json",
+      "commands": ["p3-install", "p3-tests", "p3-build", "p3-browser"],
+      "cases": ["A08-01.shared", "A08-01.runtime-versions", "A08-01.subpaths", "A08-01.import-graph", "A08-01.network", "A08-01.hooks", "A08-01.theme", "A08-01.routing", "A08-01.optional-404", "A08-02.sdk", "A08-02.old-write", "A08-02.refresh", "A08-02.late-generation", "A08-02.integrity.plugin", "A08-02.integrity.shared-chunk", "A08-01.page-errors"]
+    },
+    {
+      "id": "F0-E04-Linux",
+      "report": "p4-windows-arm64-linux.json",
+      "commands": ["guest-build", "go-tests", "p4-linux", "p4-windows-arm64-build"],
+      "platform": {"os": "linux"},
+      "cases": ["F0-E04-SQLITE", "F0-E04-WASM", "F0-E04-CANCEL", "F0-E04-LOCAL-CHANNEL", "F0-E04-FILE-PUBLICATION"]
+    }
+  ],
+  "native": {
+    "id": "F0-E04",
+    "report": "p4-windows-arm64.json",
+    "platform": {"os": "windows", "arch": "arm64"},
+    "cases": ["F0-E04-SQLITE", "F0-E04-WASM", "F0-E04-CANCEL", "F0-E04-LOCAL-CHANNEL", "F0-E04-FILE-PUBLICATION"]
+  }
+}

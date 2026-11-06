@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "scope": "Disposable F0 candidates; not a framework release lock or a support matrix",
+  "versions": {
+    "go": "go1.26.0",
+    "postgres": "16.14",
+    "pgx": "v5.12.0",
+    "wazero": "v1.12.0",
+    "modernc_sqlite": "v1.61.0",
+    "go_winio": "v0.6.2",
+    "node": "24.19.0",
+    "pnpm": "11.25.0",
+    "react": "19.3.1",
+    "vite": "7.3.7",
+    "web_sdk_fixture": "0.1.0",
+    "playwright_core": "1.64.1",
+    "chromium": "156.0.8078.4",
+    "jsonschema": "4.26.0"
+  },
+  "go_linux_amd64_archive": {
+    "url": "https://go.dev/dl/go1.26.0.linux-amd64.tar.gz",
+    "sha256": "aac1b08a0fb0c4e0a7c1555beb7b59180b05dfc5a3d62e40e9de90cd42f88235",
+    "bytes": 66768540,
+    "verification": "Archive size and digest checked against official go.dev release metadata before extracting the compiler"
+  },
+  "postgres_image": "postgres:16.14@sha256:95206741a5b214807675e14165369d05b93a9cf692223b616d07cca227e74b0b",
+  "minimum_os_candidates": {
+    "linux/amd64": {"candidate": "Debian 12 / Linux 6.1", "minimum_version_validation": "not-run"},
+    "linux/arm64": {"candidate": "Debian 12 / Linux 6.1", "minimum_version_validation": "blocked"},
+    "windows/amd64": {"candidate": "Windows 11 build 22000", "minimum_version_validation": "blocked"},
+    "windows/arm64": {"candidate": "Windows 11 build 22000", "minimum_version_validation": "blocked"}
+  },
+  "licensing": {
+    "core_sdk_distribution_license": {"status": "blocked", "owner": "maintainers", "reason": "O02 is an unresolved distribution decision; these repairs do not choose a framework license"},
+    "new_dependency": {"module": "github.com/Microsoft/go-winio", "version": "v0.6.2", "license": "MIT", "checked": "The locked module LICENSE permits the Windows-only named-pipe import"},
+    "complete_dependency_inventory": {"status": "not-run", "reason": "No release or complete transitive-license compatibility claim is made"}
+  }
+}

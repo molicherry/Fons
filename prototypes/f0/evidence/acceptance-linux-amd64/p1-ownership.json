@@ -1,0 +1,2109 @@
+{
+  "experiment": "F0-E01 PostgreSQL ownership and epoch ordering",
+  "started_at": "2026-11-02T11:53:07.464915906Z",
+  "finished_at": "2026-11-02T11:53:09.09820909Z",
+  "environment": {
+    "advisory_lock_key": "6452525288291745662",
+    "case_timeout_ms": 30000,
+    "database": "fons",
+    "dsn_host": "127.0.0.1:55432",
+    "fixture_schema": "f0_p1_d98bf99010dabf7e",
+    "go_arch": "amd64",
+    "go_os": "linux",
+    "go_version": "go1.26.0",
+    "postgres_version": "PostgreSQL 16.14 (Debian 16.14-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit"
+  },
+  "steps": [
+    {
+      "case_id": "A01-03.lock-loss",
+      "status": "passed",
+      "expected": "two helper processes; database lock graph proves H2 waits for H1; old fact is visible inside the new-epoch transaction",
+      "actual": {
+        "after": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "before": {
+          "epoch": "epoch-1",
+          "term": "1",
+          "facts": 0,
+          "receipts": 0
+        },
+        "commit_order_basis": "database lock wait plus committed old fact visible inside H2; not network reply arrival order",
+        "h1_business_pid": 109,
+        "h1_process_id": 23892,
+        "h2_business_pid": 111,
+        "h2_process_id": 23900,
+        "instance_lock_lost": "2026-11-02T11:53:07.491564027Z",
+        "lock_graph": [
+          {
+            "pid": 111,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 111,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 111,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "AccessExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 109,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              109
+            ]
+          }
+        ],
+        "new_epoch_commit_confirmed": "2026-11-02T11:53:07.508221192Z",
+        "old_commit_confirmed": "2026-11-02T11:53:07.5065528Z",
+        "old_facts_visible_in_new_epoch_transaction": 1,
+        "old_transaction_ready": "2026-11-02T11:53:07.485909355Z",
+        "while_waiting": {
+          "epoch": "epoch-1",
+          "term": "1",
+          "facts": 0,
+          "receipts": 0
+        }
+      },
+      "name": "two-process takeover after loss waits for old transaction",
+      "ok": true,
+      "metrics": {
+        "after": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "before": {
+          "epoch": "epoch-1",
+          "term": "1",
+          "facts": 0,
+          "receipts": 0
+        },
+        "commit_order_basis": "database lock wait plus committed old fact visible inside H2; not network reply arrival order",
+        "h1_business_pid": 109,
+        "h1_process_id": 23892,
+        "h2_business_pid": 111,
+        "h2_process_id": 23900,
+        "instance_lock_lost": "2026-11-02T11:53:07.491564027Z",
+        "lock_graph": [
+          {
+            "pid": 111,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 111,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 111,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "AccessExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 109,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              109
+            ]
+          }
+        ],
+        "new_epoch_commit_confirmed": "2026-11-02T11:53:07.508221192Z",
+        "old_commit_confirmed": "2026-11-02T11:53:07.5065528Z",
+        "old_facts_visible_in_new_epoch_transaction": 1,
+        "old_transaction_ready": "2026-11-02T11:53:07.485909355Z",
+        "while_waiting": {
+          "epoch": "epoch-1",
+          "term": "1",
+          "facts": 0,
+          "receipts": 0
+        }
+      }
+    },
+    {
+      "case_id": "A01-03.stale-write",
+      "status": "passed",
+      "expected": "old epoch business write rejected without facts or receipts; current epoch positive control commits both",
+      "actual": {
+        "after_current_epoch_positive_control": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "after_stale_attempt": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "before": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "stale_error": "OWNERSHIP_LOST: stale epoch business write refused"
+      },
+      "name": "stale epoch business write rejected without fact or receipt",
+      "ok": true,
+      "metrics": {
+        "after_current_epoch_positive_control": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "after_stale_attempt": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "before": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "stale_error": "OWNERSHIP_LOST: stale epoch business write refused"
+      }
+    },
+    {
+      "case_id": "F0-E01.timeout",
+      "status": "passed",
+      "expected": "takeover fails with 55P03 without changing epoch",
+      "actual": {
+        "elapsed_ms": 300,
+        "sqlstate": "55P03"
+      },
+      "name": "takeover times out without stealing ownership",
+      "ok": true,
+      "detail": "takeover returned ERROR: canceling statement due to lock timeout (SQLSTATE 55P03) after 301ms",
+      "metrics": {
+        "elapsed_ms": 300,
+        "sqlstate": "55P03"
+      }
+    },
+    {
+      "case_id": "F0-E01.disconnect",
+      "status": "passed",
+      "expected": "terminate the waiting takeover backend; it fails without changing facts or epoch",
+      "actual": {
+        "after": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "before": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "lock_graph": [
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 115,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 115,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          }
+        ],
+        "sqlstate": "57P01"
+      },
+      "name": "takeover connection disconnection fails without effects",
+      "ok": true,
+      "detail": "terminated backend returned FATAL: terminating connection due to administrator command (SQLSTATE 57P01)",
+      "metrics": {
+        "after": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "before": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "lock_graph": [
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 115,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 115,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          }
+        ],
+        "sqlstate": "57P01"
+      }
+    },
+    {
+      "case_id": "F0-E01.serialization",
+      "status": "passed",
+      "expected": "concurrent SERIALIZABLE writer fails with 40001 after observed lock waiting",
+      "actual": {
+        "lock_graph": [
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "page",
+            "blocking_pids": []
+          },
+          {
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "page",
+            "blocking_pids": [
+              118
+            ]
+          }
+        ],
+        "sqlstate": "40001"
+      },
+      "name": "serialization conflict surfaces as 40001",
+      "ok": true,
+      "detail": "second writer returned ERROR: could not serialize access due to concurrent update (SQLSTATE 40001)",
+      "metrics": {
+        "lock_graph": [
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "page",
+            "blocking_pids": []
+          },
+          {
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "page",
+            "blocking_pids": [
+              118
+            ]
+          }
+        ],
+        "sqlstate": "40001"
+      }
+    },
+    {
+      "case_id": "P1.statement-timeout",
+      "status": "passed",
+      "expected": "statement timeout returns 57014",
+      "actual": {
+        "elapsed_ms": 200,
+        "sqlstate": "57014"
+      },
+      "name": "statement_timeout is classified as 57014",
+      "ok": true,
+      "detail": "bounded statement returned ERROR: canceling statement due to statement timeout (SQLSTATE 57014) after 201ms",
+      "metrics": {
+        "elapsed_ms": 200,
+        "sqlstate": "57014"
+      }
+    },
+    {
+      "case_id": "P1.deadlock",
+      "status": "passed",
+      "expected": "both first locks are observed before release; exactly one 40P01",
+      "actual": {
+        "deadlocked_transactions": 1,
+        "first_locks_confirmed_before_release": 2
+      },
+      "name": "deadlock is detected as 40P01",
+      "ok": true,
+      "metrics": {
+        "deadlocked_transactions": 1,
+        "first_locks_confirmed_before_release": 2
+      }
+    },
+    {
+      "case_id": "P1.competing-takeovers",
+      "status": "passed",
+      "expected": "both candidates are waiting before release; exactly one epoch wins",
+      "actual": {
+        "coordinator_backend_pid": 124,
+        "lock_graphs": [
+          [
+            {
+              "pid": 126,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "ExclusiveLock",
+              "granted": true,
+              "locktype": "virtualxid",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "ShareLock",
+              "granted": false,
+              "locktype": "transactionid",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "AccessExclusiveLock",
+              "granted": true,
+              "locktype": "tuple",
+              "blocking_pids": [
+                124
+              ]
+            }
+          ],
+          [
+            {
+              "pid": 127,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "ExclusiveLock",
+              "granted": true,
+              "locktype": "virtualxid",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "AccessExclusiveLock",
+              "granted": false,
+              "locktype": "tuple",
+              "blocking_pids": [
+                126
+              ]
+            }
+          ]
+        ],
+        "observed_epochs": [
+          "epoch-2",
+          "epoch-3"
+        ],
+        "refusals": 1,
+        "wins": 1
+      },
+      "name": "simultaneous takeovers admit exactly one epoch",
+      "ok": true,
+      "metrics": {
+        "coordinator_backend_pid": 124,
+        "lock_graphs": [
+          [
+            {
+              "pid": 126,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "ExclusiveLock",
+              "granted": true,
+              "locktype": "virtualxid",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "ShareLock",
+              "granted": false,
+              "locktype": "transactionid",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "AccessExclusiveLock",
+              "granted": true,
+              "locktype": "tuple",
+              "blocking_pids": [
+                124
+              ]
+            }
+          ],
+          [
+            {
+              "pid": 127,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "ExclusiveLock",
+              "granted": true,
+              "locktype": "virtualxid",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "AccessExclusiveLock",
+              "granted": false,
+              "locktype": "tuple",
+              "blocking_pids": [
+                126
+              ]
+            }
+          ]
+        ],
+        "observed_epochs": [
+          "epoch-2",
+          "epoch-3"
+        ],
+        "refusals": 1,
+        "wins": 1
+      }
+    },
+    {
+      "case_id": "A01-03.durable-facts",
+      "status": "passed",
+      "expected": "committed old facts and positive-control receipts survive takeover",
+      "actual": {
+        "new_epoch_rows": 1,
+        "old_epoch_rows": 1
+      },
+      "name": "committed old-epoch facts survive handover",
+      "ok": true,
+      "detail": "rows under \"epoch-1\"=1, rows under \"epoch-2\"=1",
+      "metrics": {
+        "new_epoch_rows": 1,
+        "old_epoch_rows": 1
+      }
+    }
+  ],
+  "verdict": "passed",
+  "cases": {
+    "A01-03.durable-facts": {
+      "case_id": "A01-03.durable-facts",
+      "status": "passed",
+      "expected": "committed old facts and positive-control receipts survive takeover",
+      "actual": {
+        "new_epoch_rows": 1,
+        "old_epoch_rows": 1
+      },
+      "name": "committed old-epoch facts survive handover",
+      "ok": true,
+      "detail": "rows under \"epoch-1\"=1, rows under \"epoch-2\"=1",
+      "metrics": {
+        "new_epoch_rows": 1,
+        "old_epoch_rows": 1
+      }
+    },
+    "A01-03.lock-loss": {
+      "case_id": "A01-03.lock-loss",
+      "status": "passed",
+      "expected": "two helper processes; database lock graph proves H2 waits for H1; old fact is visible inside the new-epoch transaction",
+      "actual": {
+        "after": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "before": {
+          "epoch": "epoch-1",
+          "term": "1",
+          "facts": 0,
+          "receipts": 0
+        },
+        "commit_order_basis": "database lock wait plus committed old fact visible inside H2; not network reply arrival order",
+        "h1_business_pid": 109,
+        "h1_process_id": 23892,
+        "h2_business_pid": 111,
+        "h2_process_id": 23900,
+        "instance_lock_lost": "2026-11-02T11:53:07.491564027Z",
+        "lock_graph": [
+          {
+            "pid": 111,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 111,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 111,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "AccessExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 109,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              109
+            ]
+          }
+        ],
+        "new_epoch_commit_confirmed": "2026-11-02T11:53:07.508221192Z",
+        "old_commit_confirmed": "2026-11-02T11:53:07.5065528Z",
+        "old_facts_visible_in_new_epoch_transaction": 1,
+        "old_transaction_ready": "2026-11-02T11:53:07.485909355Z",
+        "while_waiting": {
+          "epoch": "epoch-1",
+          "term": "1",
+          "facts": 0,
+          "receipts": 0
+        }
+      },
+      "name": "two-process takeover after loss waits for old transaction",
+      "ok": true,
+      "metrics": {
+        "after": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "before": {
+          "epoch": "epoch-1",
+          "term": "1",
+          "facts": 0,
+          "receipts": 0
+        },
+        "commit_order_basis": "database lock wait plus committed old fact visible inside H2; not network reply arrival order",
+        "h1_business_pid": 109,
+        "h1_process_id": 23892,
+        "h2_business_pid": 111,
+        "h2_process_id": 23900,
+        "instance_lock_lost": "2026-11-02T11:53:07.491564027Z",
+        "lock_graph": [
+          {
+            "pid": 111,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 111,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 111,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 109,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "AccessExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              109
+            ]
+          },
+          {
+            "pid": 109,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 111,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              109
+            ]
+          }
+        ],
+        "new_epoch_commit_confirmed": "2026-11-02T11:53:07.508221192Z",
+        "old_commit_confirmed": "2026-11-02T11:53:07.5065528Z",
+        "old_facts_visible_in_new_epoch_transaction": 1,
+        "old_transaction_ready": "2026-11-02T11:53:07.485909355Z",
+        "while_waiting": {
+          "epoch": "epoch-1",
+          "term": "1",
+          "facts": 0,
+          "receipts": 0
+        }
+      }
+    },
+    "A01-03.stale-write": {
+      "case_id": "A01-03.stale-write",
+      "status": "passed",
+      "expected": "old epoch business write rejected without facts or receipts; current epoch positive control commits both",
+      "actual": {
+        "after_current_epoch_positive_control": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "after_stale_attempt": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "before": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "stale_error": "OWNERSHIP_LOST: stale epoch business write refused"
+      },
+      "name": "stale epoch business write rejected without fact or receipt",
+      "ok": true,
+      "metrics": {
+        "after_current_epoch_positive_control": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "after_stale_attempt": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "before": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 1,
+          "receipts": 1
+        },
+        "stale_error": "OWNERSHIP_LOST: stale epoch business write refused"
+      }
+    },
+    "F0-E01.disconnect": {
+      "case_id": "F0-E01.disconnect",
+      "status": "passed",
+      "expected": "terminate the waiting takeover backend; it fails without changing facts or epoch",
+      "actual": {
+        "after": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "before": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "lock_graph": [
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 115,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 115,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          }
+        ],
+        "sqlstate": "57P01"
+      },
+      "name": "takeover connection disconnection fails without effects",
+      "ok": true,
+      "detail": "terminated backend returned FATAL: terminating connection due to administrator command (SQLSTATE 57P01)",
+      "metrics": {
+        "after": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "before": {
+          "epoch": "epoch-2",
+          "term": "2",
+          "facts": 2,
+          "receipts": 2
+        },
+        "lock_graph": [
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 115,
+            "mode": "RowShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 115,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 115,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 116,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          },
+          {
+            "pid": 116,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              115
+            ]
+          }
+        ],
+        "sqlstate": "57P01"
+      }
+    },
+    "F0-E01.serialization": {
+      "case_id": "F0-E01.serialization",
+      "status": "passed",
+      "expected": "concurrent SERIALIZABLE writer fails with 40001 after observed lock waiting",
+      "actual": {
+        "lock_graph": [
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "page",
+            "blocking_pids": []
+          },
+          {
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "page",
+            "blocking_pids": [
+              118
+            ]
+          }
+        ],
+        "sqlstate": "40001"
+      },
+      "name": "serialization conflict surfaces as 40001",
+      "ok": true,
+      "detail": "second writer returned ERROR: could not serialize access due to concurrent update (SQLSTATE 40001)",
+      "metrics": {
+        "lock_graph": [
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "AccessShareLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "RowExclusiveLock",
+            "granted": true,
+            "locktype": "relation",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "virtualxid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ShareLock",
+            "granted": false,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 118,
+            "mode": "ExclusiveLock",
+            "granted": true,
+            "locktype": "transactionid",
+            "blocking_pids": []
+          },
+          {
+            "pid": 118,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "page",
+            "blocking_pids": []
+          },
+          {
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "tuple",
+            "blocking_pids": [
+              118
+            ]
+          },
+          {
+            "pid": 119,
+            "mode": "SIReadLock",
+            "granted": true,
+            "locktype": "page",
+            "blocking_pids": [
+              118
+            ]
+          }
+        ],
+        "sqlstate": "40001"
+      }
+    },
+    "F0-E01.timeout": {
+      "case_id": "F0-E01.timeout",
+      "status": "passed",
+      "expected": "takeover fails with 55P03 without changing epoch",
+      "actual": {
+        "elapsed_ms": 300,
+        "sqlstate": "55P03"
+      },
+      "name": "takeover times out without stealing ownership",
+      "ok": true,
+      "detail": "takeover returned ERROR: canceling statement due to lock timeout (SQLSTATE 55P03) after 301ms",
+      "metrics": {
+        "elapsed_ms": 300,
+        "sqlstate": "55P03"
+      }
+    },
+    "P1.competing-takeovers": {
+      "case_id": "P1.competing-takeovers",
+      "status": "passed",
+      "expected": "both candidates are waiting before release; exactly one epoch wins",
+      "actual": {
+        "coordinator_backend_pid": 124,
+        "lock_graphs": [
+          [
+            {
+              "pid": 126,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "ExclusiveLock",
+              "granted": true,
+              "locktype": "virtualxid",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "ShareLock",
+              "granted": false,
+              "locktype": "transactionid",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "AccessExclusiveLock",
+              "granted": true,
+              "locktype": "tuple",
+              "blocking_pids": [
+                124
+              ]
+            }
+          ],
+          [
+            {
+              "pid": 127,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "ExclusiveLock",
+              "granted": true,
+              "locktype": "virtualxid",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "AccessExclusiveLock",
+              "granted": false,
+              "locktype": "tuple",
+              "blocking_pids": [
+                126
+              ]
+            }
+          ]
+        ],
+        "observed_epochs": [
+          "epoch-2",
+          "epoch-3"
+        ],
+        "refusals": 1,
+        "wins": 1
+      },
+      "name": "simultaneous takeovers admit exactly one epoch",
+      "ok": true,
+      "metrics": {
+        "coordinator_backend_pid": 124,
+        "lock_graphs": [
+          [
+            {
+              "pid": 126,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "ExclusiveLock",
+              "granted": true,
+              "locktype": "virtualxid",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "ShareLock",
+              "granted": false,
+              "locktype": "transactionid",
+              "blocking_pids": [
+                124
+              ]
+            },
+            {
+              "pid": 126,
+              "mode": "AccessExclusiveLock",
+              "granted": true,
+              "locktype": "tuple",
+              "blocking_pids": [
+                124
+              ]
+            }
+          ],
+          [
+            {
+              "pid": 127,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "RowShareLock",
+              "granted": true,
+              "locktype": "relation",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "ExclusiveLock",
+              "granted": true,
+              "locktype": "virtualxid",
+              "blocking_pids": [
+                126
+              ]
+            },
+            {
+              "pid": 127,
+              "mode": "AccessExclusiveLock",
+              "granted": false,
+              "locktype": "tuple",
+              "blocking_pids": [
+                126
+              ]
+            }
+          ]
+        ],
+        "observed_epochs": [
+          "epoch-2",
+          "epoch-3"
+        ],
+        "refusals": 1,
+        "wins": 1
+      }
+    },
+    "P1.deadlock": {
+      "case_id": "P1.deadlock",
+      "status": "passed",
+      "expected": "both first locks are observed before release; exactly one 40P01",
+      "actual": {
+        "deadlocked_transactions": 1,
+        "first_locks_confirmed_before_release": 2
+      },
+      "name": "deadlock is detected as 40P01",
+      "ok": true,
+      "metrics": {
+        "deadlocked_transactions": 1,
+        "first_locks_confirmed_before_release": 2
+      }
+    },
+    "P1.statement-timeout": {
+      "case_id": "P1.statement-timeout",
+      "status": "passed",
+      "expected": "statement timeout returns 57014",
+      "actual": {
+        "elapsed_ms": 200,
+        "sqlstate": "57014"
+      },
+      "name": "statement_timeout is classified as 57014",
+      "ok": true,
+      "detail": "bounded statement returned ERROR: canceling statement due to statement timeout (SQLSTATE 57014) after 201ms",
+      "metrics": {
+        "elapsed_ms": 200,
+        "sqlstate": "57014"
+      }
+    }
+  }
+}

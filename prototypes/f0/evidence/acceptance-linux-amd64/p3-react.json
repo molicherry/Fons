@@ -1,0 +1,3398 @@
+{
+  "experiment": "F0-E03 React runtime; A08-01 and A08-02",
+  "started_at": "2026-11-02T11:53:17.739Z",
+  "finished_at": "2026-11-02T11:53:19.084Z",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+    "/workspace/Fons/prototypes/f0/p3-react/verify.mjs",
+    "--out",
+    "/tmp/fons-f0-bskpf9es/p3-react.json"
+  ],
+  "environment": {
+    "node": "v24.19.0",
+    "chrome": "156.0.8078.4",
+    "chrome_path": "/workspace/work/playwright/chromium-1248/chrome-linux64/chrome"
+  },
+  "lock_sha256": "d88edaf539650fa4f2de8b25678a390974215c12e871f24e53ef05352e5dfc6c",
+  "release": "7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76",
+  "manifests": {
+    "L1": {
+      "manifest_revision": "L1",
+      "generation": "L1",
+      "binding_revision": "binding-L1",
+      "contract_version": "1.0.0",
+      "shared_runtime": {
+        "versions": {
+          "react": "19.3.1",
+          "react_dom": "19.3.1",
+          "web_sdk": "0.1.0"
+        },
+        "imports": {
+          "react": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+          "react/jsx-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+          "react/jsx-dev-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-dev-runtime.js",
+          "react-dom": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+          "react-dom/client": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+          "@fons/web": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js"
+        }
+      },
+      "plugins": [
+        {
+          "id": "plugin-a",
+          "shared_runtime": {
+            "react": "19.3.1",
+            "react_dom": "19.3.1",
+            "web_sdk": "0.1.0"
+          },
+          "requires": {
+            "react": {
+              "min": "19.0.0",
+              "max_exclusive": "20.0.0"
+            },
+            "web_sdk": {
+              "min": "0.1.0",
+              "max_exclusive": "0.2.0"
+            }
+          },
+          "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js"
+        },
+        {
+          "id": "plugin-b",
+          "shared_runtime": {
+            "react": "19.3.1",
+            "react_dom": "19.3.1",
+            "web_sdk": "0.1.0"
+          },
+          "requires": {
+            "react": {
+              "min": "19.0.0",
+              "max_exclusive": "20.0.0"
+            },
+            "web_sdk": {
+              "min": "0.1.0",
+              "max_exclusive": "0.2.0"
+            }
+          },
+          "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js"
+        },
+        {
+          "id": "plugin-mismatch",
+          "shared_runtime": {
+            "react": "19.3.1",
+            "react_dom": "19.3.1",
+            "web_sdk": "0.1.0"
+          },
+          "requires": {
+            "react": {
+              "min": "18.0.0",
+              "max_exclusive": "19.0.0"
+            },
+            "web_sdk": {
+              "min": "0.1.0",
+              "max_exclusive": "0.2.0"
+            }
+          },
+          "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-mismatch/plugin-mismatch.js"
+        },
+        {
+          "id": "plugin-future",
+          "shared_runtime": {
+            "react": "19.3.1",
+            "react_dom": "19.3.1",
+            "web_sdk": "0.1.0"
+          },
+          "requires": {
+            "react": {
+              "min": "19.99.0",
+              "max_exclusive": "20.0.0"
+            },
+            "web_sdk": {
+              "min": "0.1.0",
+              "max_exclusive": "0.2.0"
+            }
+          },
+          "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-future/plugin-future.js"
+        },
+        {
+          "id": "plugin-missing",
+          "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-missing.js"
+        }
+      ]
+    },
+    "L2": {
+      "manifest_revision": "L2",
+      "generation": "L2",
+      "binding_revision": "binding-L2",
+      "contract_version": "2.0.0",
+      "shared_runtime": {
+        "versions": {
+          "react": "19.3.1",
+          "react_dom": "19.3.1",
+          "web_sdk": "0.1.0"
+        },
+        "imports": {
+          "react": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+          "react/jsx-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+          "react/jsx-dev-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-dev-runtime.js",
+          "react-dom": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+          "react-dom/client": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+          "@fons/web": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js"
+        }
+      },
+      "plugins": [
+        {
+          "id": "plugin-a",
+          "shared_runtime": {
+            "react": "19.3.1",
+            "react_dom": "19.3.1",
+            "web_sdk": "0.1.0"
+          },
+          "requires": {
+            "react": {
+              "min": "19.0.0",
+              "max_exclusive": "20.0.0"
+            },
+            "web_sdk": {
+              "min": "0.1.0",
+              "max_exclusive": "0.2.0"
+            }
+          },
+          "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js"
+        },
+        {
+          "id": "plugin-b",
+          "shared_runtime": {
+            "react": "19.3.1",
+            "react_dom": "19.3.1",
+            "web_sdk": "0.1.0"
+          },
+          "requires": {
+            "react": {
+              "min": "19.0.0",
+              "max_exclusive": "20.0.0"
+            },
+            "web_sdk": {
+              "min": "0.1.0",
+              "max_exclusive": "0.2.0"
+            }
+          },
+          "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js"
+        },
+        {
+          "id": "plugin-mismatch",
+          "shared_runtime": {
+            "react": "19.3.1",
+            "react_dom": "19.3.1",
+            "web_sdk": "0.1.0"
+          },
+          "requires": {
+            "react": {
+              "min": "18.0.0",
+              "max_exclusive": "19.0.0"
+            },
+            "web_sdk": {
+              "min": "0.1.0",
+              "max_exclusive": "0.2.0"
+            }
+          },
+          "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-mismatch/plugin-mismatch.js"
+        },
+        {
+          "id": "plugin-future",
+          "shared_runtime": {
+            "react": "19.3.1",
+            "react_dom": "19.3.1",
+            "web_sdk": "0.1.0"
+          },
+          "requires": {
+            "react": {
+              "min": "19.99.0",
+              "max_exclusive": "20.0.0"
+            },
+            "web_sdk": {
+              "min": "0.1.0",
+              "max_exclusive": "0.2.0"
+            }
+          },
+          "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-future/plugin-future.js"
+        },
+        {
+          "id": "plugin-missing",
+          "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-missing.js"
+        }
+      ]
+    }
+  },
+  "artifact_graph": [
+    {
+      "file": "assets/index-C7geyz75.js",
+      "entry": true,
+      "imports": [
+        "react/jsx-runtime",
+        "react",
+        "react-dom/client",
+        "react-dom",
+        "@fons/web"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "\u0000vite/modulepreload-polyfill.js",
+        "src/main.tsx",
+        "index.html"
+      ],
+      "exports": [],
+      "path": "assets/index-C7geyz75.js",
+      "base": ""
+    },
+    {
+      "file": "jsx-dev-runtime.js",
+      "entry": true,
+      "imports": [
+        "shared/chunks/_commonjsHelpers-C6fGbg64.js"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-dev-runtime.js?commonjs-module",
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react-jsx-dev-runtime.production.js?commonjs-exports",
+        "../node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react-jsx-dev-runtime.production.js",
+        "../node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-dev-runtime.js",
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-dev-runtime.js?commonjs-es-import",
+        "src/shared/jsx-dev-runtime.ts"
+      ],
+      "exports": [
+        "Fragment",
+        "default",
+        "jsxDEV"
+      ],
+      "path": "shared/jsx-dev-runtime.js",
+      "base": "shared/"
+    },
+    {
+      "file": "jsx-runtime.js",
+      "entry": true,
+      "imports": [
+        "shared/chunks/_commonjsHelpers-C6fGbg64.js"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-runtime.js?commonjs-module",
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react-jsx-runtime.production.js?commonjs-exports",
+        "../node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react-jsx-runtime.production.js",
+        "../node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-runtime.js",
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-runtime.js?commonjs-es-import",
+        "src/shared/jsx-runtime.ts"
+      ],
+      "exports": [
+        "Fragment",
+        "default",
+        "jsx",
+        "jsxs"
+      ],
+      "path": "shared/jsx-runtime.js",
+      "base": "shared/"
+    },
+    {
+      "file": "react-dom-client.js",
+      "entry": true,
+      "imports": [
+        "shared/chunks/_commonjsHelpers-C6fGbg64.js",
+        "shared/chunks/index-J9BXxFMG.js",
+        "shared/chunks/index-DtUXy-Y7.js"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/client.js?commonjs-module",
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.production.js?commonjs-exports",
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/scheduler@0.28.0/node_modules/scheduler/index.js?commonjs-module",
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/scheduler@0.28.0/node_modules/scheduler/cjs/scheduler.production.js?commonjs-exports",
+        "../node_modules/.pnpm/scheduler@0.28.0/node_modules/scheduler/cjs/scheduler.production.js",
+        "../node_modules/.pnpm/scheduler@0.28.0/node_modules/scheduler/index.js",
+        "../node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.production.js",
+        "../node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/client.js",
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/client.js?commonjs-es-import",
+        "src/shared/react-dom-client.ts"
+      ],
+      "exports": [
+        "createRoot",
+        "default",
+        "hydrateRoot"
+      ],
+      "path": "shared/react-dom-client.js",
+      "base": "shared/"
+    },
+    {
+      "file": "react-dom.js",
+      "entry": true,
+      "imports": [
+        "shared/chunks/_commonjsHelpers-C6fGbg64.js",
+        "shared/chunks/index-DtUXy-Y7.js"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/index.js?commonjs-es-import",
+        "src/shared/react-dom.ts"
+      ],
+      "exports": [
+        "createPortal",
+        "default",
+        "flushSync",
+        "preconnect",
+        "prefetchDNS",
+        "preinit",
+        "preinitModule",
+        "preload",
+        "preloadModule",
+        "requestFormReset",
+        "unstable_batchedUpdates",
+        "useFormState",
+        "useFormStatus",
+        "version"
+      ],
+      "path": "shared/react-dom.js",
+      "base": "shared/"
+    },
+    {
+      "file": "react.js",
+      "entry": true,
+      "imports": [
+        "shared/chunks/index-D4fQbcga.js"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "src/shared/react.ts"
+      ],
+      "exports": [
+        "Children",
+        "Component",
+        "Fragment",
+        "Profiler",
+        "PureComponent",
+        "StrictMode",
+        "Suspense",
+        "cloneElement",
+        "createContext",
+        "createElement",
+        "createRef",
+        "default",
+        "forwardRef",
+        "isValidElement",
+        "lazy",
+        "memo",
+        "startTransition",
+        "useCallback",
+        "useContext",
+        "useDebugValue",
+        "useDeferredValue",
+        "useEffect",
+        "useId",
+        "useImperativeHandle",
+        "useInsertionEffect",
+        "useLayoutEffect",
+        "useMemo",
+        "useReducer",
+        "useRef",
+        "useState",
+        "useSyncExternalStore",
+        "useTransition",
+        "version"
+      ],
+      "path": "shared/react.js",
+      "base": "shared/"
+    },
+    {
+      "file": "web-sdk.js",
+      "entry": true,
+      "imports": [
+        "shared/chunks/index-D4fQbcga.js"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "src/shared/web-sdk.ts"
+      ],
+      "exports": [
+        "RouteContext",
+        "ThemeContext",
+        "sdkVersion"
+      ],
+      "path": "shared/web-sdk.js",
+      "base": "shared/"
+    },
+    {
+      "file": "chunks/index-DtUXy-Y7.js",
+      "entry": false,
+      "imports": [
+        "shared/chunks/index-J9BXxFMG.js"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/index.js?commonjs-module",
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom.production.js?commonjs-exports",
+        "../node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom.production.js",
+        "../node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/index.js"
+      ],
+      "exports": [
+        "r"
+      ],
+      "path": "shared/chunks/index-DtUXy-Y7.js",
+      "base": "shared/"
+    },
+    {
+      "file": "chunks/index-D4fQbcga.js",
+      "entry": false,
+      "imports": [
+        "shared/chunks/_commonjsHelpers-C6fGbg64.js",
+        "shared/chunks/index-J9BXxFMG.js"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/index.js?commonjs-es-import"
+      ],
+      "exports": [
+        "R"
+      ],
+      "path": "shared/chunks/index-D4fQbcga.js",
+      "base": "shared/"
+    },
+    {
+      "file": "chunks/index-J9BXxFMG.js",
+      "entry": false,
+      "imports": [],
+      "dynamicImports": [],
+      "modules": [
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/index.js?commonjs-module",
+        "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react.production.js?commonjs-exports",
+        "../node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react.production.js",
+        "../node_modules/.pnpm/react@19.3.1/node_modules/react/index.js"
+      ],
+      "exports": [
+        "r"
+      ],
+      "path": "shared/chunks/index-J9BXxFMG.js",
+      "base": "shared/"
+    },
+    {
+      "file": "chunks/_commonjsHelpers-C6fGbg64.js",
+      "entry": false,
+      "imports": [],
+      "dynamicImports": [],
+      "modules": [
+        "\u0000commonjsHelpers.js"
+      ],
+      "exports": [
+        "g"
+      ],
+      "path": "shared/chunks/_commonjsHelpers-C6fGbg64.js",
+      "base": "shared/"
+    },
+    {
+      "file": "plugin-a.js",
+      "entry": true,
+      "imports": [
+        "react/jsx-runtime",
+        "react",
+        "@fons/web"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "manifest.json",
+        "src/index.tsx"
+      ],
+      "exports": [
+        "Component",
+        "manifest",
+        "runtime"
+      ],
+      "path": "plugins/plugin-a/plugin-a.js",
+      "base": "plugins/plugin-a/"
+    },
+    {
+      "file": "plugin-b.js",
+      "entry": true,
+      "imports": [
+        "react/jsx-runtime",
+        "react",
+        "@fons/web"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "manifest.json",
+        "src/index.tsx"
+      ],
+      "exports": [
+        "Component",
+        "manifest",
+        "runtime"
+      ],
+      "path": "plugins/plugin-b/plugin-b.js",
+      "base": "plugins/plugin-b/"
+    },
+    {
+      "file": "plugin-mismatch.js",
+      "entry": true,
+      "imports": [
+        "react/jsx-runtime",
+        "react",
+        "@fons/web"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "manifest.json",
+        "src/index.tsx"
+      ],
+      "exports": [
+        "Component",
+        "manifest",
+        "runtime"
+      ],
+      "path": "plugins/plugin-mismatch/plugin-mismatch.js",
+      "base": "plugins/plugin-mismatch/"
+    },
+    {
+      "file": "plugin-future.js",
+      "entry": true,
+      "imports": [
+        "react/jsx-runtime",
+        "react",
+        "@fons/web"
+      ],
+      "dynamicImports": [],
+      "modules": [
+        "manifest.json",
+        "src/index.tsx"
+      ],
+      "exports": [
+        "Component",
+        "manifest",
+        "runtime"
+      ],
+      "path": "plugins/plugin-future/plugin-future.js",
+      "base": "plugins/plugin-future/"
+    }
+  ],
+  "artifact_files": {
+    "artifact-graph.json": {
+      "size": 355,
+      "sha256": "3b36e16eb79b6f40f53f4686e97b3bc9a18b417188de8ea9a152cc518f105c82"
+    },
+    "assets/index-C7geyz75.js": {
+      "size": 4918,
+      "sha256": "e9352ae333257ad4849d6bf17d67f335172d7e198c643659f3d23eaafe61bd90"
+    },
+    "index.html": {
+      "size": 601,
+      "sha256": "724504981c5c758880260e27062375bbd6d69dc067c1b1bcb77788916dfd7127"
+    },
+    "plugins/plugin-a/artifact-graph.json": {
+      "size": 313,
+      "sha256": "23aa465cd43b5ee29906666cd09d5c03e96720c17483d05266a0a0ba06d9ef9c"
+    },
+    "plugins/plugin-a/plugin-a.js": {
+      "size": 1267,
+      "sha256": "43a81e75e04507166201ccd7c715dd1983798321418b0ecdc97bda6293ed6576"
+    },
+    "plugins/plugin-b/artifact-graph.json": {
+      "size": 313,
+      "sha256": "6908dcdd3de815c97405d13dabee63dc9f02730b876eb7c104edecaadb2596cb"
+    },
+    "plugins/plugin-b/plugin-b.js": {
+      "size": 1267,
+      "sha256": "e3347d1e10bb9250f704c9ecebbe5960e78d93f2fc40905af4ee88b8852eee86"
+    },
+    "plugins/plugin-future/artifact-graph.json": {
+      "size": 318,
+      "sha256": "1d0333c67ab3069f14d0e5fcee8321bd8d3c2d3630092a64747fdfd2fec69e85"
+    },
+    "plugins/plugin-future/plugin-future.js": {
+      "size": 1278,
+      "sha256": "bf7ef568d88ce8903ea5a473b936cde5c60ceb3fa47c8f13babed2a4c795491d"
+    },
+    "plugins/plugin-mismatch/artifact-graph.json": {
+      "size": 320,
+      "sha256": "1d11e3a7c86f78f705692b400043ffe930d1e3204a595ef012530be0071061b0"
+    },
+    "plugins/plugin-mismatch/plugin-mismatch.js": {
+      "size": 1281,
+      "sha256": "a78d02adb354b27de9f19c2d6a305f920a5f6e0911a6360dcaf34a52b50f0ee1"
+    },
+    "shared/artifact-graph.json": {
+      "size": 7194,
+      "sha256": "0144e217087d652277202bb031032cef0f764c3aef82ac68da916ec28572e971"
+    },
+    "shared/chunks/_commonjsHelpers-C6fGbg64.js": {
+      "size": 137,
+      "sha256": "0327096081fb13cb5b7ea7cfadf5a19f71f7a16f3645949913b0216edebe8bff"
+    },
+    "shared/chunks/index-D4fQbcga.js": {
+      "size": 169,
+      "sha256": "d088e8b88e7fb205b4a7f6a3cfd4fd8159ff0d4ca2390da86426b9f5b241c5f4"
+    },
+    "shared/chunks/index-DtUXy-Y7.js": {
+      "size": 5562,
+      "sha256": "b68702f50b9a82902ee1ba9af019743e67f1e23aa1c0ee539c4efb545fe14ad0"
+    },
+    "shared/chunks/index-J9BXxFMG.js": {
+      "size": 11717,
+      "sha256": "5a25b1100fc39003dd9accdc3a366694dfb915274efc6abc36e17eabe76f57be"
+    },
+    "shared/jsx-dev-runtime.js": {
+      "size": 461,
+      "sha256": "6635e24372fef984e1b93a289c936c236f4a20aac3cff4f156b9a33b9d80fbbc"
+    },
+    "shared/jsx-runtime.js": {
+      "size": 905,
+      "sha256": "b353212202f409dd2bb33a4c496e05f19d14ba222204f75bee8da8857907e5ea"
+    },
+    "shared/react-dom-client.js": {
+      "size": 344893,
+      "sha256": "7e80df5a2c39cea0a8c3cbe7a59bd5f6aa5ce883497cb1172e1cc501384d4da9"
+    },
+    "shared/react-dom.js": {
+      "size": 716,
+      "sha256": "cc78ec4b407050cea7882dd97dc6ebc5d0fb745af57c7627342f6d69fcec100b"
+    },
+    "shared/react.js": {
+      "size": 1320,
+      "sha256": "55b16cda585e16af5b76bb41ad72a394acee67877f1330787046f61f5ca61d64"
+    },
+    "shared/web-sdk.js": {
+      "size": 274,
+      "sha256": "37cf8fa6aa1ccd34a92358f245a46e00d5c08e934fd5e3db87a1c8d942ed21e8"
+    }
+  },
+  "cases": [
+    {
+      "id": "A08-01.shared",
+      "status": "passed",
+      "expected": "Both independent plugins share the Host React and SDK contexts",
+      "actual": [
+        {
+          "id": "plugin-a",
+          "loaded": true,
+          "runtime": {
+            "reactIsHostReact": true,
+            "themeIsHostContext": true,
+            "routeIsHostContext": true,
+            "sdkVersion": "0.1.0"
+          }
+        },
+        {
+          "id": "plugin-b",
+          "loaded": true,
+          "runtime": {
+            "reactIsHostReact": true,
+            "themeIsHostContext": true,
+            "routeIsHostContext": true,
+            "sdkVersion": "0.1.0"
+          }
+        },
+        {
+          "id": "plugin-mismatch",
+          "loaded": false,
+          "reason": "react 19.3.1 is outside [18.0.0, 19.0.0)"
+        },
+        {
+          "id": "plugin-future",
+          "loaded": false,
+          "reason": "react 19.3.1 is outside [19.99.0, 20.0.0)"
+        },
+        {
+          "id": "plugin-missing",
+          "loaded": false,
+          "reason": "load failed: Error: asset request failed with 404"
+        }
+      ]
+    },
+    {
+      "id": "A08-01.runtime-versions",
+      "status": "passed",
+      "expected": "Both incompatible React bounds are refused",
+      "actual": {
+        "lower": {
+          "id": "plugin-future",
+          "loaded": false,
+          "reason": "react 19.3.1 is outside [19.99.0, 20.0.0)"
+        },
+        "upper": {
+          "id": "plugin-mismatch",
+          "loaded": false,
+          "reason": "react 19.3.1 is outside [18.0.0, 19.0.0)"
+        }
+      }
+    },
+    {
+      "id": "A08-01.subpaths",
+      "status": "passed",
+      "expected": "All six shared specifiers map into the selected immutable release",
+      "actual": {
+        "imports": {
+          "react": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+          "react/jsx-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+          "react/jsx-dev-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-dev-runtime.js",
+          "react-dom": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+          "react-dom/client": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+          "@fons/web": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js"
+        },
+        "versions": {
+          "react": "19.3.1",
+          "react_dom": "19.3.1",
+          "web_sdk": "0.1.0"
+        }
+      }
+    },
+    {
+      "id": "A08-01.import-graph",
+      "status": "passed",
+      "expected": "Every executable artifact has a complete emitted import/module graph",
+      "actual": {
+        "executable_files": [
+          "assets/index-C7geyz75.js",
+          "plugins/plugin-a/plugin-a.js",
+          "plugins/plugin-b/plugin-b.js",
+          "plugins/plugin-future/plugin-future.js",
+          "plugins/plugin-mismatch/plugin-mismatch.js",
+          "shared/chunks/_commonjsHelpers-C6fGbg64.js",
+          "shared/chunks/index-D4fQbcga.js",
+          "shared/chunks/index-DtUXy-Y7.js",
+          "shared/chunks/index-J9BXxFMG.js",
+          "shared/jsx-dev-runtime.js",
+          "shared/jsx-runtime.js",
+          "shared/react-dom-client.js",
+          "shared/react-dom.js",
+          "shared/react.js",
+          "shared/web-sdk.js"
+        ],
+        "unresolved": [],
+        "private_shared_modules": [],
+        "graph": [
+          {
+            "file": "assets/index-C7geyz75.js",
+            "entry": true,
+            "imports": [
+              "react/jsx-runtime",
+              "react",
+              "react-dom/client",
+              "react-dom",
+              "@fons/web"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "\u0000vite/modulepreload-polyfill.js",
+              "src/main.tsx",
+              "index.html"
+            ],
+            "exports": [],
+            "path": "assets/index-C7geyz75.js",
+            "base": ""
+          },
+          {
+            "file": "jsx-dev-runtime.js",
+            "entry": true,
+            "imports": [
+              "shared/chunks/_commonjsHelpers-C6fGbg64.js"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-dev-runtime.js?commonjs-module",
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react-jsx-dev-runtime.production.js?commonjs-exports",
+              "../node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react-jsx-dev-runtime.production.js",
+              "../node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-dev-runtime.js",
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-dev-runtime.js?commonjs-es-import",
+              "src/shared/jsx-dev-runtime.ts"
+            ],
+            "exports": [
+              "Fragment",
+              "default",
+              "jsxDEV"
+            ],
+            "path": "shared/jsx-dev-runtime.js",
+            "base": "shared/"
+          },
+          {
+            "file": "jsx-runtime.js",
+            "entry": true,
+            "imports": [
+              "shared/chunks/_commonjsHelpers-C6fGbg64.js"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-runtime.js?commonjs-module",
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react-jsx-runtime.production.js?commonjs-exports",
+              "../node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react-jsx-runtime.production.js",
+              "../node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-runtime.js",
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/jsx-runtime.js?commonjs-es-import",
+              "src/shared/jsx-runtime.ts"
+            ],
+            "exports": [
+              "Fragment",
+              "default",
+              "jsx",
+              "jsxs"
+            ],
+            "path": "shared/jsx-runtime.js",
+            "base": "shared/"
+          },
+          {
+            "file": "react-dom-client.js",
+            "entry": true,
+            "imports": [
+              "shared/chunks/_commonjsHelpers-C6fGbg64.js",
+              "shared/chunks/index-J9BXxFMG.js",
+              "shared/chunks/index-DtUXy-Y7.js"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/client.js?commonjs-module",
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.production.js?commonjs-exports",
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/scheduler@0.28.0/node_modules/scheduler/index.js?commonjs-module",
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/scheduler@0.28.0/node_modules/scheduler/cjs/scheduler.production.js?commonjs-exports",
+              "../node_modules/.pnpm/scheduler@0.28.0/node_modules/scheduler/cjs/scheduler.production.js",
+              "../node_modules/.pnpm/scheduler@0.28.0/node_modules/scheduler/index.js",
+              "../node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.production.js",
+              "../node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/client.js",
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/client.js?commonjs-es-import",
+              "src/shared/react-dom-client.ts"
+            ],
+            "exports": [
+              "createRoot",
+              "default",
+              "hydrateRoot"
+            ],
+            "path": "shared/react-dom-client.js",
+            "base": "shared/"
+          },
+          {
+            "file": "react-dom.js",
+            "entry": true,
+            "imports": [
+              "shared/chunks/_commonjsHelpers-C6fGbg64.js",
+              "shared/chunks/index-DtUXy-Y7.js"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/index.js?commonjs-es-import",
+              "src/shared/react-dom.ts"
+            ],
+            "exports": [
+              "createPortal",
+              "default",
+              "flushSync",
+              "preconnect",
+              "prefetchDNS",
+              "preinit",
+              "preinitModule",
+              "preload",
+              "preloadModule",
+              "requestFormReset",
+              "unstable_batchedUpdates",
+              "useFormState",
+              "useFormStatus",
+              "version"
+            ],
+            "path": "shared/react-dom.js",
+            "base": "shared/"
+          },
+          {
+            "file": "react.js",
+            "entry": true,
+            "imports": [
+              "shared/chunks/index-D4fQbcga.js"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "src/shared/react.ts"
+            ],
+            "exports": [
+              "Children",
+              "Component",
+              "Fragment",
+              "Profiler",
+              "PureComponent",
+              "StrictMode",
+              "Suspense",
+              "cloneElement",
+              "createContext",
+              "createElement",
+              "createRef",
+              "default",
+              "forwardRef",
+              "isValidElement",
+              "lazy",
+              "memo",
+              "startTransition",
+              "useCallback",
+              "useContext",
+              "useDebugValue",
+              "useDeferredValue",
+              "useEffect",
+              "useId",
+              "useImperativeHandle",
+              "useInsertionEffect",
+              "useLayoutEffect",
+              "useMemo",
+              "useReducer",
+              "useRef",
+              "useState",
+              "useSyncExternalStore",
+              "useTransition",
+              "version"
+            ],
+            "path": "shared/react.js",
+            "base": "shared/"
+          },
+          {
+            "file": "web-sdk.js",
+            "entry": true,
+            "imports": [
+              "shared/chunks/index-D4fQbcga.js"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "src/shared/web-sdk.ts"
+            ],
+            "exports": [
+              "RouteContext",
+              "ThemeContext",
+              "sdkVersion"
+            ],
+            "path": "shared/web-sdk.js",
+            "base": "shared/"
+          },
+          {
+            "file": "chunks/index-DtUXy-Y7.js",
+            "entry": false,
+            "imports": [
+              "shared/chunks/index-J9BXxFMG.js"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/index.js?commonjs-module",
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom.production.js?commonjs-exports",
+              "../node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom.production.js",
+              "../node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/index.js"
+            ],
+            "exports": [
+              "r"
+            ],
+            "path": "shared/chunks/index-DtUXy-Y7.js",
+            "base": "shared/"
+          },
+          {
+            "file": "chunks/index-D4fQbcga.js",
+            "entry": false,
+            "imports": [
+              "shared/chunks/_commonjsHelpers-C6fGbg64.js",
+              "shared/chunks/index-J9BXxFMG.js"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/index.js?commonjs-es-import"
+            ],
+            "exports": [
+              "R"
+            ],
+            "path": "shared/chunks/index-D4fQbcga.js",
+            "base": "shared/"
+          },
+          {
+            "file": "chunks/index-J9BXxFMG.js",
+            "entry": false,
+            "imports": [],
+            "dynamicImports": [],
+            "modules": [
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/index.js?commonjs-module",
+              "\u0000/workspace/Fons/prototypes/f0/p3-react/node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react.production.js?commonjs-exports",
+              "../node_modules/.pnpm/react@19.3.1/node_modules/react/cjs/react.production.js",
+              "../node_modules/.pnpm/react@19.3.1/node_modules/react/index.js"
+            ],
+            "exports": [
+              "r"
+            ],
+            "path": "shared/chunks/index-J9BXxFMG.js",
+            "base": "shared/"
+          },
+          {
+            "file": "chunks/_commonjsHelpers-C6fGbg64.js",
+            "entry": false,
+            "imports": [],
+            "dynamicImports": [],
+            "modules": [
+              "\u0000commonjsHelpers.js"
+            ],
+            "exports": [
+              "g"
+            ],
+            "path": "shared/chunks/_commonjsHelpers-C6fGbg64.js",
+            "base": "shared/"
+          },
+          {
+            "file": "plugin-a.js",
+            "entry": true,
+            "imports": [
+              "react/jsx-runtime",
+              "react",
+              "@fons/web"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "manifest.json",
+              "src/index.tsx"
+            ],
+            "exports": [
+              "Component",
+              "manifest",
+              "runtime"
+            ],
+            "path": "plugins/plugin-a/plugin-a.js",
+            "base": "plugins/plugin-a/"
+          },
+          {
+            "file": "plugin-b.js",
+            "entry": true,
+            "imports": [
+              "react/jsx-runtime",
+              "react",
+              "@fons/web"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "manifest.json",
+              "src/index.tsx"
+            ],
+            "exports": [
+              "Component",
+              "manifest",
+              "runtime"
+            ],
+            "path": "plugins/plugin-b/plugin-b.js",
+            "base": "plugins/plugin-b/"
+          },
+          {
+            "file": "plugin-mismatch.js",
+            "entry": true,
+            "imports": [
+              "react/jsx-runtime",
+              "react",
+              "@fons/web"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "manifest.json",
+              "src/index.tsx"
+            ],
+            "exports": [
+              "Component",
+              "manifest",
+              "runtime"
+            ],
+            "path": "plugins/plugin-mismatch/plugin-mismatch.js",
+            "base": "plugins/plugin-mismatch/"
+          },
+          {
+            "file": "plugin-future.js",
+            "entry": true,
+            "imports": [
+              "react/jsx-runtime",
+              "react",
+              "@fons/web"
+            ],
+            "dynamicImports": [],
+            "modules": [
+              "manifest.json",
+              "src/index.tsx"
+            ],
+            "exports": [
+              "Component",
+              "manifest",
+              "runtime"
+            ],
+            "path": "plugins/plugin-future/plugin-future.js",
+            "base": "plugins/plugin-future/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "A08-01.network",
+      "status": "passed",
+      "expected": "Real browser requests use only the selected shared runtime URLs",
+      "actual": {
+        "shared_requests": [
+          {
+            "id": 3,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.165Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 4,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.165Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 5,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.165Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 6,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.165Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 7,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.166Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 8,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.175Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/_commonjsHelpers-C6fGbg64.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 9,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.176Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-D4fQbcga.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 10,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.177Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-DtUXy-Y7.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 11,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.181Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-J9BXxFMG.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          }
+        ],
+        "repeated": [],
+        "scripts": [
+          {
+            "id": 2,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.158Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/assets/index-C7geyz75.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 3,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.165Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 4,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.165Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 5,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.165Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 6,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.165Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 7,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.166Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 8,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.175Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/_commonjsHelpers-C6fGbg64.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 9,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.176Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-D4fQbcga.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 10,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.177Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-DtUXy-Y7.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 11,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.181Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-J9BXxFMG.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 14,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.210Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 16,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.241Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          }
+        ]
+      }
+    },
+    {
+      "id": "A08-01.hooks",
+      "status": "passed",
+      "expected": "Hook state remains isolated between plugins",
+      "actual": {
+        "a": "count:2",
+        "b": "count:0"
+      }
+    },
+    {
+      "id": "A08-01.theme",
+      "status": "passed",
+      "expected": "Host context updates reach both plugins",
+      "actual": {
+        "host": "dark",
+        "plugins": [
+          "dark",
+          "dark"
+        ]
+      }
+    },
+    {
+      "id": "A08-01.routing",
+      "status": "passed",
+      "expected": "Plugin navigation updates the Host and both plugins",
+      "actual": {
+        "host": "/detail",
+        "plugins": [
+          "/detail",
+          "/detail"
+        ]
+      }
+    },
+    {
+      "id": "A08-01.optional-404",
+      "status": "passed",
+      "expected": "An actual missing asset returns 404 without blocking compatible plugins",
+      "actual": {
+        "entry": {
+          "id": "plugin-missing",
+          "loaded": false,
+          "reason": "load failed: Error: asset request failed with 404"
+        },
+        "requests": [
+          {
+            "id": 17,
+            "page": "baseline",
+            "at": "2026-11-02T11:53:18.244Z",
+            "method": "HEAD",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-missing.js",
+            "resource_type": "fetch",
+            "post_data": null,
+            "status": 404,
+            "content_type": "application/json; charset=utf-8",
+            "cache_control": "no-store",
+            "failure": "net::ERR_ABORTED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "A08-02.sdk",
+      "status": "passed",
+      "expected": "A server refuses an unsupported client SDK without creating facts",
+      "actual": {
+        "result": {
+          "status": 409,
+          "body": {
+            "code": "UNSUPPORTED_VERSION"
+          },
+          "etag": null,
+          "cache_control": "no-store"
+        },
+        "before": [],
+        "after": []
+      }
+    },
+    {
+      "id": "A08-02.old-write",
+      "status": "passed",
+      "expected": "Old binding and contract writes are refused after L1 to L2, without facts",
+      "actual": {
+        "controls": {
+          "current_l1": {
+            "status": 200,
+            "body": {
+              "code": "OK",
+              "fact": {
+                "id": 1,
+                "value": 1,
+                "generation": "L1"
+              }
+            },
+            "etag": null,
+            "cache_control": "no-store"
+          }
+        },
+        "oldBindingAndContract": {
+          "status": 409,
+          "body": {
+            "code": "STALE_PLAN",
+            "current": "L2"
+          },
+          "etag": null,
+          "cache_control": "no-store"
+        },
+        "oldBinding": {
+          "status": 409,
+          "body": {
+            "code": "STALE_PLAN",
+            "current": "L2"
+          },
+          "etag": null,
+          "cache_control": "no-store"
+        },
+        "oldContract": {
+          "status": 409,
+          "body": {
+            "code": "STALE_PLAN",
+            "current": "L2"
+          },
+          "etag": null,
+          "cache_control": "no-store"
+        },
+        "before": [
+          {
+            "id": 1,
+            "value": 1,
+            "generation": "L1"
+          }
+        ],
+        "after": [
+          {
+            "id": 1,
+            "value": 1,
+            "generation": "L1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "A08-02.refresh",
+      "status": "passed",
+      "expected": "ETag revalidation and browser refresh yield a consistent L2 manifest/runtime",
+      "actual": {
+        "initial": {
+          "status": 200,
+          "body": {
+            "manifest_revision": "L1",
+            "generation": "L1",
+            "binding_revision": "binding-L1",
+            "contract_version": "1.0.0",
+            "shared_runtime": {
+              "versions": {
+                "react": "19.3.1",
+                "react_dom": "19.3.1",
+                "web_sdk": "0.1.0"
+              },
+              "imports": {
+                "react": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+                "react/jsx-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+                "react/jsx-dev-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-dev-runtime.js",
+                "react-dom": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+                "react-dom/client": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+                "@fons/web": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js"
+              }
+            },
+            "plugins": [
+              {
+                "id": "plugin-a",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "19.0.0",
+                    "max_exclusive": "20.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js"
+              },
+              {
+                "id": "plugin-b",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "19.0.0",
+                    "max_exclusive": "20.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js"
+              },
+              {
+                "id": "plugin-mismatch",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "18.0.0",
+                    "max_exclusive": "19.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-mismatch/plugin-mismatch.js"
+              },
+              {
+                "id": "plugin-future",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "19.99.0",
+                    "max_exclusive": "20.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-future/plugin-future.js"
+              },
+              {
+                "id": "plugin-missing",
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-missing.js"
+              }
+            ]
+          },
+          "etag": "\"03ae586579eea2ab55470cc3c93bd19fb160e2c851dd537743eb496de9e9fd39\"",
+          "cache_control": "private, no-cache"
+        },
+        "cached": {
+          "status": 304,
+          "body": "",
+          "etag": "\"03ae586579eea2ab55470cc3c93bd19fb160e2c851dd537743eb496de9e9fd39\"",
+          "cache_control": "private, no-cache"
+        },
+        "revalidated": {
+          "status": 200,
+          "body": {
+            "manifest_revision": "L2",
+            "generation": "L2",
+            "binding_revision": "binding-L2",
+            "contract_version": "2.0.0",
+            "shared_runtime": {
+              "versions": {
+                "react": "19.3.1",
+                "react_dom": "19.3.1",
+                "web_sdk": "0.1.0"
+              },
+              "imports": {
+                "react": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+                "react/jsx-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+                "react/jsx-dev-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-dev-runtime.js",
+                "react-dom": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+                "react-dom/client": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+                "@fons/web": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js"
+              }
+            },
+            "plugins": [
+              {
+                "id": "plugin-a",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "19.0.0",
+                    "max_exclusive": "20.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js"
+              },
+              {
+                "id": "plugin-b",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "19.0.0",
+                    "max_exclusive": "20.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js"
+              },
+              {
+                "id": "plugin-mismatch",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "18.0.0",
+                    "max_exclusive": "19.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-mismatch/plugin-mismatch.js"
+              },
+              {
+                "id": "plugin-future",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "19.99.0",
+                    "max_exclusive": "20.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-future/plugin-future.js"
+              },
+              {
+                "id": "plugin-missing",
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-missing.js"
+              }
+            ]
+          },
+          "etag": "\"0897e2582bb63a85e6d2081427a9412a5e5d3368b0c09a94ac5e2021c6b531ec\"",
+          "cache_control": "private, no-cache"
+        },
+        "refreshed": {
+          "manifest": {
+            "manifest_revision": "L2",
+            "generation": "L2",
+            "binding_revision": "binding-L2",
+            "contract_version": "2.0.0",
+            "shared_runtime": {
+              "versions": {
+                "react": "19.3.1",
+                "react_dom": "19.3.1",
+                "web_sdk": "0.1.0"
+              },
+              "imports": {
+                "react": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+                "react/jsx-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+                "react/jsx-dev-runtime": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-dev-runtime.js",
+                "react-dom": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+                "react-dom/client": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+                "@fons/web": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js"
+              }
+            },
+            "plugins": [
+              {
+                "id": "plugin-a",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "19.0.0",
+                    "max_exclusive": "20.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js"
+              },
+              {
+                "id": "plugin-b",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "19.0.0",
+                    "max_exclusive": "20.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js"
+              },
+              {
+                "id": "plugin-mismatch",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "18.0.0",
+                    "max_exclusive": "19.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-mismatch/plugin-mismatch.js"
+              },
+              {
+                "id": "plugin-future",
+                "shared_runtime": {
+                  "react": "19.3.1",
+                  "react_dom": "19.3.1",
+                  "web_sdk": "0.1.0"
+                },
+                "requires": {
+                  "react": {
+                    "min": "19.99.0",
+                    "max_exclusive": "20.0.0"
+                  },
+                  "web_sdk": {
+                    "min": "0.1.0",
+                    "max_exclusive": "0.2.0"
+                  }
+                },
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-future/plugin-future.js"
+              },
+              {
+                "id": "plugin-missing",
+                "entry": "/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-missing.js"
+              }
+            ]
+          },
+          "report": [
+            {
+              "id": "plugin-a",
+              "loaded": true,
+              "runtime": {
+                "reactIsHostReact": true,
+                "themeIsHostContext": true,
+                "routeIsHostContext": true,
+                "sdkVersion": "0.1.0"
+              }
+            },
+            {
+              "id": "plugin-b",
+              "loaded": true,
+              "runtime": {
+                "reactIsHostReact": true,
+                "themeIsHostContext": true,
+                "routeIsHostContext": true,
+                "sdkVersion": "0.1.0"
+              }
+            },
+            {
+              "id": "plugin-mismatch",
+              "loaded": false,
+              "reason": "react 19.3.1 is outside [18.0.0, 19.0.0)"
+            },
+            {
+              "id": "plugin-future",
+              "loaded": false,
+              "reason": "react 19.3.1 is outside [19.99.0, 20.0.0)"
+            },
+            {
+              "id": "plugin-missing",
+              "loaded": false,
+              "reason": "load failed: Error: asset request failed with 404"
+            }
+          ],
+          "react": "19.3.1",
+          "sdk": "0.1.0"
+        },
+        "current_l2": {
+          "status": 200,
+          "body": {
+            "code": "OK",
+            "fact": {
+              "id": 2,
+              "value": 1,
+              "generation": "L2"
+            }
+          },
+          "etag": null,
+          "cache_control": "no-store"
+        },
+        "facts": [
+          {
+            "id": 1,
+            "value": 1,
+            "generation": "L1"
+          },
+          {
+            "id": 2,
+            "value": 1,
+            "generation": "L2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "A08-02.late-generation",
+      "status": "passed",
+      "expected": "A delayed L1 response cannot update the L2 component",
+      "actual": {
+        "delayed": {
+          "applied": false,
+          "generation": "L1"
+        },
+        "query_value": "none",
+        "generation": "L2"
+      }
+    },
+    {
+      "id": "A08-02.integrity.plugin",
+      "status": "passed",
+      "expected": "The server returns no corrupted plugin bytes and its entry does not execute",
+      "actual": {
+        "path": "plugins/plugin-b/plugin-b.js",
+        "response": {
+          "status": 409,
+          "body": {
+            "code": "ARTIFACT_INTEGRITY",
+            "path": "plugins/plugin-b/plugin-b.js"
+          },
+          "etag": null,
+          "cache_control": "no-store"
+        },
+        "executed": false,
+        "plugin_report": [
+          {
+            "id": "plugin-a",
+            "loaded": true,
+            "runtime": {
+              "reactIsHostReact": true,
+              "themeIsHostContext": true,
+              "routeIsHostContext": true,
+              "sdkVersion": "0.1.0"
+            }
+          },
+          {
+            "id": "plugin-b",
+            "loaded": false,
+            "reason": "load failed: Error: asset request failed with 409"
+          },
+          {
+            "id": "plugin-mismatch",
+            "loaded": false,
+            "reason": "react 19.3.1 is outside [18.0.0, 19.0.0)"
+          },
+          {
+            "id": "plugin-future",
+            "loaded": false,
+            "reason": "react 19.3.1 is outside [19.99.0, 20.0.0)"
+          },
+          {
+            "id": "plugin-missing",
+            "loaded": false,
+            "reason": "load failed: Error: asset request failed with 404"
+          }
+        ],
+        "network": [
+          {
+            "id": 54,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.663Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/manifest",
+            "resource_type": "document",
+            "post_data": null,
+            "status": 200,
+            "content_type": "application/json; charset=utf-8",
+            "cache_control": "private, no-cache",
+            "etag": "\"0897e2582bb63a85e6d2081427a9412a5e5d3368b0c09a94ac5e2021c6b531ec\""
+          },
+          {
+            "id": 55,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.693Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js",
+            "resource_type": "fetch",
+            "post_data": null,
+            "status": 409,
+            "content_type": "application/json; charset=utf-8",
+            "cache_control": "no-store"
+          },
+          {
+            "id": 56,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.700Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/",
+            "resource_type": "document",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/html; charset=utf-8",
+            "cache_control": "no-store"
+          },
+          {
+            "id": 57,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.712Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/assets/index-C7geyz75.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 58,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.718Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 59,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.718Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 60,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.718Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 61,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.718Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 62,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.718Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 63,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.752Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/_commonjsHelpers-C6fGbg64.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 64,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.752Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-D4fQbcga.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 65,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.752Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-DtUXy-Y7.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 66,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.756Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-J9BXxFMG.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 67,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.773Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/manifest",
+            "resource_type": "fetch",
+            "post_data": null,
+            "status": 200,
+            "content_type": "application/json; charset=utf-8",
+            "cache_control": "private, no-cache",
+            "etag": "\"0897e2582bb63a85e6d2081427a9412a5e5d3368b0c09a94ac5e2021c6b531ec\""
+          },
+          {
+            "id": 68,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.779Z",
+            "method": "HEAD",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js",
+            "resource_type": "fetch",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable",
+            "failure": "net::ERR_ABORTED"
+          },
+          {
+            "id": 69,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.784Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 70,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.787Z",
+            "method": "HEAD",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js",
+            "resource_type": "fetch",
+            "post_data": null,
+            "status": 409,
+            "content_type": "application/json; charset=utf-8",
+            "cache_control": "no-store",
+            "failure": "net::ERR_ABORTED"
+          },
+          {
+            "id": 71,
+            "page": "integrity-plugin",
+            "at": "2026-11-02T11:53:18.790Z",
+            "method": "HEAD",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-missing.js",
+            "resource_type": "fetch",
+            "post_data": null,
+            "status": 404,
+            "content_type": "application/json; charset=utf-8",
+            "cache_control": "no-store",
+            "failure": "net::ERR_ABORTED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "A08-02.integrity.shared-chunk",
+      "status": "passed",
+      "expected": "The server returns no corrupted shared chunk bytes and it does not execute",
+      "actual": {
+        "path": "shared/chunks/_commonjsHelpers-C6fGbg64.js",
+        "response": {
+          "status": 409,
+          "body": {
+            "code": "ARTIFACT_INTEGRITY",
+            "path": "shared/chunks/_commonjsHelpers-C6fGbg64.js"
+          },
+          "etag": null,
+          "cache_control": "no-store"
+        },
+        "executed": false,
+        "plugin_report": null,
+        "network": [
+          {
+            "id": 72,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.909Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/manifest",
+            "resource_type": "document",
+            "post_data": null,
+            "status": 200,
+            "content_type": "application/json; charset=utf-8",
+            "cache_control": "private, no-cache",
+            "etag": "\"0897e2582bb63a85e6d2081427a9412a5e5d3368b0c09a94ac5e2021c6b531ec\""
+          },
+          {
+            "id": 73,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.951Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/_commonjsHelpers-C6fGbg64.js",
+            "resource_type": "fetch",
+            "post_data": null,
+            "status": 409,
+            "content_type": "application/json; charset=utf-8",
+            "cache_control": "no-store"
+          },
+          {
+            "id": 74,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.964Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/",
+            "resource_type": "document",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/html; charset=utf-8",
+            "cache_control": "no-store"
+          },
+          {
+            "id": 75,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.979Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/assets/index-C7geyz75.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 76,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.982Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 77,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.982Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 78,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.982Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 79,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.982Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 80,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.983Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 81,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.990Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-D4fQbcga.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          },
+          {
+            "id": 82,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.990Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/_commonjsHelpers-C6fGbg64.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 409,
+            "content_type": "application/json; charset=utf-8",
+            "cache_control": "no-store",
+            "failure": "net::ERR_ABORTED"
+          },
+          {
+            "id": 83,
+            "page": "integrity-shared-chunk",
+            "at": "2026-11-02T11:53:18.990Z",
+            "method": "GET",
+            "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-DtUXy-Y7.js",
+            "resource_type": "script",
+            "post_data": null,
+            "status": 200,
+            "content_type": "text/javascript; charset=utf-8",
+            "cache_control": "public, max-age=31536000, immutable"
+          }
+        ]
+      }
+    },
+    {
+      "id": "A08-01.page-errors",
+      "status": "passed",
+      "expected": "The valid shared-runtime page has no uncaught errors",
+      "actual": []
+    }
+  ],
+  "network": [
+    {
+      "id": 1,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.151Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/",
+      "resource_type": "document",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 2,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.158Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/assets/index-C7geyz75.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 3,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.165Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 4,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.165Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 5,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.165Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 6,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.165Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 7,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.166Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 8,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.175Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/_commonjsHelpers-C6fGbg64.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 9,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.176Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-D4fQbcga.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 10,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.177Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-DtUXy-Y7.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 11,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.181Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-J9BXxFMG.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 12,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.200Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/manifest",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "private, no-cache",
+      "etag": "\"03ae586579eea2ab55470cc3c93bd19fb160e2c851dd537743eb496de9e9fd39\""
+    },
+    {
+      "id": 13,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.203Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 14,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.210Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 15,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.218Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 16,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.241Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 17,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.244Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-missing.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 404,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 18,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.466Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/api/facts",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 19,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.478Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:46503/api/command",
+      "resource_type": "fetch",
+      "post_data": "{\"client_sdk\":\"0.0.9\",\"binding_revision\":\"binding-L1\",\"contract_version\":\"1.0.0\",\"generation\":\"L1\",\"value\":1}",
+      "status": 409,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 20,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.480Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/api/facts",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 21,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.483Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:46503/api/command",
+      "resource_type": "fetch",
+      "post_data": "{\"client_sdk\":\"0.1.0\",\"binding_revision\":\"binding-L1\",\"contract_version\":\"1.0.0\",\"generation\":\"L1\",\"value\":1}",
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 22,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.484Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/manifest",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "private, no-cache",
+      "etag": "\"03ae586579eea2ab55470cc3c93bd19fb160e2c851dd537743eb496de9e9fd39\""
+    },
+    {
+      "id": 23,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.487Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/manifest",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 304,
+      "cache_control": "private, no-cache",
+      "etag": "\"03ae586579eea2ab55470cc3c93bd19fb160e2c851dd537743eb496de9e9fd39\""
+    },
+    {
+      "id": 24,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.489Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/api/query?defer=1",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 25,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.504Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/api/facts",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 26,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.506Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:46503/api/command",
+      "resource_type": "fetch",
+      "post_data": "{\"client_sdk\":\"0.1.0\",\"binding_revision\":\"binding-L1\",\"contract_version\":\"1.0.0\",\"generation\":\"L1\",\"value\":1}",
+      "status": 409,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 27,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.509Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:46503/api/command",
+      "resource_type": "fetch",
+      "post_data": "{\"client_sdk\":\"0.1.0\",\"binding_revision\":\"binding-L1\",\"contract_version\":\"2.0.0\",\"generation\":\"L2\",\"value\":1}",
+      "status": 409,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 28,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.511Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:46503/api/command",
+      "resource_type": "fetch",
+      "post_data": "{\"client_sdk\":\"0.1.0\",\"binding_revision\":\"binding-L2\",\"contract_version\":\"1.0.0\",\"generation\":\"L2\",\"value\":1}",
+      "status": 409,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 29,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.513Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/api/facts",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 30,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.516Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/manifest",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "private, no-cache",
+      "etag": "\"0897e2582bb63a85e6d2081427a9412a5e5d3368b0c09a94ac5e2021c6b531ec\""
+    },
+    {
+      "id": 31,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.519Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/manifest",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "private, no-cache",
+      "etag": "\"0897e2582bb63a85e6d2081427a9412a5e5d3368b0c09a94ac5e2021c6b531ec\""
+    },
+    {
+      "id": 32,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.520Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 33,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.522Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 34,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.524Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-missing.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 404,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 35,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.537Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:46503/api/command",
+      "resource_type": "fetch",
+      "post_data": "{\"client_sdk\":\"0.1.0\",\"binding_revision\":\"binding-L2\",\"contract_version\":\"2.0.0\",\"generation\":\"L2\",\"value\":1}",
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 36,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.540Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/api/facts",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 37,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.543Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/",
+      "resource_type": "document",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 38,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.557Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/assets/index-C7geyz75.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 39,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.558Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 40,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.559Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 41,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.559Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 42,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.562Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 43,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.562Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 44,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.562Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/_commonjsHelpers-C6fGbg64.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 45,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.562Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-D4fQbcga.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 46,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.562Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-J9BXxFMG.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 47,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.562Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-DtUXy-Y7.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 48,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.564Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/manifest",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "private, no-cache",
+      "etag": "\"0897e2582bb63a85e6d2081427a9412a5e5d3368b0c09a94ac5e2021c6b531ec\""
+    },
+    {
+      "id": 49,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.565Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 50,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.566Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 51,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.573Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 52,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.574Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 53,
+      "page": "baseline",
+      "at": "2026-11-02T11:53:18.576Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-missing.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 404,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 54,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.663Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/manifest",
+      "resource_type": "document",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "private, no-cache",
+      "etag": "\"0897e2582bb63a85e6d2081427a9412a5e5d3368b0c09a94ac5e2021c6b531ec\""
+    },
+    {
+      "id": 55,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.693Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 409,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 56,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.700Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/",
+      "resource_type": "document",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 57,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.712Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/assets/index-C7geyz75.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 58,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.718Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 59,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.718Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 60,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.718Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 61,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.718Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 62,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.718Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 63,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.752Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/_commonjsHelpers-C6fGbg64.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 64,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.752Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-D4fQbcga.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 65,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.752Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-DtUXy-Y7.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 66,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.756Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-J9BXxFMG.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 67,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.773Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/manifest",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "private, no-cache",
+      "etag": "\"0897e2582bb63a85e6d2081427a9412a5e5d3368b0c09a94ac5e2021c6b531ec\""
+    },
+    {
+      "id": 68,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.779Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 69,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.784Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-a/plugin-a.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 70,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.787Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-b/plugin-b.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 409,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 71,
+      "page": "integrity-plugin",
+      "at": "2026-11-02T11:53:18.790Z",
+      "method": "HEAD",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/plugins/plugin-missing.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 404,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 72,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.909Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/manifest",
+      "resource_type": "document",
+      "post_data": null,
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "private, no-cache",
+      "etag": "\"0897e2582bb63a85e6d2081427a9412a5e5d3368b0c09a94ac5e2021c6b531ec\""
+    },
+    {
+      "id": 73,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.951Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/_commonjsHelpers-C6fGbg64.js",
+      "resource_type": "fetch",
+      "post_data": null,
+      "status": 409,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 74,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.964Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/",
+      "resource_type": "document",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "cache_control": "no-store"
+    },
+    {
+      "id": 75,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.979Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/assets/index-C7geyz75.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 76,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.982Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/jsx-runtime.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 77,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.982Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 78,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.982Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom-client.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 79,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.982Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/react-dom.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 80,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.983Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/web-sdk.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 81,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.990Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-D4fQbcga.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    },
+    {
+      "id": 82,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.990Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/_commonjsHelpers-C6fGbg64.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 409,
+      "content_type": "application/json; charset=utf-8",
+      "cache_control": "no-store",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "id": 83,
+      "page": "integrity-shared-chunk",
+      "at": "2026-11-02T11:53:18.990Z",
+      "method": "GET",
+      "url": "http://127.0.0.1:46503/assets/7cd1108f450efc93d86e6d606f1c206980aaeba11bae61f766cf8229b10aee76/shared/chunks/index-DtUXy-Y7.js",
+      "resource_type": "script",
+      "post_data": null,
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "cache_control": "public, max-age=31536000, immutable"
+    }
+  ],
+  "uncaught_page_errors": [],
+  "expected_integrity_failures": [],
+  "verdict": "passed"
+}

@@ -81,6 +81,8 @@ These are explicitly missing inputs, not approved defaults. Subsystem documents 
 
 This delivery supplies design-determined Schemas, durable constraints, management protocols, digests, and expired-key recognition rather than leaving implementers to invent them independently. Structural checks close representation issues only. Actual Go/database/browser compatibility still needs O07 implementation evidence. Document authors cannot infer a pass for other unverified items.
 
+F0 now has [executable prototype entries and case-level evidence collection](../f0-prototypes.md). The Go/PG/Wasm/browser results address selected Linux candidate combinations; the prototype record does not close these items wholesale. Native Windows arm64, minimum-version qualification, the distribution-license decision, and formal SDK/platform acceptance remain open.
+
 ## 5. Traceability and delivery record
 
 Traceability follows main-design scope → AR invariant → subsystem contract → A ID and detailed case → implementation version/test entry → actual evidence. New requirements first identify changes to existing constraints instead of becoming ownerless tasks.
