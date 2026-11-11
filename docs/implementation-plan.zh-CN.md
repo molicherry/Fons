@@ -24,7 +24,7 @@ F0 风险原型
 
 F0 的原型可以并行，F2b/F2c 的独立工作也可提前开展。阶段之间按共享契约和验收结果衔接，不要求所有开发严格串行。遇到平台设备或依赖阻塞时，记录未通过项并继续不依赖它的工作；不能据此将该阶段标记完成。
 
-当前产品执行范围（维护者于 2026-11-06 指定）：暂缓两个 ARM64 目标，继续独立 F1 工作。当前原生回归目标为 Linux amd64，Windows amd64 原生执行仍待补。F0-E04 保留原 blocked 判定；下列四平台要求仍是更广的设计／发行目标；本次例外仅暂缓 ARM64，不免除 Windows amd64 原生最小验证。参见[决策记录](notes/implemented/architecture/2026-11-06-f1-headless.zh-CN.md)。
+当前产品执行范围（维护者于 2026-11-06 指定）：暂缓两个 ARM64 目标，继续独立 F1 工作。Linux amd64 与 Windows Server 2022 amd64 原生最小回归现已通过，原始报告及已测源码提交见 [F1 证据索引](evidence/f1/index.json)。F0-E04 保留原 blocked 判定；下列四平台要求仍是更广的设计／发行目标；本次例外仅暂缓 ARM64，不免除 Windows amd64 原生最小验证。参见[决策记录](notes/implemented/architecture/2026-11-06-f1-headless.zh-CN.md)。
 
 ## 2. F0：先证明关键假设
 

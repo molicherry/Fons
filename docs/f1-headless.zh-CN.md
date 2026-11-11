@@ -4,7 +4,7 @@
 
 F1 现已有可运行的本地应用：初始化 SQLite、启动单个前台 Host、转换文本、原子保存结果和回执、查询，并在重启后恢复。这是 CORE-10 的内部实现，尚未发布 Go SDK。组合根把示例注入内核，内核不导入业务规则或 SQLite。
 
-维护者于 2026-11-06 明确当前产品没有 ARM64 要求，故暂缓 ARM64。本轮执行验证针对 Linux amd64；Windows amd64 有适配、构建检查及原生 CI／用例，原生执行仍待补充。两个 ARM64 目标均暂缓，F0 原 Windows arm64 结果保留 blocked。本次限定范围交付不等于原四平台 F1/F3/F4 退出条件全部满足，也不改写历史证据。
+维护者于 2026-11-06 明确当前产品没有 ARM64 要求，故暂缓 ARM64。Linux amd64 与 Windows Server 2022 amd64 现已通过[原生 CI 执行](https://github.com/molicherry/Fons/actions/runs/43073428294)，包括普通账户 SID／ACL 拒绝用例。两个 ARM64 目标均暂缓，F0 原 Windows arm64 结果保留 blocked。本次限定范围交付不等于原四平台 F1/F3/F4 退出条件全部满足，也不改写历史证据。
 
 ## 运行应用
 
@@ -93,4 +93,4 @@ npm run verify:f1 -- --go /path/to/go1.26.0/bin/go
 
 Windows amd64 原生检查使用 `npm run verify:f1:windows`。Windows CI 会创建第二个普通账户验证跨账户 ACL 拒绝，并在结束后清理。手工原生运行需要 `FONS_WINDOWS_TEST_USERNAME` 和 `FONS_WINDOWS_TEST_PASSWORD`，指向单独准备的普通本机账户；缺少前置条件时记录 blocked。该入口独立于 Linux 性能验收，构建本身不能使 Windows 原生验收通过。
 
-[验收映射](f1-acceptance.zh-CN.md) 区分已测范围、不可用平台和后续子系统用例。Windows 原生、ARM64、公共 SDK 兼容、插件／多源流程、在线升级、purge 和发行级长稳负载验证均不属于本次已验证交付。O02 发行许可仍未决。
+[验收映射](f1-acceptance.zh-CN.md) 区分已测范围、不可用平台和后续子系统用例。Windows 服务安装、ARM64、公共 SDK 兼容、插件／多源流程、在线升级、purge 和发行级长稳负载验证均不属于本次已验证交付。O02 发行许可仍未决。

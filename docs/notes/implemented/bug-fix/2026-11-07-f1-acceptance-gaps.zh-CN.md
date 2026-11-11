@@ -41,3 +41,5 @@ Windows 原生仍为 **not-run**：在 Linux 实际调用其入口，正确返�
 首次远端 CI 还暴露既有 F0 工作流解析错误：job 级 env 不能使用 runner.temp。现改为前置 step 从 RUNNER_TEMP 写入 GITHUB_ENV，三个临时路径不变，F0 实验代码及历史判定不变。
 
 Windows 首次原生执行已通过全部必需管道／ACL／业务闭环用例，但发现备份测试把规范化小写路径与原始大小写直接比较，现让期望值使用生产相同的规范化。Windows checkout 还把源码转为 CRLF，现通过 .gitattributes 显式统一文本为 LF，并由两个证据运行器记录该文件，避免嵌入迁移 SQL 与源码摘要随操作系统漂移。不改变存储 schema 或验收阈值。
+
+2026-11-12 已完成当前 amd64 范围的远端验证：[F1 CI 43073428294](https://github.com/molicherry/Fons/actions/runs/43073428294) 通过 Linux 296 与 Windows Server 2022 原生 279 个测试／子用例，失败和跳过均为 0，五项必需 Windows 用例全部通过。原始报告、源码摘要及产物来源由证据索引保留并固定至 b5f5712。上文 Windows not-run 描述的是仅完成本地验证时的阶段。[F0 CI 43073428018](https://github.com/molicherry/Fons/actions/runs/43073428018) 的真实 Linux 实验也已通过；暂缓的 Windows arm64 用例继续使结果保持 linux=passed／global=blocked。

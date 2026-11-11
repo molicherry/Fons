@@ -4,7 +4,7 @@ English | [简体中文](f1-headless.zh-CN.md)
 
 F1 now has a runnable local application: initialize SQLite, start one foreground Host, transform text, atomically save the result and receipt, query it, and recover after restart. This is an internal implementation of CORE-10, not a published Go SDK. The application composition root injects the example into the kernel; the kernel imports neither its business rules nor SQLite.
 
-The maintainer deferred ARM64 on 2026-11-06 because the current product does not target it. This iteration verifies Linux amd64; Windows amd64 has adapter/build checks and native CI/tests but still needs native execution. Both ARM64 targets are deferred. F0's original Windows arm64 result remains blocked. This scoped delivery does not establish the original four-platform F1/F3/F4 exit conditions or change historical evidence.
+The maintainer deferred ARM64 on 2026-11-06 because the current product does not target it. Linux amd64 and Windows Server 2022 amd64 now have passing native [CI execution](https://github.com/molicherry/Fons/actions/runs/43073428294), including the ordinary-account SID/ACL denial case. Both ARM64 targets are deferred. F0's original Windows arm64 result remains blocked. This scoped delivery does not establish the original four-platform F1/F3/F4 exit conditions or change historical evidence.
 
 ## Run the application
 
@@ -93,4 +93,4 @@ npm run verify:f1 -- --go /path/to/go1.26.0/bin/go
 
 Native Windows amd64 checks use `npm run verify:f1:windows`. The Windows CI job provisions an ordinary second account for cross-account ACL rejection and removes it afterward. A manual native run needs `FONS_WINDOWS_TEST_USERNAME` and `FONS_WINDOWS_TEST_PASSWORD` for an independently provisioned ordinary local account; missing prerequisites produce a blocked result. This entry is separate from Linux performance acceptance, and compilation alone never passes native Windows acceptance.
 
-The [acceptance mapping](f1-acceptance.md) distinguishes tested scope from unavailable platform and later-subsystem cases. Windows native, ARM64, public SDK compatibility, plugin/multi-source flows, online upgrades, purge and release-grade load/growth qualification remain outside this verified delivery. O02 distribution licensing is still undecided.
+The [acceptance mapping](f1-acceptance.md) distinguishes tested scope from unavailable platform and later-subsystem cases. Windows service installation, ARM64, public SDK compatibility, plugin/multi-source flows, online upgrades, purge and release-grade load/growth qualification remain outside this verified delivery. O02 distribution licensing is still undecided.

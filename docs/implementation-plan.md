@@ -24,7 +24,7 @@ F0 risk prototypes
 
 F0 prototypes may proceed in parallel, and independent F2b/F2c work may start early. Shared contracts and acceptance results connect stages; all development need not be strictly serial. When platform hardware or dependencies block work, record the unpassed items and continue unrelated work without marking the blocked stage complete.
 
-Current product execution scope (maintainer direction, 2026-11-06): defer both ARM64 targets and proceed with independent F1 work. Linux amd64 is the current native regression target; Windows amd64 native execution remains pending. F0-E04 retains its original blocked verdict. The four-platform requirements below remain the broader design/release target; this exception defers ARM64 only and does not waive minimum native Windows amd64 verification. See the [decision record](notes/implemented/architecture/2026-11-06-f1-headless.md).
+Current product execution scope (maintainer direction, 2026-11-06): defer both ARM64 targets and proceed with independent F1 work. Native Linux amd64 and Windows Server 2022 amd64 minimum regression now pass; their original CI reports and source commit are retained in the [F1 evidence index](evidence/f1/index.json). F0-E04 retains its original blocked verdict. The four-platform requirements below remain the broader design/release target; this exception defers ARM64 only and does not waive minimum native Windows amd64 verification. See the [decision record](notes/implemented/architecture/2026-11-06-f1-headless.md).
 
 ## 2. F0: Prove the Critical Assumptions First
 
