@@ -4,7 +4,7 @@ English | [简体中文](docs/README.zh-CN.md)
 
 Fons is a general application and plugin framework with a Go backend and a database as the source of authoritative state. It offers an optional TypeScript + React frontend and also supports headless applications.
 
-**Current status: design stage.** The repository does not yet contain a runnable framework, SDK, or release artifact. The capabilities below are design targets; support claims require implementation and acceptance evidence.
+**Current status: F1 local headless implementation.** The repository has a runnable SQLite application and local CLI, with Linux amd64 regression evidence. Public SDKs and the wider plugin/multi-source framework remain design targets; no release or four-platform support is claimed. ARM64 is deferred for the current product iteration.
 
 - SQLite by default, with planned PostgreSQL primary storage and optional additional data sources.
 - Trusted built-in Go modules, bounded Wasm processing plugins, and trusted React presentation plugins.
@@ -18,11 +18,12 @@ Fons is a general application and plugin framework with a Go backend and a datab
 - [Detailed design delivery index](docs/detailed-design/README.md): core, plugins, Web, data sources, durable execution, handoff criteria, and open items.
 - [Acceptance specification](docs/acceptance-spec.md): fixtures, fault triggers, expected results, and evidence for A01–A12.
 - [Implementation plan](docs/implementation-plan.md): implementation batches, dependencies, and exit conditions.
+- [F1 headless application](docs/f1-headless.md): build, initialize, invoke, recover and verify the current SQLite application.
 - [F0 prototype execution](docs/f0-prototypes.md): disposable experiments, case coverage, reproduction, and native-platform blockers.
 - [Engineering and decision-note rules](docs/development.md): common rules, note states, and verification boundaries for all contributors.
 - [Contributing](docs/CONTRIBUTING.md): entry points, submission requirements, and checks.
 
-The design baseline establishes shared contracts and subsystem designs. Disposable F0 experiments now have executable entries and scoped evidence under `prototypes/f0`; these are not a runnable framework, a frozen SDK, or four-platform qualification. Subsequent implementation develops the minimal business flow, independent UI, multiple data sources, and release capabilities. A detailed-design draft does not imply frozen contracts or passed acceptance. Talus contributes representative scenarios early; formal migration follows the framework release.
+The design baseline establishes shared contracts and subsystem designs. Disposable F0 experiments remain under `prototypes/f0`; the separate root Go module implements the fixed F1 business flow. See the [F1 acceptance mapping](docs/f1-acceptance.md) for actual coverage and remaining boundaries. Independent UI, multiple sources, SDK publication and release qualification remain later work. A detailed-design draft does not imply frozen contracts or passed acceptance. Talus contributes representative scenarios early; formal migration follows the framework release.
 
 Fons, `fons`, and `@fons/web` are working names. Distribution licensing, exact dependency versions, and the formal support matrix will be decided in their respective stages.
 

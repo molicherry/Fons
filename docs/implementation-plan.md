@@ -4,7 +4,7 @@ English | [简体中文](implementation-plan.zh-CN.md)
 
 Updated: 2026-10-31. Based on the [project design v0.3](design.md), [architecture constraints](architecture-constraints.md), and [detailed design](detailed-design/README.md).
 
-The repository is at the design-baseline stage, with no running implementation, performance data, or platform acceptance results. This document is for the subsequent implementation team and divides the design into development batches that can be demonstrated and verified independently. The current design assignment covers architecture, detailed design, and acceptance specifications, rather than prototype or framework code; delivery order and status are in the detailed design index. Every code batch must also deliver usage examples, necessary behavior tests, and evidence. Directory/interface counts alone do not establish progress.
+The design baseline defines the target batches below. As of 2026-11-06, disposable F0 experiments and a first runnable F1 SQLite headless application are present; the [F1 acceptance mapping](f1-acceptance.md) records executed scope and gaps. This is not a public SDK, release artifact, or completed four-platform acceptance. Every code batch delivers usage examples, behavior tests and evidence; directory/interface counts alone do not establish progress.
 
 Every batch follows the [engineering and decision-recording rules](development.md): search for and maintain relevant notes before nontrivial decisions, and change status only after actual completion and verification. The shared rules and development checks already in the repository do not mean F0 risk prototypes or framework features are complete.
 
@@ -23,6 +23,8 @@ F0 risk prototypes
 ```
 
 F0 prototypes may proceed in parallel, and independent F2b/F2c work may start early. Shared contracts and acceptance results connect stages; all development need not be strictly serial. When platform hardware or dependencies block work, record the unpassed items and continue unrelated work without marking the blocked stage complete.
+
+Current product execution scope (maintainer direction, 2026-11-06): defer both ARM64 targets and proceed with independent F1 work. Linux amd64 is the current native regression target; Windows amd64 native execution remains pending. F0-E04 retains its original blocked verdict. The four-platform requirements below remain the broader design/release target; this exception defers ARM64 only and does not waive minimum native Windows amd64 verification. See the [decision record](notes/implemented/architecture/2026-11-06-f1-headless.md).
 
 ## 2. F0: Prove the Critical Assumptions First
 

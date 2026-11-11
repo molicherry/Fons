@@ -1,0 +1,78 @@
+name: F1 headless application
+
+on:
+  push:
+    branches: [main, 'feat/f1-*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-amd64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.0'
+          cache: true
+          cache-dependency-path: go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Native Linux regression and separate Windows cross-build
+        run: npm run verify:f1 -- --out "$RUNNER_TEMP/f1-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f1-linux-amd64-evidence
+          path: ${{ runner.temp }}/f1-evidence
+
+  windows-amd64:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.0'
+          cache: true
+          cache-dependency-path: go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare an ordinary local account for negative ACL acceptance
+        shell: pwsh
+        run: |
+          $testUser = 'fons_acl_' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+          $testPassword = 'F1!a9' + [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+          Write-Output "::add-mask::$testPassword"
+          $securePassword = ConvertTo-SecureString $testPassword -AsPlainText -Force
+          $account = New-LocalUser -Name $testUser -Password $securePassword -AccountNeverExpires -PasswordNeverExpires -ErrorAction Stop
+          "FONS_WINDOWS_TEST_USERNAME=$testUser" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $users = Get-LocalGroup -SID 'S-1-5-32-545'
+          if (-not (Get-LocalGroupMember -Group $users -ErrorAction Stop | Where-Object { $_.SID -eq $account.SID })) {
+            Add-LocalGroupMember -Group $users -Member $account -ErrorAction Stop
+          }
+          "FONS_WINDOWS_TEST_PASSWORD=$testPassword" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Native Windows workflow, pipe, identity and file acceptance
+        shell: pwsh
+        run: node scripts/verify-f1-windows.mjs --out "$env:RUNNER_TEMP/f1-windows-evidence"
+      - name: Remove the temporary test account
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:FONS_WINDOWS_TEST_USERNAME) {
+            Remove-LocalUser -Name $env:FONS_WINDOWS_TEST_USERNAME -ErrorAction Stop
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f1-windows-amd64-native-evidence
+          path: ${{ runner.temp }}/f1-windows-evidence
