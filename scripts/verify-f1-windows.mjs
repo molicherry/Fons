@@ -49,7 +49,7 @@ function collect(path) {
   }
 }
 for (const path of ['cmd', 'internal', 'examples', 'tests/f1']) collect(path);
-for (const path of ['go.mod', 'go.sum', 'scripts/verify-f1-windows.mjs', '.github/workflows/f1-headless.yml', 'docs/acceptance-spec.md', 'docs/implementation-plan.md', 'docs/detailed-design/core.md']) manifest.sources[path] = hash(readFileSync(join(root,path)));
+for (const path of ['go.mod', 'go.sum', '.gitattributes', 'scripts/verify-f1-windows.mjs', '.github/workflows/f1-headless.yml', 'docs/acceptance-spec.md', 'docs/implementation-plan.md', 'docs/detailed-design/core.md']) manifest.sources[path] = hash(readFileSync(join(root,path)));
 function save(verdict) {
   manifest.verdict = verdict; manifest.finished_at = timestamp();
   writeFileSync(join(options.out, 'run.json'), `${JSON.stringify(manifest,null,2)}\n`);

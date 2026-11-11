@@ -51,7 +51,7 @@ function collect(path) {
   }
 }
 for (const path of ['cmd', 'internal', 'examples', 'tests/f1']) collect(path);
-for (const path of ['go.mod','go.sum','package.json','scripts/verify-f1.mjs','scripts/verify-f1-windows.mjs','.github/workflows/f1-headless.yml','docs/acceptance-spec.md','docs/implementation-plan.md','docs/detailed-design/core.md','docs/f1-acceptance.md','docs/f1-acceptance.zh-CN.md']) {
+for (const path of ['go.mod','go.sum','package.json','.gitattributes','scripts/verify-f1.mjs','scripts/verify-f1-windows.mjs','.github/workflows/f1-headless.yml','docs/acceptance-spec.md','docs/implementation-plan.md','docs/detailed-design/core.md','docs/f1-acceptance.md','docs/f1-acceptance.zh-CN.md']) {
   if (existsSync(join(root,path))) manifest.sources[path] = hash(readFileSync(join(root,path)));
 }
 function save(verdict) {

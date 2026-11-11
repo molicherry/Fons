@@ -128,7 +128,8 @@ func TestBackupIncludesUncheckpointedWALAndRestoreChangesIdentities(t *testing.T
 		t.Fatal(err)
 	}
 	c, err := LoadConfig(config)
-	if err != nil || c.AppID != "backup-app" || c.Location != location {
+	canonical, canonicalErr := local.NormalizeDatabase(location)
+	if err != nil || canonicalErr != nil || c.AppID != "backup-app" || c.Location != canonical {
 		t.Fatalf("restored bootstrap: %+v %v", c, err)
 	}
 	ro, conn, err := openSnapshot(ctx, location, true)

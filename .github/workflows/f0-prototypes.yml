@@ -39,15 +39,17 @@ jobs:
           --health-retries 20
     env:
       F0_PG_DSN: postgres://postgres:f0proto@127.0.0.1:55432/fons?sslmode=disable
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/f0-browsers
-      XDG_DATA_HOME: ${{ runner.temp }}/f0-data
-      XDG_CACHE_HOME: ${{ runner.temp }}/f0-cache
     steps:
       - name: Checkout source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Configure temporary development directories
+        run: |
+          echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/f0-browsers" >> "$GITHUB_ENV"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/f0-data" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/f0-cache" >> "$GITHUB_ENV"
       - name: Set up Go
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:

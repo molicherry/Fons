@@ -37,3 +37,7 @@ The final review additionally repaired domain-writer borrowing: previously obtai
 Windows native execution remains **not-run**: its entry was run on Linux and correctly returned exit 2 / blocked. A supplied CI job and cross-build do not close A02-05/A04-04/platform native acceptance. ARM64 remains deferred. This record covers delivered fixes and test infrastructure, not completion of that pending runtime acceptance.
 
 Pre-commit verification on 2026-11-12 removed a trailing blank line in embedded migration SQL and refreshed the full run and manual CLI evidence; all 296 test/subcases and five checks passed again. Previous evidence is retained.
+
+The first remote CI attempt also exposed a pre-existing F0 workflow parse error: runner.temp is unavailable in job-level env. Its three temporary paths now come from RUNNER_TEMP in an early step via GITHUB_ENV; the F0 experiment code and historical verdicts are unchanged.
+
+Native Windows first execution passed all required pipe/ACL/workflow cases but found a backup-test expectation comparing a canonical lowercase path to the original spelling. The expectation now uses the same canonicalization as production. Windows checkout also converted source bytes to CRLF, so repository text now explicitly uses LF via .gitattributes (captured by both evidence runners), keeping embedded migration SQL and source digests stable across operating systems. This changes neither the storage schema nor the acceptance thresholds.
