@@ -12,6 +12,7 @@ import (
 	"fons.dev/fons/internal/controlwire"
 	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/fault"
+	"fons.dev/fons/internal/modules/events"
 	"fons.dev/fons/internal/storage"
 	"fons.dev/fons/internal/testdb"
 )
@@ -138,6 +139,44 @@ func TestOptionalDataDisabled(t *testing.T) {
 		o.reject(m, args{}, "UNSUPPORTED_VERSION")
 	}
 	o.save("independent", "0", "  standalone ")
+}
+
+func TestRepairDelivery(t *testing.T) {
+	ctx := t.Context()
+	root := t.TempDir()
+	cfg, e := Init(ctx, root, Config{App: "repair", Driver: "sqlite", Events: true})
+	if e != nil {
+		t.Fatal(e)
+	}
+	h, e := open(ctx, root, cfg, false, "")
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer h.close()
+	o := operator{t, h}
+	o.save("counter", "0", "change")
+	out := events.Outbox{Source: h.primary}
+	claim, e := out.Claim(ctx)
+	if e != nil || claim == nil {
+		t.Fatal(e)
+	}
+	if e = out.Finish(ctx, *claim, fault.New("FORBIDDEN", "test")); e != nil {
+		t.Fatal(e)
+	}
+	status := o.call("event.status", args{"source_id": "primary"})
+	if status["failed_event_id"] != claim.Event.ID || status["failed_attempt"] != "1" || status["last_error_code"] != "FORBIDDEN" {
+		t.Fatal(status)
+	}
+	params := args{"source_id": "primary", "event_id": claim.Event.ID, "expected_attempt": "1"}
+	o.call("event.resume", params)
+	o.reject("event.resume", params, "CONFLICT")
+	if e = h.pumpEvents(ctx); e != nil {
+		t.Fatal(e)
+	}
+	status = o.call("event.status", args{"source_id": "primary"})
+	if status["failed"] != "0" || status["acknowledged_sequence"] != "1" || status["failed_event_id"] != nil {
+		t.Fatal(status)
+	}
 }
 
 func TestWorkspaceStores(t *testing.T) {

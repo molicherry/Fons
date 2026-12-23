@@ -196,6 +196,23 @@ func (h *Host) executionCall(c context.Context, method string, raw json.RawMessa
 		return nil, disabled()
 	}
 	switch method {
+	case "event.resume":
+		var v struct {
+			ID      string `json:"source_id"`
+			Event   string `json:"event_id"`
+			Attempt int64  `json:"expected_attempt,string"`
+		}
+		if e := decode(raw, &v); e != nil {
+			return nil, e
+		}
+		d, e := h.eventSource(c, v.ID)
+		if e != nil {
+			return nil, e
+		}
+		if e = (events.Outbox{Source: d}).Resume(c, recordConsumer, v.Event, v.Attempt); e != nil {
+			return nil, e
+		}
+		return map[string]string{"resumed_event_id": v.Event}, nil
 	case "event.retire":
 		var v struct {
 			ID        string `json:"source_id"`
@@ -225,14 +242,24 @@ func (h *Host) executionCall(c context.Context, method string, raw json.RawMessa
 		if e != nil {
 			return nil, e
 		}
-		var last, floor, ack, failed int64
+		var last, floor, ack, failed, attempt int64
+		var eventID, code string
 		e = d.Read(c, func(x context.Context, tx storage.Tx) error {
 			if e := tx.QueryRow(x, `SELECT e.last_sequence,e.retention_floor,s.acknowledged_sequence FROM event_streams e JOIN event_subscriptions s ON e.app_id=s.app_id AND e.source_namespace=s.source_namespace AND e.stream_id=s.stream_id WHERE e.app_id=? AND e.source_namespace=? AND e.stream_id=? AND s.consumer_id=?`, d.AppID(), d.Namespace(), recordStream, recordConsumer).Scan(&last, &floor, &ack); e != nil {
 				return e
 			}
-			return tx.QueryRow(x, `SELECT COUNT(*) FROM outbox_deliveries WHERE app_id=? AND source_namespace=? AND consumer_id=? AND state='failed'`, d.AppID(), d.Namespace(), recordConsumer).Scan(&failed)
+			if e := tx.QueryRow(x, `SELECT COUNT(*) FROM outbox_deliveries WHERE app_id=? AND source_namespace=? AND consumer_id=? AND state='failed'`, d.AppID(), d.Namespace(), recordConsumer).Scan(&failed); e != nil || failed == 0 {
+				return e
+			}
+			return tx.QueryRow(x, `SELECT event_id,attempt,last_error_code FROM outbox_deliveries WHERE app_id=? AND source_namespace=? AND consumer_id=? AND state='failed' ORDER BY event_id LIMIT 1`, d.AppID(), d.Namespace(), recordConsumer).Scan(&eventID, &attempt, &code)
 		})
-		return map[string]string{"last_sequence": decimal(last), "retention_floor": decimal(floor), "acknowledged_sequence": decimal(ack), "failed": decimal(failed)}, e
+		result := map[string]string{"last_sequence": decimal(last), "retention_floor": decimal(floor), "acknowledged_sequence": decimal(ack), "failed": decimal(failed)}
+		if failed > 0 {
+			result["failed_event_id"] = eventID
+			result["failed_attempt"] = decimal(attempt)
+			result["last_error_code"] = code
+		}
+		return result, e
 	default:
 		return nil, fault.New("NOT_FOUND", "workspace.event")
 	}

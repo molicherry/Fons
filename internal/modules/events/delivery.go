@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"math"
 
 	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/fault"
@@ -44,7 +45,9 @@ func (o Outbox) Claim(ctx context.Context) (delivery *Delivery, err error) {
 		if sum, e2 := e.digest(); e2 != nil || sum != e.Digest {
 			return fault.New("CONFLICT", "event.digest")
 		}
-		if d.Attempt >= ex.Attempts {
+		// After exhausting the automatic budget only an explicit Resume
+		// can put this event back into pending, for one more claim.
+		if d.Attempt == math.MaxInt64 || d.Attempt >= ex.Attempts && state == "dispatching" {
 			_, err = tx.Exec(c, `UPDATE outbox_deliveries SET state='failed',last_error_code='claim.exhausted' WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state=? AND attempt=? AND COALESCE(claim_id,'')=?`, e.App, e.Namespace, e.ID, d.Consumer, state, d.Attempt, oldID)
 			return err
 		}
@@ -74,6 +77,9 @@ func (o Outbox) Finish(ctx context.Context, d Delivery, sendErr error) error {
 	if e.App != own.AppID || e.Namespace != o.Source.Namespace() {
 		return fault.New("INVALID_ARGUMENT", "event.source")
 	}
+	if digest, err := e.digest(); err != nil || digest != e.Digest {
+		return fault.New("CONFLICT", "event.digest")
+	}
 	state := "acknowledged"
 	var ack, code any = now, nil
 	next := now
@@ -87,14 +93,22 @@ func (o Outbox) Finish(ctx context.Context, d Delivery, sendErr error) error {
 		}
 	}
 	return o.Source.Update(ctx, func(c context.Context, tx storage.Tx) error {
-		err := ex.Changed(tx.Exec(c, `UPDATE outbox_deliveries SET state=?,acknowledged_at=?,last_error_code=?,next_attempt_at=? WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state='dispatching' AND attempt=? AND claim_id=? AND claim_lineage=? AND claim_term=? AND claim_epoch=?`, state, ack, code, next, e.App, e.Namespace, e.ID, d.Consumer, d.Attempt, d.ClaimID, own.OwnerLineage, own.OwnerTerm, own.HostEpoch))
+		err := ex.Changed(tx.Exec(c, `UPDATE outbox_deliveries SET state=?,acknowledged_at=?,last_error_code=?,next_attempt_at=? WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state='dispatching' AND attempt=? AND claim_id=? AND claim_lineage=? AND claim_term=? AND claim_epoch=? AND EXISTS (SELECT 1 FROM outbox_events WHERE app_id=? AND source_namespace=? AND event_id=? AND payload_digest=?)`, state, ack, code, next, e.App, e.Namespace, e.ID, d.Consumer, d.Attempt, d.ClaimID, own.OwnerLineage, own.OwnerTerm, own.HostEpoch, e.App, e.Namespace, e.ID, e.Digest))
 		if err != nil || sendErr != nil {
 			return err
 		}
-		if e.Sequence < 1 {
-			return fault.New("CONFLICT", "event.sequence")
-		}
-		return ex.Changed(tx.Exec(c, `UPDATE event_subscriptions SET acknowledged_sequence=? WHERE app_id=? AND source_namespace=? AND stream_id=? AND consumer_id=? AND acknowledged_sequence=? AND EXISTS (SELECT 1 FROM outbox_events WHERE app_id=? AND source_namespace=? AND stream_id=? AND event_id=? AND stream_sequence=? AND payload_digest=?)`, e.Sequence, e.App, e.Namespace, e.Stream, d.Consumer, e.Sequence-1, e.App, e.Namespace, e.Stream, e.ID, e.Sequence, e.Digest))
+		return ex.Changed(tx.Exec(c, `UPDATE event_subscriptions SET acknowledged_sequence=? WHERE app_id=? AND source_namespace=? AND stream_id=? AND consumer_id=? AND acknowledged_sequence=?`, e.Sequence, e.App, e.Namespace, e.Stream, d.Consumer, e.Sequence-1))
+	})
+}
+
+// Resume is an operator action after repair, never a worker fallback.
+// A replay against another failed attempt cannot authorize a new claim.
+func (o Outbox) Resume(ctx context.Context, consumer, eventID string, attempt int64) error {
+	if !ex.Names(consumer, eventID) || attempt < 1 || attempt == math.MaxInt64 {
+		return fault.New("INVALID_ARGUMENT", "event.resume")
+	}
+	return o.Source.Update(ctx, func(c context.Context, tx storage.Tx) error {
+		return ex.Changed(tx.Exec(c, `UPDATE outbox_deliveries SET state='pending',next_attempt_at=? WHERE app_id=? AND source_namespace=? AND consumer_id=? AND event_id=? AND attempt=? AND state='failed'`, o.Clock.Millis(), o.Source.AppID(), o.Source.Namespace(), consumer, eventID, attempt))
 	})
 }
 

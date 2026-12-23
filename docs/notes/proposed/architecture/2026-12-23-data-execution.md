@@ -28,6 +28,8 @@ A race-enabled integration run caught a clean restart racing PostgreSQL socket t
 
 A single five-second startup gate cannot contain several separate three-second connection deadlines. Load the fixed primary inventory first, probe enabled additional databases concurrently under individual deadlines, then publish the registry only after every candidate is ready or blocked. A trapped TCP handshake must not take the primary down. Check the primary lock again when entering a target transaction inside an existing admission and block fresh work if control commit confirmation is pending.
 
+A terminal delivery at the head of an ordered stream cannot be skipped. After fixing the underlying issue, allow a local operator to requeue that failed event by source, consumer, event ID and observed attempt. Preserve the ID and monotonically increasing attempts. Once the automatic budget is exhausted each intervention authorizes just one further claim. Check the original envelope digest on both successful and failed completion. Exercise a process exit immediately after dispatch claim, and atomic inbox plus durable enqueue independently of task completion.
+
 ## Alternatives considered
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.
