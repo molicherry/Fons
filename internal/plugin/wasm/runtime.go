@@ -104,10 +104,16 @@ func decodeResponse(data []byte, id string) (Response, error) {
 // A busy provider cannot occupy global execution slots with queued work.
 type Host struct {
 	programs, running, queued chan struct{}
+	buffers                   startupCache
 }
 
 func NewHost() *Host {
-	return &Host{make(chan struct{}, maxPrograms), make(chan struct{}, maxRunning), make(chan struct{}, maxQueued)}
+	return &Host{
+		programs: make(chan struct{}, maxPrograms),
+		running:  make(chan struct{}, maxRunning),
+		queued:   make(chan struct{}, maxQueued),
+		buffers:  make(startupCache, maxRunning),
+	}
 }
 
 type Program struct {
@@ -198,6 +204,9 @@ func (p *Program) finish() {
 func (p *Program) close() {
 	_ = p.rt.Close(context.Background())
 	<-p.host.programs
+	if len(p.host.programs) == 0 {
+		p.host.buffers.drain()
+	}
 	close(p.drained)
 }
 
@@ -265,14 +274,16 @@ func (p *Program) Invoke(ctx context.Context, req Request, admit func(context.Co
 
 	stdout := &output{remaining: maxIO}
 	stderr := &output{remaining: maxLog, discard: true}
-	// No Host map is indexed by guest-supplied identity. All handles and bytes
-	// become unreachable when this invocation and its context are released.
+	// No Host map is indexed by guest-supplied identity. All query handles and
+	// responses become unreachable when this invocation and its context are released.
 	session := &querySession{query: query, handles: make(map[int32][]byte)}
 	ctx = context.WithValue(ctx, sessionKey{}, session)
 	cfg := wazero.NewModuleConfig().WithName("").WithStartFunctions().WithArgs("processor").
 		WithStdin(bytes.NewReader(data)).WithStdout(stdout).WithStderr(stderr).
 		WithSysNanotime().WithSysWalltime()
-	mod, err := p.rt.InstantiateModule(instanceContext(ctx), p.code, cfg)
+	memory := invocationMemory{cache: p.host.buffers}
+	defer memory.release()
+	mod, err := p.rt.InstantiateModule(memory.context(ctx), p.code, cfg)
 	if err == nil {
 		defer mod.Close(context.Background())
 		_, err = mod.ExportedFunction("_start").Call(ctx)

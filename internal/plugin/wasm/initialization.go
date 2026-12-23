@@ -5,6 +5,7 @@ package wasm
 import (
 	"context"
 	"encoding/binary"
+	"runtime"
 
 	"github.com/tetratelabs/wazero"
 )
@@ -22,18 +23,13 @@ func compilationInput(ctx context.Context, data []byte) []byte {
 		return data
 	}
 
-	// Validate the exact original with wazero's decoder and the same features
-	// and memory limit. No guest runs. The execution compiler independently
-	// validates the result, and both representations must satisfy the ABI.
-	check := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfigInterpreter().WithMemoryLimitPages(memoryPages))
-	defer check.Close(context.Background())
-	original, err := check.CompileModule(ctx, data)
-	if err != nil || !compatible(original, data) || ctx.Err() != nil {
-		return data
+	initial := validatedMemorySize(ctx, data)
+	// Large Go modules leave tens of MiB of interpreter code unreachable.
+	// Reclaim it before starting the execution compiler. This runs only
+	// during preparation of large, segmented releases, never per call.
+	if len(data) >= 1<<20 {
+		runtime.GC()
 	}
-	// compatible excludes imported memory. Threads and shared memory are
-	// disabled. Every instance starts with private, zero-filled memory.
-	initial := int(original.ExportedMemories()["memory"].Min()) * 65536
 	keep := len(data) - (end - start)
 	// Skip sparse images and reserve at most 16 bytes for the new header.
 	limit := min(initial, 2*(end-body), MaxModuleBytes-keep-16)
@@ -52,6 +48,21 @@ func compilationInput(ctx context.Context, data []byte) []byte {
 	result = append(result, header...)
 	result = append(result, image...)
 	return append(result, data[end:]...)
+}
+
+// Validate the exact original with the same features and memory limit.
+// No guest runs. The execution compiler independently validates the result.
+// Return only the size so no interpreter state survives into compilation.
+func validatedMemorySize(ctx context.Context, data []byte) int {
+	check := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfigInterpreter().WithMemoryLimitPages(memoryPages))
+	defer check.Close(context.Background())
+	original, err := check.CompileModule(ctx, data)
+	if err != nil || !compatible(original, data) || ctx.Err() != nil {
+		return 0
+	}
+	// compatible excludes imported memory. Threads and shared memory are
+	// disabled. Every instance starts with private, zero-filled memory.
+	return int(original.ExportedMemories()["memory"].Min()) * 65536
 }
 
 // memory.init and data.drop require a data-count section. Without it a

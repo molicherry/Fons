@@ -44,8 +44,8 @@ func TestProcessorV1Costs(t *testing.T) {
 			for _, p := range chain.programs {
 				<-p.Retire()
 			}
-			if len(chain.host.programs) != 0 {
-				t.Fatal("compiled program retained")
+			if len(chain.host.programs)+len(chain.host.buffers) != 0 {
+				t.Fatal("compiled program or startup memory retained")
 			}
 			report, err := json.Marshal(map[string]any{
 				"variant": variant.name, "stages": chain.stages, "guest_pin": chain.pin,
@@ -89,7 +89,10 @@ func (c *costChain) compile(t *testing.T) {
 		if err := mod.Close(t.Context()); err != nil {
 			t.Fatal(err)
 		}
-		c.setup = append(c.setup, map[string]int64{"compile_us": compile.Microseconds(), "instantiate_us": fresh.Microseconds()})
+		c.setup = append(c.setup, map[string]int64{
+			"compile_us": compile.Microseconds(), "instantiate_us": fresh.Microseconds(),
+			"peak_so_far_kib": peakKiB(t),
+		})
 	}
 }
 
@@ -176,6 +179,6 @@ func (c *costChain) measure(t *testing.T, input cost.Value, workers int) map[str
 	return map[string]any{
 		"task": task, "input_bytes": size, "workers": workers, "warmups": 10, "calls": count, "errors": 0,
 		"p50_ns": latencies[49].Nanoseconds(), "p95_ns": latencies[94].Nanoseconds(), "p99_ns": latencies[98].Nanoseconds(),
-		"calls_per_second": float64(count) / total.Seconds(),
+		"calls_per_second": float64(count) / total.Seconds(), "peak_so_far_kib": peakKiB(t),
 	}
 }

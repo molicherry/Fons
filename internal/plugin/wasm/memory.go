@@ -8,25 +8,71 @@ import (
 	"github.com/tetratelabs/wazero/experimental"
 )
 
-// The Go 1.26 command grows from 43 to 52 pages during startup. Reserve
-// capacity for that growth without exposing a larger initial memory. Only
-// the active call owns these bytes. Nothing survives in a Host buffer pool.
+// A Go/WASI command typically grows from 43 to 52 pages on startup.
+// Only the tagged Host holds scratch space, bounded by execution slots.
 const startupBytes = 4 << 20
+
+type startupBlock [startupBytes]byte
+type startupCache chan *startupBlock
+
+func (c startupCache) drain() {
+	for range cap(c) {
+		select {
+		case <-c:
+		default:
+			return
+		}
+	}
+}
+
+// One owner per invocation. Never hand storage to another call from Free:
+// the guest can exit from a host import while its call is still unwinding.
+type invocationMemory struct {
+	cache startupCache
+	block *startupBlock
+}
+
+func (m *invocationMemory) context(ctx context.Context) context.Context {
+	return experimental.WithMemoryAllocator(ctx, m)
+}
+
+func (m *invocationMemory) Allocate(capacity, maximum uint64) experimental.LinearMemory {
+	if m.block != nil || capacity < startupBytes/2 || capacity > startupBytes || maximum < startupBytes {
+		return newLinearMemory(capacity, maximum)
+	}
+	select {
+	case b := <-m.cache:
+		m.block = b
+	default:
+	}
+	if m.block == nil {
+		m.block = new(startupBlock)
+	}
+	return &linearMemory{data: m.block[:0], max: maximum}
+}
+
+// Run after the module has closed and before the scheduler releases the
+// slot. Clear the complete allocation, including any reserved capacity.
+// A separate allocation made by memory.grow is never cached.
+func (m *invocationMemory) release() {
+	b := m.block
+	if b == nil {
+		return
+	}
+	m.block = nil
+	clear(b[:])
+	select {
+	case m.cache <- b:
+	default:
+	}
+}
 
 type linearMemory struct {
 	data []byte
 	max  uint64
 }
 
-func instanceContext(ctx context.Context) context.Context {
-	return experimental.WithMemoryAllocator(ctx, experimental.MemoryAllocatorFunc(newLinearMemory))
-}
-
 func newLinearMemory(capacity, maximum uint64) experimental.LinearMemory {
-	// Keep small modules small, and respect any lower per-module maximum.
-	if capacity >= startupBytes/2 && capacity < startupBytes {
-		capacity = startupBytes
-	}
 	return &linearMemory{data: make([]byte, 0, min(capacity, maximum)), max: maximum}
 }
 

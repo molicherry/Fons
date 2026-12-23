@@ -104,6 +104,9 @@ def invocation_costs(run):
         check(len(rows) == len(expected) and
               {(r['task'], r['input_bytes'], r['workers']) for r in rows} == expected,
               'Incomplete invocation cost coverage')
+        peaks = [r['peak_so_far_kib'] for r in [*(data['cold'] or []), *rows]]
+        check(0 < peaks[0] and peaks == sorted(peaks) and peaks[-1] <= data['max_rss_kib'],
+              'Inconsistent process peak measurements ' + variant)
         for r in rows:
             check(r['warmups'] == 10 and r['calls'] == 100 and r['errors'] == limits['errors'] and
                   0 < r['p50_ns'] <= r['p95_ns'] <= r['p99_ns'], r)

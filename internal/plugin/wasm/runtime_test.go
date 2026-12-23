@@ -18,6 +18,11 @@ import (
 	"fons.dev/fons/internal/fault"
 )
 
+// Direct instantiation probes have no Host cache.
+func instanceContext(ctx context.Context) context.Context {
+	return (&invocationMemory{}).context(ctx)
+}
+
 func buildGuest(t *testing.T, op string) []byte {
 	t.Helper()
 	return buildGuestAt(t, "../../../examples/processors", "-s -w -X main.operation="+op)
@@ -91,6 +96,9 @@ func TestGoGuestQueriesAndReclamation(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("never entered query")
 	}
+	if len(host.buffers) != 0 {
+		t.Fatal("active query returned its memory")
+	}
 	cancel()
 	select {
 	case err := <-done:
@@ -100,8 +108,11 @@ func TestGoGuestQueriesAndReclamation(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("canceled guest did not release the blocked query")
 	}
+	if len(host.buffers) != 1 {
+		t.Fatal("canceled guest did not return its startup memory")
+	}
 	<-p.Retire()
-	if len(host.programs)+len(host.running)+len(host.queued)+len(p.local) != 0 {
+	if len(host.buffers)+len(host.programs)+len(host.running)+len(host.queued)+len(p.local) != 0 {
 		t.Fatal("retained resources")
 	}
 	if _, err = p.Invoke(ctx, request(), allow, query); fault.Public(err).Code != "STALE_PLAN" {

@@ -148,6 +148,7 @@ def main():
         required = {'TestProcessorV1ContractLock', 'TestProcessorV1IndependentGuest',
                     'TestProcessorV1InvalidRequestNeverAdmitted', 'TestProcessorV1ModuleBoundaries',
                     'TestProcessorV1QueryTransport', 'TestProcessorV1FreshMemory', 'TestProcessorV1Initializers',
+                    'TestProcessorV1BackingIsolation', 'TestProcessorV1BackingConcurrency',
                     'TestProcessorBackupIncludesWALAndValidatesEmptySet', 'TestLocalArtifactPublication',
                     'TestGuestProtocolAndExecutionLimits', 'TestGoGuestQueriesAndReclamation', 'TestBoundedScheduler',
                     'TestRollbackRevalidatesCurrentAuthorityAndFencesOldPlans', 'TestReleaseSwitchLostAckRecoversExactLedgerTarget',
