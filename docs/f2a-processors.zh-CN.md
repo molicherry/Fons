@@ -18,7 +18,7 @@ bin/fons-wasm --config var/f2a-demo/app.json init --app-id demo --database sqlit
 bin/fons-wasm --config var/f2a-demo/app.json start --processors
 ```
 
-在第二个终端构建并安装两个示例。此处由可信的本机构建脚本生成安装请求，含绝对路径和固定的发布摘要。使用外部制品时，需单独核实获批的摘要。管理套接字沿用本机部署身份校验。
+在第二个终端构建并安装两个示例。此处由可信的本机构建脚本生成安装请求，含绝对路径和固定的发布摘要。脚本使用 `-trimpath -buildvcs=false`，消除工作区路径与 Git 修订号对制品的影响。工具链或源码改变仍可能产生新摘要。已获批的字节保留原发布标识。使用外部制品时，需单独核实获批的摘要。管理套接字沿用本机部署身份校验。
 
 ```sh
 run_fons_demo() {
@@ -139,6 +139,6 @@ run_fons_demo stop --timeout-ms 5000
 
 [资源上限](../tests/f2a/budgets.json)包括最多 8 个插件、全局并发 4、每个已准备的程序并发 2、等待队列 8 个名额。单次调用含排队最多 1.5 秒，每个新实例的线性内存上限为 32 MiB。一次调用最多尝试查询 8 次，同时持有 4 个句柄，累计响应不超过 64 KiB。[运行时](../internal/plugin/wasm/runtime.go)核验导入函数的准确签名。[查询接口](../internal/plugin/wasm/queries.go)提供 `query_open`、`query_len`、`query_read`、`query_close`。实例没有预开放目录、环境机密或网络监听端口。
 
-运行器还会用原 Go 客户端对默认 Host 重复测量 7 轮，分位数与 Python 客户端的对照单独统计。[默认版回归记录](evidence/f2a/default-regression-20261223.json)和[源码摘要](evidence/f2a/sources-20261223.json)可用于核对实测版本。
+运行器还会用原 Go 客户端对默认 Host 重复测量 7 轮，分位数与 Python 客户端的对照单独统计。[默认版回归记录](evidence/f2a/default-regression-20261223.json)和[源码摘要](evidence/f2a/sources-20261223.json)可用于核对上表的实测版本。[后续构建验证](evidence/f2a/pinned-linux-amd64-20261223.json)和[更新后的源码摘要](evidence/f2a/pinned-sources-20261223.json)覆盖了插件的可复现构建，示例制品的发布摘要请以后一次为准。两种 Host 的二进制均无变化。
 
 本次只验证了示例业务和本机可信安装相关的 [A03～A07](acceptance-spec.zh-CN.md) 子集。[完整设计](detailed-design/plugins.zh-CN.md)仍需完成 ABI 验收、跨平台发布和制品与数据库的协同备份恢复。当前范围不含 Windows 插件运行、ARM64、远程身份、UI 插件、插件迁移、跨源写入或公共 SDK。

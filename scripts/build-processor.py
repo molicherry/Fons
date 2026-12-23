@@ -14,7 +14,9 @@ def build(name, operation, out):
     out.mkdir(parents=True, exist_ok=False)
     (out / 'contracts').mkdir()
     env = dict(os.environ, GOOS='wasip1', GOARCH='wasm', CGO_ENABLED='0', GOTOOLCHAIN='local')
-    subprocess.run([os.environ.get('FONS_GO', 'go'), 'build', '-trimpath',
+    # Pins cover the exact Wasm bytes. Keep the surrounding checkout's
+    # revision and dirty flag out of otherwise identical example releases.
+    subprocess.run([os.environ.get('FONS_GO', 'go'), 'build', '-trimpath', '-buildvcs=false',
                     '-ldflags', '-s -w -X main.operation=' + operation,
                     '-o', str(out / 'processor.wasm'), '.'], cwd=PROJECT, env=env, check=True)
     for direction in ('input', 'output'):

@@ -127,9 +127,22 @@ class Host:
         raise RuntimeError('Host VmHWM unavailable')
 
 
-def build(directory, operation, plugin_id):
-    command = [sys.executable, ROOT / 'scripts/build-processor.py', operation, directory, '--id', plugin_id]
+def build(directory, operation, plugin_id, *, root=ROOT):
+    command = [sys.executable, root / 'scripts/build-processor.py', operation, directory, '--id', plugin_id]
     return json.loads(subprocess.check_output(command, timeout=90))
+
+
+def check_exported_pins(path, expected):
+    # Give the independent Go project just its sources and owner contracts.
+    export = path / 'export'
+    for name in ('examples/processors/go.mod', 'examples/processors/main.go',
+                 'examples/headless/contracts/text.schema.json', 'examples/headless/contracts/config.schema.json',
+                 'scripts/build-processor.py'):
+        (export / name).parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(ROOT / name, export / name)
+    for name, pin in expected.items():
+        built = build(export / name, name.split('.')[-1], name, root=export)
+        check(built['release'] == pin, f'{name} changed when built outside the checkout')
 
 
 def activate(host, install, revision='1', **options):
@@ -195,6 +208,8 @@ def budget_checks(base_binary, tagged_binary):
         artifacts = {name: build(path / name, name.split('.')[-1], name)
                      for name in sorted(set(sum(config['chains'].values(), []))) if name != 'builtin.ascii'}
         results['release_pins'] = {k: v['release'] for k, v in artifacts.items()}
+        check_exported_pins(path, results['release_pins'])
+        results['exported_pins_match'] = True
         for kind, ids in config['chains'].items():
             optional = kind != 'builtin'
             root = path / kind

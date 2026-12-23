@@ -18,7 +18,7 @@ bin/fons-wasm --config var/f2a-demo/app.json init --app-id demo --database sqlit
 bin/fons-wasm --config var/f2a-demo/app.json start --processors
 ```
 
-In a second terminal, build and install the two examples. The trusted local builder prints one install request with an absolute path and a release pin. For externally supplied bundles, verify the approved pin independently. The management socket requires the existing local deployment identity.
+In a second terminal, build and install the two examples. The trusted local builder prints one install request with an absolute path and a release pin. The builder uses `-trimpath -buildvcs=false` to keep the checkout path and Git revision out of the guest. A toolchain or source change can still produce a new pin. Previously approved bytes retain their original release identity. For externally supplied bundles, verify the approved pin independently. The management socket requires the existing local deployment identity.
 
 ```sh
 run_fons_demo() {
@@ -139,6 +139,6 @@ In [additional diagnostics](evidence/f2a/default-saturation-20261223.json), the 
 
 [Resource limits](../tests/f2a/budgets.json) include eight providers, four simultaneous calls globally, two per prepared program, eight waiting calls, 1.5 seconds per call including waiting and 32 MiB of linear memory per fresh instance. Each invocation allows eight query attempts, four open handles and 64 KiB of cumulative query responses. The [runtime](../internal/plugin/wasm/runtime.go) checks exact import signatures. The [query bridge](../internal/plugin/wasm/queries.go) exposes `query_open`, `query_len`, `query_read` and `query_close`. No directories, environment secrets or network listeners are passed to the guest.
 
-The runner also repeats the original Go-client workload seven times on the default Host. Keep its percentiles separate from the Python-client comparison. The [default regression](evidence/f2a/default-regression-20261223.json) and [source digests](evidence/f2a/sources-20261223.json) identify the code that was checked.
+The runner also repeats the original Go-client workload seven times on the default Host. Keep its percentiles separate from the Python-client comparison. The [default regression](evidence/f2a/default-regression-20261223.json) and [source digests](evidence/f2a/sources-20261223.json) identify the code used for the comparison above. The [subsequent build verification](evidence/f2a/pinned-linux-amd64-20261223.json) and [updated sources](evidence/f2a/pinned-sources-20261223.json) cover reproducible guest builds. Use the latter run for example release pins. Both Host binaries are unchanged.
 
 This is a tested subset of [A03–A07](acceptance-spec.md) for the example owner and trusted local installation. The [broader design](detailed-design/plugins.md) still needs ABI qualification, portable publication and coordinated artifact backup/restore. Windows processor execution, ARM64, remote identities, UI plugins, plugin migrations, cross-source writes and public SDKs remain outside this profile.

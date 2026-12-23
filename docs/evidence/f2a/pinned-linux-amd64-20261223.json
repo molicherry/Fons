@@ -1,0 +1,322 @@
+{
+  "version": 1,
+  "scope": "Optional local processors, native Linux amd64",
+  "started_at": "2026-12-23T13:47:23.741315+00:00",
+  "kernel": "6.18.64",
+  "arch": "x86_64",
+  "python": "3.12.14",
+  "logical_cpus": 5,
+  "commands": [
+    {
+      "id": "version",
+      "args": [
+        "version"
+      ],
+      "exit_code": 0,
+      "seconds": 0.008,
+      "log_sha256": "81f9e73b1524e1dce78aa6f71509b33dbb1870728ea1d51d9bee5aca4e4a3645"
+    },
+    {
+      "id": "vet",
+      "args": [
+        "vet",
+        "-tags",
+        "fons_wasm",
+        "./..."
+      ],
+      "exit_code": 0,
+      "seconds": 0.317,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "test",
+      "args": [
+        "test",
+        "-race",
+        "-count=1",
+        "-p",
+        "1",
+        "-json",
+        "-tags",
+        "fons_wasm",
+        "./..."
+      ],
+      "exit_code": 0,
+      "seconds": 124.115,
+      "log_sha256": "e8f1afb8058c776c60d3757189df0ea2f7126e8b127e140062d8f27c7625bfa6"
+    },
+    {
+      "id": "default-f1",
+      "args": [
+        "test",
+        "-v",
+        "-count=7",
+        "-run",
+        "^TestF1PerformanceBudget$",
+        "./tests/f1"
+      ],
+      "exit_code": 0,
+      "seconds": 7.231,
+      "log_sha256": "88bd5b5f0e8cb942a8dec7831e60c862f9fde8971b4cdb9940504101c01aec46"
+    },
+    {
+      "id": "default-deps",
+      "args": [
+        "list",
+        "-buildvcs=false",
+        "-deps",
+        "./cmd/fons"
+      ],
+      "exit_code": 0,
+      "seconds": 0.07,
+      "log_sha256": "286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b"
+    },
+    {
+      "id": "default",
+      "args": [
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-o",
+        "<temporary>/default",
+        "./cmd/fons"
+      ],
+      "exit_code": 0,
+      "seconds": 0.47,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "processors-deps",
+      "args": [
+        "list",
+        "-tags",
+        "fons_wasm",
+        "-buildvcs=false",
+        "-deps",
+        "./cmd/fons"
+      ],
+      "exit_code": 0,
+      "seconds": 0.064,
+      "log_sha256": "1b994a0004e2632364112d505e21097f4f67d29b21b8a9925436ccf3300609ba"
+    },
+    {
+      "id": "processors",
+      "args": [
+        "build",
+        "-tags",
+        "fons_wasm",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-o",
+        "<temporary>/processors",
+        "./cmd/fons"
+      ],
+      "exit_code": 0,
+      "seconds": 0.641,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "binaries": {
+    "default": {
+      "bytes": 8114441,
+      "sha256": "9b3a363fabed5b01765bd7504beff6ef89557c8b2a89c02bb2ea4955ae0ba107",
+      "packages": 151,
+      "packages_sha256": "286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b"
+    },
+    "processors": {
+      "bytes": 11030793,
+      "sha256": "9402676ab26aedf28cdd831f069cb119ba571295eaec3fcc37d26d4224222366",
+      "packages": 191,
+      "packages_sha256": "1b994a0004e2632364112d505e21097f4f67d29b21b8a9925436ccf3300609ba"
+    }
+  },
+  "verdict": "passed",
+  "go": "go version go1.26.0 linux/amd64",
+  "sources_sha256": "d23e33280dcaa6197692820ca94546640b92e2c0c5a44af2d13ecfc2cfecae67",
+  "budget_sha256": "cfb711d0cd3dd187e5b5e0754a14216a1b869a9c2178368544453d4e6cd89edf",
+  "tests_passed_including_subtests": 360,
+  "default_go_client": {
+    "budgets_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+    "workload": {
+      "text_bytes": 1024,
+      "warmup_commands": 10,
+      "measured_commands": 200,
+      "concurrency": 8
+    },
+    "medians": {
+      "p50_ms": 6.02428,
+      "p95_ms": 11.263735,
+      "p99_ms": 13.916296,
+      "throughput_per_second": 1183.93373039866,
+      "max_rss_kib": 18604,
+      "errors": 0
+    },
+    "runs": [
+      {
+        "p50_ms": 5.835456,
+        "p95_ms": 11.710992,
+        "p99_ms": 14.902376,
+        "throughput_per_second": 1183.93373039866,
+        "max_rss_kib": 18516,
+        "errors": 0
+      },
+      {
+        "p50_ms": 6.02428,
+        "p95_ms": 35.971466,
+        "p99_ms": 87.891156,
+        "throughput_per_second": 707.6668030541102,
+        "max_rss_kib": 19188,
+        "errors": 0
+      },
+      {
+        "p50_ms": 5.232833,
+        "p95_ms": 7.09984,
+        "p99_ms": 7.894546,
+        "throughput_per_second": 1477.59714128099,
+        "max_rss_kib": 18444,
+        "errors": 0
+      },
+      {
+        "p50_ms": 5.120618,
+        "p95_ms": 8.517874,
+        "p99_ms": 10.394817,
+        "throughput_per_second": 1453.245629378302,
+        "max_rss_kib": 18712,
+        "errors": 0
+      },
+      {
+        "p50_ms": 6.527632,
+        "p95_ms": 10.903909,
+        "p99_ms": 13.446948,
+        "throughput_per_second": 1189.5485691729154,
+        "max_rss_kib": 18680,
+        "errors": 0
+      },
+      {
+        "p50_ms": 6.656292,
+        "p95_ms": 11.263735,
+        "p99_ms": 13.916296,
+        "throughput_per_second": 1135.7808646206793,
+        "max_rss_kib": 18604,
+        "errors": 0
+      },
+      {
+        "p50_ms": 6.208778,
+        "p95_ms": 34.669007,
+        "p99_ms": 41.437525,
+        "throughput_per_second": 824.3013399067738,
+        "max_rss_kib": 18420,
+        "errors": 0
+      }
+    ]
+  },
+  "functional": {
+    "records": 7,
+    "receipts": 7,
+    "installed_releases": 6,
+    "binding_revision": "9",
+    "cases": [
+      "opt-in",
+      "install replay",
+      "separate activation",
+      "binding CAS",
+      "order",
+      "module readiness",
+      "disable",
+      "grant validation",
+      "authorization scope",
+      "revocation",
+      "replacement",
+      "candidate rejection",
+      "intermediate plan rejection",
+      "incompatible offline migration",
+      "restart",
+      "recovery",
+      "receipt replay",
+      "tamper and explicit repair",
+      "concurrent binding CAS"
+    ]
+  },
+  "performance": {
+    "workload": {
+      "text_bytes": 1024,
+      "warmup_commands": 10,
+      "measured_commands": 200,
+      "concurrency": 8
+    },
+    "thresholds": {
+      "p95_ms": 250,
+      "p99_ms": 1000,
+      "throughput_per_second": 20,
+      "max_rss_kib": 262144,
+      "errors": 0
+    },
+    "runs": {
+      "builtin": {
+        "p50_ms": 17.923747999702755,
+        "p95_ms": 30.918538999685552,
+        "p99_ms": 36.35952900003758,
+        "max_rss_kib": 18256,
+        "measured_seconds": 0.4787786300003063,
+        "throughput_per_second": 417.72958830654585,
+        "records": 210,
+        "receipts": 210,
+        "errors": 0,
+        "passed": true,
+        "providers": [
+          "builtin.ascii"
+        ],
+        "cold_activation_ms": []
+      },
+      "single": {
+        "p50_ms": 45.242423000672716,
+        "p95_ms": 58.767034000084095,
+        "p99_ms": 62.359722000110196,
+        "max_rss_kib": 92780,
+        "measured_seconds": 1.1699598730001526,
+        "throughput_per_second": 170.94603380467726,
+        "records": 210,
+        "receipts": 210,
+        "errors": 0,
+        "passed": true,
+        "providers": [
+          "example.final"
+        ],
+        "cold_activation_ms": [
+          1564.8397579998345
+        ]
+      },
+      "pipeline": {
+        "p50_ms": 87.17601999978797,
+        "p95_ms": 120.18779899972287,
+        "p99_ms": 140.24695199987036,
+        "max_rss_kib": 202668,
+        "measured_seconds": 2.233665793999535,
+        "throughput_per_second": 89.53890977659913,
+        "records": 210,
+        "receipts": 210,
+        "errors": 0,
+        "passed": true,
+        "providers": [
+          "example.trim",
+          "example.lower",
+          "example.final"
+        ],
+        "cold_activation_ms": [
+          1440.7682210003259,
+          1410.2998629996364,
+          1434.8877890006406
+        ]
+      }
+    },
+    "release_pins": {
+      "example.final": "sha256:68c8e92b6c3ba3e332f7db3dd7c5caf6cea889d86e4b19f7e0f648625f66a3ed",
+      "example.lower": "sha256:a651a43d2ac702b894b65c9dd424bb9f6298b3222e77e4e40652815de809088a",
+      "example.trim": "sha256:85f6b115cfc5fce1f14b88d032d24e899e0a71b2d607e7ac4569f6112169623e"
+    },
+    "exported_pins_match": true
+  },
+  "finished_at": "2026-12-23T13:50:06.593916+00:00"
+}
