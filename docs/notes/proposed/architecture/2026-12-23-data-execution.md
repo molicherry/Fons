@@ -42,6 +42,10 @@ Checking the P8 fixture against the specification revealed a premature exit at t
 
 DDL syntax alone cannot demonstrate key enforcement or an indexed scheduling path. Exercise the published SQL on isolated SQLite and PostgreSQL databases with a skewed 4,096-row task fixture. Check a unique due row, reject inconsistent terminal states, duplicate intent, invalid JSON and orphan reconciliation, and capture the planner's actual access path. Do not extrapolate a single query plan to all data distributions.
 
+PostgreSQL JSONB inserts whitespace, and serialization of a schedule may escape HTML characters. Test the exact byte limit at submission, re-read, dispatch and firing on both engines. Preserve strict ingress limits. Only on persisted values may storage formatting be undone within a fixed bound, before rechecking the original limits and digests. Exercise external task recovery at P9 against both stores, including evidence lookup and manual resolution.
+
+Five boundary tests failed on the initial implementation. An event could block its outbox and a valid task could block its queue. An embedded cron template with many escaped characters also failed on SQLite. Keep the input limits and persisted digests. Canonicalize only expanded stored fields within six times the limit and fail closed on invalid or still oversized content. Repeated tests now cover both engines and confirm one effect per external policy after P9.
+
 ## Alternatives considered
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.

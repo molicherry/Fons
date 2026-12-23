@@ -277,7 +277,7 @@ def main():
                 else:
                     env['FONS_F2_'+name.upper()+'_BIN'] = str(path)
             run('vet',go,'vet','-tags','fons_data,fons_web,fons_wasm','./...')
-            unit = ['./internal/control/sources','./internal/modules/events','./internal/modules/tasks',
+            unit = ['./internal/control/sources','./internal/modules/events','./internal/modules/execution','./internal/modules/tasks',
                     './internal/modules/webapi','./internal/plugin/artifact','./internal/plugin/react','./internal/storage/postgres','./internal/workspace']
             required = {'TestPrimaryHandover','TestSourceFencing','TestRejectLegacyBeforeOwnership',
                         'TestLostHandoverCommit','TestRebind','TestPendingRegistrationAndTransactionScope',
@@ -286,11 +286,17 @@ def main():
                         'TestUncertainControlBlocksTarget','TestForeignQuotaCannotAuthorize','TestOrderingAndRetention',
                         'TestDrainingBoundary','TestCrashRedelivery','TestCrashBeforeSend',
                         'TestInboxEnqueueAndRepair','TestRepairDelivery','TestQueue','TestCrashAndExternalReconciliation',
-                        'TestTaskRetention','TestScheduleLimit','TestCronCalendar','TestDurableSchedule','TestRegisteredBeforeSnapshotAndReplay',
+                        'TestStoredField','TestTaskRetention','TestScheduleLimit','TestCronCalendar','TestDurableSchedule','TestRegisteredBeforeSnapshotAndReplay',
                         'TestLostInitializationExpiresAndCancellation','TestStreamRevocation','TestHTTPBudgetAndIdentity',
                         'TestCursorAndBudget','TestIndependentBuilds','TestRolloutAndIntegrity','TestGraphAndManifest',
                         'TestFlatInterruptedStage','TestWebInterruptedInstall','TestRetentionAndRelease',
                         'TestWorkspaceStores/sqlite','TestWorkspaceStores/postgres','TestOptionalDataDisabled'}
+            for engine in ('sqlite', 'postgres'):
+                required.add('TestStoredPayloadBoundary/'+engine)
+                required.update(f'TestStoredTaskBoundary/{engine}/{variant}'
+                                for variant in ('input', 'resource', 'schedule'))
+                required.update(f'TestCrashAndExternalReconciliation/{engine}/{policy}'
+                                for policy in ('idempotent_retry', 'query_then_decide', 'manual_unknown'))
             if args.windows:
                 race = ['-skip','^TestIndependentRedisProfiles$']
             else:
@@ -311,6 +317,10 @@ def main():
                 trial = [v['result'] for v in checks if v['test']=='TestCrashRedelivery/'+db]
                 for point in ('P8 child_exit=86', 'after-commit child_exit=87'):
                     check(any('point='+point in line for line in trial), 'missing crash evidence '+db)
+                for policy in ('query_then_decide', 'manual_unknown'):
+                    name = f'TestCrashAndExternalReconciliation/{db}/{policy}'
+                    check(any(v['test'] == name and v['result'] == f'A10-04 P9 policy={policy} external_effects=1'
+                              for v in checks), 'missing external effect evidence '+name)
             names = ['web','sqlite','postgres']
             required={'TestNativeBrowser/'+name for name in names}|{'TestNativeEnvironment','TestNativeContracts/sqlite','TestNativeContracts/postgres'}
             report['browser_tests']=require_tests(run('browser',go,*tagged,'-run',

@@ -85,6 +85,9 @@ func (q Queue) Scan(ctx context.Context, id string) (ScanResult, error) {
 	if tz != TZVersion || from < 0 || from%minute != 0 || jsonwire.StrictDecode([]byte(raw), &v.Template) != nil {
 		return ScanResult{}, fault.New("UNSUPPORTED_VERSION", "schedule.snapshot")
 	}
+	if err := v.Template.restoreFields(); err != nil {
+		return ScanResult{}, err
+	}
 	now := q.Clock.Millis() / minute * minute
 	out := ScanResult{Watermark: from, ClockRollback: now < from, Firings: []string{}}
 	if !v.Enabled || now <= from {

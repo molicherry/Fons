@@ -41,7 +41,10 @@ func (o Outbox) Claim(ctx context.Context) (delivery *Delivery, err error) {
 		if err != nil {
 			return err
 		}
-		e.Payload = []byte(payload)
+		e.Payload, err = ex.StoredField([]byte(payload), ex.MaxPayload)
+		if err != nil {
+			return err
+		}
 		if sum, e2 := e.digest(); e2 != nil || sum != e.Digest {
 			return fault.New("CONFLICT", "event.digest")
 		}

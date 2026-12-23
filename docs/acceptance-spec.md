@@ -72,6 +72,8 @@ Every metric states its measurement scope. Host RSS and total deployment RSS mus
 
 For F2b/F2c use [the native verifier](../scripts/verify-f2.py), [the workload budget](../tests/f2/budget.json) and [the Web v1 lock](../tests/f2/web-v1.json). A08 times one warmup and 24 serial edits by an independent HTTP client until both visible projections update. Measured p95 must stay within 2,000 ms and the maximum within 5,000 ms. A10-01 requires a child-process exit after verifying both uncommitted rows and before COMMIT, then zero effects and receipts after reopening. The A12 smoke subset uses 32 warmups and 192 measured requests at each concurrency, repeated three times. Reject the whole profile on a missed budget or skipped required test.
 
+For A10 in both databases, submit an event, a task and a schedule with fields exactly at their byte limits. Add one leading space to make each oversized variant. Require rejection before storage and successful delivery or firing for the legal version. For external P9 run both query-based and manual reconciliation after process exit and independently count the external effect.
+
 ## 2. Stages and Traceability
 
 | Main-design scope | Architecture constraints | Detailed contracts | First formal scope |

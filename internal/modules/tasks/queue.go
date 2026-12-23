@@ -31,6 +31,8 @@ const (
 	Manual = "manual_unknown"
 )
 
+const maxResource = 4096
+
 func Migration(pg bool) storage.Migration {
 	ddl := sqliteDDL
 	if pg {
@@ -86,10 +88,21 @@ type Queue struct {
 	Authorize Authorize
 }
 
+// Only call after scanning persisted tasks or templates. Enqueue and
+// SaveSchedule check the original request bytes before storing anything.
+func (s *Spec) restoreFields() (err error) {
+	s.Input, err = ex.StoredField(s.Input, ex.MaxPayload)
+	if err != nil {
+		return err
+	}
+	s.Resource, err = ex.StoredField(s.Resource, maxResource)
+	return err
+}
+
 func (s Spec) digest() (string, error) {
 	if !ex.Names(s.Owner, s.Contract, s.Version, s.Scope, s.Key, s.Initiator, s.Identity, s.Release) ||
 		!(s.Policy == Local && s.Target == "" || (s.Policy == Manual || s.Policy == Lookup) && ex.Names(s.Target)) ||
-		len(s.Input) > ex.MaxPayload || len(s.Resource) > 4096 || !strings.HasPrefix(strings.TrimSpace(string(s.Input)), "{") || !strings.HasPrefix(strings.TrimSpace(string(s.Resource)), "{") {
+		len(s.Input) > ex.MaxPayload || len(s.Resource) > maxResource || !strings.HasPrefix(strings.TrimSpace(string(s.Input)), "{") || !strings.HasPrefix(strings.TrimSpace(string(s.Resource)), "{") {
 		return "", fault.New("INVALID_ARGUMENT", "task.spec")
 	}
 	digest, e := jsonwire.Digest(s)
@@ -171,6 +184,9 @@ func scan(r storage.Row) (t Task, err error) {
 	if err == nil {
 		t.Input = []byte(input)
 		t.Resource = []byte(resource)
+		if err = t.restoreFields(); err != nil {
+			return Task{}, err
+		}
 		if digest, e := t.Spec.digest(); e != nil || digest != t.Digest {
 			err = fault.New("CONFLICT", "task.corrupt")
 		}

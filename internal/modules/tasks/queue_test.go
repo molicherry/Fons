@@ -241,7 +241,7 @@ func (s service) Lookup(c context.Context, step Step) (Evidence, error) {
 }
 func TestCrashAndExternalReconciliation(t *testing.T) {
 	if policy := os.Getenv("FONS_TASK_CHILD"); policy != "" {
-		q, _ := queue(t, false, os.Getenv("FONS_QUEUE_PATH"))
+		q, _ := queue(t, os.Getenv("FONS_TASK_PG") == "true", os.Getenv("FONS_QUEUE_PATH"))
 		a := one(t, q)
 		if policy == Local {
 			os.Exit(88)
@@ -249,63 +249,69 @@ func TestCrashAndExternalReconciliation(t *testing.T) {
 		must(t, q.RunExternal(t.Context(), a, service{os.Getenv("FONS_EFFECT_PATH"), true}))
 		t.Fatal("fault missed")
 	}
-	for _, policy := range []string{Local, Lookup, Manual} {
-		t.Run(policy, func(t *testing.T) {
-			ctx := t.Context()
-			path, effects := testdb.Location(t, false), filepath.Join(t.TempDir(), "remote")
-			q, db := queue(t, false, path)
-			s := spec("crash")
-			s.Policy = policy
-			if policy != Local {
-				s.Target = "external"
-			}
-			id := submit(t, q, s)
-			must(t, db.Close())
-			cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestCrashAndExternalReconciliation$")
-			cmd.Env = append(os.Environ(), "FONS_TASK_CHILD="+policy, "FONS_QUEUE_PATH="+path, "FONS_EFFECT_PATH="+effects)
-			data, e := cmd.CombinedOutput()
-			var exit *exec.ExitError
-			want := 89
-			if policy == Local {
-				want = 88
-			}
-			if !errors.As(e, &exit) || exit.ExitCode() != want {
-				t.Fatalf("child missed point: %v %s", e, data)
-			}
-			q, _ = queue(t, false, path)
-			state(t, q, id, "running")
-			recovered, e := q.RecoverOne(ctx)
-			must(t, e)
-			if recovered != id {
-				t.Fatal("not recovered")
-			}
-			q.Clock = func() time.Time { return time.Now().Add(time.Minute) }
-			if policy == Local {
-				state(t, q, id, "retry-wait")
-				a := one(t, q)
-				must(t, q.RunLocal(ctx, a, count))
-				testdb.Count(t, q.Source, "SELECT COUNT(DISTINCT host_epoch) FROM task_attempts", 2)
-				testdb.Count(t, q.Source, "SELECT n FROM counter", 1)
-			} else {
-				state(t, q, id, "unknown")
-				none(t, q)
-				target := service{effects, false}
-				if policy == Lookup {
-					must(t, q.CheckExternal(ctx, id, target))
-				} else {
-					denied(t, q.CheckExternal(ctx, id, target))
-					denied(t, q.Reconcile(ctx, id, 2, Evidence{Applied: true, Reference: "manual-proof"}))
-					must(t, q.Reconcile(ctx, id, 1, Evidence{Applied: true, Reference: "manual-proof"}))
-				}
-				testdb.Count(t, q.Source, "SELECT COUNT(*) FROM task_reconciliations", 1)
-				wire, err := os.ReadFile(effects)
-				must(t, err)
-				if strings.Count(string(wire), "\n") != 1 {
-					t.Fatal("duplicate effect")
-				}
-				t.Logf("A10-04 P9 policy=%s external_effects=%d", policy, strings.Count(string(wire), "\n"))
-			}
-			state(t, q, id, "succeeded")
-		})
+	for _, pg := range []bool{false, true} {
+		dbName := map[bool]string{false: "sqlite", true: "postgres"}[pg]
+		for _, policy := range []string{Local, Lookup, Manual} {
+			t.Run(dbName+"/"+policy, func(t *testing.T) { crashAndReconcile(t, pg, policy) })
+		}
 	}
+}
+
+func crashAndReconcile(t *testing.T, pg bool, policy string) {
+	ctx := t.Context()
+	path, effects := testdb.Location(t, pg), filepath.Join(t.TempDir(), "remote")
+	q, db := queue(t, pg, path)
+	s := spec("crash")
+	s.Policy = policy
+	if policy != Local {
+		s.Target = "external"
+	}
+	id := submit(t, q, s)
+	must(t, db.Close())
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestCrashAndExternalReconciliation$")
+	cmd.Env = append(os.Environ(), "FONS_TASK_CHILD="+policy, "FONS_TASK_PG="+fmt.Sprint(pg), "FONS_QUEUE_PATH="+path, "FONS_EFFECT_PATH="+effects)
+	data, e := cmd.CombinedOutput()
+	var exit *exec.ExitError
+	want := 89
+	if policy == Local {
+		want = 88
+	}
+	if !errors.As(e, &exit) || exit.ExitCode() != want {
+		t.Fatalf("child missed point: %v %s", e, data)
+	}
+	q, _ = queue(t, pg, path)
+	state(t, q, id, "running")
+	recovered, e := q.RecoverOne(ctx)
+	must(t, e)
+	if recovered != id {
+		t.Fatal("not recovered")
+	}
+	q.Clock = func() time.Time { return time.Now().Add(time.Minute) }
+	if policy == Local {
+		state(t, q, id, "retry-wait")
+		a := one(t, q)
+		must(t, q.RunLocal(ctx, a, count))
+		testdb.Count(t, q.Source, "SELECT COUNT(DISTINCT host_epoch) FROM task_attempts", 2)
+		testdb.Count(t, q.Source, "SELECT n FROM counter", 1)
+	} else {
+		state(t, q, id, "unknown")
+		none(t, q)
+		target := service{effects, false}
+		if policy == Lookup {
+			must(t, q.CheckExternal(ctx, id, target))
+		} else {
+			denied(t, q.CheckExternal(ctx, id, target))
+			denied(t, q.Reconcile(ctx, id, 2, Evidence{Applied: true, Reference: "manual-proof"}))
+			must(t, q.Reconcile(ctx, id, 1, Evidence{Applied: true, Reference: "manual-proof"}))
+		}
+		testdb.Count(t, q.Source, "SELECT COUNT(*) FROM task_reconciliations", 1)
+		wire, err := os.ReadFile(effects)
+		must(t, err)
+		if strings.Count(string(wire), "\n") != 1 {
+			t.Fatal("duplicate effect")
+		}
+		t.Logf("A10-04 P9 policy=%s external_effects=%d", policy, strings.Count(string(wire), "\n"))
+	}
+	state(t, q, id, "succeeded")
+	testdb.Count(t, q.Source, "SELECT active FROM task_capacity", 0)
 }
