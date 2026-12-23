@@ -222,7 +222,7 @@ def main():
                         'TestUncertainControlBlocksTarget','TestForeignQuotaCannotAuthorize','TestOrderingAndRetention',
                         'TestDrainingBoundary','TestCrashRedelivery','TestCrashBeforeSend',
                         'TestInboxEnqueueAndRepair','TestRepairDelivery','TestQueue','TestCrashAndExternalReconciliation',
-                        'TestCronCalendar','TestDurableSchedule','TestRegisteredBeforeSnapshotAndReplay',
+                        'TestTaskRetention','TestScheduleLimit','TestCronCalendar','TestDurableSchedule','TestRegisteredBeforeSnapshotAndReplay',
                         'TestLostInitializationExpiresAndCancellation','TestStreamRevocation','TestHTTPBudgetAndIdentity',
                         'TestCursorAndBudget','TestIndependentBuilds','TestRolloutAndIntegrity','TestGraphAndManifest',
                         'TestFlatInterruptedStage','TestWebInterruptedInstall','TestRetentionAndRelease',

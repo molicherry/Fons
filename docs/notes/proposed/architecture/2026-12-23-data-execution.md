@@ -32,6 +32,8 @@ A terminal delivery at the head of an ordered stream cannot be skipped. After fi
 
 Windows Server 2022 initially selected its preinstalled PostgreSQL 14. The control and receipt constraints use SQL/JSON predicates introduced in PostgreSQL 16. Require a UTF-8 server at least 16 before touching ownership or schema. Use the same 17.12 release as Linux in Windows acceptance, verify the EDB binary archive digest before unpacking and continue to use an ephemeral loopback instance.
 
+A finite retained-task limit needs an explicit way to release capacity. List at most 64 authorized summaries per page. Retire only named terminal local tasks whose creation and completion are both at least 24 hours old, atomically with attempt and firing rows. Refuse the entire batch for a missing grant, unresolved work or an unsafe schedule watermark. External reconciliation evidence stays protected. An explicitly retired key is outside its deduplication guarantee. Keep the schedule inventory within one worker batch to prevent an oldest set of blocked schedules starving later ones.
+
 ## Alternatives considered
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.

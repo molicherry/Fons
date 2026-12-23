@@ -68,6 +68,7 @@ type Task struct {
 	Number    int64  `json:"attempt,string"`
 	Next      int64  `json:"next_run_at_ms,string"`
 	Created   int64  `json:"created_at_ms,string"`
+	Completed int64  `json:"completed_at_ms,string,omitempty"`
 	LastError string `json:"last_error_code,omitempty"`
 	Digest    string `json:"input_digest"`
 }
@@ -162,11 +163,11 @@ func (q Queue) Submit(ctx context.Context, s Spec) (id string, err error) {
 	return
 }
 
-const fields = `owner_id,task_contract,contract_version,input,idempotency_scope,idempotency_key,initiator_ref,execution_identity_ref,resource_scope,processor_release,recovery_policy,target_ref,task_id,state,attempt,next_run_at,created_at,COALESCE(last_error_code,''),input_digest`
+const fields = `owner_id,task_contract,contract_version,input,idempotency_scope,idempotency_key,initiator_ref,execution_identity_ref,resource_scope,processor_release,recovery_policy,target_ref,task_id,state,attempt,next_run_at,created_at,COALESCE(completed_at,0),COALESCE(last_error_code,''),input_digest`
 
 func scan(r storage.Row) (t Task, err error) {
 	var input, resource string
-	err = r.Scan(&t.Owner, &t.Contract, &t.Version, &input, &t.Scope, &t.Key, &t.Initiator, &t.Identity, &resource, &t.Release, &t.Policy, &t.Target, &t.ID, &t.State, &t.Number, &t.Next, &t.Created, &t.LastError, &t.Digest)
+	err = r.Scan(&t.Owner, &t.Contract, &t.Version, &input, &t.Scope, &t.Key, &t.Initiator, &t.Identity, &resource, &t.Release, &t.Policy, &t.Target, &t.ID, &t.State, &t.Number, &t.Next, &t.Created, &t.Completed, &t.LastError, &t.Digest)
 	if err == nil {
 		t.Input = []byte(input)
 		t.Resource = []byte(resource)

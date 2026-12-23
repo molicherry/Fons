@@ -273,6 +273,10 @@ func rollbackEvent(t *testing.T, o operator) {
 }
 func sampleTask(t *testing.T, o operator) {
 	key := args{"idempotency_key": "unique"}
+	if entries := o.call("task.list", args{})["tasks"].([]any); len(entries) != 0 {
+		t.Fatal(entries)
+	}
+	o.reject("task.retire", args{"task_ids": []string{}}, "INVALID_ARGUMENT")
 	o.reject("task.submit", key, "FORBIDDEN")
 	o.call("task.grant", args{"expected_revision": "1", "expires_at_ms": decimal(time.Now().Add(time.Hour).UnixMilli())})
 	for _, resource := range []string{`{"counter":"all"}`, `{"counter":"local","extra":"other"}`} {

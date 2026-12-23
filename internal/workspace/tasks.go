@@ -49,7 +49,7 @@ func (h *Host) queue() tasks.Queue {
 		}
 		// Inspecting, cancelling and editing schedules are local operator
 		// capabilities. Firing and execution always require a live grant.
-		if purpose == "inspect" || purpose == "cancel" || purpose == "schedule" {
+		if purpose == "inspect" || purpose == "cancel" || purpose == "schedule" || purpose == "retire" {
 			return nil
 		}
 		var expires int64
@@ -91,6 +91,29 @@ func (h *Host) taskCall(c context.Context, method string, raw json.RawMessage) (
 			return nil, err
 		}
 		return h.executionStatus(c)
+	case "task.list":
+		var v struct {
+			After string `json:"after_task_id"`
+		}
+		if e := decode(raw, &v); e != nil {
+			return nil, e
+		}
+		entries, e := q.List(c, v.After)
+		if e != nil {
+			return nil, e
+		}
+		return map[string]any{"tasks": entries}, nil
+	case "task.retire":
+		var v struct {
+			IDs []string `json:"task_ids"`
+		}
+		if e := decode(raw, &v); e != nil {
+			return nil, e
+		}
+		if e := q.RetireLocal(c, v.IDs); e != nil {
+			return nil, e
+		}
+		return map[string]int{"retired": len(v.IDs)}, nil
 	case "task.submit":
 		var v struct {
 			Key string `json:"idempotency_key"`

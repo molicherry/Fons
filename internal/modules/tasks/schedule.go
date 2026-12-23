@@ -47,6 +47,17 @@ func (q Queue) SaveSchedule(ctx context.Context, v Schedule, expected int64) err
 		app := q.Source.AppID()
 		now := q.Clock.Millis() / minute * minute
 		if expected == 0 {
+			// Serialize creation so all schedules fit in one Due batch.
+			if err := ex.Changed(tx.Exec(c, "UPDATE task_capacity SET active=active WHERE slot=1")); err != nil {
+				return err
+			}
+			var count int
+			if err := tx.QueryRow(c, "SELECT count(*) FROM task_schedules WHERE app_id=?", app).Scan(&count); err != nil {
+				return err
+			}
+			if count >= ex.Batch {
+				return fault.New("RESOURCE_EXHAUSTED", "schedule.capacity")
+			}
 			return ex.Changed(tx.Exec(c, `INSERT INTO task_schedules(app_id,schedule_id,owner_id,task_contract,task_template,schedule_contract,expression,timezone,tzdb_version,misfire_policy,catch_up_limit,last_evaluated_at,next_run_at,revision,enabled) VALUES(?,?,?,?,?,'cron/v1',?,?,?,?,?,?,?,1,?) ON CONFLICT DO NOTHING`, app, v.ID, v.Template.Owner, v.Template.Contract, string(template), v.Expression, v.Zone, TZVersion, v.Policy, v.Limit, now, now+minute, v.Enabled))
 		}
 		return ex.Changed(tx.Exec(c, `UPDATE task_schedules SET task_template=?,expression=?,timezone=?,tzdb_version=?,misfire_policy=?,catch_up_limit=?,last_evaluated_at=?,next_run_at=?,revision=revision+1,enabled=? WHERE app_id=? AND schedule_id=? AND owner_id=? AND task_contract=? AND revision=?`, string(template), v.Expression, v.Zone, TZVersion, v.Policy, v.Limit, now, now+minute, v.Enabled, app, v.ID, v.Template.Owner, v.Template.Contract, expected))
