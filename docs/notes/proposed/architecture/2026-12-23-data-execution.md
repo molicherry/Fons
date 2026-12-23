@@ -16,6 +16,8 @@ The first real handover repetition exposed a timing gap. A cancelled client can 
 
 Ordered subscriptions replay complete history. A cleanup request must split at a draining consumer’s end sequence before persisting its intent. Otherwise the required consumer could never attest to the requested watermark. The crash tests cover SQLite and PostgreSQL at P8 and before ACK. Lock the IANA 2025c time data shipped with Go 1.26.0 for cron/v1 to remove host timezone drift.
 
+Redis 8 rejects CONFIG in Lua. Probe the controlled settings before access, check the process ID and writer again in the script, and commit all fact changes with one final HSET. Administrative configuration is fixed while writers run. One bounded read-only probe can distinguish a stale pool connection after restart. A cache miss reserves a field during a source reread. Expiration or a competing rebuild supersedes that reservation.
+
 ## Alternatives considered
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.

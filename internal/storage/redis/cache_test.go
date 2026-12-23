@@ -1,0 +1,95 @@
+//go:build fons_data
+
+package redis
+
+import (
+	"context"
+	"encoding/json"
+	"math"
+	"testing"
+
+	"fons.dev/fons/internal/core"
+	"fons.dev/fons/internal/fault"
+	"fons.dev/fons/internal/testdb"
+)
+
+func must(t *testing.T, e error) {
+	t.Helper()
+	if e != nil {
+		t.Fatal(e)
+	}
+}
+func code(t *testing.T, e error, want string) {
+	t.Helper()
+	if e == nil || fault.Public(e).Code != want {
+		t.Fatalf("wanted %s got %v", want, e)
+	}
+}
+
+func TestDelayedFillAndRebuild(t *testing.T) {
+	s := testdb.StartRedis(t, "cache")
+	ctx := t.Context()
+	base := Entry{"business", core.Identity(), "record", 1, false, json.RawMessage(`{"text":"first"}`)}
+	c, e := OpenCache(ctx, s.URL, base.Source, base.Generation)
+	must(t, e)
+	defer c.Close()
+	old := base
+	old.Revision = 2
+	old.Payload = json.RawMessage(`{"text":"second"}`)
+	deleted := base
+	deleted.Revision = 3
+	deleted.Deleted = true
+	deleted.Payload = json.RawMessage("null")
+	started, release, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+	go func() {
+		done <- c.Refresh(ctx, base, func(context.Context, string) (Entry, error) { close(started); <-release; return base, nil })
+	}()
+	select {
+	case <-started:
+	case err := <-done:
+		t.Fatal("loader not called", err)
+	}
+	must(t, c.Refresh(ctx, deleted, func(context.Context, string) (Entry, error) { return deleted, nil }))
+	close(release)
+	must(t, <-done)
+	must(t, c.Refresh(ctx, old, nil))
+	v, ok, e := c.Get(ctx, base.Key)
+	must(t, e)
+	if !ok || !v.Deleted || v.Revision != 3 {
+		t.Fatal("tombstone lost", v, ok)
+	}
+	bad := old
+	bad.Revision = 3
+	code(t, c.Refresh(ctx, bad, nil), "CONFLICT")
+	bad.Generation = core.Identity()
+	code(t, c.Refresh(ctx, bad, nil), "STALE_PLAN")
+	must(t, c.c.Del(ctx, c.key).Err())
+	loaded := 0
+	must(t, c.Refresh(ctx, old, func(context.Context, string) (Entry, error) { loaded++; return deleted, nil }))
+	v, ok, e = c.Get(ctx, base.Key)
+	must(t, e)
+	if loaded != 1 || !ok || !v.Deleted {
+		t.Fatal("replayed stale payload on miss")
+	}
+	large := old
+	large.Revision = math.MaxInt64
+	must(t, c.Refresh(ctx, large, nil))
+	old.Revision = math.MaxInt64 - 1
+	must(t, c.Refresh(ctx, old, nil))
+	v, ok, e = c.Get(ctx, base.Key)
+	must(t, e)
+	if !ok || v.Revision != math.MaxInt64 {
+		t.Fatal("lossy Lua revision")
+	}
+	s.Kill()
+	if _, _, e = c.Get(ctx, base.Key); e == nil {
+		t.Fatal("cache outage unreported")
+	}
+	s.Start()
+	must(t, c.Refresh(ctx, old, func(context.Context, string) (Entry, error) { return large, nil }))
+	v, ok, e = c.Get(ctx, base.Key)
+	must(t, e)
+	if !ok || v.Revision != large.Revision {
+		t.Fatal("rebuild")
+	}
+}
