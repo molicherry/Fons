@@ -28,3 +28,5 @@
 ## 并发写入
 
 写入在借用连接前等待，上限为 3 秒与调用方剩余期限的较小值。WAL 读取共享 4 个连接的池。[写入回归](notes/implemented/bug-fix/2026-12-23-f1-sqlite-writers.zh-CN.md)对比两个版本各 7 轮运行，记录不变的持久化设置、吞吐、尾延迟与 RSS。Linux 复现命令为 `go test -v -count=7 -run '^TestF1PerformanceBudget$' ./tests/f1`。
+
+另用并发 16 和 32 做了[连接交接诊断](notes/implemented/bug-fix/2026-12-23-f1-reply-handoff.zh-CN.md)。32 个名额均被占用且有回复正在发送时，接入循环最多等待 25 毫秒。连接都在等输入时，额外连接仍会被立即拒绝。客户端不会隐式重试。

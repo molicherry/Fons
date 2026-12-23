@@ -28,3 +28,5 @@ Reproduce with `npm run verify:f1 -- --go /path/to/go1.26.0/bin/go`. It retains 
 ## Concurrent writes
 
 Writers wait up to three seconds or the earlier caller deadline before borrowing a connection. WAL readers share the four-connection pool. The [writer regression](notes/implemented/bug-fix/2026-12-23-f1-sqlite-writers.md) compares seven runs on each revision and records the unchanged durability settings, throughput, tail latency and RSS. Reproduce on Linux with `go test -v -count=7 -run '^TestF1PerformanceBudget$' ./tests/f1`.
+
+An additional [connection handoff diagnostic](notes/implemented/bug-fix/2026-12-23-f1-reply-handoff.md) exercises 16 and 32 workers. When all 32 slots are occupied and a reply is going out, the accept loop can wait up to 25 ms for a free slot. A server full of unfinished reads still rejects additional connections immediately. No client retry is implicit.

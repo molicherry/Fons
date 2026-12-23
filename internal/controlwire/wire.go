@@ -106,7 +106,7 @@ type Server struct {
 	Handler     Handler
 	limit       chan struct{}
 	mu          sync.Mutex
-	connections map[net.Conn]bool
+	connections map[net.Conn]bool // true while delivering the final reply
 	wg          sync.WaitGroup
 	closing     bool
 }
@@ -126,37 +126,68 @@ func (s *Server) Serve(ctx context.Context) error {
 			}
 			return err
 		}
-		s.mu.Lock()
-		if s.closing {
-			s.mu.Unlock()
+		if !s.admit(ctx, c) {
 			c.Close()
 			continue
 		}
-		s.connections[c] = true
-		s.wg.Add(1)
-		s.mu.Unlock()
-		select {
-		case s.limit <- struct{}{}:
-			go func() {
-				defer func() {
-					<-s.limit
-					s.mu.Lock()
-					delete(s.connections, c)
-					s.mu.Unlock()
-					c.Close()
-					s.wg.Done()
-				}()
-				s.serveOne(ctx, c)
+		go func() {
+			defer func() {
+				s.mu.Lock()
+				delete(s.connections, c)
+				<-s.limit
+				s.mu.Unlock()
+				c.Close()
+				s.wg.Done()
 			}()
-		default:
-			s.mu.Lock()
-			delete(s.connections, c)
-			s.mu.Unlock()
-			c.Close()
-			s.wg.Done()
-		}
+			s.serveOne(ctx, c)
+		}()
 	}
 }
+
+// A client may consume a complete reply and reconnect before the server's
+// Write returns. Only the accept loop waits, and only for an outgoing reply.
+// Never start a 33rd handler or queue a goroutine per pending connection.
+func (s *Server) admit(ctx context.Context, c net.Conn) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closing || ctx.Err() != nil {
+		return false
+	}
+	select {
+	case s.limit <- struct{}{}:
+	default:
+		replying := false
+		for _, sending := range s.connections {
+			if sending {
+				replying = true
+				break
+			}
+		}
+		if !replying {
+			return false
+		}
+		s.mu.Unlock()
+		acquired := false
+		select {
+		case s.limit <- struct{}{}:
+			acquired = true
+		case <-ctx.Done():
+		case <-time.After(25 * time.Millisecond):
+		}
+		s.mu.Lock()
+		if !acquired {
+			return false
+		}
+		if s.closing || ctx.Err() != nil {
+			<-s.limit
+			return false
+		}
+	}
+	s.connections[c] = false
+	s.wg.Add(1)
+	return true
+}
+
 func (s *Server) serveOne(ctx context.Context, c net.Conn) {
 	_ = c.SetReadDeadline(time.Now().Add(ReadTimeout))
 	data, err := ReadFrame(c)
@@ -236,6 +267,11 @@ func (s *Server) writeReply(c net.Conn, response Response) {
 		return
 	}
 	_ = c.SetWriteDeadline(time.Now().Add(ReadTimeout))
+	s.mu.Lock()
+	if _, tracked := s.connections[c]; tracked {
+		s.connections[c] = true
+	}
+	s.mu.Unlock()
 	_ = WriteFrame(c, encoded)
 }
 func validID(id string) bool {
