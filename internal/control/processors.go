@@ -56,12 +56,22 @@ type PluginObservation struct {
 	ErrorCode      string `json:"error_code,omitempty"`
 }
 
+// ReleaseSwitch is retained in the operation ledger for explicit reversal.
+// Pins, not version strings, distinguish independently approved releases.
+type ReleaseSwitch struct {
+	PluginID  string `json:"target"`
+	From      string `json:"from_release"`
+	To        string `json:"release"`
+	UpgradeID string `json:"upgrade_operation_id,omitempty"`
+}
+
 // PluginChange contains the Host-validated CAS target. The deployment path
 // and grant/configuration bodies do not appear in operation status.
 type PluginChange struct {
 	OperationID, Action, Target, Digest string
 	Expected                            int64
 	Release                             *Release
+	Switch                              *ReleaseSwitch
 }
 
 type ProcessorRepository interface {

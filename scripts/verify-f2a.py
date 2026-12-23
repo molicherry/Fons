@@ -16,6 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tests' / 'f2a'))
 import native
+import recovery
 
 SOURCES = ('cmd', 'examples', 'internal', 'tests', 'scripts')
 TAG = 'fons_wasm'
@@ -122,6 +123,7 @@ def main():
                 report['binaries'][binary] = dict(bytes=path.stat().st_size, sha256=digest(path),
                                                  packages=len(packages), packages_sha256=digest(deps))
             report['functional'] = native.functional_checks(Path(tmp) / 'processors')
+            report['recovery'] = recovery.checks(Path(tmp) / 'default', Path(tmp) / 'processors')
             report['performance'] = native.budget_checks(Path(tmp) / 'default', Path(tmp) / 'processors')
             native.check(all(r['passed'] for r in report['performance']['runs'].values()), 'budget failure')
         native.check(source_index() == sources, 'source files changed during verification')

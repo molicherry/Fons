@@ -19,7 +19,7 @@ Fons is a general application and plugin framework with a Go backend and a datab
 - [Acceptance specification](docs/acceptance-spec.md): fixtures, fault triggers, expected results, and evidence for A01–A12.
 - [Implementation plan](docs/implementation-plan.md): implementation batches, dependencies, and exit conditions.
 - [F1 headless application](docs/f1-headless.md): build, initialize, invoke, recover and verify the current SQLite application.
-- [Optional F2a processors](docs/f2a-processors.md) covers version pinning, ordering, grants, recovery and the one-way database upgrade.
+- [Optional F2a processors](docs/f2a-processors.md) covers release pinning, ordering and grants. The [recovery guide](docs/f2a-recovery.md) explains coordinated backups, upgrades and rollback.
 - [F0 prototype execution](docs/f0-prototypes.md): disposable experiments, case coverage, reproduction, and native-platform blockers.
 - [Engineering and decision-note rules](docs/development.md): common rules, note states, and verification boundaries for all contributors.
 - [Contributing](docs/CONTRIBUTING.md): entry points, submission requirements, and checks.

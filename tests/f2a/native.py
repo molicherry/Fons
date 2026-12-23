@@ -32,17 +32,18 @@ def read_exact(stream, size):
 
 
 class Host:
-    def __init__(self, root, binary):
+    def __init__(self, root, binary, *, initialize=True):
         self.root = root
         self.db = root / 'app.sqlite'
         self.cli = [binary, '--json', '--config', root / 'bootstrap.json']
-        self.call('init', '--app-id', 'test-app', '--database', 'sqlite', '--location', 'app.sqlite')
+        if initialize:
+            self.call('init', '--app-id', 'test-app', '--database', 'sqlite', '--location', 'app.sqlite')
         token = hashlib.sha256(str(self.db.resolve()).encode()).hexdigest()[:16]
         self.address = str(root / ('.fons-' + token) / 'control.sock')
         self.process = None
 
     def call(self, *args, payload=None, error=None, exit_code=0):
-        proc = subprocess.run([*self.cli, *args], capture_output=True, timeout=12, text=True,
+        proc = subprocess.run([*self.cli, *args], capture_output=True, timeout=75 if 'database' in args else 12, text=True, encoding='utf-8',
                               input=json.dumps(payload) if payload is not None else None)
         response = json.loads(proc.stdout)
         if error:

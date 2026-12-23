@@ -32,6 +32,7 @@ type backend struct {
 	migrateOffline func(context.Context, string, string, string, string) (control.Operation, error)
 	backupOffline  func(context.Context, string, string, string) error
 	restore        func(context.Context, string, string, string) error
+	maintenance    func(context.Context, invocation) (any, error)
 }
 
 // Run writes human-readable output by default. With --json stdout contains one
@@ -40,7 +41,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	return run(ctx, args, stdin, stdout, stderr, backend{
 		initialize: app.Initialize, run: app.Run, runProcessors: app.RunProcessors, request: app.Request,
 		migrateOffline: app.MigrateOffline,
-		backupOffline:  app.OfflineBackup, restore: app.Restore,
+		backupOffline:  app.OfflineBackup, restore: app.Restore, maintenance: processorMaintenance,
 	})
 }
 
@@ -115,6 +116,10 @@ func parse(args []string) (invocation, error) {
 	}
 	if app.ProcessorSupport {
 		allowed["start"] += " processors"
+		allowed["database backup"] += " from-release"
+		allowed["database restore"] += " manifest-pin"
+		allowed["database upgrade"] = "bundle location from-release manifest-pin"
+		allowed["database rollback"] = "bundle location to-release manifest-pin"
 		allowed["plugin status"] = ""
 		allowed["plugin apply"] = "input"
 	}
@@ -148,7 +153,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	if inv.help {
 		usage := helpText
 		if app.ProcessorSupport {
-			usage += "\n\nstart --processors [--recovery] (upgrades this database to schema 2)\nplugin status\nplugin apply --input PATH"
+			usage += "\n\nstart --processors [--recovery] (upgrades this database to schema 2)\nplugin status\nplugin apply --input PATH\ndatabase backup --out PATH --operation-id ID [--from-release SHA256]\ndatabase restore --bundle PATH --location PATH [--manifest-pin SHA256]\ndatabase upgrade --bundle PATH --location PATH --from-release SHA256 --manifest-pin SHA256\ndatabase rollback --bundle PATH --location PATH --to-release SHA256 --manifest-pin SHA256"
 		}
 		if inv.json {
 			return output(stdout, stderr, true, success(map[string]any{"usage": usage}))
@@ -166,6 +171,16 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			}
 		}
 		return nil
+	}
+	if app.ProcessorSupport && b.maintenance != nil {
+		switch inv.command {
+		case "database backup", "database restore", "database upgrade", "database rollback":
+			result, e := b.maintenance(ctx, inv)
+			if e != nil {
+				return outputError(stdout, stderr, inv.json, e)
+			}
+			return output(stdout, stderr, inv.json, success(result))
+		}
 	}
 	var method string
 	params := map[string]any{}

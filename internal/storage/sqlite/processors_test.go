@@ -52,6 +52,8 @@ func TestProcessorMigrationRequiresOptInAndPreservesBinding(t *testing.T) {
 			t.Fatalf("%+v %v", state, err)
 		}
 	}
+	_, err = sqlite.OpenProcessors(ctx, db, sqlite.ControlMigrations(), bad, true)
+	wantControlCode(t, err, "UNSUPPORTED_VERSION")
 	wantControlCode(t, old.Seed(ctx, controlSeed()), "UNSUPPORTED_VERSION")
 	wantControlCode(t, sqlite.ControlCompatible(ctx, db), "UNSUPPORTED_VERSION")
 	if err = db.Migrate(ctx, db.Ownership().HostEpoch, sqlite.ControlMigrations()); !errors.Is(err, storage.ErrMigration) {

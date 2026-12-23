@@ -4,7 +4,6 @@ package artifact
 
 import (
 	"context"
-	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -107,92 +106,7 @@ func privateDir(path string) error {
 	return nil
 }
 
-func Load(ctx context.Context, profile Profile, root, id, release string) (*Bundle, error) {
-	if !ValidRelease(release) || privateDir(root) != nil {
-		return nil, fault.New("DEPENDENCY_BLOCKED", "plugin.artifact-missing")
-	}
-	path := filepath.Join(root, release[7:])
-	b, err := Read(ctx, profile, id, release, path)
-	if err != nil {
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
-		}
-		return nil, fault.New("DEPENDENCY_BLOCKED", "plugin.artifact-missing")
-	}
-	return b, nil
-}
-
-// Publish syncs the private tree before making the content address visible.
-// S3 may register it only after the destination parent has also been synced.
-func (b *Bundle) Publish(ctx context.Context, profile Profile, root string) error {
-	if err := os.Mkdir(root, 0700); err != nil && !errors.Is(err, os.ErrExist) {
-		return err
-	}
-	if err := privateDir(root); err != nil {
-		return err
-	}
-	if err := syncDirectory(filepath.Dir(root)); err != nil {
-		return err
-	}
-	dest := filepath.Join(root, b.Release[7:])
-	if _, err := os.Lstat(dest); err == nil {
-		if _, err = Load(ctx, profile, root, b.ID, b.Release); err != nil {
-			return err
-		}
-		return syncDirectory(root)
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	// Include unpublished crash remnants in the disk budget.
-	d, err := os.Open(root)
-	if err != nil {
-		return err
-	}
-	names, err := d.Readdirnames(32)
-	_ = d.Close()
-	if err != nil && err != io.EOF {
-		return err
-	}
-	if len(names) >= 32 {
-		return fault.New("RESOURCE_EXHAUSTED", "plugin.release-limit")
-	}
-	stage, err := os.MkdirTemp(root, ".stage-")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(stage)
-	if err = os.Mkdir(filepath.Join(stage, "contracts"), 0700); err != nil {
-		return err
-	}
-	for name, data := range b.files {
-		if err = ctx.Err(); err != nil {
-			return err
-		}
-		f, err := os.OpenFile(filepath.Join(stage, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-		if err != nil {
-			return err
-		}
-		if _, err = f.Write(data); err == nil {
-			err = f.Sync()
-		}
-		if e := f.Close(); err == nil {
-			err = e
-		}
-		if err != nil {
-			return err
-		}
-	}
-	if err = syncDirectory(filepath.Join(stage, "contracts")); err != nil {
-		return err
-	}
-	if err = syncDirectory(stage); err != nil {
-		return err
-	}
-	if err = ctx.Err(); err != nil {
-		return err
-	}
-	if err = unix.Renameat2(unix.AT_FDCWD, stage, unix.AT_FDCWD, dest, unix.RENAME_NOREPLACE); err != nil {
-		return err
-	}
-	return syncDirectory(root)
+func createPrivateDir(path string) error { return os.Mkdir(path, 0700) }
+func publishDirectory(stage, dest string) error {
+	return unix.Renameat2(unix.AT_FDCWD, stage, unix.AT_FDCWD, dest, unix.RENAME_NOREPLACE)
 }

@@ -27,6 +27,10 @@ const migrationDDL = `CREATE TABLE IF NOT EXISTS schema_migrations (
  PRIMARY KEY(app_id,source_id,owner,migration_id),
  CHECK((state='running' AND finished_at IS NULL) OR (state!='running' AND finished_at IS NOT NULL)))`
 
+// BootstrapDDL lets the offline verifier compare ownership and ledger DDL
+// as well as all application migrations before writing to a restored file.
+func BootstrapDDL() string { return ownershipDDL + ";\n" + migrationDDL }
+
 type migrationRecord struct{ checksum, state string }
 
 // Migrate checks the complete compiled inventory before executing any DDL.

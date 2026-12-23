@@ -4,7 +4,7 @@ English | [简体中文](f2a-processors.zh-CN.md)
 
 The optional Linux amd64 build lets the owner of `example.transform.put@1.0.0` delegate text processing to one provider or an ordered pipeline. Each command still commits one owner-controlled mutation and its receipt together in SQLite. The [default F1 build](f1-headless.md) runs the built-in Go provider and has no linked Wasm runtime, processor tables, plugin directory or background scheduler.
 
-**Use a new local database for this guide.** F1 pins the application release to the exact executable. Build once and use that file for initialization and every restart. The first normal `start --processors` upgrades schema 1 to 2 in place and moves the old binding to position zero. The upgrade is one-way. Older binaries, startup without the flag and the F1 maintenance path cannot operate the upgraded database. A backup of the F1 database alone would omit the separate artifacts. Keep existing deployments on their current binary and database.
+Use a new store for the demo. F1 pins the exact executable. The first normal `start --processors` upgrades schema 1 to 2 in place and moves the old binding to position zero. Schema 2 requires the matching tagged binary and `--processors`. For an existing deployment, [capture a coordinated backup and rehearse upgrade and rollback](f2a-recovery.md) in a fresh location first.
 
 ## Run two independently built processors
 
@@ -95,6 +95,8 @@ With the grant revoked, `plugin status` returns `ready=false` and `status` repor
 | --- | --- | --- |
 | `install` | `plugin_id`, absolute `directory`, `release` | Register immutable local bytes, keeping any current selection |
 | `activate` | `plugin_id`, `release`, `expected_revision` | Prepare and select this release with the existing grants and config |
+| `upgrade` | `plugin_id`, `from_release`, `release`, `expected_revision` | Check the active pin, prepare the new release and record both pins |
+| `rollback` | Same as `upgrade` plus `upgrade_operation_id` | Reverse a successful upgrade under current authorization |
 | `disable` | `plugin_id`, `expected_revision` | Stop admitting this provider and drain active instances |
 | `configure` | `plugin_id`, `config`, `expected_revision` | Replace the config, e.g. `{"value":"B"}` for a fixed lookup key |
 | `grant` | `plugin_id`, `grants`, `expected_revision` | Replace the approved query scope, with `[]` revoking it |
@@ -141,4 +143,4 @@ In [additional diagnostics](evidence/f2a/default-saturation-20261223.json), the 
 
 The runner also repeats the original Go-client workload seven times on the default Host. Keep its percentiles separate from the Python-client comparison. The [default regression](evidence/f2a/default-regression-20261223.json) and [source digests](evidence/f2a/sources-20261223.json) identify the code used for the comparison above. The [subsequent build verification](evidence/f2a/pinned-linux-amd64-20261223.json) and [updated sources](evidence/f2a/pinned-sources-20261223.json) cover reproducible guest builds. Use the latter run for example release pins. Both Host binaries are unchanged.
 
-This is a tested subset of [A03–A07](acceptance-spec.md) for the example owner and trusted local installation. The [broader design](detailed-design/plugins.md) still needs ABI qualification, portable publication and coordinated artifact backup/restore. Windows processor execution, ARM64, remote identities, UI plugins, plugin migrations, cross-source writes and public SDKs remain outside this profile.
+This is a tested subset of [A03–A07 and A11](acceptance-spec.md) for the example owner and trusted local installation. The [broader design](detailed-design/plugins.md) still needs ABI qualification, portable publication and multi-source recovery. Windows processor execution, ARM64, remote identities, UI plugins, plugin migrations, cross-source writes and public SDKs remain outside this profile.

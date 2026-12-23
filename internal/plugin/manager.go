@@ -92,14 +92,7 @@ func (v *view) retireExcept(ctx context.Context, keep *view) error {
 func (m *Manager) load(ctx context.Context, p control.Plugin, releases []control.Release) (*artifact.Bundle, error) {
 	for _, r := range releases {
 		if r.PluginID == p.ID && r.Release == p.Release {
-			b, err := artifact.Load(ctx, m.spec.Profile, m.root, p.ID, p.Release)
-			if err != nil {
-				return nil, err
-			}
-			if r.Manifest != string(b.Manifest) || r.Integrity != string(b.Integrity) || r.Version != b.Version {
-				return nil, fault.New("DEPENDENCY_BLOCKED", "plugin.artifact-mismatch")
-			}
-			return b, nil
+			return LoadRelease(ctx, m.spec.Profile, m.root, r)
 		}
 	}
 	return nil, fault.New("NOT_FOUND", "plugin.release")
@@ -125,8 +118,8 @@ func (m *Manager) prepareOne(ctx context.Context, p control.Plugin, prev *view, 
 	if b.Queries && len(p.Grants) == 0 {
 		return nil, denied()
 	}
-	if !b.Configurable && !emptyConfig(p.Config) {
-		return nil, invalidChange()
+	if err = ValidateSelection(p, b); err != nil {
+		return nil, err
 	}
 	code, err := m.host.Compile(ctx, b.Module)
 	if err != nil {
@@ -136,12 +129,18 @@ func (m *Manager) prepareOne(ctx context.Context, p control.Plugin, prev *view, 
 }
 
 func (m *Manager) prepare(ctx context.Context, state control.Registry, prev *view, c change) (candidate *view, err error) {
-	if !validBinding(state.Binding.Mode, state.Binding.Providers) || state.Binding.ExtensionID != m.spec.Profile.Extension.ID || state.Binding.Version != m.spec.Profile.Extension.Version {
-		return nil, fault.New("NOT_READY", "plugin.binding")
+	if err := ValidateRegistry(m.spec, state); err != nil {
+		return nil, err
 	}
 	releases, err := m.repo.Releases(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if c.Action == "upgrade" {
+		// A cached program cannot prove that the prior release is recoverable.
+		if _, err = m.load(ctx, prev.registry.Plugins[c.PluginID], releases); err != nil {
+			return nil, err
+		}
 	}
 	v := &view{state, map[string]*prepared{}, map[string]control.PluginObservation{}, m.spec.Profile.Builtin}
 	defer func() {
@@ -156,17 +155,14 @@ func (m *Manager) prepare(ctx context.Context, state control.Registry, prev *vie
 	sort.Strings(ids)
 	for _, id := range ids {
 		p := state.Plugins[id]
-		if !artifact.ValidID(id) || id == v.builtin || !artifact.ValidRelease(p.Release) || m.validateGrants(p.Grants) != nil || m.spec.ValidateConfig(p.Config) != nil {
-			return nil, fault.New("NOT_READY", "plugin.control-invalid")
-		}
 		o := control.PluginObservation{Generation: rand.Text(), State: "stopped"}
 		if id == c.PluginID && c.Action == "configure" {
 			b, e := m.load(ctx, p, releases)
 			if e != nil {
 				return nil, e
 			}
-			if !b.Configurable && !emptyConfig(p.Config) {
-				return nil, invalidChange()
+			if e = ValidateSelection(p, b); e != nil {
+				return nil, e
 			}
 		}
 		if p.Desired == "enabled" && !m.recovery {
@@ -180,7 +176,7 @@ func (m *Manager) prepare(ctx context.Context, state control.Registry, prev *vie
 			if e != nil {
 				// Revoking a required grant is valid. Keep the binding, block its
 				// execution, and never skip this provider or fall back to another.
-				if c.PluginID == id && c.Action == "activate" {
+				if c.PluginID == id && (c.Action == "activate" || c.Action == "upgrade" || c.Action == "rollback") {
 					return nil, e
 				}
 				o.State, o.ErrorCode = "blocked", fault.Public(e).Code
@@ -262,6 +258,10 @@ func (m *Manager) reconcile(ctx context.Context, v *view) error {
 				applied = ok
 			case "plugin.activate":
 				applied = ok && p.Revision == op.ExpectedRevision+1 && v.observed[p.ID].State == "ready"
+			case "plugin.upgrade", "plugin.rollback":
+				var target control.ReleaseSwitch
+				applied = ok && jsonwire.StrictDecode(op.Target, &target) == nil && target.PluginID == p.ID &&
+					p.Revision == op.ExpectedRevision+1 && p.Release == target.To && v.observed[p.ID].State == "ready"
 			case "plugin.disable":
 				applied = ok && p.Revision == op.ExpectedRevision+1 && p.Desired == "disabled"
 			case "plugin.configure":
@@ -366,6 +366,9 @@ func (m *Manager) Apply(ctx context.Context, raw json.RawMessage) (control.Opera
 	next, err := m.project(prev.registry, c, op)
 	if err != nil {
 		return zero, err
+	}
+	if c.Action == "upgrade" && prev.observed[c.PluginID].State != "ready" {
+		return zero, fault.New("NOT_READY", "plugin.upgrade-source")
 	}
 	if c.Action == "install" {
 		b, e := artifact.Read(ctx, m.spec.Profile, c.PluginID, c.Release, c.Directory)

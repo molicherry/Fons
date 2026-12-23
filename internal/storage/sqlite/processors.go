@@ -27,6 +27,10 @@ type processorRepository struct {
 	extension control.BindingSeed
 }
 
+func ProcessorMigrations(base []storage.Migration) []storage.Migration {
+	return append(base, storage.Migration{Owner: "fons.processors", ID: "0001", SQL: processorSQL})
+}
+
 // OpenProcessors requires the physical slot and closed Host admission. Before
 // changing an existing F1 database, verify its entire migration inventory,
 // binary release and original binding. Recovery performs no DDL.
@@ -61,18 +65,18 @@ func OpenProcessors(ctx context.Context, db storage.Database, base []storage.Mig
 		if err != nil {
 			return nil, err
 		}
-		if recovery {
-			return r, nil
-		}
 	} else if err = ControlCompatible(ctx, db); err != nil {
 		return nil, err
 	}
 	if err = r.checkInventory(ctx, seed, version); err != nil {
 		return nil, err
 	}
+	if recovery {
+		return r, nil
+	}
 	// Verify the entire inventory in a single migration pass. A rolled-back
 	// upgrade has a failed fons.processors row that F1 alone cannot recognize.
-	inventory := append(base, storage.Migration{Owner: "fons.processors", ID: "0001", SQL: processorSQL})
+	inventory := ProcessorMigrations(base)
 	if err = db.Migrate(ctx, db.Ownership().HostEpoch, inventory); err != nil {
 		return nil, err
 	}
@@ -139,80 +143,105 @@ func (r *processorRepository) View(ctx context.Context, tx storage.Tx, module, e
 // represented in the F1 module view. A missing grant or configuration row is
 // corruption, never an implicit authorization default.
 func (r *processorRepository) Registry(ctx context.Context, tx storage.Tx) (control.Registry, error) {
-	state := control.Registry{Plugins: make(map[string]control.Plugin)}
+	var state control.Registry
 	err := r.read(ctx, tx, func(ctx context.Context, tx storage.Tx) error {
-		app := r.db.AppID()
-		b := &state.Binding
-		if err := tx.QueryRow(ctx, `SELECT extension_id,contract_version,mode,revision FROM extension_bindings WHERE app_id=? AND extension_id=?`, app, r.extension.ID).Scan(&b.ExtensionID, &b.Version, &b.Mode, &b.Revision); err != nil {
-			return err
-		}
-		if b.Version != r.extension.ContractVersion {
-			return fault.New("UNSUPPORTED_VERSION", "binding.contract")
-		}
-		rows, err := tx.Query(ctx, `SELECT position,provider_id FROM extension_binding_members WHERE app_id=? AND extension_id=? ORDER BY position`, app, b.ExtensionID)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var pos int
-			var id string
-			if err = rows.Scan(&pos, &id); err != nil {
-				return err
-			}
-			if pos != len(b.Providers) || pos >= 8 {
-				return fault.New("NOT_READY", "binding.positions")
-			}
-			b.Providers = append(b.Providers, id)
-		}
-		if err = rows.Err(); err != nil {
-			return err
-		}
-		plugins, err := tx.Query(ctx, `SELECT a.plugin_id,a.desired,a.selected_release,a.revision,c.contract_version,c.config_json,c.revision,g.grants_json,g.revision
-			FROM plugin_activations a LEFT JOIN plugin_configs c USING(app_id,plugin_id)
-			LEFT JOIN capability_grants g USING(app_id,plugin_id) WHERE a.app_id=? ORDER BY a.plugin_id LIMIT 9`, app)
-		if err != nil {
-			return err
-		}
-		defer plugins.Close()
-		for plugins.Next() {
-			var p control.Plugin
-			var config, grants, contract string
-			if err = plugins.Scan(&p.ID, &p.Desired, &p.Release, &p.Revision, &contract, &config, &p.ConfigRevision, &grants, &p.GrantRevision); err != nil {
-				return err
-			}
-			if contract != b.Version || len(state.Plugins) >= 8 || len(config) > 2048 || len(grants) > 65536 || jsonwire.StrictDecode([]byte(grants), &p.Grants) != nil {
-				return fault.New("NOT_READY", "plugin.inventory")
-			}
-			p.Config = json.RawMessage(config)
-			state.Plugins[p.ID] = p
-		}
-		return plugins.Err()
+		return readRegistry(ctx, tx, r.db.AppID(), r.extension, &state)
 	})
 	return state, err
 }
 
-func (r *processorRepository) Releases(ctx context.Context) ([]control.Release, error) {
-	out := []control.Release{}
-	err := r.db.Read(ctx, func(ctx context.Context, tx storage.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT plugin_id,release,version,manifest_json,integrity_json FROM plugin_releases WHERE app_id=? ORDER BY plugin_id,release LIMIT 33`, r.db.AppID())
-		if err != nil {
+func readRegistry(ctx context.Context, tx storage.Tx, app string, extension control.BindingSeed, state *control.Registry) error {
+	state.Plugins = make(map[string]control.Plugin)
+	b := &state.Binding
+	if err := tx.QueryRow(ctx, `SELECT extension_id,contract_version,mode,revision FROM extension_bindings WHERE app_id=? AND extension_id=?`, app, extension.ID).Scan(&b.ExtensionID, &b.Version, &b.Mode, &b.Revision); err != nil {
+		return err
+	}
+	if b.Version != extension.ContractVersion {
+		return fault.New("UNSUPPORTED_VERSION", "binding.contract")
+	}
+	rows, err := tx.Query(ctx, `SELECT position,provider_id FROM extension_binding_members WHERE app_id=? AND extension_id=? ORDER BY position`, app, b.ExtensionID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var pos int
+		var id string
+		if err = rows.Scan(&pos, &id); err != nil {
 			return err
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var rel control.Release
-			if err = rows.Scan(&rel.PluginID, &rel.Release, &rel.Version, &rel.Manifest, &rel.Integrity); err != nil {
-				return err
-			}
-			if len(out) >= 32 {
-				return fault.New("RESOURCE_EXHAUSTED", "plugin.release-limit")
-			}
-			out = append(out, rel)
+		if pos != len(b.Providers) || pos >= 8 {
+			return fault.New("NOT_READY", "binding.positions")
 		}
-		return rows.Err()
+		b.Providers = append(b.Providers, id)
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	plugins, err := tx.Query(ctx, `SELECT a.plugin_id,a.desired,a.selected_release,a.revision,c.contract_version,c.config_json,c.revision,g.grants_json,g.revision
+			FROM plugin_activations a LEFT JOIN plugin_configs c USING(app_id,plugin_id)
+			LEFT JOIN capability_grants g USING(app_id,plugin_id) WHERE a.app_id=? ORDER BY a.plugin_id LIMIT 9`, app)
+	if err != nil {
+		return err
+	}
+	defer plugins.Close()
+	for plugins.Next() {
+		var p control.Plugin
+		var config, grants, contract string
+		if err = plugins.Scan(&p.ID, &p.Desired, &p.Release, &p.Revision, &contract, &config, &p.ConfigRevision, &grants, &p.GrantRevision); err != nil {
+			return err
+		}
+		if contract != b.Version || len(state.Plugins) >= 8 || len(config) > 2048 || len(grants) > 65536 || jsonwire.StrictDecode([]byte(grants), &p.Grants) != nil {
+			return fault.New("NOT_READY", "plugin.inventory")
+		}
+		p.Config = json.RawMessage(config)
+		state.Plugins[p.ID] = p
+	}
+	return plugins.Err()
+}
+
+func (r *processorRepository) Releases(ctx context.Context) ([]control.Release, error) {
+	var out []control.Release
+	err := r.db.Read(ctx, func(ctx context.Context, tx storage.Tx) error {
+		return readReleases(ctx, tx, r.db.AppID(), &out)
 	})
 	return out, err
+}
+
+func readReleases(ctx context.Context, tx storage.Tx, app string, releases *[]control.Release) error {
+	out := []control.Release{}
+	rows, err := tx.Query(ctx, `SELECT plugin_id,release,version,manifest_json,integrity_json FROM plugin_releases WHERE app_id=? ORDER BY plugin_id,release LIMIT 33`, app)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var rel control.Release
+		if err = rows.Scan(&rel.PluginID, &rel.Release, &rel.Version, &rel.Manifest, &rel.Integrity); err != nil {
+			return err
+		}
+		if len(rel.Manifest) > 65536 || len(rel.Integrity) > 65536 || len(out) >= 32 {
+			return fault.New("RESOURCE_EXHAUSTED", "plugin.release-limit")
+		}
+		out = append(out, rel)
+	}
+	*releases = out
+	return rows.Err()
+}
+
+// ReadProcessorSnapshot reuses the live registry decoders for an already
+// pinned maintenance connection. It neither claims ownership nor runs DDL.
+func ReadProcessorSnapshot(ctx context.Context, conn *sql.Conn, app string, extension control.BindingSeed) (control.Registry, []control.Release, error) {
+	tx := &transaction{conn: conn, readOnly: true}
+	tx.active.Store(true)
+	defer tx.finish()
+	var state control.Registry
+	var releases []control.Release
+	err := readRegistry(ctx, tx, app, extension, &state)
+	if err == nil {
+		err = readReleases(ctx, tx, app, &releases)
+	}
+	return state, releases, err
 }
 
 func changedOne(res sql.Result, err error) error {
@@ -238,6 +267,9 @@ func (r *processorRepository) StagePlugin(ctx context.Context, c control.PluginC
 		}
 		now := millis()
 		target, _ := json.Marshal(map[string]string{"target": c.Target})
+		if c.Switch != nil {
+			target, _ = json.Marshal(c.Switch)
+		}
 		_, err := tx.Exec(ctx, `INSERT INTO runtime_operations(app_id,operation_id,kind,target_id,request_digest,expected_revision,state,step,target_json,last_error_code,created_at,updated_at)
 			VALUES(?,?,?,?,?,?,'staged','accepted',?,NULL,?,?)`, r.db.AppID(), c.OperationID, "plugin."+c.Action, c.Target, c.Digest, c.Expected, string(target), now, now)
 		return err
@@ -287,6 +319,25 @@ func (r *processorRepository) ApplyPlugin(ctx context.Context, c control.PluginC
 				return fault.New("INVALID_ARGUMENT", "plugin.release")
 			}
 			err = r.install(ctx, tx, *c.Release)
+		case "upgrade", "rollback":
+			s := c.Switch
+			if s == nil || s.PluginID != c.Target || s.To != p.Release || s.From == p.Release || p.Desired != "enabled" {
+				return fault.New("INVALID_ARGUMENT", "plugin.switch")
+			}
+			if c.Action == "rollback" {
+				old, e := r.operation(ctx, tx, s.UpgradeID)
+				if e != nil {
+					return e
+				}
+				var upgrade control.ReleaseSwitch
+				if old.Kind != "plugin.upgrade" || !old.Effective || old.TargetID != c.Target ||
+					jsonwire.StrictDecode(old.Target, &upgrade) != nil || upgrade.PluginID != c.Target ||
+					upgrade.From != s.To || upgrade.To != s.From || upgrade.UpgradeID != "" {
+					return fault.New("CONFLICT", "plugin.rollback-source")
+				}
+			}
+			err = changedOne(tx.Exec(ctx, `UPDATE plugin_activations SET selected_release=?,revision=revision+1,updated_at=?
+				WHERE app_id=? AND plugin_id=? AND revision=? AND desired='enabled' AND selected_release=?`, p.Release, now, app, c.Target, c.Expected, s.From))
 		case "activate", "disable":
 			err = changedOne(tx.Exec(ctx, `UPDATE plugin_activations SET desired=?,selected_release=?,revision=revision+1,updated_at=? WHERE app_id=? AND plugin_id=? AND revision=?`, p.Desired, p.Release, now, app, c.Target, c.Expected))
 		case "grant":

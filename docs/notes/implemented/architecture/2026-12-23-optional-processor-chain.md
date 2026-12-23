@@ -27,3 +27,5 @@ On Linux amd64, `npm run verify:f1` and `npm run verify:f2a` passed 306 and 360 
 ## Consequences
 
 Opting in upgrades the schema to version 2. The F1 maintenance commands cannot cover artifacts. Initialization and restart require the same executable. Trusted local installation, grants and [resource limits](../../../../tests/f2a/budgets.json) cover only the example contracts. ABI freeze, public distribution, online cleanup, complete backup/restore and native Windows plugin qualification remain open. ARM64 is deferred.
+
+The [coordinated recovery decision](2026-12-23-processor-recovery.md) adds single-store backup, upgrades and rollback to the optional build. The F1 default, one-way schema change and grant boundaries still apply.

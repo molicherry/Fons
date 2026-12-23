@@ -91,9 +91,13 @@ func openFixture(t *testing.T, dir string, init bool) *fixture {
 }
 
 func (f *fixture) start(repo control.ProcessorRepository) {
+	f.startWithDeadline(repo, 0)
+}
+func (f *fixture) startWithDeadline(repo control.ProcessorRepository, deadline time.Duration) {
 	m := plugin.New(repo, f.root, headless.ProcessorSpec())
 	opts := core.Options{
-		Planner: headless.ProcessorPlanner(m), Queries: headless.Queries(), Repositories: headless.Repositories(),
+		Deadline: deadline,
+		Planner:  headless.ProcessorPlanner(m), Queries: headless.Queries(), Repositories: headless.Repositories(),
 		IdempotencyScope: "test-app:local",
 		Policy: func(ctx context.Context, action string, raw json.RawMessage) error {
 			var target struct {
@@ -206,9 +210,10 @@ func bind(rev string, ids ...string) object {
 func configure(rev, value string) object {
 	return object{"action": "configure", "plugin_id": lookup, "expected_revision": rev, "config": object{"value": value}}
 }
-func build(t *testing.T, operation string) object {
+func build(t *testing.T, operation string, args ...string) object {
 	t.Helper()
 	cmd := exec.Command("python3", "../../scripts/build-processor.py", operation, filepath.Join(t.TempDir(), operation))
+	cmd.Args = append(cmd.Args, args...)
 	cmd.Env = append(cmd.Environ(), "FONS_GO="+filepath.Join(runtime.GOROOT(), "bin", "go"))
 	b, err := cmd.CombinedOutput()
 	if err != nil {

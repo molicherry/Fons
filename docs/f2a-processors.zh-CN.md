@@ -4,7 +4,7 @@
 
 在 Linux amd64 上，可通过可选构建让 `example.transform.put@1.0.0` 的业务模块调用单个处理器或按顺序执行多段处理。每个命令仍由业务模块将一次变更与回执写入同一个 SQLite 事务。[默认 F1 构建](f1-headless.zh-CN.md)使用内置 Go 处理器，不链接 Wasm 运行时，也不创建插件表、插件目录或后台调度器。
 
-**请用新建的本地数据库运行本示例。** F1 用可执行文件的摘要固定应用版本。构建一次后，请用同一文件初始化并完成每次重启。首次正常运行 `start --processors` 会把数据库结构从第 1 版原地升级至第 2 版，并将原先的绑定移到第 0 位。升级是单向的。旧二进制、未加该选项的启动方式以及 F1 维护流程无法操作升级后的库。单独备份数据库也会漏掉独立制品。现有部署请保留原来的二进制和数据库。
+示例使用新库。F1 用实际可执行文件的摘要固定版本。首次正常运行 `start --processors` 会将第 1 版数据库原地升级至第 2 版，并将原绑定迁到第 0 位。第 2 版须用匹配的可选构建和 `--processors` 启动。现有部署请先阅读[协同备份、升级和回退](f2a-recovery.zh-CN.md)，先做完整快照，在新位置演练切换。
 
 ## 运行两个独立构建的处理器
 
@@ -95,6 +95,8 @@ run_fons_demo stop --timeout-ms 5000
 | --- | --- | --- |
 | `install` | `plugin_id`、绝对路径 `directory`、`release` | 登记不可变的本机制品，已有选择保持不变 |
 | `activate` | `plugin_id`、`release`、`expected_revision` | 用当前授权与配置准备并选用该版本 |
+| `upgrade` | `plugin_id`, `from_release`, `release`, `expected_revision` | 核对原摘要，准备新版本，记录切换前后两个摘要 |
+| `rollback` | 同 `upgrade`，另加 `upgrade_operation_id` | 反向切换一次已成功的升级，按当前授权重新核验 |
 | `disable` | `plugin_id`、`expected_revision` | 停止新调用并等待在途实例退出 |
 | `configure` | `plugin_id`、`config`、`expected_revision` | 整体替换配置，如用 `{"value":"B"}` 固定查询 B |
 | `grant` | `plugin_id`、`grants`、`expected_revision` | 整体替换查询授权，`[]` 表示撤权 |
@@ -141,4 +143,4 @@ run_fons_demo stop --timeout-ms 5000
 
 运行器还会用原 Go 客户端对默认 Host 重复测量 7 轮，分位数与 Python 客户端的对照单独统计。[默认版回归记录](evidence/f2a/default-regression-20261223.json)和[源码摘要](evidence/f2a/sources-20261223.json)可用于核对上表的实测版本。[后续构建验证](evidence/f2a/pinned-linux-amd64-20261223.json)和[更新后的源码摘要](evidence/f2a/pinned-sources-20261223.json)覆盖了插件的可复现构建，示例制品的发布摘要请以后一次为准。两种 Host 的二进制均无变化。
 
-本次只验证了示例业务和本机可信安装相关的 [A03～A07](acceptance-spec.zh-CN.md) 子集。[完整设计](detailed-design/plugins.zh-CN.md)仍需完成 ABI 验收、跨平台发布和制品与数据库的协同备份恢复。当前范围不含 Windows 插件运行、ARM64、远程身份、UI 插件、插件迁移、跨源写入或公共 SDK。
+本次只验证了示例业务和本机可信安装相关的 [A03～A07、A11](acceptance-spec.zh-CN.md) 子集。[完整设计](detailed-design/plugins.zh-CN.md)仍需完成 ABI 验收、跨平台发布及多源联合恢复。当前范围不含 Windows 插件运行、ARM64、远程身份、UI 插件、插件迁移、跨源写入或公共 SDK。

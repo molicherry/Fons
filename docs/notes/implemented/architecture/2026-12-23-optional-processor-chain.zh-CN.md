@@ -27,3 +27,5 @@ Linux amd64 上 `npm run verify:f1` 与 `npm run verify:f2a` 分别通过 306 �
 ## Consequences
 
 启用后结构升级为第 2 版，现有 F1 维护命令不能覆盖制品。示例须用同一二进制初始化和重启。受信任本机安装、授权范围及[资源预算](../../../../tests/f2a/budgets.json)仅针对示例契约。ABI 冻结、公开分发、在线清理、完整备份恢复和原生 Windows 插件验收仍待完成。ARM64 暂缓。
+
+后续[协同恢复决策](2026-12-23-processor-recovery.zh-CN.md)补充可选构建的单库备份与升级回退。默认 F1、单向结构变更和授权边界仍然有效。

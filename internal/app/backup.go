@@ -13,7 +13,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"sync"
 	"time"
 
 	"fons.dev/fons/examples/headless"
@@ -26,9 +25,11 @@ import (
 )
 
 const (
-	backupVersion      = "fons-backup/v1"
-	backupDatabase     = "database.sqlite"
-	backupManifestFile = "manifest.json"
+	backupVersion          = "fons-backup/v1"
+	processorBackupVersion = "fons-backup/v2"
+	backupArtifacts        = "artifacts"
+	backupDatabase         = "database.sqlite"
+	backupManifestFile     = "manifest.json"
 	// PublishFile takes bytes. Keep the first single-store maintenance workflow
 	// bounded rather than allocating the size of an arbitrary deployment.
 	maxBackupBytes int64 = 64 << 20
@@ -40,7 +41,34 @@ type backupMigration struct {
 	Checksum string `json:"checksum"`
 }
 
+// Only the tagged composition root can supply an artifact inventory.
+// The primary backup format stays strict and contains no plugin files.
+type backupFiles interface {
+	capture(context.Context, *sql.Conn, string) error
+	metadata() json.RawMessage
+	transfer(context.Context, string, string, bool) error
+}
+
+type backupLayout struct {
+	schema     int
+	migrations []storage.Migration
+	files      backupFiles
+	inspect    func(context.Context, *sql.Conn) error
+}
+
+func layoutFor(version string) (backupLayout, error) {
+	if version == backupVersion {
+		return backupLayout{schema: 1, migrations: migrations()}, nil
+	}
+	if ProcessorSupport && version == processorBackupVersion {
+		return processorLayout(), nil
+	}
+	return backupLayout{}, fault.New("UNSUPPORTED_VERSION", "backup.manifest-incompatible")
+}
+
 type backupManifest struct {
+	layout          backupLayout
+	Processors      json.RawMessage   `json:"processors,omitempty"`
 	Version         string            `json:"version"`
 	AppID           string            `json:"app_id"`
 	OwnershipFormat int               `json:"ownership_format"`
@@ -53,8 +81,7 @@ type backupManifest struct {
 	CreatedAt       string            `json:"created_at"`
 }
 
-func compiledSchemaLocks() []backupMigration {
-	ms := migrations()
+func compiledSchemaLocks(ms []storage.Migration) []backupMigration {
 	locks := make([]backupMigration, 0, len(ms))
 	for _, m := range ms {
 		h := sha256.Sum256([]byte(m.SQL))
@@ -103,6 +130,10 @@ func openSnapshot(ctx context.Context, path string, readonly bool) (*sql.DB, *sq
 // It refuses an owned slot and never changes source ownership or migrations.
 // The last publication is manifest.json: a directory without it is incomplete.
 func OfflineBackup(ctx context.Context, configPath, bundleDir, operationID string) error {
+	return offlineBackup(ctx, configPath, bundleDir, operationID, "", nil)
+}
+
+func offlineBackup(ctx context.Context, configPath, bundleDir, operationID, sourceRelease string, pin *string) error {
 	if !validID(operationID) || len(operationID) > 128 {
 		return fault.New("INVALID_ARGUMENT", "backup.operation-id")
 	}
@@ -125,7 +156,24 @@ func OfflineBackup(ctx context.Context, configPath, bundleDir, operationID strin
 		return err
 	}
 	defer conn.ExecContext(context.Background(), "ROLLBACK")
-	r, err := release()
+	r := sourceRelease
+	if r == "" {
+		r, err = release()
+		if err != nil {
+			return err
+		}
+	}
+	version := backupVersion
+	if ProcessorSupport {
+		var schema int
+		if err = conn.QueryRowContext(ctx, "SELECT framework_schema FROM fons_meta WHERE slot=1").Scan(&schema); err != nil {
+			return err
+		}
+		if schema == 2 {
+			version = processorBackupVersion
+		}
+	}
+	layout, err := layoutFor(version)
 	if err != nil {
 		return err
 	}
@@ -139,8 +187,13 @@ func OfflineBackup(ctx context.Context, configPath, bundleDir, operationID strin
 	if pages < 1 || pageSize < 1 || pages > maxBackupBytes/pageSize {
 		return fault.New("RESOURCE_EXHAUSTED", "backup.database-bytes")
 	}
-	if err = validateBackupDatabase(ctx, conn, c.AppID, r); err != nil {
+	if err = validateBackupDatabase(ctx, conn, c.AppID, r, layout); err != nil {
 		return err
+	}
+	if ProcessorSupport {
+		if err = checkProcessorPaths(bundleDir, lock.Database(), configPath); err != nil {
+			return err
+		}
 	}
 	bundle, err := newEmptyBundle(bundleDir)
 	if err != nil {
@@ -193,17 +246,28 @@ func OfflineBackup(ctx context.Context, configPath, bundleDir, operationID strin
 	if err != nil {
 		return err
 	}
-	if err = validateSnapshotBytes(ctx, data, c.AppID, r); err != nil {
+	if err = validateSnapshotBytes(ctx, data, c.AppID, r, layout); err != nil {
 		return err
 	}
 	if err = ctx.Err(); err != nil {
 		return err
 	}
+	removeSnapshot(stagePath)
 	if err = local.PublishFile(filepath.Join(bundle, backupDatabase), data, 0600); err != nil {
 		return err
 	}
 	h := sha256.Sum256(data)
-	m := backupManifest{Version: backupVersion, AppID: c.AppID, OwnershipFormat: 1, BuiltinRelease: r, SchemaLocks: compiledSchemaLocks(), SHA256: map[string]string{backupDatabase: hex.EncodeToString(h[:])}, KeyRefs: []string{}, SourceCount: 1, OperationID: operationID, CreatedAt: time.Now().UTC().Format(time.RFC3339Nano)}
+	m := backupManifest{
+		Version: version, AppID: c.AppID, OwnershipFormat: 1, BuiltinRelease: r,
+		SchemaLocks: compiledSchemaLocks(layout.migrations), SHA256: map[string]string{backupDatabase: hex.EncodeToString(h[:])},
+		KeyRefs: []string{}, SourceCount: 1, OperationID: operationID, CreatedAt: time.Now().UTC().Format(time.RFC3339Nano),
+	}
+	if layout.files != nil {
+		if err = layout.files.transfer(ctx, lock.Database()+".plugins", filepath.Join(bundle, backupArtifacts), false); err != nil {
+			return err
+		}
+		m.Processors = layout.files.metadata()
+	}
 	encoded, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		return err
@@ -211,8 +275,15 @@ func OfflineBackup(ctx context.Context, configPath, bundleDir, operationID strin
 	if err = ctx.Err(); err != nil {
 		return err
 	}
-	if err = local.PublishFile(filepath.Join(bundle, backupManifestFile), append(encoded, '\n'), 0600); err != nil {
+	encoded = append(encoded, '\n')
+	if len(encoded) > 65536 {
+		return fault.New("RESOURCE_EXHAUSTED", "backup.manifest-size")
+	}
+	if err = local.PublishFile(filepath.Join(bundle, backupManifestFile), encoded, 0600); err != nil {
 		return fault.New("COMMIT_UNKNOWN", "backup.manifest-publication")
+	}
+	if pin != nil {
+		*pin = backupPin(encoded)
 	}
 	return nil
 }
@@ -235,8 +306,13 @@ func newEmptyBundle(path string) (string, error) {
 	} else if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return "", fault.New("INVALID_ARGUMENT", "backup.directory")
 	}
-	entries, err := os.ReadDir(abs)
+	d, err := os.Open(abs)
 	if err != nil {
+		return "", err
+	}
+	defer d.Close()
+	entries, err := d.Readdirnames(1)
+	if err != nil && err != io.EOF {
 		return "", err
 	}
 	if len(entries) != 0 {
@@ -289,32 +365,26 @@ type backupReader interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
 
-var backupSchemaOnce sync.Once
-var backupSchema map[string]string
-var backupSchemaError error
-
-func compiledBackupSchema() (map[string]string, error) {
-	backupSchemaOnce.Do(func() {
-		db, err := sql.Open("sqlite", ":memory:")
-		if err != nil {
-			backupSchemaError = err
-			return
+func compiledBackupSchema(ctx context.Context, inventory []storage.Migration) (map[string]string, error) {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	if _, err = db.ExecContext(ctx, sqlite.BootstrapDDL()); err != nil {
+		return nil, err
+	}
+	for _, m := range inventory {
+		if _, err = db.ExecContext(ctx, m.SQL); err != nil {
+			return nil, err
 		}
-		defer db.Close()
-		db.SetMaxOpenConns(1)
-		for _, m := range migrations() {
-			if _, err = db.Exec(m.SQL); err != nil {
-				backupSchemaError = err
-				return
-			}
-		}
-		backupSchema, backupSchemaError = readBackupSchema(context.Background(), db)
-	})
-	return backupSchema, backupSchemaError
+	}
+	return readBackupSchema(ctx, db)
 }
 
 func readBackupSchema(ctx context.Context, q backupReader) (map[string]string, error) {
-	rows, err := q.QueryContext(ctx, "SELECT type,name,sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*' AND name NOT IN ('fons_ownership','schema_migrations')")
+	rows, err := q.QueryContext(ctx, "SELECT type,name,sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'")
 	if err != nil {
 		return nil, err
 	}
@@ -330,7 +400,7 @@ func readBackupSchema(ctx context.Context, q backupReader) (map[string]string, e
 	return objects, rows.Err()
 }
 
-func validateBackupDatabase(ctx context.Context, q backupReader, appID, builtinRelease string) error {
+func validateBackupDatabase(ctx context.Context, q *sql.Conn, appID, builtinRelease string, layout backupLayout) error {
 	bad := func() error { return fault.New("NOT_READY", "backup.database-mismatch") }
 	var integrity string
 	if err := q.QueryRowContext(ctx, "PRAGMA integrity_check").Scan(&integrity); err != nil || integrity != "ok" {
@@ -355,10 +425,10 @@ func validateBackupDatabase(ctx context.Context, q backupReader, appID, builtinR
 	if err = q.QueryRowContext(ctx, "SELECT app_id,format_version,storage_identity,owner_lineage,owner_term,host_epoch FROM fons_ownership WHERE slot=1").Scan(&app, &format, &identity, &lineage, &term, &epoch); err != nil || app != appID || format != 1 || !backupHex(identity, 32) || !backupHex(lineage, 32) || term < 1 || epoch == "" {
 		return bad()
 	}
-	if err = q.QueryRowContext(ctx, "SELECT app_id,framework_schema FROM fons_meta WHERE slot=1").Scan(&app, &schema); err != nil || app != appID || schema != 1 {
+	if err = q.QueryRowContext(ctx, "SELECT app_id,framework_schema FROM fons_meta WHERE slot=1").Scan(&app, &schema); err != nil || app != appID || schema != layout.schema {
 		return bad()
 	}
-	locks := compiledSchemaLocks()
+	locks := compiledSchemaLocks(layout.migrations)
 	expected := map[string]string{}
 	for _, m := range locks {
 		expected[m.Owner+"\x00"+m.ID] = m.Checksum
@@ -385,7 +455,7 @@ func validateBackupDatabase(ctx context.Context, q backupReader, appID, builtinR
 	if e != nil || len(expected) != 0 {
 		return bad()
 	}
-	wantSchema, err := compiledBackupSchema()
+	wantSchema, err := compiledBackupSchema(ctx, layout.migrations)
 	if err != nil {
 		return err
 	}
@@ -425,7 +495,11 @@ func validateBackupDatabase(ctx context.Context, q backupReader, appID, builtinR
 	if err = q.QueryRowContext(ctx, "SELECT count(*) FROM extension_bindings").Scan(&count); err != nil || count != 1 {
 		return bad()
 	}
-	if err = q.QueryRowContext(ctx, "SELECT count(*) FROM extension_bindings WHERE app_id=? AND extension_id=? AND contract_version=? AND provider_id=?", appID, headless.ExtensionID, headless.ContractVersion, headless.ProviderID).Scan(&count); err != nil || count != 1 {
+	if layout.files != nil {
+		if err = layout.files.capture(ctx, q, appID); err != nil {
+			return err
+		}
+	} else if err = q.QueryRowContext(ctx, "SELECT count(*) FROM extension_bindings WHERE app_id=? AND extension_id=? AND contract_version=? AND provider_id=?", appID, headless.ExtensionID, headless.ContractVersion, headless.ProviderID).Scan(&count); err != nil || count != 1 {
 		return bad()
 	}
 	if err = q.QueryRowContext(ctx, "SELECT count(*) FROM fons_idempotency_windows WHERE app_id=? AND command_id=? AND retry_window_ms=?", appID, headless.CommandID, headless.RetryWindowMS).Scan(&count); err != nil || count != 1 {
@@ -457,7 +531,7 @@ func backupHex(s string, n int) bool {
 // Validate the exact bytes whose digest was checked, without opening a second
 // path that could be replaced between validation and publication. SQLite's
 // deserializer operates only on private in-memory data, never the source file.
-func validateSnapshotBytes(ctx context.Context, data []byte, appID, builtinRelease string) error {
+func validateSnapshotBytes(ctx context.Context, data []byte, appID, builtinRelease string, layout backupLayout) error {
 	if len(data) < 100 || string(data[:16]) != "SQLite format 3\x00" {
 		return fault.New("INVALID_ARGUMENT", "backup.database-format")
 	}
@@ -489,10 +563,29 @@ func validateSnapshotBytes(ctx context.Context, data []byte, appID, builtinRelea
 	if _, err = conn.ExecContext(ctx, "PRAGMA query_only=ON"); err != nil {
 		return err
 	}
-	return validateBackupDatabase(ctx, conn, appID, builtinRelease)
+	if err = validateBackupDatabase(ctx, conn, appID, builtinRelease, layout); err != nil {
+		return err
+	}
+	if ProcessorSupport && layout.inspect != nil {
+		return layout.inspect(ctx, conn)
+	}
+	return nil
+}
+
+func backupPin(b []byte) string {
+	h := sha256.Sum256(b)
+	return "sha256:" + hex.EncodeToString(h[:])
 }
 
 func verifiedBundle(ctx context.Context, bundleDir string) (backupManifest, []byte, error) {
+	r, err := release()
+	if err != nil {
+		return backupManifest{}, nil, err
+	}
+	return verifyBundle(ctx, bundleDir, r, "")
+}
+
+func verifyBundle(ctx context.Context, bundleDir, r, pin string) (backupManifest, []byte, error) {
 	var m backupManifest
 	info, err := os.Lstat(bundleDir)
 	if err != nil {
@@ -505,20 +598,23 @@ func verifiedBundle(ctx context.Context, bundleDir string) (backupManifest, []by
 	if err != nil {
 		return m, nil, err
 	}
+	if pin != "" && backupPin(encoded) != pin {
+		return m, nil, fault.New("INVALID_ARGUMENT", "backup.manifest-pin")
+	}
 	if err = jsonwire.StrictDecode(encoded, &m); err != nil {
 		return m, nil, fault.New("INVALID_ARGUMENT", "backup.manifest-format")
 	}
-	r, err := release()
+	m.layout, err = layoutFor(m.Version)
 	if err != nil {
 		return m, nil, err
 	}
-	if m.Version != backupVersion || m.OwnershipFormat != 1 || m.SourceCount != 1 || !validID(m.AppID) || !validID(m.OperationID) || len(m.OperationID) > 128 || m.KeyRefs == nil || len(m.KeyRefs) != 0 || m.BuiltinRelease != r {
+	if (m.layout.files == nil) != (m.Processors == nil) || m.OwnershipFormat != 1 || m.SourceCount != 1 || !validID(m.AppID) || !validID(m.OperationID) || len(m.OperationID) > 128 || m.KeyRefs == nil || len(m.KeyRefs) != 0 || m.BuiltinRelease != r {
 		return m, nil, fault.New("UNSUPPORTED_VERSION", "backup.manifest-incompatible")
 	}
 	if _, err = time.Parse(time.RFC3339Nano, m.CreatedAt); err != nil {
 		return m, nil, fault.New("INVALID_ARGUMENT", "backup.manifest-time")
 	}
-	expected := compiledSchemaLocks()
+	expected := compiledSchemaLocks(m.layout.migrations)
 	if len(m.SchemaLocks) != len(expected) {
 		return m, nil, fault.New("UNSUPPORTED_VERSION", "backup.schema-locks")
 	}
@@ -530,15 +626,21 @@ func verifiedBundle(ctx context.Context, bundleDir string) (backupManifest, []by
 	if len(m.SHA256) != 1 || !backupHex(m.SHA256[backupDatabase], 64) {
 		return m, nil, fault.New("INVALID_ARGUMENT", "backup.manifest-digest")
 	}
-	entries, err := os.ReadDir(bundleDir)
+	want := map[string]bool{backupDatabase: true, backupManifestFile: true}
+	if m.layout.files != nil {
+		want[backupArtifacts] = true
+	}
+	d, err := os.Open(bundleDir)
 	if err != nil {
 		return m, nil, err
 	}
-	if len(entries) != 2 {
+	names, err := d.Readdirnames(len(want) + 1)
+	_ = d.Close()
+	if err != nil || len(names) != len(want) {
 		return m, nil, fault.New("INVALID_ARGUMENT", "backup.bundle-inventory")
 	}
-	for _, entry := range entries {
-		if entry.Name() != backupDatabase && entry.Name() != backupManifestFile {
+	for _, name := range names {
+		if !want[name] {
 			return m, nil, fault.New("INVALID_ARGUMENT", "backup.bundle-inventory")
 		}
 	}
@@ -550,8 +652,18 @@ func verifiedBundle(ctx context.Context, bundleDir string) (backupManifest, []by
 	if hex.EncodeToString(h[:]) != m.SHA256[backupDatabase] {
 		return m, nil, fault.New("INVALID_ARGUMENT", "backup.digest-mismatch")
 	}
-	if err = validateSnapshotBytes(ctx, data, m.AppID, r); err != nil {
+	if err = validateSnapshotBytes(ctx, data, m.AppID, r, m.layout); err != nil {
 		return m, nil, err
+	}
+	if files := m.layout.files; files != nil {
+		got, e := jsonwire.Digest(m.Processors)
+		expected, e2 := jsonwire.Digest(files.metadata())
+		if e != nil || e2 != nil || got != expected {
+			return m, nil, fault.New("INVALID_ARGUMENT", "backup.artifact-inventory")
+		}
+		if err = files.transfer(ctx, filepath.Join(bundleDir, backupArtifacts), "", true); err != nil {
+			return m, nil, err
+		}
 	}
 	return m, data, nil
 }
@@ -565,6 +677,19 @@ func Restore(ctx context.Context, bundleDir, configPath, location string) error 
 	if err != nil {
 		return err
 	}
+	return restoreVerified(ctx, bundleDir, configPath, location, m, data, restoreOptions{})
+}
+
+// The tagged upgrader may re-pin the Host and migrate only a private copy.
+// No live database or backup is ever a migration target.
+type upgradeSnapshot func(context.Context, string, backupManifest) (backupLayout, string, error)
+
+type restoreOptions struct {
+	upgrade upgradeSnapshot
+	inspect func(context.Context, *sql.Conn) error
+}
+
+func restoreVerified(ctx context.Context, bundleDir, configPath, location string, m backupManifest, data []byte, options restoreOptions) error {
 	configAbs, err := filepath.Abs(configPath)
 	if err != nil {
 		return err
@@ -578,6 +703,11 @@ func Restore(ctx context.Context, bundleDir, configPath, location string) error 
 	location, err = filepath.Abs(location)
 	if err != nil {
 		return err
+	}
+	if ProcessorSupport {
+		if err = checkProcessorPaths(bundleDir, location, configAbs); err != nil {
+			return err
+		}
 	}
 	for _, reserved := range []string{location, location + ".lock", location + "-wal", location + "-shm", location + "-journal"} {
 		if configAbs == reserved {
@@ -622,12 +752,22 @@ func Restore(ctx context.Context, bundleDir, configPath, location string) error 
 			return err
 		}
 	}
-	stage, err := os.CreateTemp(filepath.Dir(location), ".fons-restore-")
+	if ProcessorSupport {
+		if err = mustNotExist(location + ".plugins"); err != nil {
+			return err
+		}
+	}
+	// Isolate temporary SQLite sidecars and the optional migration lock.
+	private, err := os.MkdirTemp(filepath.Dir(location), ".fons-restore-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(private)
+	stage, err := os.CreateTemp(private, "snapshot-")
 	if err != nil {
 		return err
 	}
 	stagePath := stage.Name()
-	defer removeSnapshot(stagePath)
 	if _, err = stage.Write(data); err != nil {
 		_ = stage.Close()
 		return err
@@ -639,15 +779,30 @@ func Restore(ctx context.Context, bundleDir, configPath, location string) error 
 	if err = stage.Close(); err != nil {
 		return err
 	}
-	if err = resetRestoredIdentities(ctx, stagePath, m.AppID); err != nil {
+	if err = resetRestoredIdentities(ctx, stagePath, m.AppID, m.layout.files != nil); err != nil {
 		return err
+	}
+	layout, target := m.layout, m.BuiltinRelease
+	if ProcessorSupport && options.upgrade != nil {
+		layout, target, err = options.upgrade(ctx, stagePath, m)
+		if err != nil {
+			return err
+		}
 	}
 	restored, err := readBackupFile(stagePath, maxBackupBytes)
 	if err != nil {
 		return err
 	}
-	if err = validateSnapshotBytes(ctx, restored, m.AppID, m.BuiltinRelease); err != nil {
+	layout.inspect = options.inspect
+	if err = validateSnapshotBytes(ctx, restored, m.AppID, target, layout); err != nil {
 		return err
+	}
+	if m.layout.files != nil {
+		// Re-open each source by its validated pin. A concurrent replacement
+		// cannot supply different bytes between preflight and publication.
+		if err = m.layout.files.transfer(ctx, filepath.Join(bundleDir, backupArtifacts), location+".plugins", true); err != nil {
+			return err
+		}
 	}
 	if err = ctx.Err(); err != nil {
 		return err
@@ -689,7 +844,7 @@ func backupRandomIdentity() (string, error) {
 	return hex.EncodeToString(b[:]), nil
 }
 
-func resetRestoredIdentities(ctx context.Context, path, appID string) error {
+func resetRestoredIdentities(ctx context.Context, path, appID string, processors bool) error {
 	db, conn, err := openSnapshot(ctx, path, false)
 	if err != nil {
 		return err
@@ -740,6 +895,11 @@ func resetRestoredIdentities(ctx context.Context, path, appID string) error {
 	}
 	if _, err = conn.ExecContext(ctx, "DELETE FROM module_observations WHERE app_id=?", appID); err != nil {
 		return err
+	}
+	if ProcessorSupport && processors {
+		if _, err = conn.ExecContext(ctx, "DELETE FROM plugin_observations"); err != nil {
+			return err
+		}
 	}
 	// Preserve operation state and step evidence. Normal startup reconciles all
 	// nonterminal rows; replacing a staged operation's state could incorrectly

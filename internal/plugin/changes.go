@@ -32,6 +32,8 @@ type change struct {
 	Action      string          `json:"action"`
 	OperationID string          `json:"operation_id"`
 	PluginID    string          `json:"plugin_id"`
+	From        string          `json:"from_release"`
+	UpgradeID   string          `json:"upgrade_operation_id"`
 	Directory   string          `json:"directory"`
 	Release     string          `json:"release"`
 	Expected    string          `json:"expected_revision"`
@@ -56,6 +58,8 @@ func (m *Manager) parse(raw json.RawMessage) (change, control.PluginChange, erro
 	keys := map[string]string{
 		"install":   "plugin_id directory release",
 		"activate":  "plugin_id release expected_revision",
+		"upgrade":   "plugin_id from_release release expected_revision",
+		"rollback":  "plugin_id from_release release expected_revision upgrade_operation_id",
 		"disable":   "plugin_id expected_revision",
 		"grant":     "plugin_id grants expected_revision",
 		"configure": "plugin_id config expected_revision",
@@ -87,6 +91,15 @@ func (m *Manager) parse(raw json.RawMessage) (change, control.PluginChange, erro
 	} else if !artifact.ValidID(c.PluginID) || c.PluginID == m.spec.Profile.Builtin {
 		return c, op, invalidChange()
 	}
+	if c.Action == "upgrade" || c.Action == "rollback" {
+		if !artifact.ValidRelease(c.From) || !artifact.ValidRelease(c.Release) || c.From == c.Release {
+			return c, op, invalidChange()
+		}
+		if c.Action == "rollback" && (c.UpgradeID == "" || len(c.UpgradeID) > 128 || strings.ContainsRune(c.UpgradeID, 0)) {
+			return c, op, invalidChange()
+		}
+		op.Switch = &control.ReleaseSwitch{PluginID: c.PluginID, From: c.From, To: c.Release, UpgradeID: c.UpgradeID}
+	}
 	if (c.Action == "activate" || c.Action == "install") && !artifact.ValidRelease(c.Release) {
 		return c, op, invalidChange()
 	}
@@ -98,7 +111,7 @@ func (m *Manager) parse(raw json.RawMessage) (change, control.PluginChange, erro
 		op.Expected = n
 	}
 	if c.Action == "grant" {
-		if err := m.validateGrants(c.Grants); err != nil {
+		if err := m.spec.validateGrants(c.Grants); err != nil {
 			return c, op, err
 		}
 	}
@@ -112,13 +125,13 @@ func (m *Manager) parse(raw json.RawMessage) (change, control.PluginChange, erro
 	return c, op, err
 }
 
-func (m *Manager) validateGrants(grants []control.Grant) error {
+func (spec Spec) validateGrants(grants []control.Grant) error {
 	// This owner exports one versioned query and one scope policy per grant.
 	if grants == nil || len(grants) > 1 {
 		return invalidChange()
 	}
 	for _, g := range grants {
-		if g.QueryID != m.spec.Profile.Query.ID || g.Version != m.spec.Profile.Query.Version || m.spec.ValidateGrant(g) != nil {
+		if g.QueryID != spec.Profile.Query.ID || g.Version != spec.Profile.Query.Version || spec.ValidateGrant(g) != nil {
 			return invalidChange()
 		}
 	}
@@ -166,8 +179,8 @@ func (m *Manager) project(current control.Registry, c change, op control.PluginC
 		return next, fault.New("NOT_FOUND", "plugin.missing")
 	}
 	switch c.Action {
-	case "activate", "disable":
-		if p.Revision != op.Expected {
+	case "activate", "disable", "upgrade", "rollback":
+		if p.Revision != op.Expected || op.Switch != nil && (p.Desired != "enabled" || p.Release != c.From) {
 			return next, conflict()
 		}
 		p.Revision++
