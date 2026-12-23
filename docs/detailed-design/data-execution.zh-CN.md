@@ -5,13 +5,13 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档标识 | FONS-DD-DATA |
-| 文档版本 | 0.1 |
-| 更新日期 | 2026-10-31 |
-| 状态 | 详细设计草案；未实现、未运行验收；未决项见 DATA-12 |
+| 文档版本 | 0.2 |
+| 更新日期 | 2026-12-23 |
+| 状态 | 已实现 F2c 工作区组合，完整发行范围的待办见 DATA-12 |
 | 范围 | F2c 数据源/Redis/可靠事件/任务；F3 联合备份恢复 |
 | 上位约束 | [总体设计](../design.zh-CN.md) §4、§8、§9、§11；[架构约束](../architecture-constraints.zh-CN.md) AR02～AR08、AR11、AR12 |
 
-本文规定跨模块可依赖的行为及持久状态。框架的配置、操作与普通业务命令回执以[内核详细设计](core.zh-CN.md)为基础；此处不另造第二套主库控制模型。所有字段和接口都是目标契约。本文未选定驱动的精确版本，也未宣称 PostgreSQL、Redis 或任一平台已经通过验收。
+本文规定跨模块可依赖的行为及持久状态。框架的配置、操作与普通业务命令回执以[内核详细设计](core.zh-CN.md)为基础；此处不另造第二套主库控制模型。可选的 `fons_data` 组合采用 pgx v5.12.0、modernc SQLite v1.61.0 与 go-redis v9.23.0。[负载预算](../../tests/f2/budget.json)固定 PostgreSQL 17.12 与 Redis 8.0.2。Host 在接管前要求 PostgreSQL 16 以上（含 16）和 UTF-8。语法的最低版本要求不能替代对其他版本的验收。
 
 物理约束附件为 [SQLite DDL](../contracts/data-execution.sqlite.sql)、[PostgreSQL DDL](../contracts/data-execution.postgres.sql)；按控制源、事件来源、消费效果源、任务源分组，实际部署只建立已启用组。它们是设计声明，不是可直接投入生产的迁移程序。备份结构见 [backup/v1 Schema](../contracts/backup-v1.schema.json)及[合法结构示例](../contracts/examples/backup.valid.json)，示例中的摘要、版本与定位均不构成备份证据。
 
@@ -85,7 +85,7 @@ PG 主库每个物理数据库只允许一个 Application 槽位。实例锁使�
 
 主库换代必须等旧事务提交或回滚；新元组确认提交后才能继续迁移及目标源接管。锁超时或结果不明保持未就绪。主库与业务共用一个物理事务域时，只使用 fons_ownership，不再建立第二个 source_ownership。
 
-附加 PG 事务域维护固定 `slot=1` 的 source_ownership：`app_id, storage_identity, owner_lineage, owner_term, host_epoch`，slot 为主键。所有该域 writer 都在目标事务起始锁定核对同一行。接管携带从主库获得的元组，在目标源 `SELECT ... FOR UPDATE` 后按以下规则更新：
+附加 PG 事务域维护固定 `slot=1` 的 source_ownership：`app_id, storage_identity, owner_lineage, owner_term, host_epoch, changed_at, format_version`，slot 为主键。所有该域 writer 都在目标事务起始锁定核对同一行。接管携带从主库获得的元组，在目标源 `SELECT ... FOR UPDATE` 后按以下规则更新：
 
 | 当前目标记录与请求 | 结果 |
 | --- | --- |
@@ -135,12 +135,14 @@ Redis 拥有业务事实时，另行声明持久化配置、淘汰规则、容�
 | 表 | 必需字段 | 约束与索引 |
 | --- | --- | --- |
 | `event_streams` | `app_id, source_namespace, stream_id, last_sequence, retention_floor` | PK `(app_id, source_namespace, stream_id)`；last_sequence 初始 0；retention_floor 初始 1，永不后退；序号与事件同事务分配 |
-| `event_subscriptions` | `app_id, source_namespace, stream_id, consumer_id, start_sequence, end_sequence, state, revision` | PK `(app_id, source_namespace, stream_id, consumer_id)`；引用 event_streams；state=`active/draining/retired`，active 的 end_sequence 为空，其他状态固定最后纳入的序号 |
+| `event_subscriptions` | `app_id, source_namespace, stream_id, consumer_id, start_sequence, end_sequence, state, revision, acknowledged_sequence` | PK `(app_id, source_namespace, stream_id, consumer_id)`；引用 event_streams；state=`active/draining/retired`，active 的 end_sequence 为空，其他状态固定最后纳入的序号 |
 | `outbox_events` | `app_id, source_namespace, event_id, stream_id, stream_sequence, event_contract, contract_version, owner_id, aggregate_key, aggregate_revision, payload, payload_digest, created_at` | PK `(app_id, source_namespace, event_id)`；UNIQUE `(app_id, source_namespace, stream_id, stream_sequence)`；FK 指向 event_streams；事件内容不可变 |
 | `outbox_deliveries` | `app_id, source_namespace, event_id, consumer_id, state, attempt, claim_id, claim_lineage, claim_term, claim_epoch, claimed_at, claim_deadline, next_attempt_at, last_error_code, acknowledged_at` | PK `(app_id, source_namespace, event_id, consumer_id)`；FK 指向 outbox_events；state=`pending/dispatching/acknowledged/failed`；领取与完成都用 state/attempt/claim_id CAS；索引 `(app_id, state, next_attempt_at)` |
 | `inbox_receipts` | `app_id, source_namespace, event_id, stream_id, stream_sequence, consumer_id, event_contract, payload_digest, received_at, result_ref` | PK `(app_id, source_namespace, event_id, consumer_id)`；UNIQUE `(app_id, consumer_id, source_namespace, stream_id, stream_sequence)`；写在效果所在数据源，不独立预提交 |
 | `consumer_offsets` | `app_id, consumer_id, source_namespace, stream_id, ordered, last_sequence, retention_floor, revision` | PK `(app_id, consumer_id, source_namespace, stream_id)`；last_sequence 初始 0；floor 初始 1；与 inbox/效果同事务推进；同时保存无序消费者的已接受连续水位 |
 | `event_retirements` / `event_retirement_acks` | 退役操作保存 app_id、operation_id、source_namespace、stream_id、old_floor、new_floor、required_consumers、state；ACK 保存 app_id、operation_id、consumer_id、confirmed_floor、confirmed_at | 操作 PK(app_id,operation_id)，ACK PK(app_id,operation_id,consumer_id)；state=`pending/confirmed`；确认不可由普通业务 ACK 替代 |
+
+F2c 使用从第一条事件开始的有序订阅。只认领 `acknowledged_sequence` 的下一条，先核验原始摘要与认领凭证再更新投递。ACK 与水位一起提交。达到五次尝试后，管理员可按事件 ID 和预期次数恢复失败投递，每次只允许再认领一次，次数不清零。`event_capacity` 和 `consumer_capacity` 限制流数和保留事件数。效果侧 `consumer_retirements` 记录退役操作与新旧水位。
 
 创建 outbox 的业务事务先锁定所属 event_streams 行，再读取源内 active 订阅，分配序号、写事件并为当前接收集合建立 pending delivery；四者同事务提交。订阅新增/停用同样先锁定该流，再按 revision CAS 更新，防止与事件创建竞态。无消费者时可以记录事件，但不承诺对未来消费者无限回放。
 
@@ -170,11 +172,13 @@ claim 六字段在未领取时全部 NULL，领取后同时非空；acknowledged
 
 | 表 | 必需字段 | 约束与索引 |
 | --- | --- | --- |
-| `tasks` | `app_id, task_id, owner_id, task_contract, contract_version, input, input_digest, idempotency_scope, idempotency_key, initiator_ref, execution_identity_ref, resource_scope, processor_release, state, attempt, next_run_at, created_at, completed_at, last_error_code` | PK `(app_id, task_id)`；UNIQUE `(app_id, owner_id, task_contract, idempotency_scope, idempotency_key)`；state 见下表；索引 `(app_id, state, next_run_at)`；身份为受控引用，不保存可复用明文凭据 |
-| `task_attempts` | `app_id, task_id, attempt, attempt_id, owner_lineage, owner_term, host_epoch, source_generation, processor_release, started_at, finished_at, outcome, checkpoint, result_ref` | PK `(app_id, task_id, attempt)`；UNIQUE `(app_id, attempt_id)`；所有完成/检查点写入按当前 attempt_id CAS；迟到旧 attempt 不覆盖新状态 |
+| `tasks` | `app_id, task_id, owner_id, task_contract, contract_version, input, input_digest, idempotency_scope, idempotency_key, initiator_ref, execution_identity_ref, resource_scope, processor_release, state, attempt, next_run_at, created_at, completed_at, last_error_code, recovery_policy, target_ref` | PK `(app_id, task_id)`；UNIQUE `(app_id, owner_id, task_contract, idempotency_scope, idempotency_key)`；state 见下表；索引 `(app_id, state, next_run_at)`；身份为受控引用，不保存可复用明文凭据 |
+| `task_attempts` | `app_id, task_id, attempt, attempt_id, owner_lineage, owner_term, host_epoch, source_generation, processor_release, started_at, finished_at, outcome, checkpoint, result_ref, deadline` | PK `(app_id, task_id, attempt)`；UNIQUE `(app_id, attempt_id)`；所有完成/检查点写入按当前 attempt_id CAS；迟到旧 attempt 不覆盖新状态 |
 | `task_steps`（需要外部步骤时） | `app_id, task_id, step_id, contract_version, target_ref, idempotency_key, request_digest, state, target_receipt_ref, last_checked_at` | PK `(app_id, task_id, step_id)`；step_id 不随重试变化；目标幂等键在每次重试中相同；不得把任务 attempt 当作新的副作用幂等身份 |
 | `task_schedules` | `app_id, schedule_id, owner_id, task_contract, task_template, schedule_contract, expression, timezone, tzdb_version, misfire_policy, catch_up_limit, last_evaluated_at, next_run_at, revision, enabled` | PK(app_id,schedule_id)；schedule_contract 固定 cron/v1，规则见下文；模板必须包含任务契约版本与执行策略 |
 | `schedule_firings` | `app_id, schedule_id, schedule_revision, scheduled_at_utc, task_id` | PK(app_id,schedule_id,schedule_revision,scheduled_at_utc)；task_id 唯一，引用 schedules/tasks；触发记录、任务和扫描水位同事务 |
+
+F2c 随任务保存恢复策略和适用的外部目标引用，每次认领租期 30 秒。`task_reconciliations` 按应用、任务、尝试编号记录证据、结论和核对时间。`task_capacity` 限制活动任务为 4,096 条、保留任务为 32,768 条。每轮最多扫描全部 64 份计划。只能显式指定本地终态任务 ID，每批最多 64 个，创建和完成都满 24 小时后可退役，保留调度水位。保留期已过但未退役的键重放时返回冲突，显式退役后该键不再保证去重。外部证据与未决工作不能通过此路径退役。
 
 attempt 初始 0，领取后为正整数；attempts/steps 通过 `(app_id, task_id)` 引用 tasks。completed_at、finished_at、result_ref、target_receipt_ref、last_checked_at、last_error_code 在事实尚不存在时为 NULL；checkpoint 初始为空对象，其余定义字段非空。step state 为 `pending/running/succeeded/failed/unknown`，开始和完成遵守与任务相同的幂等/未知结果规则；没有外部步骤的任务不创建 task_steps。
 

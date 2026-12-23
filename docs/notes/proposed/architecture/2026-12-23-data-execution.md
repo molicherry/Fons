@@ -34,6 +34,8 @@ Windows Server 2022 initially selected its preinstalled PostgreSQL 14. The contr
 
 A finite retained-task limit needs an explicit way to release capacity. List at most 64 authorized summaries per page. Retire only named terminal local tasks whose creation and completion are both at least 24 hours old, atomically with attempt and firing rows. Refuse the entire batch for a missing grant, unresolved work or an unsafe schedule watermark. External reconciliation evidence stays protected. An explicitly retired key is outside its deduplication guarantee. Keep the schedule inventory within one worker batch to prevent an oldest set of blocked schedules starving later ones.
 
+Keep the two shared SQL attachments synchronized with the enabled migration groups, including the delivery watermark, capacity rows, task deadlines, recovery policy, and reconciliation evidence. Execute each combined attachment against a disposable database as a syntax check and compare each deployed group byte for byte. Production still partitions migration ownership by enabled transaction domain.
+
 ## Alternatives considered
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.

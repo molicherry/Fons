@@ -8,6 +8,8 @@ import (
 	"errors"
 	"io"
 	"net"
+	"os"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -265,6 +267,13 @@ func TestLostHandoverCommit(t *testing.T) {
 	n := primary(t, dsn, false)
 	if n.own.OwnerTerm != 3 {
 		t.Fatal("lost committed epoch not recovered", n.own.OwnerTerm)
+	}
+}
+
+func TestTargetDDL(t *testing.T) {
+	data, err := os.ReadFile("../../../docs/contracts/data-execution.postgres.sql")
+	if err != nil || !strings.Contains(string(data), "CREATE TABLE "+targetTable+ownershipDDL+";") {
+		t.Fatal("ownership DDL differs from the contract", err)
 	}
 }
 

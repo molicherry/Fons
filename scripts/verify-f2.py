@@ -237,9 +237,9 @@ def main():
             tagged=['test','-count=1','-p','1','-json','-tags',PROFILES['full']]
             report['unit']=require_tests(run('unit',go,*tagged,*race,*unit),required)
             names = ['web','sqlite','postgres']
-            required={'TestNativeBrowser/'+name for name in names}|{'TestNativeEnvironment'}
+            required={'TestNativeBrowser/'+name for name in names}|{'TestNativeEnvironment','TestNativeContracts/sqlite','TestNativeContracts/postgres'}
             report['browser_tests']=require_tests(run('browser',go,*tagged,'-run',
-                '^TestNative(Browser|Environment)$','./tests/f2'),required)
+                '^TestNative(Browser|Environment|Contracts)$','./tests/f2'),required)
             report['services']=read(out/'services.json')
             report['browser']={}
             for name in names:
