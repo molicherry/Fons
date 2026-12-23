@@ -5,8 +5,8 @@ English | [简体中文](architecture-constraints.zh-CN.md)
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-ARCH |
-| Version / date | 0.1 / 2026-10-31 |
-| Status | Design constraints; not implemented or verified |
+| Version / date | 0.2 / 2026-12-23 |
+| Status | Architecture constraints. Evidence covers [F1](f1-acceptance.md), [F2a](f2a-acceptance.md) and the [F2 workspace](f2-acceptance.md) at their stated boundaries. |
 | Governing document | [Project design](design.md) |
 | Related deliverables | [Detailed design index](detailed-design/README.md), [acceptance specification](acceptance-spec.md) |
 

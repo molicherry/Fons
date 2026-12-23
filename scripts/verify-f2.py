@@ -137,17 +137,26 @@ def check_browser(result, lock, profile, system):
 def require_tests(log, required):
     passed = []
     skipped = []
+    observations = []
     for line in log.read_text(encoding='utf-8').splitlines():
         event = json.loads(line)
         if 'Test' not in event:
             continue
+        if event['Action'] == 'output':
+            detail = event['Output'].strip().split('.go:',1)
+            if len(detail) == 2:
+                message = detail[1].partition(': ')[2]
+                if message.startswith(('SQL SELECT ', 'SQL PLAN ', 'task state=', 'A01-03 ', 'P2 confirmed',
+                                       'A09-06 ', 'A10-01 ', 'A10-04 ')):
+                    observations.append(dict(test=event['Test'], time=event['Time'], result=message))
         if event['Action'] == 'pass':
             passed.append(event['Test'])
         if event['Action'] == 'skip':
             skipped.append(event['Test'])
     check(not skipped, f'Skipped tests {skipped}')
     check(required <= set(passed), f'Missing tests {sorted(required - set(passed))}')
-    return {'passed_including_subtests':len(passed),'required':sorted(required),'skipped':skipped}
+    return {'passed_including_subtests':len(passed),'required':sorted(required),'skipped':skipped,
+            'passed':sorted(passed),'observations':observations}
 
 
 def main():
@@ -177,6 +186,14 @@ def main():
                   node=output('node','--version'),npm=output(npm,'--version'),python=platform.python_version(),
                   logical_cpus=os.cpu_count(),gomaxprocs=4,budget_sha256=sha(ROOT/'tests/f2/budget.json'),
                   commands=[],binaries={},commit=output('git','rev-parse','HEAD'))
+    report['machine'] = json.loads(output('node', '-e',
+        'const os = require("node:os");console.log(JSON.stringify({cpu:os.cpus()[0].model,'
+        'memory_bytes:os.totalmem(),parallelism:os.availableParallelism()}))'))
+    report['specifications'] = {p:sha(ROOT/'docs'/p) for p in
+        ('acceptance-spec.md','implementation-plan.md','detailed-design/web.md',
+         'detailed-design/data-execution.md','architecture-constraints.md')}
+    report['fixtures'] = 'Fixed inputs, isolated random identifiers. No generated workload seed.'
+
     def run(name, *command, cwd=ROOT, timeout=1200):
         log = out/(name+'.log')
         print(f'Running {name}',flush=True)
@@ -186,7 +203,13 @@ def main():
         errors = out/(name+'.stderr.log')
         with log.open('wb') as stream, errors.open('wb') as stderr:
             result = subprocess.run(command, cwd=cwd, stdout=stream, stderr=stderr, timeout=timeout)
-        report['commands'].append(dict(name=name,seconds=round(time.monotonic()-started,3),
+        argv = [str(arg) for arg in command]
+        argv[0] = Path(argv[0]).name
+        if '-o' in argv:
+            pos = argv.index('-o') + 1
+            argv[pos] = '<temporary>/' + Path(argv[pos]).name
+        report['commands'].append(dict(name=name,argv=argv,cwd=cwd.relative_to(ROOT).as_posix(),
+                                       seconds=round(time.monotonic()-started,3),
                                        exit_code=result.returncode,sha256=sha(log),stderr_sha256=sha(errors)))
         if result.returncode:
             print(log.read_text(encoding='utf-8', errors='replace')[-3200:],flush=True)
@@ -257,7 +280,8 @@ def main():
             unit = ['./internal/control/sources','./internal/modules/events','./internal/modules/tasks',
                     './internal/modules/webapi','./internal/plugin/artifact','./internal/plugin/react','./internal/storage/postgres','./internal/workspace']
             required = {'TestPrimaryHandover','TestSourceFencing','TestRejectLegacyBeforeOwnership',
-                        'TestLostHandoverCommit','TestRebind',
+                        'TestLostHandoverCommit','TestRebind','TestPendingRegistrationAndTransactionScope',
+                        'TestTargetDDL','TestTransactionsAndInventory',
                         'TestDisconnectDuringSwitch','TestIsolatedStartup','TestNestedAdmissionAfterLoss',
                         'TestUncertainControlBlocksTarget','TestForeignQuotaCannotAuthorize','TestOrderingAndRetention',
                         'TestDrainingBoundary','TestCrashRedelivery','TestCrashBeforeSend',
@@ -277,10 +301,23 @@ def main():
                                  'TestInspectionBeforeTakeover','TestNoEvictionNoTTL'})
             tagged=['test','-count=1','-p','1','-json','-tags',PROFILES['full']]
             report['unit']=require_tests(run('unit',go,*tagged,*race,*unit),required)
+            checks = report['unit']['observations']
+            probes = ['A01-03 term=', 'P2 confirmed', 'A10-04 P9', 'SQL SELECT ', 'task state=']
+            if not args.windows:
+                probes.append('A09-06 dropped_reply=true')
+            for probe in probes:
+                check(any(v['result'].startswith(probe) for v in checks), 'missing evidence '+probe)
+            for db in ('sqlite','postgres'):
+                trial = [v['result'] for v in checks if v['test']=='TestCrashRedelivery/'+db]
+                for point in ('P8 child_exit=86', 'after-commit child_exit=87'):
+                    check(any('point='+point in line for line in trial), 'missing crash evidence '+db)
             names = ['web','sqlite','postgres']
             required={'TestNativeBrowser/'+name for name in names}|{'TestNativeEnvironment','TestNativeContracts/sqlite','TestNativeContracts/postgres'}
             report['browser_tests']=require_tests(run('browser',go,*tagged,'-run',
                 '^TestNative(Browser|Environment|Contracts)$','./tests/f2'),required)
+            check(len([r for r in report['browser_tests']['observations']
+                       if r['result'].startswith('SQL PLAN ') and 'tasks_due' in r['result']]) == 2,
+                  'Missing SQL query plan evidence')
             report['services']=read(out/'services.json')
             report['browser']={}
             for name in names:

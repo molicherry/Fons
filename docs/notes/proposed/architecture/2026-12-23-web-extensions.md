@@ -24,6 +24,10 @@ A lost request followed by a slot change can wedge a tab if the command never re
 
 A count alone could hide a duplicate case. Freeze the exact SDK and browser case lists, build pins, six ESM entries and both schemas. Measure from external HTTP send through both visible React projections with one warm-up and 24 measured updates per profile. Predeclare p95 2,000 ms and maximum 5,000 ms before running it. Keep this sample distinct from A12 endurance.
 
+The F1 reporter recurses into the separately installed Web dependencies. Exclude only generated UI node_modules and dist directories from the default source inventory. Record the exact SQLite build, machine memory, specification digests, test entry points and selected read-only observations in the F2 report. Retain both successful and failed measurements and validate the report against the locked inputs. Logs and snapshots must exclude credentials.
+
+Keep the original F0 Vite experiments as historical evidence. Use direct esbuild ESM splitting for the workspace so the builder can compare actual output specifiers with the metafile and lock one entry for each supported React subpath. Keep TypeScript checking separate and mandatory before every release build.
+
 ## Alternatives considered
 
 Bundling React per extension breaks shared context. Running a Node service adds a runtime dependency. Polling without a cursor leaves a registration race.

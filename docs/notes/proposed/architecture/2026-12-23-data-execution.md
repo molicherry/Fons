@@ -38,6 +38,10 @@ Keep the two shared SQL attachments synchronized with the enabled migration grou
 
 A restarted maintainer must be able to inspect an uncertain operation before declaring reconciliation. Add a read-only pre-takeover receipt check tied to the expected previous writer, storage, application and owner history. Use EVAL_RO, validate receipt contents against their stored digest, and never treat an absent receipt as permission to retry. Keep the operator's explicit confirmation and the writer CAS separate.
 
+Checking the P8 fixture against the specification revealed a premature exit at the start of the effect callback. Move the kill point after the real counter update. Assert one pending inbox row and one effect inside the transaction before terminating. Reopen both SQL implementations and verify zero of each, followed by one of each on redelivery and no second effect after losing the acknowledgement.
+
+DDL syntax alone cannot demonstrate key enforcement or an indexed scheduling path. Exercise the published SQL on isolated SQLite and PostgreSQL databases with a skewed 4,096-row task fixture. Check a unique due row, reject inconsistent terminal states, duplicate intent, invalid JSON and orphan reconciliation, and capture the planner's actual access path. Do not extrapolate a single query plan to all data distributions.
+
 ## Alternatives considered
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.

@@ -2,12 +2,12 @@
 
 [English](../README.md) | 简体中文
 
-Fons 是以数据库保存权威状态、以 Go 运行后端模块的通用应用与插件框架。支持纯后端应用，计划按需提供 TypeScript + React 前端。
+Fons 是使用 Go 开发的应用与插件框架，数据库保存权威状态。应用可以无界面运行，也可以启用 React 前端。
 
-**默认构建使用 SQLite 和本地 CLI 运行 F1。** Linux amd64 和 Windows Server 2022 amd64 可选用 F2a 构建，按指定顺序执行 Go/WASI 处理器并限制查询授权范围。这两个目标的 [processor/v1 线协议](processor-v1.zh-CN.md)已冻结。公共 SDK 和多源功能仍待完成，ARM64 暂缓。
+**默认使用 `go build ./cmd/fons` 构建本地 SQLite 与 CLI 程序。** 可选功能需要显式构建标签。[processor/v1](processor-v1.zh-CN.md) 与 [Web SDK v1](web-v1.zh-CN.md) 已在 Linux amd64 和 Windows Server 2022 amd64 上建立限定范围的兼容基线。通用 Go SDK 与 ARM64 资格验收仍待完成。
 
-- 默认使用 SQLite，也计划支持 PostgreSQL 主库及按需附加数据源。
-- 支持可信内置 Go 模块和按需启用的受限 Wasm 处理器，React 展示插件仍处于规划阶段。
+- `fons_wasm` 增加有序 Go/WASI 处理器、限定范围的授权和本地协同备份回退。
+- 独立的 `cmd/fons-workspace` 通过 `fons_web` 提供独立 React 插件，通过 `fons_data` 提供 PostgreSQL、命名数据源、事件、持久任务和可选 Redis。两个标签可单选或合用。
 - 分别管理持久配置与实际运行状态，明确事务、授权、生命周期和故障恢复边界。
 - 首版目标为单 Application、单 Host，面向 Linux/Windows 的 amd64 与 arm64。
 
@@ -20,12 +20,13 @@ Fons 是以数据库保存权威状态、以 Go 运行后端模块的通用应�
 - [实施计划](implementation-plan.zh-CN.md)：从空仓库开始的开发批次、依赖关系及完成条件。
 - [F1 无界面应用](f1-headless.zh-CN.md)：当前 SQLite 应用的构建、初始化、调用、恢复和验证。
 - [F2a 可选处理器](f2a-processors.zh-CN.md)介绍版本固定、排序与授权。[备份和回退手册](f2a-recovery.zh-CN.md)介绍数据库与插件制品的协同恢复和升级。另见[原生验收结果](f2a-acceptance.zh-CN.md)。
+- 按 [F2 工作区指南](f2-workspace.zh-CN.md)运行 Web 和数据服务，安装两个插件并演练恢复。[F2 验收报告](f2-acceptance.zh-CN.md)收录 Linux 与 Windows 证据。
 - [F0 原型执行](f0-prototypes.zh-CN.md)：一次性实验、用例覆盖、复现命令与原生平台阻塞。
 - [工程开发与决策记录规范](development.zh-CN.md)：人类维护者与不同 coding harness 共用的开发规则、笔记状态及验证边界。
 - [贡献指南](CONTRIBUTING.zh-CN.md)：开发入口、提交要求和统一检查命令。
 
-设计基线统一公共契约与子系统设计。`prototypes/f0` 保留一次性实验，独立根 Go 模块实现固定 F1 业务闭环；实际覆盖和剩余边界见 [F1 验收映射](f1-acceptance.zh-CN.md)。独立 UI、多数据源、SDK 发布和发行资格验证留待后续。详细设计草案不等于契约已经冻结或功能已经验收。Talus 在前期提供代表性场景，正式迁移安排在框架发布之后。
+[F1 验收记录](f1-acceptance.zh-CN.md)说明默认组合。可选工作区使用独立数据布局。Redis 8.0.2 在 Linux 上单独验证。多存储协同恢复、耐久测试与四平台发行矩阵仍属 F3。一次性 F0 实验保留在 `prototypes/f0`。Talus 正式迁移安排在框架发布后。
 
-Fons、`fons` 和 `@fons/web` 均为工作命名。发行许可、精确依赖版本及正式支持矩阵将在对应实施阶段确定。
+Fons、`fons` 和 `@fons/web` 是暂定名称。分发许可和正式支持矩阵尚未确定。
 
 开发要求统一写在工程规范中，`docs/CONTRIBUTING.md` 和根目录 `AGENTS.md` 提供通用入口。项目不维护具体开发工具的专属配置或 skill 包装。使用 Node.js 22+ 可运行 `npm run verify-notes` 和 `npm run test:notes`，无需安装 npm 依赖；这些工具不属于后端运行依赖。

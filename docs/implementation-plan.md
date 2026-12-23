@@ -2,9 +2,9 @@
 
 English | [简体中文](implementation-plan.zh-CN.md)
 
-Updated 2026-12-23. Based on the [project design v0.3](design.md), [architecture constraints](architecture-constraints.md), and [detailed design](detailed-design/README.md).
+Updated 2026-12-23. Based on the [project design v0.4](design.md), [architecture constraints](architecture-constraints.md), and [detailed design](detailed-design/README.md).
 
-The design baseline defines the target batches below. As of 2026-12-23 the repository includes disposable F0 experiments, the default [F1 SQLite flow and contention measurements](f1-acceptance.md), and an [optional F2a processor profile](f2a-processors.md) on Linux amd64 and Windows Server 2022 amd64. The [native acceptance record](f2a-acceptance.md) covers coordinated SQLite and artifact recovery, explicit upgrade and rollback, and the scoped [processor/v1 wire freeze](processor-v1.md). The public SDK, release qualification and wider platform matrix remain open. Each batch includes usage examples, behavior tests and evidence.
+The default [F1 SQLite flow](f1-acceptance.md) stays headless. [F2a](f2a-processors.md) provides scoped [processor/v1](processor-v1.md) execution and [coordinated local recovery](f2a-recovery.md). The separate [F2 workspace](f2-workspace.md) provides F2b [Web SDK v1](web-v1.md) and F2c named sources and durable execution. See [native F2 acceptance](f2-acceptance.md) for exact combinations, failed trials and tested limits.
 
 Every batch follows the [engineering and decision-recording rules](development.md): search for and maintain relevant notes before nontrivial decisions, and change status only after actual completion and verification. The shared rules and development checks already in the repository do not mean F0 risk prototypes or framework features are complete.
 
@@ -62,7 +62,7 @@ F1 exits when a real business flow runs and recovers after failure, with actual 
 | F2b Web extensions | React template, versioned API/contribution manifest, shared import map, independent UI artifacts, change notifications, and requery | Independently install plugins; correct hooks/context, old-page refresh, cache/subscription recovery, and version rejection; freeze Web SDK after compatibility examples |
 | F2c multiple sources and execution | PG primary/business stores, named sources, shared pools and rebinding, optional Redis, outbox/inbox, and persistent tasks | Pass both primary-store combinations; specify target fencing, connection switching, and cross-source boundaries; separately accept caches and business facts; consumer effects and inbox share a transaction; task retries and unknown outcomes can be reconciled |
 
-Split F2c further into PG adaptation, Redis caching, source switching, reliable events/tasks, and Redis fact storage. Cache tests must not stand in for fact-durability tests. If an earlier example genuinely needs reliable tasks/events, implement the minimum capability early and deliver the corresponding atomicity/recovery acceptance at the same time.
+F2c delivers PostgreSQL adaptation and fencing, named source switching, disposable Redis cache, reliable events, durable tasks and maintenance-only Redis facts. The cache and fact tests use separate Redis 8.0.2 instances on Linux. Windows Server 2022 runs the Web, SQLite and PostgreSQL cases. The previous [F2a native record](f2a-acceptance.md) covers its own application and database. No F2 command restores an arbitrary combination of independent stores.
 
 ## 5. F3/F4: Produce a Maintainable Release
 
@@ -76,4 +76,4 @@ Build code incrementally along the main design's `cmd/fons`, `core`, `control`, 
 
 Use unit tests for pure logic, real databases for locks/transactions/migrations/receipts/recovery, subprocess tests for Host exit/two-process lock contention/crash windows, actual built artifacts for Wasm, and real-browser integration for UI. Run checks relevant to each batch; run complete combinations at stage acceptance.
 
-The current design delivery first completes consistency review of public boundaries, subsystem contracts, and acceptance specifications and closes gaps that design can settle. The subsequent implementation team supplies F0 prototypes and reproducible results under these specifications, then implements F1 startup/SQLite control storage. Design handoff readiness, interface freeze, implementation completion, and runtime acceptance are separate states and must not collapse into one “complete” label.
+The next release gate is F3. Preserve the [F2 acceptance records](f2-acceptance.md) and budgets. Exercise combined recovery and upgrades, workload growth and idle cleanup, additional fault windows, dependency licensing, and the deferred ARM64 matrix before any four-target support claim.

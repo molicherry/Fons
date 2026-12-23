@@ -2,13 +2,13 @@
 
 English | [简体中文](acceptance-spec.zh-CN.md)
 
-For measured coverage and remaining gaps, see [F1 SQLite](f1-acceptance.md) and [F2a local processors](f2a-acceptance.md). The following specification describes the full target matrix.
+See [F1 SQLite](f1-acceptance.md), [F2a processors](f2a-acceptance.md) and [F2 workspace](f2-acceptance.md) for measured cases, failed trials and outstanding variants. This specification also covers the wider release matrix.
 
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-ACCEPTANCE |
-| Version / date | 0.1 / 2026-10-31 |
-| Status | Draft design specification; no framework test case has been executed |
+| Version / date | 0.2 / 2026-12-23 |
+| Status | F1 and F2 have executable amd64 profiles. F3 and F4 require independent qualification. |
 | Responsibilities | The design team specifies experiments, expected results, and evidence; the implementation team provides test entry points; the acceptance team independently reproduces and judges the results |
 
 This document turns [A01–A12 in the main design](design.md#section-14) into test specifications that can be implemented. Requirements come from the [architecture constraints](architecture-constraints.md); field, interface, and state semantics are defined in the [detailed design index](detailed-design/README.md). This document provides neither test programs nor execution results. The existence of a case ID does not mean that its feature is complete. The existing notes-checking CI cannot prove that any framework case in this document passes.
@@ -69,6 +69,8 @@ Database disconnection, lock-connection loss, network partition, and process ter
 Each run records: case ID and variant; specification Git SHA; implementation Git SHA; dependency-lock digest; complete command or test entry point; fixture version and random seed; OS/architecture/CPU/memory; exact database and browser versions; configuration and resource thresholds; the control-point timeline; expected and actual results; read-only SQL/state snapshots; redacted logs; exit code; conclusion; and defect location. Fault runs also retain the relationships between business data, receipts, epochs, and operation records before and after the fault.
 
 Every metric states its measurement scope. Host RSS and total deployment RSS must not be mixed. Acceptance reviewers must be able to access the evidence files; “passed locally” is insufficient. A missing implemented test entry point is recorded as blocked; executable commands must not be invented. Reports must not contain sensitive credentials or real user data.
+
+For F2b/F2c use [the native verifier](../scripts/verify-f2.py), [the workload budget](../tests/f2/budget.json) and [the Web v1 lock](../tests/f2/web-v1.json). A08 times one warmup and 24 serial edits by an independent HTTP client until both visible projections update. Measured p95 must stay within 2,000 ms and the maximum within 5,000 ms. A10-01 requires a child-process exit after verifying both uncommitted rows and before COMMIT, then zero effects and receipts after reopening. The A12 smoke subset uses 32 warmups and 192 measured requests at each concurrency, repeated three times. Reject the whole profile on a missed budget or skipped required test.
 
 ## 2. Stages and Traceability
 
@@ -210,7 +212,7 @@ The reproducible starting inputs are valid payloads of 1 KiB, 64 KiB, and 1 MiB;
 
 ## 15. F0 Risk-Experiment Deliverables
 
-The implementation team writes and runs experiments; the design team uses their evidence to decide whether contracts need revision. This delivery supplies experiment specifications only. Prototype success does not replace formal-implementation regression or full four-platform qualification.
+F0 keeps its original toolchains and verdicts. F2 runs the production candidate independently. F2b uses the locked esbuild pipeline for both real plugins, including six shared entries, incompatible runtime rejection, initial snapshot handoff, stale-page writes and scope disposal. The full four-platform matrix remains in F3.
 
 | ID | Inputs and steps | Observations and design-decision rules |
 | --- | --- | --- |
@@ -225,11 +227,11 @@ This version specifies behavioral assertions and fault ordering, but does not es
 
 | Open input | Effect and closure condition |
 | --- | --- |
-| Concrete test entry points and production-field mappings | No framework implementation currently exists for any case, so the status is blocked. Implementers provide public calls, read-only inspection, and fault controls; acceptance reviewers reproduce them |
+| Executable coverage | Follow the F1, F2a and F2 acceptance records at the top. Remaining F3 combinations require their own test entry points and reports. |
 | Exact dependencies, database/browser versions, and minimum OS | Blocks reproducible environments and final support claims. F0 supplies candidates; F3/F4 rerun locked combinations |
-| Prototype feedback on Wasm imports and manifest/SDK | Blocks the corresponding contract freezes. F0 evidence updates detailed design and test inputs together; a draft version is not a public compatibility promise |
+| Extension compatibility | [processor/v1](processor-v1.md) and [Web SDK v1](web-v1.md) are frozen for the named profiles. Other runtimes and public SDK distribution remain open. |
 | Numeric budgets, retention/compatibility windows, and external-policy invalidation window | Blocks relevant performance, cleanup, over-limit, and revocation-window decisions. Set and version them against target workloads before execution |
-| Redis facts and application-specific cross-source protocols | Enter acceptance scope only with atomicity, persistence, fault reconciliation, and dedicated cases. Cache adaptation does not automatically cover them |
+| Redis and cross-source protocols | Linux standalone AOF process recovery is exercised separately from cache loss. Power interruption, failover and application-specific distributed steps need separate evidence. |
 | Public-distribution origins, signing, and revocation policy | Local controlled installation can be validated independently; public-distribution acceptance cannot be claimed before its trust process is finalized |
 
 When interfaces or state semantics change, the same change updates detailed design, affected case IDs, fixtures, and expected results. Old evidence retains its specification version and is not directly reused as a new contract's pass record. Applications add cases for new business invariants; passing framework A01–A12 does not imply correctness of application data or migrations.

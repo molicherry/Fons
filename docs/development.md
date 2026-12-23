@@ -103,7 +103,7 @@ The manifest format is `{ "version": 1, "files": { "architecture/YYYY-MM-DD-topi
 
 ## 9. Unified checks and CI
 
-Development checks require **Node.js 22+**; CI uses Node.js 24. Scripts use Node built-ins, require no npm dependencies or npx executor download, and are not Fons backend production dependencies.
+The notes checks require **Node.js 22+** and use only built-ins. CI uses Node 24. The optional [F2 workspace](f2-workspace.md) builds three independent projects with locked npm dependencies on Node 24. Use `npm ci --ignore-scripts` in each project. Keep generated `node_modules` and `dist` out of source inventories. No backend runtime needs a Node server.
 
 Run at the repository root:
 

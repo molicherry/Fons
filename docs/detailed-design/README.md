@@ -2,15 +2,15 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Version 0.2, updated 2026-12-23. This draft covers the wider release design. For measured implementation scope see [F1 SQLite](../f1-acceptance.md) and [F2a processors](../f2a-acceptance.md). Public SDK contracts remain open.
+Version 0.3, updated 2026-12-23. Evidence is split across [F1 SQLite](../f1-acceptance.md), [F2a processors](../f2a-acceptance.md) and the [F2 workspace](../f2-acceptance.md). Each profile records its support boundary.
 
-This delivery covers architecture and detailed design: maintain overall boundaries, define cross-module contracts, specify subsystem designs and objective acceptance criteria, and revise them from implementation feedback. A later implementation team builds the framework, F0 risk prototypes, tests, and releases. Design covers the entire first-release architecture. Implementation may proceed in stages, but a stage must not invent public conventions incompatible with later modules.
+This index separates the design targets for the first release from the implementation and compatibility decisions below. It links the behavior expected at each module boundary to the corresponding acceptance cases.
 
 ## 1. Delivery assessment and reading order
 
-The previous main design, implementation plan, and engineering rules established a shared direction, but did not constitute a complete specification for independent development and acceptance. This directory, architecture constraints, and acceptance specification add interfaces, fields, sequencing, failure outcomes, and assessment criteria. They are reviewable designs, not already running capabilities.
+The main design and engineering rules establish the direction. Use this directory, architecture constraints and acceptance specification for fields, timing, failure behavior and evaluation criteria.
 
-This edition supports development-task breakdown, implementation within specified contract boundaries, and writing acceptance tests. Concrete contracts now cover core state machines, single-database commits, errors/idempotency, and management protocols. Wasm/Web and auxiliary-source feasibility first follow the specified prototypes. The project still cannot be labelled “public interfaces frozen and complete release acceptance ready to pass.” Section 4 lists outstanding exact versions, resource targets, licensing, and runtime evidence. Testers derive expectations from the specification, not from actual implementation output.
+The amd64 reference applications verify selected core, Wasm, Web and data flows. The public Go SDK, complete coordinated recovery, licensing and the full platform matrix remain open. The acceptance specification defines test expectations independently of observed outcomes.
 
 | Order | Document | Sole responsibility |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ The directory tree in main-design §12 alone is not the complete detailed design
 
 ## 2. Design status and handoff criteria
 
-Assess each subsystem separately. Completing one does not make the entire project's detailed design complete. All subsystems in this delivery are **draft delivered**, with no claim that interfaces are frozen or functional acceptance has passed.
+Assess each subsystem separately. Scoped compatibility decisions cover [processor/v1](../processor-v1.md) and [Web SDK v1](../web-v1.md). Remaining draft contracts must satisfy the applicable gates before broader use.
 
 | Status | Meaning | Entry conditions |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ The architecture owner resolves cross-module conflicts and revises designs. Impl
 
 ## 4. Open items and closure requirements
 
-These are explicitly missing inputs, not approved defaults. Subsystem documents may list additional local issues. Record conclusions/evidence here when closing an item and update its owning detailed design.
+The table lists the original inputs. The evidence below resolves only the named combinations. Broader platform and recovery decisions remain open.
 
 | ID | Missing input | Responsibility and closure evidence | Blocking scope |
 | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ These are explicitly missing inputs, not approved defaults. Subsystem documents 
 | O08 | Auxiliary-source fencing, Redis fact durability, recovery-combination feasibility | Implementers return A09/A10/A11 evidence; sources without barriers use maintenance-window takeover | Automatic takeover, Redis fact storage, corresponding recovery claims |
 | O09 | Complete coordinated restore, four-target durable file publication, key recovery | Implementers/testers run A07/A11/A12; architecture owner reviews mismatch/rollback boundaries | F3/F4 completion and release/recovery support claims |
 
-This delivery supplies design-determined Schemas, durable constraints, management protocols, digests, and expired-key recognition rather than leaving implementers to invent them independently. Structural checks close representation issues only. Actual Go/database/browser compatibility still needs O07 implementation evidence. Document authors cannot infer a pass for other unverified items.
+For O03, O05, O06, O07 and O08, the [F2 workspace evidence](../f2-acceptance.md) covers PostgreSQL 17.12 fencing, a locked React 19.3.1 runtime, independent TS builds, indexed queue fixtures and real task/event recovery. [Web SDK v1](../web-v1.md) records the scoped freeze. Redis 8.0.2 standalone cache and maintenance-only facts have Linux process-level evidence. The [budget](../../tests/f2/budget.json) covers a bounded workload. Endurance, power loss, general data-format upgrades and cross-store restore still need F3.
 
 F0 now has [executable prototype entries and case-level evidence collection](../f0-prototypes.md). The Go/PG/Wasm/browser results address selected Linux candidate combinations; the prototype record does not close these items wholesale. Native Windows arm64, minimum-version qualification, the distribution-license decision, and formal SDK/platform acceptance remain open.
 

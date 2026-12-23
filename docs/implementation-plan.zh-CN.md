@@ -2,9 +2,9 @@
 
 [English](implementation-plan.md) | 简体中文
 
-更新于 2026-12-23，依据[项目设计方案 v0.3](design.zh-CN.md)、[架构约束](architecture-constraints.zh-CN.md)与[详细设计](detailed-design/README.zh-CN.md)。
+更新于 2026-12-23，依据[项目设计方案 v0.4](design.zh-CN.md)、[架构约束](architecture-constraints.zh-CN.md)和[详细设计](detailed-design/README.zh-CN.md)。
 
-设计基线规定下列目标批次。截至 2026-12-23，仓库已有一次性 F0 实验、默认的 [F1 SQLite 业务闭环和并发竞争测量](f1-acceptance.zh-CN.md)，以及 Linux amd64 和 Windows Server 2022 amd64 的 [F2a 可选处理器](f2a-processors.zh-CN.md)。[原生验收记录](f2a-acceptance.zh-CN.md)覆盖 SQLite 与制品协同恢复、显式升级回退和限定范围的 [processor/v1 线协议冻结](processor-v1.zh-CN.md)。公共 SDK、发行资格及更广的平台验收仍待完成。每批代码都交付使用样例、行为测试和证据。
+默认 [F1 SQLite 业务流程](f1-acceptance.zh-CN.md)保持无界面。[F2a](f2a-processors.zh-CN.md) 提供限定范围的 [processor/v1](processor-v1.zh-CN.md) 执行和[本地协同恢复](f2a-recovery.zh-CN.md)。独立的 [F2 工作区](f2-workspace.zh-CN.md)提供 F2b [Web SDK v1](web-v1.zh-CN.md) 和 F2c 命名源与持久执行。[F2 原生验收](f2-acceptance.zh-CN.md)列出具体组合、失败轮次和验证边界。
 
 各开发批次遵守 [工程开发与决策记录规范](development.zh-CN.md)：非平凡决定先检索并维护相应笔记，实际完成与验证后再更新状态。公共规范及其开发检查已经加入仓库，不代表 F0 风险原型或框架功能已经完成。
 
@@ -62,7 +62,7 @@ F1 的退出条件是：一条真实业务流程能够运行、故障后可恢�
 | F2b Web 扩展 | React 模板、版本化 API/贡献清单、共享 import map、独立 UI 制品、变化通知与重新查询 | 插件独立安装；hooks/context、旧页面刷新、缓存/订阅恢复和版本拒绝正确；完成兼容样例后冻结 Web SDK |
 | F2c 多源与执行 | PG 主库/业务库、具名数据源、共享池与重绑定、按需 Redis、outbox/inbox 和持久任务 | 两类主库组合通过；目标源 fencing、连接切换和跨源边界明确；缓存与业务事实分开验收；消费效果和 inbox 同事务；任务重试与 unknown 可核对 |
 
-F2c 内再分为 PG 适配、Redis 缓存、多源切换、可靠事件/任务、Redis 事实存储等小批次。不得以缓存测试替代事实持久化测试。若前期样例确需可靠任务或事件，则提前实现最小能力，并同时完成相应原子性和恢复验收。
+F2c 已交付 PostgreSQL 适配与屏障、命名源切换、可重建 Redis 缓存、可靠事件、持久任务和仅能在维护窗口接管的 Redis 事实。缓存与事实在 Linux 上使用独立的 Redis 8.0.2 实例验收。Windows Server 2022 执行 Web、SQLite 和 PostgreSQL 用例。已有的 [F2a 原生记录](f2a-acceptance.zh-CN.md)覆盖该应用自身的数据库。F2 不提供恢复任意多存储组合的命令。
 
 ## 5. F3/F4：形成可维护的发布
 
@@ -76,4 +76,4 @@ F4 交付 SDK、模板、二进制、可选镜像、升级工具、依赖锁、�
 
 纯逻辑采用单元测试；锁、事务、迁移、回执和恢复使用真实数据库；宿主退出、双进程争锁和崩溃窗口使用子进程测试；Wasm 使用实际构建制品，UI 使用真实浏览器集成。每个开发批次只运行与改动相关的检查，阶段验收再运行完整组合。
 
-当前设计交付先完成公共边界、各子系统详细契约和验收规格的一致性复核，并关闭可由设计确定的缺口。后续实施团队按这些规格提交 F0 原型及可复现结果，随后完成 F1 的启动/SQLite 控制存储。设计可交接、接口冻结、实现完成与运行验收通过分别记录，不能合并为一个“已完成”状态。
+下一发布阶段为 F3。保留 [F2 验收记录](f2-acceptance.zh-CN.md)和原预算。在声明四平台支持前，完成组合恢复与升级、负载增长与空闲清理、更多故障窗口、依赖许可及暂缓的 ARM64 矩阵。

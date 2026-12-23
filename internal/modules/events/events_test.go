@@ -188,7 +188,21 @@ func TestCrashRedelivery(t *testing.T) {
 		target, _ := receiver(t, os.Getenv("FONS_TARGET_PG") == "true", os.Getenv("FONS_TARGET_PATH"))
 		i := consumer(target, d.Event.Namespace, d.Event.Stream, d.Consumer)
 		if point == "P8" {
-			i.Effect = func(context.Context, storage.Tx, Event) error { os.Exit(86); return nil }
+			effect := i.Effect
+			i.Effect = func(ctx context.Context, tx storage.Tx, event Event) error {
+				if err := effect(ctx, tx, event); err != nil {
+					return err
+				}
+				// P8 is after both changes are visible inside the transaction.
+				// The distinct exit status proves both checks ran before COMMIT.
+				var n, receipts int
+				must(t, tx.QueryRow(ctx, "SELECT n,(SELECT count(*) FROM inbox_receipts) FROM effects").Scan(&n, &receipts))
+				if n != 1 || receipts != 1 {
+					t.Fatalf("P8 pending effects=%d receipts=%d", n, receipts)
+				}
+				os.Exit(86)
+				return nil
+			}
 		}
 		must(t, i.Consume(t.Context(), d))
 		os.Exit(87)
@@ -220,6 +234,7 @@ func TestCrashRedelivery(t *testing.T) {
 				if !errors.As(err, &killed) || killed.ExitCode() != 86+want {
 					t.Fatalf("child %s: %v %s", point, err, log)
 				}
+				t.Logf("A10-01 point=%s child_exit=%d attempt=%d observed_in_child=1 expected_after_exit=%d", point, killed.ExitCode(), d.Attempt, want)
 				target, db := receiver(t, pg, path)
 				testdb.Count(t, target, "SELECT n FROM effects", want)
 				testdb.Count(t, target, "SELECT count(*) FROM inbox_receipts", want)
@@ -228,6 +243,8 @@ func TestCrashRedelivery(t *testing.T) {
 					must(t, i.Consume(t.Context(), d))
 					must(t, o.Finish(t.Context(), d, nil))
 					testdb.Count(t, target, "SELECT n FROM effects", 1)
+					testdb.Count(t, target, "SELECT count(*) FROM inbox_receipts", 1)
+					testdb.Count(t, source, "SELECT acknowledged_sequence FROM event_subscriptions", 1)
 				}
 				must(t, db.Close())
 			}

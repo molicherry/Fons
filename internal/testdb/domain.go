@@ -49,6 +49,8 @@ func Count(t testing.TB, d *core.Domain, query string, want int, args ...any) {
 	if err := d.Read(t.Context(), func(c context.Context, tx storage.Tx) error { return tx.QueryRow(c, query, args...).Scan(&n) }); err != nil || n != want {
 		t.Fatalf("%s got %d, want %d, err %v", query, n, want, err)
 	}
+	// Keep the checked projection, never its parameter values or database URL.
+	t.Logf("SQL %s | observed=%d expected=%d", query, n, want)
 }
 
 func Postgres(t testing.TB) string { t.Helper(); return pgtest.Postgres(t) }

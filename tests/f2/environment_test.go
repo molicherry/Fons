@@ -4,6 +4,7 @@ package f2_test
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,7 +36,12 @@ func TestNativeEnvironment(t *testing.T) {
 	if pg < 160000 {
 		t.Fatal("PostgreSQL 16 or newer required")
 	}
-	info := object{"postgres": version}
+	sqlite, err := sql.Open("sqlite", ":memory:")
+	must(t, err)
+	defer sqlite.Close()
+	var build, source string
+	must(t, sqlite.QueryRowContext(t.Context(), "SELECT sqlite_version(),sqlite_source_id()").Scan(&build, &source))
+	info := object{"postgres": version, "sqlite": build, "sqlite_source_id": source}
 	if strings.Fields(version)[0] != budget.Platform.PG {
 		t.Fatal("PostgreSQL version", version)
 	}

@@ -2,12 +2,12 @@
 
 English | [简体中文](docs/README.zh-CN.md)
 
-Fons is a general application and plugin framework with a Go backend and a database as the source of authoritative state. It supports headless applications and plans an optional TypeScript + React frontend.
+Fons is a Go application and plugin framework. A database holds authoritative state. Applications can run headless or enable a React frontend.
 
-**The default build runs F1 locally with SQLite and a CLI.** The optional F2a build runs ordered Go/WASI processors with scoped read grants on Linux amd64 and Windows Server 2022 amd64. The [processor/v1 wire profile](docs/processor-v1.md) is frozen for these targets. The public SDK and multi-source features remain open. ARM64 is deferred.
+**The default `go build ./cmd/fons` runs locally with SQLite and a CLI.** Optional features require explicit build tags. [Processor/v1](docs/processor-v1.md) and [Web SDK v1](docs/web-v1.md) have scoped compatibility baselines on Linux amd64 and Windows Server 2022 amd64. The public Go SDK and ARM64 qualification remain open.
 
-- SQLite by default, with planned PostgreSQL primary storage and optional additional data sources.
-- Trusted built-in Go modules and optional, bounded Wasm processors. React presentation plugins remain planned.
+- The `fons_wasm` tag adds ordered Go/WASI processors, scoped grants and coordinated local backup and rollback.
+- The separate `cmd/fons-workspace` accepts `fons_web` for independent React plugins and `fons_data` for PostgreSQL, named sources, events, durable tasks and optional Redis. Choose either tag or both.
 - Separate persistent configuration and observed runtime state, with explicit transaction, authorization, lifecycle, and recovery boundaries.
 - An initial target of one Application and one Host on Linux/Windows, amd64 and arm64.
 
@@ -20,12 +20,13 @@ Fons is a general application and plugin framework with a Go backend and a datab
 - [Implementation plan](docs/implementation-plan.md): implementation batches, dependencies, and exit conditions.
 - [F1 headless application](docs/f1-headless.md): build, initialize, invoke, recover and verify the current SQLite application.
 - The [F2a processor guide](docs/f2a-processors.md) covers release pinning, ordering and grants. The [recovery guide](docs/f2a-recovery.md) explains coordinated backups, upgrades and rollback. See the [native acceptance results](docs/f2a-acceptance.md).
+- Use the [F2 workspace guide](docs/f2-workspace.md) to run Web and data services, install two plugins and exercise recovery. The [F2 acceptance report](docs/f2-acceptance.md) includes Linux and Windows evidence.
 - [F0 prototype execution](docs/f0-prototypes.md): disposable experiments, case coverage, reproduction, and native-platform blockers.
 - [Engineering and decision-note rules](docs/development.md): common rules, note states, and verification boundaries for all contributors.
 - [Contributing](docs/CONTRIBUTING.md): entry points, submission requirements, and checks.
 
-The design baseline establishes shared contracts and subsystem designs. Disposable F0 experiments remain under `prototypes/f0`; the separate root Go module implements the fixed F1 business flow. See the [F1 acceptance mapping](docs/f1-acceptance.md) for actual coverage and remaining boundaries. Independent UI, multiple sources, SDK publication and release qualification remain later work. A detailed-design draft does not imply frozen contracts or passed acceptance. Talus contributes representative scenarios early; formal migration follows the framework release.
+The [F1 acceptance record](docs/f1-acceptance.md) describes the default profile. The optional workspace has its own data layout. Redis 8.0.2 was tested separately on Linux. Coordinated multi-store recovery, endurance testing and the four-target release matrix remain F3 work. The disposable F0 experiments remain under `prototypes/f0`. Formal Talus migration follows release.
 
-Fons, `fons`, and `@fons/web` are working names. Distribution licensing, exact dependency versions, and the formal support matrix will be decided in their respective stages.
+Fons, `fons` and `@fons/web` are working names. The distribution license and formal support matrix remain undecided.
 
 Project rules live in the engineering documentation; [AGENTS.md](AGENTS.md) and the contributing guide provide shared entry points. The project maintains no tool-specific configuration or skill wrappers. Node.js 22+ can run `npm run verify-notes` and `npm run test:notes` without npm dependencies. These checks are development tools, not backend runtime dependencies.

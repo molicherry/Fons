@@ -4,6 +4,8 @@ English | [简体中文](plugins.zh-CN.md)
 
 The [runnable Linux and Windows amd64 profile](../f2a-processors.md) identifies the implemented subset, including its owner contracts, allowed imports and resource limits. This document continues to describe the broader design.
 
+The [Web workspace](../f2-workspace.md) reuses the local, no-follow publication primitives. Its flat release profile has its own integrity graph and lifecycle, governed by [Web SDK v1](../web-v1.md). One runtime is pinned per workspace. The current release, disabled selection and compatibility window survive restart. Local retirement removes eligible database references before a separately gated file sweep.
+
 | Item | Content |
 | --- | --- |
 | Document ID | FONS-DD-PLUGINS |

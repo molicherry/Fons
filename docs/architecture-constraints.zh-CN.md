@@ -5,8 +5,8 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档标识 | FONS-ARCH |
-| 版本 / 日期 | 0.1 / 2026-10-31 |
-| 状态 | 设计约束；未实现、未验证 |
+| 版本 / 日期 | 0.2 / 2026-12-23 |
+| 状态 | 架构约束。已有证据分别覆盖 [F1](f1-acceptance.zh-CN.md)、[F2a](f2a-acceptance.zh-CN.md) 与 [F2 工作区](f2-acceptance.zh-CN.md)所列范围。 |
 | 上位依据 | [项目设计方案](design.zh-CN.md) |
 | 关联交付 | [详细设计索引](detailed-design/README.zh-CN.md)、[验收规格](acceptance-spec.zh-CN.md) |
 

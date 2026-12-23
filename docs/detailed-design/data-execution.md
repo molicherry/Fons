@@ -98,7 +98,7 @@ Restoring the primary store, rolling back a target fact store, or branching hist
 
 Automatic takeover for other sources must implement the same atomic comparison and update in the target. Ordinary business operations verify the complete tuple in the same target atomic domain. Old writers retain only their original primary-store tuple; they cannot request an arbitrary term increase. An adapter that cannot provide durable ordering, or lets old writers overwrite the new fence, must not declare `fence/v1`. A single read of the primary epoch, a handle generation, or a local gate cannot replace the target-source barrier.
 
-The first release defaults Redis fact-store takeover to a maintenance window: confirm that all old writers have stopped and pending operations are reconciled before enabling a new writer. A verified fence mode is permitted only after DATA-U02 closes. Single-command atomicity in Redis is not evidence of durable fencing across restart or primary/replica failover. A source relying only on a local gate cannot automatically take over write tasks requiring immediate revocation guarantees.
+The workspace requires manual maintenance for every Redis fact takeover. Stop previous writers and reconcile effects via `facts.inspect` and the read-only `facts.review` before `facts.open`. Validate the recorded storage identity, expected previous writer, application, lineage, owner term and epoch rules. Compare the saved receipt digest before presenting an outcome. Never move a fence backwards. A publisher with an uncertain write cannot accept unrelated writes. `EVAL_RO` allows a detached operator to check receipts without acquiring a new writer.
 
 ## DATA-05: Dependencies, Predicates, Receipts, and Unknown Outcomes
 
@@ -269,17 +269,17 @@ The following requirements refine A09–A11 in the [acceptance specification](..
 
 Each test records exact driver/service versions, OS/architecture, connection configuration and isolation level, fault-barrier position, final database records, and operation/event/task identities. Concurrent tests synchronize through explicit test barriers rather than sleep. Production builds do not expose fault-injection interfaces.
 
-## DATA-12: Open Items and Freeze Conditions
+## DATA-12. Decisions and remaining release gates
 
 Unresolved values are not cross-module compatibility contracts for implementers to fill independently. The responsible design owner updates this document and the acceptance specification when experiment or requirement evidence arrives. Determinate portions may be reviewed and implemented first; a local blocker does not halt unrelated project work.
 
-| ID | Open item | Input required to close | Blocked scope |
+| ID | F2 decision | Evidence | Remaining scope |
 | --- | --- | --- | --- |
-| DATA-U01 | Exact PG/SQLite driver/service versions and runtime evidence for the specified locking/isolation protocol | Real database experiments using the defined fixed advisory keys, lineage/term, isolation, and recovery contracts | Adapter-contract freeze and platform support claims |
-| DATA-U02 | Persistence/data-loss budget, topology, script atomic boundaries, and optional fencing for Redis fact mode | Deployment requirements and actual power-loss/restart/failover data; reserved fields do not change the maintenance-only default into automatic takeover | Redis fact storage and automatic takeover; cache semantics are not blocked |
-| DATA-U03 | Connection/queue/transaction/batch budgets and numerical receipt/inbox/outbox retention windows | Fixed-workload and recovery measurements plus permitted application retry time; cleanup follows the defined persistent-floor/window protocol; reject enabling combinations lacking finite budgets | Performance acceptance, release configuration, and capacity support claims |
-| DATA-U04 | Exact scheduler/tzdb versions and runtime evidence for cron/v1 calendar/clock rules | Implement the defined expression, DST/clock-jump, and watermark rules and run A10-07 | Periodic-task support claims; one-off tasks are not blocked |
-| DATA-U05 | Constraint/query-plan, migration, and recovery verification of the supplied DDL in actual drivers | Build versioned migrations from the design attachments and run real database checks, preserving keys and atomic boundaries | Data-format compatibility freeze and upgrades of existing data |
+| DATA-U01 | pgx v5.12.0 with PostgreSQL 17.12 and modernc v1.61.0 with SQLite 3.54.1 | Native locks, blocked handover, process exit, delayed lower term, lost acknowledgement and recovery on both amd64 platforms | Other server and OS versions |
+| DATA-U02 | Standalone Redis 8.0.2 on Linux. AOF always, no eviction or TTL, fixed administrative configuration, manual takeover | Lost reply, SIGKILL, intact AOF recovery with zero lost confirmed writes, pressure, expiry and receipt inspection | Power loss, cluster, replicas, automatic failover and independent backups |
+| DATA-U03 | [Budgets](../../tests/f2/budget.json) bound connections, admission, transactions, batches and retention | 24 h command window. Retire acknowledged history after 24 h with confirmed floors. Explicit local task retirement. Redis fact receipts stop at capacity. | F3 endurance and deployment-specific sizing |
+| DATA-U04 | Built-in cron/v1 with embedded IANA 2025c from Go 1.26.0 | A10-07 exercises New York DST, skipped minutes, catch-up, rollback and schedule revisions | Additional grammars or tzdb versions |
+| DATA-U05 | Grouped, versioned migrations match the two DDL attachments | Both engines execute the attachments, reject five invalid task mutations and use `tasks_due` with one due row in 4,096. Workspace restarts use the actual group ledgers. | General on-disk format freeze, other workload shapes and historical database upgrades |
 | DATA-U06 | Per-source backup commands, snapshot formats, key custody, and recovery-time budgets | Deployment environment, responsible key custodian, and isolated restore-drill results | Release-level recovery commitments; a draft manifest does not replace a drill |
 
-These open items are maintained with the global design-delivery status in the [detailed design index](README.md). Implementation and verification of the new contracts remain incomplete; this document does not establish that F2c/F3 passed acceptance.
+Follow the [operator guide](../f2-workspace.md) and [F2 evidence](../f2-acceptance.md). DATA-U06 remains open for the [release matrix](README.md). A workspace with additional stores cannot be restored using the F2a single-database recovery command.

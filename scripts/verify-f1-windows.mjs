@@ -44,6 +44,8 @@ const manifest = {
 function collect(path) {
   for (const item of readdirSync(join(root, path), { withFileTypes: true }).sort((a,b)=>a.name.localeCompare(b.name))) {
     const child = join(path, item.name);
+    // Web projects install and publish independently of this Go executable.
+    if (item.isDirectory() && /^examples\/web\/[^/]+\/(node_modules|dist)$/.test(child.replaceAll('\\','/'))) continue;
     if (item.isDirectory()) collect(child);
     else if (item.isFile()) manifest.sources[child.replaceAll('\\','/')] = hash(readFileSync(join(root,child)));
   }

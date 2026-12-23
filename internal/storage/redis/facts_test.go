@@ -165,6 +165,7 @@ func TestInspectionBeforeTakeover(t *testing.T) {
 	if got != writer {
 		t.Fatal("read took ownership")
 	}
+	t.Logf("A09-06 dropped_reply=%t restart=true writer_unchanged=%t recovered_revision=%d", h.lost.Load(), got == writer, recovered.Revision)
 	_, e = InspectReceipt(ctx, s.URL, own, m.StorageID, writer, "absent")
 	code(t, e, "NOT_FOUND")
 	_, e = InspectReceipt(ctx, s.URL, own, core.Identity(), writer, "lost")

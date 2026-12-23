@@ -5,12 +5,12 @@ English | [简体中文](design.zh-CN.md)
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-DESIGN |
-| Document version | 0.3 |
-| Updated | 2026-10-31 |
-| Status | Design baseline; implementation and validation pending |
+| Document version | 0.4 |
+| Updated | 2026-12-23 |
+| Status | F1 and F2 have scoped amd64 evidence. F3/F4 remain release targets. |
 | Scope | Initial framework release, public SDKs, plugin contracts, and release acceptance |
 
-Fons is a general application and plugin framework that stores authoritative state in a database and runs backend modules in Go. It provides a TypeScript + React frontend by default, while applications can also run without a frontend. The framework is developed, accepted, and released independently. Talus is a later adopting application that contributes representative business scenarios early to validate the interfaces.
+Fons is a Go application and plugin framework with a database as the source of authoritative state. The default build is headless. The optional [workspace](f2-workspace.md) adds a TypeScript and React frontend, named stores and persistent execution independently. Fons is developed, accepted and released independently. Talus contributes representative scenarios and may adopt the framework later.
 
 This is the project's main design document. It defines the target architecture, mandatory constraints, implementation stages, and acceptance conditions. Directories, interfaces, manifests, commands, and support matrices describe target contracts; they do not represent existing implementations or completed tests. Implementation and release claims depend on stage acceptance evidence. Design changes affecting public contracts must update this document, compatibility information, and acceptance cases together.
 
@@ -99,7 +99,7 @@ Reference code must be used according to its license. Adopting a pattern does no
 | Component | Decision | Rationale and boundary |
 | --- | --- | --- |
 | Backend Host, core, official modules, CLI | **Go** | Fits single-program deployment, on-demand composition, and cross-platform builds; actual resource usage still requires measurement |
-| Default frontend and Web SDK | **TypeScript + React + Vite** | A consistent frontend development template; production serving requires only built static assets |
+| Optional frontend and Web SDK | **TypeScript + React + esbuild** | Node 24 builds independent projects. The Go Host serves pinned static assets. The F0 Vite experiment remains historical. |
 | Default embedded database | **SQLite** | Runs in the Host process without an additional database service; write concurrency has explicit limits |
 | First server database | **PostgreSQL** | Supports higher concurrency and domain extensions, with its own adapter and migrations |
 | Optional key-value/realtime data source | **Redis** | Used alongside SQL sources; applications declare cache, counter, Stream, or business-state semantics and connect on demand |
@@ -381,7 +381,7 @@ Mutation requests from old pages carry their contract/binding versions, which th
 
 Trusted external UI uses ESM with a controlled shared-runtime/import map, sharing React, ReactDOM, and Web SDK instances. Plugin builds externalize those dependencies and every used subpath, including `react/jsx-runtime` and `react-dom/client`. Do not load multiple incompatible shared runtimes simultaneously.
 
-F0/F1 build at least two plugins from independent projects and validate hooks, context, themes, and shared routing state across Host/plugins. F2b freezes the Web SDK after compatibility examples cover installation, replacement, disabling, old manifests, missing resources, and cache recovery. The first release may establish one import map on a page refresh; it need not provide a general resolver for arbitrary live dependency combinations. CSS, subscriptions, events, asynchronous requests, and generation all have cleanup owners.
+The two independent workspace plugins share hooks, context, theme and routing with the shell. The [F2b Web SDK v1 baseline](web-v1.md) locks the runtime tuple, SDK, contribution schema and browser scenarios after [native compatibility checks](f2-acceptance.md). Other browser versions and distribution support require their own results.
 
 Pages, forms, editors, and components are examples of extensions. Docker and specific cards are not the framework's main development path. Exposed UI implementations can be installed and replaced independently without rebuilding a deployment container image; page refresh is allowed in the initial release.
 

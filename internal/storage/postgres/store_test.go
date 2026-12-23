@@ -159,6 +159,7 @@ func TestPrimaryHandover(t *testing.T) {
 	if e := c.QueryRow(ctx, `SELECT i FROM data`).Scan(&count); e != nil || count != 1 {
 		t.Fatal(e, count)
 	}
+	t.Logf("A01-03 term=%d -> %d epoch_changed=%t owner_lineage_preserved=%t committed_effects=%d", h1.own.OwnerTerm, r.h.own.OwnerTerm, r.h.own.HostEpoch != epoch, r.h.own.OwnerLineage == h1.own.OwnerLineage, count)
 	if err := r.h.Write(ctx, epoch, reject); !errors.Is(err, storage.ErrOwnershipLost) {
 		t.Fatal(err)
 	}

@@ -69,6 +69,7 @@ func state(t *testing.T, q Queue, id, want string) Task {
 	if v.State != want {
 		t.Fatalf("task %s got %s (%s), want %s", id, v.State, v.LastError, want)
 	}
+	t.Logf("task state=%s expected=%s last_error=%s", v.State, want, v.LastError)
 	return v
 }
 func count(c context.Context, tx storage.Tx, t Task) (string, error) {
@@ -302,6 +303,7 @@ func TestCrashAndExternalReconciliation(t *testing.T) {
 				if strings.Count(string(wire), "\n") != 1 {
 					t.Fatal("duplicate effect")
 				}
+				t.Logf("A10-04 P9 policy=%s external_effects=%d", policy, strings.Count(string(wire), "\n"))
 			}
 			state(t, q, id, "succeeded")
 		})
