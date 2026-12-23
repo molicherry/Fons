@@ -36,10 +36,10 @@ func TestNativeEnvironment(t *testing.T) {
 		t.Fatal("PostgreSQL 16 or newer required")
 	}
 	info := object{"postgres": version}
+	if strings.Fields(version)[0] != budget.Platform.PG {
+		t.Fatal("PostgreSQL version", version)
+	}
 	if runtime.GOOS == "linux" {
-		if strings.Fields(version)[0] != budget.Platform.PG {
-			t.Fatal("PostgreSQL version", version)
-		}
 		redis, e := exec.Command(os.Getenv("FONS_TEST_REDIS_SERVER"), "--version").Output()
 		must(t, e)
 		if !strings.Contains(string(redis), "v="+budget.Platform.Redis+" ") {

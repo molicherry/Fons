@@ -15,7 +15,9 @@ import (
 	"time"
 )
 
-func Postgres(t testing.TB) string {
+func Postgres(t testing.TB) string { return create(t, false) }
+func NonUTF8(t testing.TB) string  { return create(t, true) }
+func create(t testing.TB, legacy bool) string {
 	t.Helper()
 	admin := os.Getenv("FONS_TEST_PG")
 	if admin == "" {
@@ -35,7 +37,11 @@ func Postgres(t testing.TB) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = c.Exec(t.Context(), "CREATE DATABASE "+name); err != nil {
+	stmt := "CREATE DATABASE " + name
+	if legacy {
+		stmt += " TEMPLATE template0 ENCODING 'SQL_ASCII' LC_CTYPE 'C' LC_COLLATE 'C'"
+	}
+	if _, err = c.Exec(t.Context(), stmt); err != nil {
 		c.Close(context.Background())
 		t.Fatal(err)
 	}

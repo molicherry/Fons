@@ -94,6 +94,16 @@ func open(ctx context.Context, dsn string, own storage.Ownership, expected strin
 			closeSession(keeper)
 		}
 	}()
+	// Both primary and business receipt tables use SQL/JSON predicates.
+	// Fail before the first advisory lock or durable ownership change.
+	var version int32
+	var encoding string
+	if err = keeper.QueryRow(ctx, `SELECT current_setting('server_version_num')::int4,current_setting('server_encoding')`).Scan(&version, &encoding); err != nil {
+		return nil, err
+	}
+	if version < 160000 || encoding != "UTF8" {
+		return nil, storage.ErrMigration
+	}
 	table := targetTable
 	if primary {
 		table = primaryTable

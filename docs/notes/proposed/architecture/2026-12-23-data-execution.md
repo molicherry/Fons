@@ -30,6 +30,8 @@ A single five-second startup gate cannot contain several separate three-second c
 
 A terminal delivery at the head of an ordered stream cannot be skipped. After fixing the underlying issue, allow a local operator to requeue that failed event by source, consumer, event ID and observed attempt. Preserve the ID and monotonically increasing attempts. Once the automatic budget is exhausted each intervention authorizes just one further claim. Check the original envelope digest on both successful and failed completion. Exercise a process exit immediately after dispatch claim, and atomic inbox plus durable enqueue independently of task completion.
 
+Windows Server 2022 initially selected its preinstalled PostgreSQL 14. The control and receipt constraints use SQL/JSON predicates introduced in PostgreSQL 16. Require a UTF-8 server at least 16 before touching ownership or schema. Use the same 17.12 release as Linux in Windows acceptance, verify the EDB binary archive digest before unpacking and continue to use an ephemeral loopback instance.
+
 ## Alternatives considered
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.

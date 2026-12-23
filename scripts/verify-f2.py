@@ -216,7 +216,8 @@ def main():
             run('vet',go,'vet','-tags','fons_data,fons_web,fons_wasm','./...')
             unit = ['./internal/control/sources','./internal/modules/events','./internal/modules/tasks',
                     './internal/modules/webapi','./internal/plugin/react','./internal/storage/postgres','./internal/workspace']
-            required = {'TestPrimaryHandover','TestSourceFencing','TestLostHandoverCommit','TestRebind',
+            required = {'TestPrimaryHandover','TestSourceFencing','TestRejectLegacyBeforeOwnership',
+                        'TestLostHandoverCommit','TestRebind',
                         'TestDisconnectDuringSwitch','TestIsolatedStartup','TestNestedAdmissionAfterLoss',
                         'TestUncertainControlBlocksTarget','TestForeignQuotaCannotAuthorize','TestOrderingAndRetention',
                         'TestDrainingBoundary','TestCrashRedelivery','TestCrashBeforeSend',

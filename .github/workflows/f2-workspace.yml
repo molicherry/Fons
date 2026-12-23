@@ -47,9 +47,20 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $bin = @($env:PGBIN, "$env:ProgramFiles\PostgreSQL\17\bin", "$env:ProgramFiles\PostgreSQL\16\bin", "$env:ProgramFiles\PostgreSQL\18\bin") |
-            Where-Object { $_ -and (Test-Path "$_\initdb.exe") } | Select-Object -First 1
-          if (-not $bin) { throw 'Local PostgreSQL distribution required' }
+          # The Windows image's PGBIN may point to PG 14. Test the same
+          # server version as Linux and verify it before executing any code.
+          $archive = Join-Path $env:RUNNER_TEMP 'postgresql-17.12.zip'
+          $url = 'https://get.enterprisedb.com/postgresql/postgresql-17.12-1-windows-x64-binaries.zip'
+          curl.exe --fail --silent --show-error --location --retry 2 --max-time 240 --output $archive $url
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash -Algorithm SHA256 $archive).Hash -ne 'a2cd8a774389347b70be7748ac4a37ef43cb6ee539c5fc3e85ae264b15e4a04c') {
+            throw 'PostgreSQL package verification failed'
+          }
+          tar.exe -xf $archive -C $env:RUNNER_TEMP pgsql/bin pgsql/lib pgsql/share
+          if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL extraction failed' }
+          $bin = Join-Path $env:RUNNER_TEMP 'pgsql\bin'
+          $env:PATH = "$bin;$env:PATH"
+          & "$bin\postgres.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL unavailable' }
           $env:FONS_F2_BROWSER = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe") |
             Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $env:FONS_F2_BROWSER) { throw 'Local Chromium browser required' }

@@ -268,6 +268,19 @@ func TestLostHandoverCommit(t *testing.T) {
 	}
 }
 
+func TestRejectLegacyBeforeOwnership(t *testing.T) {
+	ctx := t.Context()
+	dsn := pgtest.NonUTF8(t)
+	if db, err := OpenPrimary(ctx, dsn, app, "", true); db != nil || !errors.Is(err, storage.ErrMigration) {
+		t.Fatal(db, err)
+	}
+	c := observer(t, dsn)
+	var untouched bool
+	if err := c.QueryRow(ctx, `SELECT to_regclass('public.fons_ownership') IS NULL AND to_regclass('public.schema_migrations') IS NULL`).Scan(&untouched); err != nil || !untouched {
+		t.Fatal("incompatible database was modified", err)
+	}
+}
+
 func TestTransactionsAndInventory(t *testing.T) {
 	ctx := t.Context()
 	dsn := pgtest.Postgres(t)

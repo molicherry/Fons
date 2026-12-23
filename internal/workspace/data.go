@@ -39,7 +39,7 @@ func openPG(c context.Context, v Config, init bool) (storage.Database, []storage
 			e = local.ErrLocked
 		case errors.Is(e, postgres.ErrIdentity):
 			e = invalid("primary.identity")
-		case errors.Is(e, storage.ErrOwnershipLost), errors.Is(e, storage.ErrCommitUnknown):
+		case errors.Is(e, storage.ErrOwnershipLost), errors.Is(e, storage.ErrCommitUnknown), errors.Is(e, storage.ErrMigration):
 		default:
 			e = unavailable("primary.connection")
 		}

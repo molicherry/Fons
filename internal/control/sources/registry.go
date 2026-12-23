@@ -359,6 +359,9 @@ func unavailable(err error) error {
 	if errors.Is(err, storage.ErrCommitUnknown) {
 		return fault.New("COMMIT_UNKNOWN", "source.ownership")
 	}
+	if errors.Is(err, storage.ErrMigration) {
+		return fault.New("UNSUPPORTED_VERSION", "source.migrations")
+	}
 	if errors.Is(err, postgres.ErrIdentity) {
 		return fault.New("CONFLICT", "source.identity")
 	}
