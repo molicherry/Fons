@@ -1,0 +1,89 @@
+name: F2 workspace native Windows acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/f2a-acceptance']
+    paths:
+      - '.github/workflows/f2-workspace.yml'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'examples/**'
+      - 'sdk/web/**'
+      - 'web/**'
+      - 'scripts/verify-f2.py'
+      - 'tests/f2/**'
+      - 'docs/contracts/**'
+      - 'prototypes/f0/requirements.txt'
+      - 'go.mod'
+      - 'go.sum'
+      - 'package.json'
+      - '.gitattributes'
+
+permissions:
+  contents: read
+
+jobs:
+  windows-amd64:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.0'
+          cache-dependency-path: go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned validators
+        run: python -m pip install --disable-pip-version-check -r prototypes/f0/requirements.txt
+      - name: Exercise the native Web Host, plugins, database and workers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bin = @($env:PGBIN, "$env:ProgramFiles\PostgreSQL\17\bin", "$env:ProgramFiles\PostgreSQL\16\bin", "$env:ProgramFiles\PostgreSQL\18\bin") |
+            Where-Object { $_ -and (Test-Path "$_\initdb.exe") } | Select-Object -First 1
+          if (-not $bin) { throw 'Local PostgreSQL distribution required' }
+          $env:FONS_F2_BROWSER = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe") |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $env:FONS_F2_BROWSER) { throw 'Local Chromium browser required' }
+          $directory = Join-Path $env:RUNNER_TEMP 'fons-pg-test'
+          $auth = Join-Path $env:RUNNER_TEMP 'fons-pg-auth'
+          $secret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+          Write-Output "::add-mask::$secret"
+          $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+          $listener.Start()
+          $port = $listener.LocalEndpoint.Port
+          $listener.Stop()
+          try {
+            Set-Content -Path $auth -Value $secret -Encoding ascii
+            & "$bin\initdb.exe" -D $directory -U fons -A scram-sha-256 -E UTF8 --locale=C --pwfile=$auth
+            if ($LASTEXITCODE -ne 0) { throw 'Database initialization failed' }
+          } finally {
+            Remove-Item -LiteralPath $auth -ErrorAction SilentlyContinue
+          }
+          & "$bin\pg_ctl.exe" -D $directory -l "$env:RUNNER_TEMP\fons-pg.log" -o "-h 127.0.0.1 -p $port" -w start
+          if ($LASTEXITCODE -ne 0) { throw 'Database start failed' }
+          try {
+            $env:FONS_TEST_PG = "postgres://fons:$secret@127.0.0.1:$port/postgres?sslmode=disable"
+            npm run verify:f2:windows -- --out "$env:RUNNER_TEMP/f2-native"
+            if ($LASTEXITCODE -ne 0) { throw 'Native F2 verification failed' }
+          } finally {
+            & "$bin\pg_ctl.exe" -D $directory -m fast -w stop
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f2-workspace-windows-amd64
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/f2-native/**/*.json
+            ${{ runner.temp }}/f2-native/**/*.log
+            ${{ runner.temp }}/f2-native/**/*.png

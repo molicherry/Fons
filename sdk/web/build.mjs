@@ -84,7 +84,7 @@ export async function buildPlugin(destination = 'dist') {
   const metadata = await readFile('plugin.json')
   const manifest = JSON.parse(metadata)
   const result = await esbuild.build({
-    ...defaults, entryPoints: { entry: './index.tsx' },
+    ...defaults, absWorkingDir: process.cwd(), entryPoints: { entry: './index.tsx' },
     plugins: [{
       name: 'external-runtime',
       setup(build) {

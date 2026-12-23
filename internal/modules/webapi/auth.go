@@ -72,12 +72,15 @@ func (s *Server) Revoke(ctx context.Context, id string) error {
 		return invalid("session")
 	}
 	return s.gate.Exclusive(ctx, func(context.Context) error {
-		s.auth.mu.Lock()
-		delete(s.auth.issued, id)
-		s.auth.mu.Unlock()
-		s.hub.drop(id, "", "revoked")
+		s.revoke(id)
 		return nil
 	})
+}
+func (s *Server) revoke(id string) {
+	s.auth.mu.Lock()
+	delete(s.auth.issued, id)
+	s.auth.mu.Unlock()
+	s.hub.drop(id, "", "revoked")
 }
 func (a *sessions) resolve(id string, now time.Time) (Subject, error) {
 	a.mu.Lock()
@@ -147,12 +150,28 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request, requestID strin
 		s.failure(w, requestID, "", unauthorized())
 		return
 	}
-	user, e := s.auth.authenticate(token)
-	if e != nil {
-		s.failure(w, requestID, "", e)
-		return
+	err := s.gate.Exclusive(r.Context(), func(context.Context) error {
+		user, e := s.auth.authenticate(token)
+		if e != nil {
+			return e
+		}
+		switching := false
+		if cookie, e := r.Cookie(s.cookie); e == nil {
+			if old, e := s.auth.authenticate(cookie.Value); e == nil && old.Session != user.Session {
+				s.revoke(old.Session)
+				switching = true
+			}
+		}
+		http.SetCookie(w, &http.Cookie{Name: s.cookie, Value: token, Path: prefix, HttpOnly: true, SameSite: http.SameSiteStrictMode, Expires: user.Expires})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"request_id": requestID, "session_id": user.Session})
+		// Send the new cookie before releasing the gate to old SSE readers.
+		if switching {
+			_ = http.NewResponseController(w).Flush()
+		}
+		return nil
+	})
+	if err != nil {
+		s.failure(w, requestID, "", err)
 	}
-	http.SetCookie(w, &http.Cookie{Name: s.cookie, Value: token, Path: prefix, HttpOnly: true, SameSite: http.SameSiteStrictMode, Expires: user.Expires})
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{"request_id": requestID, "session_id": user.Session})
 }

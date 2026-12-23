@@ -1,0 +1,258 @@
+"""Native acceptance for the independently selectable F2b and F2c profiles."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+import jsonschema
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB_PROJECTS = ('web', 'examples/web/editor', 'examples/web/inspector')
+RUNTIME = {'react': '19.3.1', 'react_dom': '19.3.1', 'web_sdk': '1.0.0'}
+PROFILES = {'default': '', 'web': 'fons_web', 'data': 'fons_data', 'full': 'fons_web,fons_data'}
+
+
+def check(condition, error):
+    if not condition:
+        raise ValueError(error)
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def save(path, data):
+    path.write_bytes((json.dumps(data, indent=2, sort_keys=True) + '\n').encode())
+
+
+def read(path):
+    def unique(items):
+        check(len(dict(items)) == len(items), f'duplicate JSON fields in {path.name}')
+        return dict(items)
+    return json.loads(path.read_bytes(), object_pairs_hook=unique)
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def output(*args):
+    return subprocess.check_output(args, cwd=ROOT, text=True, encoding='utf-8').strip()
+
+
+def source_index():
+    paths = output('git', 'ls-files', '-z', '--', 'go.mod', 'go.sum', 'package.json',
+                   '.gitattributes', '.github/workflows', 'cmd', 'internal', 'sdk', 'web', 'examples',
+                   'scripts', 'tests', 'docs/contracts', 'prototypes/f0/requirements.txt').split('\0')
+    return {p:sha(ROOT/p) for p in sorted(paths) if p}
+
+
+def contracts(out):
+    schema = read(ROOT / 'docs/contracts/web-contribution.schema.json')
+    jsonschema.Draft202012Validator.check_schema(schema)
+    ui = jsonschema.Draft202012Validator(schema)
+    manifests = jsonschema.Draft202012Validator(dict(schema, **{'$ref':'#/$defs/uiManifest'}))
+    ui.validate(read(ROOT / 'docs/contracts/examples/web-contribution.valid.json'))
+    check(not ui.is_valid(read(ROOT / 'docs/contracts/examples/web-contribution.invalid.json')),
+          'negative contribution example accepted')
+    pins = {}
+    imports = {}
+    for name in WEB_PROJECTS:
+        folder = ROOT / name
+        pin = read(folder / 'dist/pin.json')
+        bundle = Path(pin['path'])
+        check(bundle.resolve() == (folder / 'dist' / pin['release'][7:]).resolve(), 'pin path')
+        index = bundle / 'integrity.json'
+        check('sha256:'+sha(index) == pin['release'], name)
+        files = read(index)['files']
+        check(set(f.name for f in bundle.iterdir()) == set(files) | {'integrity.json'}, name)
+        for path, info in files.items():
+            check(Path(path).name == path and not (bundle / path).is_symlink(), path)
+            check(sha(bundle / path) == info['sha256'] and
+                  str((bundle / path).stat().st_size) == info['size'], path)
+        pins[name] = pin['release']
+        graph = read(bundle / 'graph.json')
+        if name == 'web':
+            runtime = read(bundle / 'runtime.json')
+            imports = runtime['imports']
+            check(runtime['versions'] == RUNTIME and set(imports) == {
+                'react','react-dom','react-dom/client','react/jsx-runtime','react/jsx-dev-runtime','@fons/web'
+            }, 'runtime tuple')
+        else:
+            manifest = read(bundle / 'plugin.json')
+            for item in manifest['contributions']:
+                ui.validate(item['ui'])
+                check(item['ui']['shared_runtime'] == RUNTIME, name)
+            emitted = set(graph['chunks']['entry.js']['imports'])
+            check({'react', 'react/jsx-runtime', '@fons/web'} <= emitted <= set(imports), emitted)
+            check(all('node_modules' not in p for p in graph['inputs']), 'private runtime')
+        save(out / (folder.name+'-graph.json'), graph)
+    return pins, manifests
+
+
+def require_tests(log, required):
+    passed = []
+    skipped = []
+    for line in log.read_text(encoding='utf-8').splitlines():
+        event = json.loads(line)
+        if 'Test' not in event:
+            continue
+        if event['Action'] == 'pass':
+            passed.append(event['Test'])
+        if event['Action'] == 'skip':
+            skipped.append(event['Test'])
+    check(not skipped, f'Skipped tests {skipped}')
+    check(required <= set(passed), f'Missing tests {sorted(required - set(passed))}')
+    return {'passed_including_subtests':len(passed),'required':sorted(required),'skipped':skipped}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--go', default=os.environ.get('FONS_GO', 'go'))
+    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--browser', default=os.environ.get('FONS_F2_BROWSER'))
+    parser.add_argument('--windows', action='store_true')
+    args = parser.parse_args()
+    go = shutil.which(args.go)
+    npm = shutil.which('npm')
+    system = 'windows' if args.windows else 'linux'
+    if not (go and npm and args.browser and Path(args.browser).is_file() and os.getenv('FONS_TEST_PG')):
+        parser.error('Require Go, npm, a Chromium executable and FONS_TEST_PG for a disposable cluster')
+    if not args.windows and not os.getenv('FONS_TEST_REDIS_SERVER'):
+        parser.error('Linux requires FONS_TEST_REDIS_SERVER')
+    out = args.out.resolve()
+    check(not out.is_relative_to(ROOT), 'use a fresh report directory outside the checkout')
+    out.mkdir(parents=True,exist_ok=False)
+    env = os.environ
+    env.update(GOMAXPROCS='4',GOTOOLCHAIN='local',FONS_GO=go,FONS_F2_ACCEPT='1',
+               FONS_WEB_BUILDS='1',FONS_F2_BROWSER=str(Path(args.browser).resolve()),FONS_F2_REPORT=str(out),
+               PATH=str(Path(go).parent)+os.pathsep+env['PATH'])
+    budget = read(ROOT / 'tests/f2/budget.json')
+    report = dict(schema='fons.f2-report/v1', verdict='failed',started_at=utc(),go=output(go,'version'),
+                  system=system,os_release=platform.version(),arch=platform.machine().lower(),
+                  node=output('node','--version'),npm=output(npm,'--version'),python=platform.python_version(),
+                  logical_cpus=os.cpu_count(),gomaxprocs=4,budget_sha256=sha(ROOT/'tests/f2/budget.json'),
+                  commands=[],binaries={},commit=output('git','rev-parse','HEAD'))
+    def run(name, *command, cwd=ROOT, timeout=1200):
+        log = out/(name+'.log')
+        print(f'Running {name}',flush=True)
+        started = time.monotonic()
+        with log.open('wb') as stream:
+            result = subprocess.run(command, cwd=cwd, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
+        report['commands'].append(dict(name=name,seconds=round(time.monotonic()-started,3),
+                                       exit_code=result.returncode,sha256=sha(log)))
+        if result.returncode:
+            print(log.read_text(encoding='utf-8', errors='replace')[-3200:],flush=True)
+            raise RuntimeError(f'{name} failed')
+        return log
+
+    try:
+        if args.windows:
+            check(sys.platform == 'win32' and report['arch']=='amd64','native Windows amd64 required')
+            check(sys.getwindowsversion().build == 20348, 'Windows Server 2022 required')
+        else:
+            check(sys.platform == 'linux' and report['arch']=='x86_64','native Linux amd64 required')
+        check(report['go'] == f'go version go1.26.0 {system}/amd64','Go 1.26.0 required')
+        check(report['node'].startswith('v24.'),'Node 24 required')
+        check(not output('git','status','--porcelain'),'clean committed checkout required')
+        sources = source_index()
+        save(out/'sources.json',sources)
+        report['sources_sha256'] = sha(out/'sources.json')
+        for name in WEB_PROJECTS:
+            folder = ROOT / name
+            run(folder.name+'-install', npm, 'ci', '--ignore-scripts', '--no-audit','--no-fund',cwd=folder)
+            run(folder.name+'-build', npm, 'run', 'build',cwd=folder)
+        report['artifacts'],validator = contracts(out)
+        binary_dir = tempfile.TemporaryDirectory(prefix='fons-build-')
+        try:
+            for name,tags in PROFILES.items():
+                path = Path(binary_dir.name) / (name+('.exe' if args.windows else ''))
+                flags = ['-tags',tags] if tags else []
+                target = './cmd/fons-workspace' if tags else './cmd/fons'
+                deps = run(name+'-deps',go,'list','-deps',*flags,target)
+                packages = deps.read_text(encoding='utf-8').splitlines()
+                run(name+'-binary',go,'build','-trimpath','-buildvcs=false','-ldflags=-s -w',*flags,
+                    '-o',str(path),target)
+                size = path.stat().st_size
+                report['binaries'][name] = dict(bytes=size,sha256=sha(path),dependencies=len(packages))
+                for dep,expected in {
+                    'fons.dev/fons/internal/plugin/react':'fons_web' in tags,
+                    'fons.dev/fons/internal/modules/webapi':'fons_web' in tags,
+                    'github.com/jackc/pgx/v5':'fons_data' in tags,
+                    'github.com/redis/go-redis/v9':'fons_data' in tags,
+                    'fons.dev/fons/internal/modules/tasks':'fons_data' in tags,
+                    'github.com/tetratelabs/wazero':False
+                }.items():
+                    check(any(p==dep or p.startswith(dep+'/') for p in packages)==expected,(name,dep))
+                if not tags:
+                    baseline = budget['default']
+                    check(len(packages)==baseline[system+'_amd64_dependencies'], 'default dependency drift')
+                    if not args.windows:
+                        check(size==baseline['linux_amd64_stripped_bytes'],'default size drift')
+                else:
+                    env['FONS_F2_'+name.upper()+'_BIN'] = str(path)
+            run('vet',go,'vet','-tags','fons_data,fons_web,fons_wasm','./...')
+            unit = ['./internal/control/sources','./internal/modules/events','./internal/modules/tasks',
+                    './internal/modules/webapi','./internal/plugin/react','./internal/storage/postgres','./internal/workspace']
+            required = {'TestPrimaryHandover','TestSourceFencing','TestLostHandoverCommit','TestRebind',
+                        'TestDisconnectDuringSwitch','TestForeignQuotaCannotAuthorize','TestOrderingAndRetention',
+                        'TestDrainingBoundary','TestCrashRedelivery','TestQueue','TestCrashAndExternalReconciliation',
+                        'TestCronCalendar','TestDurableSchedule','TestRegisteredBeforeSnapshotAndReplay',
+                        'TestLostInitializationExpiresAndCancellation','TestStreamRevocation','TestHTTPBudgetAndIdentity',
+                        'TestCursorAndBudget','TestIndependentBuilds','TestRolloutAndIntegrity','TestGraphAndManifest',
+                        'TestWorkspaceStores/sqlite','TestWorkspaceStores/postgres','TestOptionalDataDisabled'}
+            if args.windows:
+                race = ['-skip','^TestIndependentRedisProfiles$']
+            else:
+                race = ['-race']
+                unit.append('./internal/storage/redis')
+                required.update({'TestIndependentRedisProfiles/sqlite','TestIndependentRedisProfiles/postgres',
+                                 'TestDelayedFillAndRebuild','TestFactsLostReplyAndRestart','TestNoEvictionNoTTL'})
+            tagged=['test','-count=1','-p','1','-json','-tags',PROFILES['full']]
+            report['unit']=require_tests(run('unit',go,*tagged,*race,*unit),required)
+            names = ['web','sqlite','postgres']
+            required={'TestNativeBrowser/'+name for name in names}|{'TestNativeEnvironment'}
+            report['browser_tests']=require_tests(run('browser',go,*tagged,'-run',
+                '^TestNative(Browser|Environment)$','./tests/f2'),required)
+            report['services']=read(out/'services.json')
+            report['browser']={}
+            for name in names:
+                validator.validate(read(out/name/'manifest.json'))
+                result=read(out/name/'browser.json')
+                check(result['runtime']==report['artifacts']['web'] and result['passed'],name)
+                check(result['editor']==report['artifacts']['examples/web/editor']
+                      and result['inspector']==report['artifacts']['examples/web/inspector'],name)
+                if not args.windows:
+                    check(int(result['chromium'].split('.')[0])==budget['platform']['chromium_major'],'browser version')
+                report['browser'][name]=result
+
+            if not args.windows:
+                require_tests(run('load',go,*tagged,'-timeout','25m','-run','^TestNativeSmoke$',
+                                  './tests/f2',timeout=1600),{'TestNativeSmoke'})
+                report['smoke']={}
+                for name in ['web','sqlite-local','postgres-local','sqlite-web','postgres-web']:
+                    metrics=read(out/f'smoke-{name}.json')
+                    check(metrics['budget_sha256']==report['budget_sha256'] and metrics['passed'],name)
+                    check(len(metrics['measured'])==budget['smoke']['repetitions']*len(
+                        budget['smoke']['concurrency']),name)
+                    report['smoke'][name]=metrics
+        finally:
+            binary_dir.cleanup()
+        check(sources==source_index() and not output('git','status','--porcelain'),'inputs changed')
+        report['verdict']='passed'
+    finally:
+        report['finished_at']=utc()
+        save(out/'report.json',report)
+        print('F2 native '+system+' '+report['verdict']+' ('+str(out)+')', flush=True)
+
+
+if __name__=='__main__':
+    main()

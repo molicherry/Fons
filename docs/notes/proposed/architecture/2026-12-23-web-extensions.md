@@ -14,6 +14,8 @@ Use an opt-in composition with a loopback Go server, immutable integrity-checked
 
 An unmount can precede the subscription reply. Reserve an optional random client cancellation key scoped to the current session, while the Host still allocates the subscription ID and stream cursor. Cancel in-flight creation explicitly and expire abandoned initial connections. Invalidate the full set of mounts on a binding change so that unchanged plugins also restart their subscriptions. Keep pending operations in tab-scoped session storage and clear protected inputs on identity loss. Verify these races in a real browser.
 
+A different cookie does not invalidate an open SSE connection. Switching a loopback browser to a different token retires the previous session under exclusive admission. Do not carry pending inputs to another identity. Check both browser and server cleanup. The SDK builder resolves sources from the invocation directory even when a tool imported esbuild before selecting a project.
+
 ## Alternatives considered
 
 Bundling React per extension breaks shared context. Running a Node service adds a runtime dependency. Polling without a cursor leaves a registration race.

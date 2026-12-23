@@ -213,6 +213,9 @@ func (m *Manager) Apply(ctx context.Context, v Change) error {
 		r := m.releases[v.Release]
 		var flat *artifact.Flat
 		if v.Action == "install" {
+			if r == nil && len(m.releases) >= 31 {
+				return fault.New("RESOURCE_EXHAUSTED", "plugin.release-limit")
+			}
 			flat, e = artifact.ReadFlat(c, path, v.Release)
 			if e != nil {
 				return e
