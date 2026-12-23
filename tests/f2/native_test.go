@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -78,6 +79,11 @@ func TestNativeBrowser(t *testing.T) {
 	binary := fixture(t, "WEB_BIN")
 	browser := fixture(t, "BROWSER")
 	out := fixture(t, "REPORT")
+	var contract struct {
+		Browser []string `json:"browser_cases"`
+		Data    []string `json:"data_cases"`
+	}
+	read(t, "web-v1.json", &contract)
 	for _, name := range []string{"web", "sqlite", "postgres"} {
 		t.Run(name, func(t *testing.T) {
 			data := name != "web"
@@ -105,7 +111,11 @@ func TestNativeBrowser(t *testing.T) {
 				Chromium string   `json:"chromium"`
 			}
 			read(t, filepath.Join(out, name, "browser.json"), &record)
-			if !record.Passed || len(record.Cases) != map[bool]int{false: 9, true: 10}[data] {
+			expected := slices.Clone(contract.Browser)
+			if data {
+				expected = append(expected, contract.Data...)
+			}
+			if !record.Passed || len(expected) == 0 || !slices.Equal(record.Cases, expected) {
 				t.Fatalf("incomplete native browser run %s", log)
 			}
 			t.Log(record.Chromium, strings.Join(record.Cases, "\n"))

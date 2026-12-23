@@ -56,7 +56,10 @@ def source_index():
     return {p:sha(ROOT/p) for p in sorted(paths) if p}
 
 
-def contracts(out):
+def contracts(out, lock):
+    check(lock['schema'] == 'fons.web-compatibility/v1', 'Web compatibility baseline')
+    for name, digest in lock['sha256'].items():
+        check(sha(ROOT / name) == digest, f'Web v1 contract changed: {name}')
     schema = read(ROOT / 'docs/contracts/web-contribution.schema.json')
     jsonschema.Draft202012Validator.check_schema(schema)
     external = read(ROOT / 'docs/contracts/plugin-manifest.schema.json')
@@ -87,6 +90,7 @@ def contracts(out):
         graph = read(bundle / 'graph.json')
         if name == 'web':
             runtime = read(bundle / 'runtime.json')
+            check(runtime == lock['runtime'], 'shared ESM mapping changed')
             imports = runtime['imports']
             check(runtime['versions'] == RUNTIME and set(imports) == {
                 'react','react-dom','react-dom/client','react/jsx-runtime','react/jsx-dev-runtime','@fons/web'
@@ -101,7 +105,33 @@ def contracts(out):
             check({'react', 'react/jsx-runtime', '@fons/web'} <= emitted <= set(imports), emitted)
             check(all('node_modules' not in p for p in graph['inputs']), 'private runtime')
         save(out / (folder.name+'-graph.json'), graph)
+    check(pins == lock['artifacts'], 'Web v1 example releases changed')
     return pins, manifests
+
+
+def require_sdk_tests(log, expected):
+    lines = log.read_text(encoding='utf-8').splitlines()
+    passed = [line.split(' - ', 1)[1] for line in lines if line.startswith('ok ')]
+    check(expected and passed == expected and len(set(passed)) == len(passed), 'SDK tests differ')
+    for name, count in [('tests', len(expected)), ('pass', len(expected)),
+                        ('skipped', 0), ('cancelled', 0), ('todo', 0), ('fail', 0)]:
+        check(f'# {name} {count}' in lines, f'SDK {name} count')
+    return passed
+
+
+def check_browser(result, lock, profile, system):
+    data = profile != 'web'
+    expected = lock['browser_cases'] + (lock['data_cases'] if data else [])
+    check(expected and len(set(expected)) == len(expected) and result['cases'] == expected, profile)
+    check(result['data'] == data and result['redis'] == (data and system == 'linux') and
+          result['primary'] == ('postgres' if profile == 'postgres' else 'sqlite'), profile)
+    check(result['upgrade'] == lock['editor_upgrade'], 'editor upgrade pin')
+    budget = lock['notification']
+    observed = result['notification']
+    times = sorted(observed['samples_ms'])
+    check(len(times) == budget['samples'] and all(type(t) is int and t > 0 for t in times), profile)
+    check(times[(95*len(times)-1)//100] == observed['p95_ms'] <= budget['p95_ms'] and
+          times[-1] == observed['max_ms'] <= budget['max_ms'], f'{profile} notification latency')
 
 
 def require_tests(log, required):
@@ -180,7 +210,12 @@ def main():
             folder = ROOT / name
             run(folder.name+'-install', npm, 'ci', '--ignore-scripts', '--no-audit','--no-fund',cwd=folder)
             run(folder.name+'-build', npm, 'run', 'build',cwd=folder)
-        report['artifacts'],validator = contracts(out)
+        baseline = ROOT / 'tests/f2/web-v1.json'
+        lock = read(baseline)
+        report['web_v1_sha256'] = sha(baseline)
+        report['sdk_tests'] = require_sdk_tests(
+            run('sdk', 'node', '--test-reporter=tap', 'sdk.test.mjs', cwd=ROOT/'web'), lock['sdk_cases'])
+        report['artifacts'],validator = contracts(out, lock)
         binary_dir = tempfile.TemporaryDirectory(prefix='fons-build-')
         try:
             for name,tags in PROFILES.items():
@@ -209,6 +244,11 @@ def main():
                     expected = {'linux':'286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b',
                                 'windows':'8388ecc6de01e20f74b4972635fb662989c4e29f127e9b611ed96b541e1e58c4'}
                     check(sha(deps)==expected[system], 'default package list changed')
+                    default_hash = {
+                        'linux': 'dc90f4729e632f45e421aeaa328da3bb80480eb7797e3cec66daa2456014000f',
+                        'windows': '3fc9af6c4888b55bf0a4b4a2bc66c19ff6f6b316a36dccefb3a22311e7135edc'
+                    }
+                    check(sha(path) == default_hash[system], 'default binary changed')
                     if not args.windows:
                         check(size==baseline['linux_amd64_stripped_bytes'],'default size drift')
                 else:
@@ -245,6 +285,7 @@ def main():
             for name in names:
                 validator.validate(read(out/name/'manifest.json'))
                 result=read(out/name/'browser.json')
+                check_browser(result, lock, name, system)
                 check(result['runtime']==report['artifacts']['web'] and result['passed'],name)
                 check(result['editor']==report['artifacts']['examples/web/editor']
                       and result['inspector']==report['artifacts']['examples/web/inspector'],name)

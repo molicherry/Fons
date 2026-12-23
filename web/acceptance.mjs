@@ -21,6 +21,7 @@ const site=join(root,'host')
 const read=async file=>JSON.parse(await readFile(file,'utf8'))
 const write=(file,v)=>writeFile(file,JSON.stringify(v,null,2)+'\n')
 const budget=await read(new URL('../tests/f2/budget.json',import.meta.url))
+const {notification}=await read(new URL('../tests/f2/web-v1.json',import.meta.url))
 const pin=folder=>read(new URL(folder+'/dist/pin.json',import.meta.url))
 const runtime=await pin('.'), editor=await pin('../examples/web/editor'), inspector=await pin('../examples/web/inspector')
 const prefix='/api/fons/v1/',cmd='example.transform.put',view='example.workspace.get'
@@ -324,6 +325,35 @@ async function cycles(page,grant,state){
   ok('A08-04 late registration, repeated mount, CSS and stream cleanup')
 }
 
+async function measureNotifications(page,grant,state){
+  await page.evaluate(()=>{location.hash='notify'})
+  await mounted(page,'notify')
+  await settled()
+  // Include the command round trip, both invalidations, protected queries
+  // and React rendering. No client-side clock synchronization is needed.
+  const samples=[]
+  const {warmup,samples:count,p95_ms,max_ms}=notification
+  for(let i=0;i<warmup+count;i++){
+    const text='notify-'+i
+    const body=await request(grant,state,'notify',i,text)
+    const begin=performance.now()
+    assert.equal((await save(grant,body)).result.revision,String(i+1))
+    await page.waitForFunction(expected=>
+      document.querySelector('output')?.textContent===expected &&
+      document.querySelector('textarea')?.value===expected,text.toUpperCase())
+    const took=Math.ceil(performance.now()-begin)
+    if(i>=warmup)samples.push(took)
+  }
+  const sorted=samples.toSorted((a,b)=>a-b)
+  report.notification={samples_ms:samples,p95_ms:sorted[Math.ceil(count*0.95)-1],max_ms:sorted.at(-1)}
+  assert.ok(report.notification.p95_ms<=p95_ms&&report.notification.max_ms<=max_ms,
+    JSON.stringify(report.notification))
+  await page.evaluate(()=>{location.hash='draft'})
+  await mounted(page,'draft')
+  await settled()
+  ok('A08-03 external HTTP commit through both rendered projections')
+}
+
 async function disconnect(page,grant,state){
   let failed=false
   const route=url+prefix+'queries/'+view
@@ -517,6 +547,7 @@ async function main(){
   await page.screenshot({path:join(dir,'mobile.png'),fullPage:true})
   await page.setViewportSize({width:1366,height:850})
   await cycles(page,grant,state)
+  await measureNotifications(page,grant,state)
   await disconnect(page,grant,state)
   await replayHTTP(grant,other,state)
   await upgrade(page,grant,state,next)
@@ -526,8 +557,10 @@ async function main(){
   await page.close()
   await damage(issue(),next)
   if(values.data){
-    await until(()=>call('event.status',{source_id:'store'}).acknowledged_sequence==='37','all business events')
-    assert.equal(call('execution.status').event_effects,'37')
+    // Four draft revisions, the replay record and the notification sample.
+    const commits=String(4+1+budget.web.invalidation_history+notification.warmup+notification.samples)
+    await until(()=>call('event.status',{source_id:'store'}).acknowledged_sequence===commits,'all business events')
+    assert.equal(call('execution.status').event_effects,commits)
     assert.equal(call('source.reference',{record_id:'draft'}).revision,'0')
     if(values.redis)await until(()=>call('cache.get',{record_id:'draft'}).cached,'fresh cache')
     ok('A09 business source and ordered delivery after Web recovery')

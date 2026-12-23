@@ -22,6 +22,8 @@ A directory-count bound without collection would halt upgrades even after browse
 
 A lost request followed by a slot change can wedge a tab if the command never reached the Host. Reconcile at the original receipt route. A 404 alone keeps the pending command. Only an explicit retry from a strictly newer binding plus a matching missing receipt can retire the unusable request without resending it. Return a detached draft for review and never generate a replacement ID. Bound SSE connection setup and idle reads separately. Verify scope disposal order, errors and the two-second deadline in addition to real browser lifecycle tests.
 
+A count alone could hide a duplicate case. Freeze the exact SDK and browser case lists, build pins, six ESM entries and both schemas. Measure from external HTTP send through both visible React projections with one warm-up and 24 measured updates per profile. Predeclare p95 2,000 ms and maximum 5,000 ms before running it. Keep this sample distinct from A12 endurance.
+
 ## Alternatives considered
 
 Bundling React per extension breaks shared context. Running a Node service adds a runtime dependency. Polling without a cursor leaves a registration race.
