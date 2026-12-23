@@ -1,4 +1,4 @@
-//go:build !linux && fons_wasm
+//go:build !linux && !windows && fons_wasm
 
 package artifact
 

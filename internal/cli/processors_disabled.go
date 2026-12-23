@@ -1,4 +1,4 @@
-//go:build !fons_wasm || !linux
+//go:build !fons_wasm || (!linux && !windows)
 
 package cli
 

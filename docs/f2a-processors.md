@@ -135,6 +135,10 @@ All three link the same 151 packages. Adding the optional build path increased t
 
 In [additional diagnostics](evidence/f2a/default-saturation-20261223.json), the final default build completed all 4,096 measured commands at each of 16 and 32 workers. Its median p99 was 21.25 ms and 64.62 ms respectively. At 32 workers the original build had 116 disconnects. The highest single-run p99 at 32 was 207.61 ms on the final build. The shared machine varies, and these measurements are local regressions only.
 
+## Native Windows acceptance
+
+The optional Windows amd64 candidate uses local NTFS, private account and SYSTEM access, explicit flushing and same-volume no-replace directory moves. [The native workflow](../.github/workflows/f2a-processors.yml) provisions a throwaway ordinary account and a second volume for the negative cases. It runs the default checks and `npm run verify:f2a:windows -- --out PATH` with Go 1.26.0, Python 3.12 and Node 24. The runner blocks on the wrong platform or missing fixtures. Only a retained successful run qualifies the tested scope. Process termination tests do not establish physical power-loss behavior.
+
 ## Verification and boundaries
 
 `npm run verify:f2a -- --go /path/to/go --out /tmp/fons-f2a-evidence` needs a new or empty output directory and a working race toolchain. It runs vet and race tests, inspects the two dependency graphs, builds the executables and exercises real processes, WASI commands and SQLite. The independent Python client uses the [unchanged F1 workload](../tests/f1/budgets.json) for built-in, one Wasm and three Wasm stages. Cold activation is measured separately. The [run report](evidence/f2a/linux-amd64-20261223.json) includes test counts, source and log digests, pins, percentiles, throughput, peak RSS and durable counts. Use `npm run verify:f1` for the separate default-build checks.

@@ -1,4 +1,4 @@
-//go:build fons_wasm && linux
+//go:build fons_wasm && (linux || windows)
 
 package plugin_test
 
@@ -212,9 +212,13 @@ func configure(rev, value string) object {
 }
 func build(t *testing.T, operation string, args ...string) object {
 	t.Helper()
-	cmd := exec.Command("python3", "../../scripts/build-processor.py", operation, filepath.Join(t.TempDir(), operation))
+	python, goExe := "python3", "go"
+	if runtime.GOOS == "windows" {
+		python, goExe = "python", "go.exe"
+	}
+	cmd := exec.Command(python, "../../scripts/build-processor.py", operation, filepath.Join(t.TempDir(), operation))
 	cmd.Args = append(cmd.Args, args...)
-	cmd.Env = append(cmd.Environ(), "FONS_GO="+filepath.Join(runtime.GOROOT(), "bin", "go"))
+	cmd.Env = append(cmd.Environ(), "FONS_GO="+filepath.Join(runtime.GOROOT(), "bin", goExe))
 	b, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v: %s", err, b)

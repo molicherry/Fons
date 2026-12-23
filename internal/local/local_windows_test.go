@@ -247,7 +247,7 @@ func TestWindowsPipeExplicitACLAndCrossAccountDenial(t *testing.T) {
 	if available == 0 {
 		t.Fatalf("negative control pipe instance was not available: %v", waitErr)
 	}
-	impersonatedPipeOpen(t, token, name)
+	impersonatedOpenDenied(t, token, name, windows.GENERIC_READ|windows.GENERIC_WRITE)
 }
 
 func windowsTestLogon(t *testing.T, username, password string) windows.Token {
@@ -274,7 +274,7 @@ func windowsTestLogon(t *testing.T, username, password string) windows.Token {
 	return token
 }
 
-func impersonatedPipeOpen(t *testing.T, token windows.Token, pipe *uint16) {
+func impersonatedOpenDenied(t *testing.T, token windows.Token, path *uint16, access uint32) {
 	t.Helper()
 	advapi := windows.NewLazySystemDLL("advapi32.dll")
 	impersonate := advapi.NewProc("ImpersonateLoggedOnUser")
@@ -287,9 +287,9 @@ func impersonatedPipeOpen(t *testing.T, token windows.Token, pipe *uint16) {
 		runtime.UnlockOSThread()
 		t.Fatalf("blocked: cannot impersonate test account: %v", err)
 	}
-	handle, openErr := windows.CreateFile(pipe, windows.GENERIC_READ|windows.GENERIC_WRITE,
+	handle, openErr := windows.CreateFile(path, access,
 		0, nil, windows.OPEN_EXISTING, 0, 0)
-	runtime.KeepAlive(pipe)
+	runtime.KeepAlive(path)
 	if openErr == nil {
 		_ = windows.CloseHandle(handle)
 	}
@@ -301,6 +301,6 @@ func impersonatedPipeOpen(t *testing.T, token windows.Token, pipe *uint16) {
 	}
 	runtime.UnlockOSThread()
 	if !errors.Is(openErr, windows.ERROR_ACCESS_DENIED) {
-		t.Fatalf("ordinary other-account pipe access must fail ACCESS_DENIED, got %v", openErr)
+		t.Fatalf("ordinary other-account access must fail ACCESS_DENIED, got %v", openErr)
 	}
 }

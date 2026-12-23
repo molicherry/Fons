@@ -1,4 +1,4 @@
-"""Linux CLI and one-frame socket checks against real foreground Hosts."""
+"""CLI and one-frame local transport checks against real foreground Hosts."""
 import concurrent.futures
 import hashlib
 import json
@@ -15,6 +15,9 @@ import sys
 import tempfile
 import time
 from contextlib import contextmanager, closing
+
+if sys.platform == 'win32':
+    import winclient
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMAND = {'command_id': 'example.transform.put', 'contract_version': '1.0.0'}
@@ -38,8 +41,13 @@ class Host:
         self.cli = [binary, '--json', '--config', root / 'bootstrap.json']
         if initialize:
             self.call('init', '--app-id', 'test-app', '--database', 'sqlite', '--location', 'app.sqlite')
-        token = hashlib.sha256(str(self.db.resolve()).encode()).hexdigest()[:16]
-        self.address = str(root / ('.fons-' + token) / 'control.sock')
+        canonical = str(self.db.resolve())
+        if sys.platform == 'win32':
+            token = hashlib.sha256(canonical.lower().encode()).hexdigest()[:32]
+            self.address = r'\\.\pipe\fons-' + token
+        else:
+            token = hashlib.sha256(canonical.encode()).hexdigest()[:16]
+            self.address = str(root / ('.fons-' + token) / 'control.sock')
         self.process = None
 
     def call(self, *args, payload=None, error=None, exit_code=0):
@@ -56,21 +64,25 @@ class Host:
         request_id = secrets.token_hex(16)
         body = json.dumps(dict(protocol='fons-control/v1', request_id=request_id, method=method,
                                params=params), separators=(',', ':')).encode()
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
-            s.settimeout(deadline)
-            s.connect(self.address)
-            s.sendall(struct.pack('!I', len(body)) + body)
-            with s.makefile('rb') as stream:
-                size, = struct.unpack('!I', read_exact(stream, 4))
-                check(0 < size <= 1048576, 'response frame size')
-                r = json.loads(read_exact(stream, size))
+        frame = struct.pack('!I', len(body)) + body
+        if sys.platform == 'win32':
+            r = json.loads(winclient.exchange(self.address, self.process.pid, frame, deadline))
+        else:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                s.settimeout(deadline)
+                s.connect(self.address)
+                s.sendall(frame)
+                with s.makefile('rb') as stream:
+                    size, = struct.unpack('!I', read_exact(stream, 4))
+                    check(0 < size <= 1048576, 'response frame size')
+                    r = json.loads(read_exact(stream, size))
         check(r['protocol'] == 'fons-control/v1' and r['request_id'] == request_id, 'response identity')
         return r
 
     @contextmanager
     def running(self, *flags):
         with subprocess.Popen([*self.cli, 'start', *flags], stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, text=True) as proc:
+                              stderr=subprocess.STDOUT, text=True, encoding='utf-8') as proc:
             self.process = proc
             try:
                 deadline = time.monotonic() + 50
@@ -122,6 +134,8 @@ class Host:
         return r['result']['value']
 
     def rss(self):
+        if sys.platform == 'win32':
+            return winclient.peak_kib(self.process.pid)
         for line in Path(f'/proc/{self.process.pid}/status').read_text().splitlines():
             if line.startswith('VmHWM:'):
                 return int(line.split()[1])

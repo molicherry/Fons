@@ -1,4 +1,4 @@
-//go:build fons_wasm && linux
+//go:build fons_wasm && (linux || windows)
 
 package plugin_test
 
@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"syscall"
 	"testing"
 	"time"
@@ -30,7 +31,11 @@ type crashRepository struct {
 func (r crashRepository) at(step string) {
 	if r.point == step {
 		fmt.Println("reached", step)
-		_ = syscall.Kill(os.Getpid(), syscall.SIGKILL)
+		self, err := os.FindProcess(os.Getpid())
+		if err != nil {
+			panic(err)
+		}
+		_ = self.Kill()
 		panic("process survived")
 	}
 }
@@ -48,6 +53,13 @@ func (r crashRepository) ApplyPlugin(ctx context.Context, c control.PluginChange
 	}
 	r.at("registered")
 	return nil
+}
+
+func processKilled(exit *exec.ExitError) bool {
+	if runtime.GOOS == "windows" {
+		return exit.ExitCode() == 1
+	}
+	return exit.Sys().(syscall.WaitStatus).Signal() == syscall.SIGKILL
 }
 
 func TestPluginPublicationCrash(t *testing.T) {
@@ -72,7 +84,7 @@ func TestPluginPublicationCrash(t *testing.T) {
 				"FONS_TEST_PROCESSOR_INSTALL="+string(marshal(request)))
 			output, err := cmd.CombinedOutput()
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) || exit.Sys().(syscall.WaitStatus).Signal() != syscall.SIGKILL ||
+			if !errors.As(err, &exit) || !processKilled(exit) ||
 				!bytes.Contains(output, []byte("reached "+step)) || ctx.Err() != nil {
 				t.Fatalf("wrong crash point %v: %s", err, output)
 			}

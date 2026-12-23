@@ -135,6 +135,10 @@ run_fons_demo stop --timeout-ms 5000
 
 [额外诊断](evidence/f2a/default-saturation-20261223.json)中，最终默认版在并发 16 和 32 下各完成 4,096 个正式命令，全部成功。P99 中位数分别为 21.25 ms 和 64.62 ms。并发 32 时，原版本发生 116 次断连，最终版单轮最高 P99 为 207.61 ms。共享机器的负载会波动，数据只用于本地回归。
 
+## Windows 原生验收
+
+Windows amd64 可选候选版使用本地 NTFS，私有目录仅允许当前账号及 SYSTEM 访问，显式刷盘后在同卷禁止覆盖地发布目录。[原生工作流](../.github/workflows/f2a-processors.yml)为反向测试准备临时普通账号与第二个卷，使用 Go 1.26.0、Python 3.12 和 Node 24 运行默认验证与 `npm run verify:f2a:windows -- --out PATH`。平台不符或缺少夹具时会阻断。只有留存的成功报告才可证明已测范围。进程中断测试无法证明物理断电下的行为。
+
 ## 验证与边界
 
 运行 `npm run verify:f2a -- --go /path/to/go --out /tmp/fons-f2a-evidence`，输出目录须新建或为空，环境须支持 Go 竞态检测。脚本执行 vet 和竞态测试、对比两种构建的依赖，随后用实际进程、WASI 命令和 SQLite 验证行为。独立 Python 客户端按[原 F1 负载和预算](../tests/f1/budgets.json)对照内置、单 Wasm、三个 Wasm 串联，冷激活单独计时。[运行报告](evidence/f2a/linux-amd64-20261223.json)记录测试数量、源码和日志摘要、制品摘要、分位延迟、吞吐、峰值 RSS 及持久数据计数。默认构建另用 `npm run verify:f1` 验证。

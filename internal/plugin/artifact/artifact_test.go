@@ -1,4 +1,4 @@
-//go:build fons_wasm && linux
+//go:build fons_wasm && (linux || windows)
 
 package artifact_test
 
@@ -31,8 +31,12 @@ func file(t *testing.T, path string) []byte {
 func TestLocalArtifactPublication(t *testing.T) {
 	profile := headless.ProcessorSpec().Profile
 	dir := filepath.Join(t.TempDir(), "source")
-	cmd := exec.Command("python3", "../../../scripts/build-processor.py", "lookup", dir)
-	cmd.Env = append(cmd.Environ(), "FONS_GO="+filepath.Join(runtime.GOROOT(), "bin", "go"))
+	python, goExe := "python3", "go"
+	if runtime.GOOS == "windows" {
+		python, goExe = "python", "go.exe"
+	}
+	cmd := exec.Command(python, "../../../scripts/build-processor.py", "lookup", dir)
+	cmd.Env = append(cmd.Environ(), "FONS_GO="+filepath.Join(runtime.GOROOT(), "bin", goExe))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v %s", err, out)
@@ -67,6 +71,26 @@ func TestLocalArtifactPublication(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer os.Remove(p)
+		assertInvalid(t, release)
+	})
+	t.Run("case alias", func(t *testing.T) {
+		path := filepath.Join(dir, "plugin.json")
+		temp := filepath.Join(dir, "case-temp")
+		upper := filepath.Join(dir, "PLUGIN.JSON")
+		if err := os.Rename(path, temp); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Rename(temp, upper); err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if err := os.Rename(upper, temp); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Rename(temp, path); err != nil {
+				t.Fatal(err)
+			}
+		}()
 		assertInvalid(t, release)
 	})
 	path := filepath.Join(dir, "processor.wasm")
