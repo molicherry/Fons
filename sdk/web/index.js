@@ -15,33 +15,42 @@ export function useRoute() {
 const aborted = () => new DOMException('UI scope closed', 'AbortError')
 export function createScope() {
   const controller = new AbortController()
-  const callbacks = []
+  const callbacks = new Set()
   let done
   const scope = Object.freeze({
     signal: controller.signal,
     onDispose(cleanup) {
       if (controller.signal.aborted) throw aborted()
-      callbacks.push(cleanup)
+      const entry = () => cleanup()
+      callbacks.add(entry)
+      return () => { callbacks.delete(entry) }
     }
   })
   const abort = () => controller.abort()
   function dispose() {
+    if (done) return done
+    const {promise, resolve, reject} = Promise.withResolvers()
+    done = promise
     abort()
-    return done ??= (async () => {
-      const errors = []
-      // Start every cleanup in reverse order even if one never settles.
-      const tasks = callbacks.splice(0).reverse().map(async cleanup => {
-        try { await cleanup() } catch (e) { errors.push(e) }
-      })
-      let timer
-      try {
-        await Promise.race([
-          Promise.all(tasks),
-          new Promise((_, reject) => { timer = setTimeout(() => reject(Error('Refresh required')), 2000) })
-        ])
-        if (errors.length) throw new AggregateError(errors, 'Refresh required')
-      } finally { clearTimeout(timer) }
-    })()
+    run().then(resolve,reject)
+    return done
+  }
+  async function run() {
+    const errors = []
+    // Start every cleanup in reverse order even if one never settles.
+    const pending = Array.from(callbacks).reverse()
+    callbacks.clear()
+    const tasks = pending.map(async cleanup => {
+      try { await cleanup() } catch (e) { errors.push(e) }
+    })
+    let timer
+    try {
+      await Promise.race([
+        Promise.all(tasks),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(Error('Refresh required')), 2000) })
+      ])
+      if (errors.length) throw new AggregateError(errors, 'Refresh required')
+    } finally { clearTimeout(timer) }
   }
   return { scope, abort, dispose }
 }
@@ -130,6 +139,12 @@ export function createAPI({identity, scope, current, session, application, contr
     try { return await p } finally { if (cache.get(key) === p) cache.delete(key) }
   }
   const read = id => JSON.parse(sessionStorage.getItem(pendingKey(id)) || 'null')
+  function pendingRequest(id) {
+    check()
+    const saved = read(id)
+    // Deserializing the tab copy keeps an editor from mutating retry bytes.
+    return saved && {operationId:saved.operation_id, input:saved.input}
+  }
   function clear(id, op) {
     if (read(id)?.operation_id === op) sessionStorage.removeItem(pendingKey(id))
   }
@@ -178,7 +193,15 @@ export function createAPI({identity, scope, current, session, application, contr
       const result=await request('commands/'+id+'/operations/'+encodeURIComponent(pending.operation_id))
       return confirmed(id,pending,result)
     } catch(e) {
-      if (!retrySameOperation || !(e instanceof APIError) || e.code !== 'NOT_FOUND') throw e
+      if (!retrySameOperation || !(e instanceof APIError) || e.code !== 'NOT_FOUND' ||
+          e.operationId !== pending.operation_id) throw e
+      const original = pending.expected_bindings[identity.bindingId]
+      // The newer revision was published after all old writers drained.
+      // Only then can an authoritative miss close this stale request.
+      if (original && BigInt(identity.bindingRevision) > BigInt(original)) {
+        clear(id, pending.operation_id)
+        throw new APIError('STALE_PLAN','requery','after-change',pending.operation_id)
+      }
       // Never rewrite old bindings, input, issue time or operation identity.
       return send(id,pending,false)
     }
@@ -218,9 +241,26 @@ export function createAPI({identity, scope, current, session, application, contr
       if (sequence===n) receive(result.snapshot)
     }
     async function connect() {
+      const idle=new AbortController()
+      const expire=()=>idle.abort()
+      let deadline=setTimeout(expire,5000)
+      try {
+        await consume(AbortSignal.any([signal,idle.signal]),()=>{
+          clearTimeout(deadline)
+          // Server writes a heartbeat every ten seconds.
+          deadline=setTimeout(expire,25000)
+        })
+      } finally { clearTimeout(deadline) }
+    }
+    async function consume(streamSignal,progress) {
       const response=await request('query-sessions/'+encodeURIComponent(sid)+'/events',
-        {headers:{'Last-Event-ID':cursor,Accept:'text/event-stream'},signal},true)
+        {headers:{'Last-Event-ID':cursor,Accept:'text/event-stream'},signal:streamSignal},true)
       if (!live()) return
+      if (response.headers.get('content-type')!=='text/event-stream') {
+        await response.body?.cancel()
+        throw Error('Invalid stream type')
+      }
+      progress()
       status('live')
       let buffer=''
       const reader=response.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -228,6 +268,7 @@ export function createAPI({identity, scope, current, session, application, contr
         while(live()) {
           const {value,done}=await reader.read()
           if (done) throw Error('Stream ended')
+          progress()
           buffer+=value
           if (buffer.length>65536) throw Error('Invalid stream')
           let split
@@ -260,7 +301,7 @@ export function createAPI({identity, scope, current, session, application, contr
     const cleanup=()=>{stop.abort();return closing??=release()}
     const pageHide=()=>{void cleanup()}
     window.addEventListener('pagehide',pageHide,{once:true})
-    scope.onDispose(()=>{window.removeEventListener('pagehide',pageHide);return cleanup()})
+    const detach=scope.onDispose(()=>{window.removeEventListener('pagehide',pageHide);return cleanup()})
     async function loop() {
       let failures=0
       while(live()) {
@@ -281,7 +322,10 @@ export function createAPI({identity, scope, current, session, application, contr
       }
     }
     loop().catch(()=>{if(live())status('error')}).finally(release)
-    return ()=>{window.removeEventListener('pagehide',pageHide);void cleanup()}
+    return ()=>{
+      window.removeEventListener('pagehide',pageHide)
+      void cleanup().finally(()=>detach?.())
+    }
   }
-  return Object.freeze({query,command,watch,pending:id=>{check();return !!read(id)},reconcile})
+  return Object.freeze({query,command,watch,pendingRequest,pending:id=>{check();return !!read(id)},reconcile})
 }

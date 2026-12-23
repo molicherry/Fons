@@ -9,13 +9,14 @@ const bytes = (text:string) => new TextEncoder().encode(text).length
 
 export const activate: Activate = async ({api, identity, scope}) => {
   function Editor({value}:{value:unknown}) {
-    const {recordId} = useRoute()
+    const {recordId,navigate} = useRoute()
     const theme = useTheme()
     const [text,setText] = useState('')
     const [revision,setRevision] = useState('')
     const [connection,setConnection] = useState<Connection>('loading')
     const [notice,setNotice] = useState('')
     const [pending,setPending] = useState(() => api.pending(put))
+    const saved = pending ? api.pendingRequest<{record_id:string,text:string}>(put) : null
     const [busy,setBusy] = useState(false)
     const [latest,setLatest] = useState<RecordView>()
     const dirty = useRef(false)
@@ -31,6 +32,7 @@ export const activate: Activate = async ({api, identity, scope}) => {
     useEffect(() => api.watch<RecordView>(query,{record_id:recordId},data=>{
       setLatest(data)
       if (!dirty.current) apply(data)
+      else setRevision(previous=>previous||data.revision)
     },setConnection),[recordId])
 
     async function save(reconcile:boolean,retry=false) {
@@ -49,6 +51,11 @@ export const activate: Activate = async ({api, identity, scope}) => {
       } catch (e) {
         if (scope.signal.aborted) return
         const code=e instanceof APIError?e.code:''
+        if (e instanceof APIError && e.code==='STALE_PLAN' && e.action==='requery' && saved) {
+          edit(saved.input.text)
+          setNotice('旧绑定已失效，原操作无回执。请复核草稿后再运行。')
+          return
+        }
         setNotice(code==='CONFLICT'?'记录已变化，请先加载最新版本':
           code==='STALE_PLAN'||code==='UNSUPPORTED_VERSION'?'版本已变更，请刷新工作区':
           code==='NOT_FOUND'?'暂无回执。可用原编号重试，或稍后再次核对。':
@@ -81,7 +88,8 @@ export const activate: Activate = async ({api, identity, scope}) => {
         <div role="status" className="fe-status">
           {pending ? '有一笔操作待核对' : conflict ? '已有更新的版本' : notice || (connection==='live'?'Ctrl + Enter 快速运行':'正在同步…')}
         </div>
-        {pending ? <div className="fe-actions"><button className="fe-quiet" disabled={busy} onClick={()=>void save(true)}>核对结果</button>
+        {saved && saved.input.record_id!==recordId ? <button type="button" className="fe-run" onClick={()=>navigate(saved.input.record_id)}>打开待核对记录</button> :
+        pending ? <div className="fe-actions"><button className="fe-quiet" disabled={busy} onClick={()=>void save(true)}>核对结果</button>
           <button className="fe-run" disabled={busy} onClick={()=>void save(true,true)}>核对并重试</button></div> :
         conflict ? <button className="fe-run" onClick={()=>latest&&apply(latest)}>加载最新版本</button> :
         <button type="button" className="fe-run" disabled={busy||!revision||size===0||size>1024} onClick={()=>void save(false)}>

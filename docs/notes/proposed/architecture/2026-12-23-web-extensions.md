@@ -20,6 +20,8 @@ The first Windows run counted ten Go download notices as packages on a cold cach
 
 A directory-count bound without collection would halt upgrades even after browser compatibility expires. Preserve every registered release until explicitly retired by digest and selection revision. The active or disabled selection, runtime and uncertain commits stay protected. Each release has a 24-hour minimum window from installation and its last deselection. Retire SQL references before a separate local sweep of aged unreferenced directories. Never traverse subdirectories or links. Keep static reads admitted until the checked buffer is detached from the file. Recheck before collection after a crash.
 
+A lost request followed by a slot change can wedge a tab if the command never reached the Host. Reconcile at the original receipt route. A 404 alone keeps the pending command. Only an explicit retry from a strictly newer binding plus a matching missing receipt can retire the unusable request without resending it. Return a detached draft for review and never generate a replacement ID. Bound SSE connection setup and idle reads separately. Verify scope disposal order, errors and the two-second deadline in addition to real browser lifecycle tests.
+
 ## Alternatives considered
 
 Bundling React per extension breaks shared context. Running a Node service adds a runtime dependency. Polling without a cursor leaves a registration race.

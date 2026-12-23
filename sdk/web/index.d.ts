@@ -11,7 +11,7 @@ export type UIIdentity = Readonly<{
 }>
 export type UIScope = {
   readonly signal: AbortSignal
-  onDispose(cleanup: () => void | Promise<void>): void
+  onDispose(cleanup: () => void | Promise<void>): () => void
 }
 export type Connection = 'loading' | 'live' | 'retrying' | 'revoked' | 'error'
 export type ApplicationAPI = {
@@ -19,6 +19,7 @@ export type ApplicationAPI = {
   watch<T>(queryId: string, input: unknown, receive: (data: T) => void, status: (state: Connection) => void): () => void
   command<T>(commandId: string, input: unknown): Promise<T>
   pending(commandId: string): boolean
+  pendingRequest<T>(commandId: string): {operationId: string, input: T} | null
   reconcile<T>(commandId: string, retrySameOperation?: boolean): Promise<T | null>
 }
 export type UIPluginContext = Readonly<{identity: UIIdentity, scope: UIScope, api: ApplicationAPI}>
@@ -28,6 +29,7 @@ export type Shell = Readonly<{theme: 'light' | 'dark', recordId: string, navigat
 export declare function useTheme(): Shell['theme']
 export declare function useRoute(): Pick<Shell, 'recordId' | 'navigate'>
 export declare class APIError extends Error {
+  constructor(code: string, action: string, retry: string, operationId?: string)
   readonly code: string
   readonly action: string
   readonly retry: string
