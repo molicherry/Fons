@@ -35,6 +35,9 @@ const ownershipDDL = `CREATE TABLE fons_ownership (
 type Store struct {
 	db  *sql.DB
 	own storage.Ownership
+	// SQLite has one writer. Wait here rather than holding WAL readers'
+	// connections while competing in BEGIN IMMEDIATE's busy handler.
+	writer chan struct{}
 }
 
 var _ storage.Database = (*Store)(nil)
@@ -73,7 +76,7 @@ func Open(ctx context.Context, path, appID string, initialize bool) (*Store, err
 	}
 	db.SetMaxOpenConns(4)
 	db.SetMaxIdleConns(4)
-	s := &Store{db: db}
+	s := &Store{db: db, writer: make(chan struct{}, 1)}
 	if err = s.bootstrap(ctx, appID, initialize); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -247,12 +250,35 @@ func (s *Store) Write(ctx context.Context, epoch string, fn func(context.Context
 	return s.transaction(ctx, epoch, false, fn)
 }
 
+func (s *Store) acquireWriter(ctx context.Context) error {
+	select {
+	case s.writer <- struct{}{}:
+		return nil
+	default:
+	}
+	// Internal callers without a command deadline still have a finite wait.
+	wait, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	select {
+	case s.writer <- struct{}{}:
+		return nil
+	case <-wait.Done():
+		return wait.Err()
+	}
+}
+
 func (s *Store) transaction(ctx context.Context, epoch string, readOnly bool, fn func(context.Context, storage.Tx) error) error {
 	if ctx.Value(transactionKey{}) != nil {
 		return storage.ErrNestedTransaction
 	}
 	if fn == nil {
 		return errors.New("nil transaction callback")
+	}
+	if !readOnly {
+		if err := s.acquireWriter(ctx); err != nil {
+			return err
+		}
+		defer func() { <-s.writer }()
 	}
 	conn, err := s.db.Conn(ctx)
 	if err != nil {
@@ -276,7 +302,12 @@ func (s *Store) transaction(ctx context.Context, epoch string, readOnly bool, fn
 	if readOnly {
 		begin = "BEGIN"
 	}
-	defer rollback(conn)
+	committed := false
+	defer func() {
+		if !committed {
+			rollback(conn)
+		}
+	}()
 	if _, err = conn.ExecContext(ctx, begin); err != nil {
 		return err
 	}
@@ -302,6 +333,7 @@ func (s *Store) transaction(ctx context.Context, epoch string, readOnly bool, fn
 		}
 		return fmt.Errorf("%w: %v", storage.ErrCommitUnknown, err)
 	}
+	committed = true
 	return nil
 }
 

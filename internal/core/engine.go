@@ -244,25 +244,38 @@ func (e *Engine) Invoke(ctx context.Context, operationID string, raw json.RawMes
 		return Result{}, fault.New("INVALID_ARGUMENT", "command.digest")
 	}
 	key := control.ReceiptKey{CommandID: e.decl.ID, IdempotencyScope: e.opts.IdempotencyScope, OperationID: operationID}
-	if existing, err := e.repo.Receipt(ctx, nil, key); err == nil {
-		return e.replay(ctx, existing, digest, in.Target)
-	} else if !isCode(err, "NOT_FOUND") {
-		return Result{}, e.storageError(err)
-	}
-	w, err := e.repo.Window(ctx, nil, e.decl.ID)
-	if err != nil {
-		return Result{}, e.storageError(err)
-	}
-	if err = eligible(w, issued, opEpoch, e.opts.Now().UnixMilli()); err != nil {
-		return Result{}, err
-	}
 	generation, err := e.admit()
 	if err != nil {
 		return Result{}, err
 	}
-	view, err := e.repo.View(ctx, nil, e.decl.ModuleID, e.decl.ExtensionID)
+	// Read control state from one short snapshot. Release it before replay
+	// authorization or planning. The write transaction still rechecks all three.
+	var view control.View
+	var receipt *control.Receipt
+	err = e.db.Read(ctx, func(ctx context.Context, tx storage.Tx) error {
+		existing, err := e.repo.Receipt(ctx, tx, key)
+		if err == nil {
+			receipt = &existing
+			return nil
+		}
+		if !isCode(err, "NOT_FOUND") {
+			return err
+		}
+		w, err := e.repo.Window(ctx, tx, e.decl.ID)
+		if err != nil {
+			return err
+		}
+		if err = eligible(w, issued, opEpoch, e.opts.Now().UnixMilli()); err != nil {
+			return err
+		}
+		view, err = e.repo.View(ctx, tx, e.decl.ModuleID, e.decl.ExtensionID)
+		return err
+	})
 	if err != nil {
 		return Result{}, e.storageError(err)
+	}
+	if receipt != nil {
+		return e.replay(ctx, *receipt, digest, in.Target)
 	}
 	if view.Desired != "enabled" || view.ProviderID != e.decl.ProviderID {
 		return Result{}, fault.New("NOT_READY", "command.provider")

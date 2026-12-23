@@ -278,3 +278,86 @@ func TestTransactionControlSQLCannotEscape(t *testing.T) {
 		}
 	}
 }
+
+// A writer parked behind the current one must not tie up a pool connection
+// or depend on SQLite's (much longer) busy handler to observe cancellation.
+func TestWriterWaitKeepsReadersAndHonorsDeadline(t *testing.T) {
+	s := newStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	epoch := s.Ownership().HostEpoch
+	entered, release := make(chan struct{}), make(chan struct{})
+	holder := make(chan error, 1)
+	go func() {
+		holder <- s.Write(ctx, epoch, func(ctx context.Context, tx storage.Tx) error {
+			close(entered)
+			select {
+			case <-release:
+				return nil
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		})
+	}()
+	defer func() {
+		close(release)
+		if err := <-holder; err != nil {
+			t.Error(err)
+		}
+	}()
+	select {
+	case <-entered:
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+
+	wait, stop := context.WithTimeout(ctx, 100*time.Millisecond)
+	defer stop()
+	const writers = 8
+	results := make(chan error, writers)
+	for range writers {
+		go func() {
+			results <- s.Write(wait, epoch, func(context.Context, storage.Tx) error {
+				return errors.New("canceled writer entered the transaction")
+			})
+		}()
+	}
+	<-wait.Done()
+	// Keep the first transaction open until all waiters have returned.
+	guard := time.NewTimer(time.Second)
+	defer guard.Stop()
+	for range writers {
+		select {
+		case err := <-results:
+			if !errors.Is(err, context.DeadlineExceeded) {
+				t.Errorf("waiting writer returned %v", err)
+			}
+		case <-guard.C:
+			t.Fatal("waiting writer still blocked after its deadline")
+		}
+	}
+	if stats := s.db.Stats(); stats.InUse != 1 || stats.OpenConnections != 1 || stats.WaitCount != 0 {
+		t.Fatalf("queued writers borrowed connections: %+v", stats)
+	}
+	if n := count(t, s, "SELECT count(*) FROM fons_ownership"); n != 1 {
+		t.Fatalf("WAL reader failed while writer held: %d", n)
+	}
+}
+
+func TestWriterReleasedAfterPanic(t *testing.T) {
+	s := newStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	epoch := s.Ownership().HostEpoch
+	func() {
+		defer func() {
+			if recover() != "stop" {
+				t.Fatal("unexpected callback exit")
+			}
+		}()
+		_ = s.Write(ctx, epoch, func(context.Context, storage.Tx) error { panic("stop") })
+	}()
+	if err := s.Write(ctx, epoch, func(context.Context, storage.Tx) error { return nil }); err != nil {
+		t.Fatalf("next write failed after panic: %v", err)
+	}
+}

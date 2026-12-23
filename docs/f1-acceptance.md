@@ -24,3 +24,7 @@ This maps the delivered fixed, local SQLite application to the relevant [accepta
 | A12 resource/shutdown subset | Actual foreground stop and lock release; cancellation/overload/connection limits; predeclared 1 KiB concurrency-8 latency/throughput/RSS budget and authoritative fact counts | No Windows service installation, ARM64, all-source load matrix or long-duration growth qualification |
 
 Reproduce with `npm run verify:f1 -- --go /path/to/go1.26.0/bin/go`. It retains raw test output, source hashes, environment, metrics and separate build results. The retained run is under [evidence/f1](evidence/f1/). Linux scoped passage is distinct from complete original four-platform F1 acceptance. Native Windows uses `npm run verify:f1:windows` with a separately provisioned ordinary account; its runner records missing prerequisites as blocked. The evidence index pins the tested source commit and retains both native CI reports. Workflow presence alone remains insufficient evidence.
+
+## Concurrent writes
+
+Writers wait up to three seconds or the earlier caller deadline before borrowing a connection. WAL readers share the four-connection pool. The [writer regression](notes/implemented/bug-fix/2026-12-23-f1-sqlite-writers.md) compares seven runs on each revision and records the unchanged durability settings, throughput, tail latency and RSS. Reproduce on Linux with `go test -v -count=7 -run '^TestF1PerformanceBudget$' ./tests/f1`.
