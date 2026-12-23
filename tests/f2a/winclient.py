@@ -114,3 +114,46 @@ def peak_kib(pid):
         return (mem.peak + 1023) // 1024
     finally:
         close(proc)
+
+
+class Counters(ct.Structure):
+    _fields_ = [(key, ct.c_uint64) for key in ('read_ops', 'write_ops', 'other_ops',
+                                               'read_bytes', 'write_bytes', 'other_bytes')]
+
+
+def counters(pid):
+    """Read cumulative CPU and I/O outside the command measurement interval."""
+    pointer = ct.POINTER(w.FILETIME)
+    system = api(kernel, 'GetSystemTimes', w.BOOL, pointer, pointer, pointer)
+    process = api(kernel, 'GetProcessTimes', w.BOOL, w.HANDLE, *([pointer] * 4))
+    reads = api(kernel, 'GetProcessIoCounters', w.BOOL, w.HANDLE, ct.POINTER(Counters))
+    open_process = api(kernel, 'OpenProcess', w.HANDLE, w.DWORD, w.BOOL, w.DWORD)
+    proc = open_process(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    require(proc)
+
+    def ticks(value):
+        return value.dwHighDateTime << 32 | value.dwLowDateTime
+
+    try:
+        idle, kernel_time, user = w.FILETIME(), w.FILETIME(), w.FILETIME()
+        require(system(ct.byref(idle), ct.byref(kernel_time), ct.byref(user)))
+        # Windows includes the idle interval in system kernel time.
+        total = ticks(kernel_time) + ticks(user)
+        created, exited = w.FILETIME(), w.FILETIME()
+        require(process(proc, ct.byref(created), ct.byref(exited), ct.byref(kernel_time), ct.byref(user)))
+        io = Counters()
+        require(reads(proc, ct.byref(io)))
+        return dict(host_user=ticks(user), host_kernel=ticks(kernel_time),
+                    system_busy=total - ticks(idle), system_idle=ticks(idle),
+                    **{key: getattr(io, key) for key, _ in io._fields_})
+    finally:
+        close(proc)
+
+
+def usage(before, after):
+    delta = {key: after[key] - value for key, value in before.items()}
+    if min(delta.values()) < 0 or delta['system_busy'] + delta['system_idle'] <= 0:
+        raise RuntimeError('invalid Windows counter interval')
+    return {key + '_ms': value / 10000 for key, value in delta.items() if
+            key.startswith(('host_', 'system_'))} | {
+        key: value for key, value in delta.items() if not key.startswith(('host_', 'system_'))}

@@ -206,20 +206,30 @@ def measure(host, budget):
             exc.add_note(f'Command {i}, Host exit={host.process.poll()}, elapsed_ms={(time.perf_counter() - start) * 1000:.2f}')
             raise
         check(value == dict(record_id=key, revision='1', text=payload.upper()), 'incorrect result')
-        return (time.perf_counter() - start) * 1000
+        finished = time.perf_counter()
+        if phases and i >= 0:
+            phases[i]['finished'] = finished
+        return (finished - start) * 1000
 
     for index in range(work['warmup_commands']):
         invoke(-index - 1)
+    before = winclient.counters(host.process.pid) if phases else None
     with concurrent.futures.ThreadPoolExecutor(max_workers=work['concurrency']) as clients:
         start = time.perf_counter()
         latencies = sorted(clients.map(invoke, range(count)))
         seconds = time.perf_counter() - start
+    after = winclient.counters(host.process.pid) if phases else None
     peak = host.rss()
     total = count + work['warmup_commands']
     check(host.sql('SELECT count(*) FROM example_transform_records') == [(total,)], 'record count')
     check(host.sql('SELECT count(*) FROM fons_command_receipts') == [(total,)], 'receipt count')
     metrics = {f'p{p}_ms': latencies[math.ceil(p / 100 * count) - 1] for p in [50, 95, 99]}
     if phases:
+        metrics['counter_delta'] = winclient.usage(before, after)
+        stamps = sorted(sample['finished'] for sample in phases)
+        # Elapsed wall time of every twentieth completion. No extra polling
+        # or synchronization while requests are in flight.
+        metrics['every_20_completions_ms'] = [round((t - start) * 1000, 3) for t in stamps[19::20]]
         metrics['named_pipe_ms'] = {}
         for name in ('connect', 'write', 'response'):
             values = sorted(sample[name] for sample in phases)
