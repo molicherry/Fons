@@ -36,6 +36,8 @@ A finite retained-task limit needs an explicit way to release capacity. List at 
 
 Keep the two shared SQL attachments synchronized with the enabled migration groups, including the delivery watermark, capacity rows, task deadlines, recovery policy, and reconciliation evidence. Execute each combined attachment against a disposable database as a syntax check and compare each deployed group byte for byte. Production still partitions migration ownership by enabled transaction domain.
 
+A restarted maintainer must be able to inspect an uncertain operation before declaring reconciliation. Add a read-only pre-takeover receipt check tied to the expected previous writer, storage, application and owner history. Use EVAL_RO, validate receipt contents against their stored digest, and never treat an absent receipt as permission to retry. Keep the operator's explicit confirmation and the writer CAS separate.
+
 ## Alternatives considered
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.

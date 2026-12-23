@@ -56,6 +56,8 @@ func (s *Redis) Start() {
 		args = append(args, "--appendonly", "no", "--maxmemory-policy", "allkeys-lru")
 	}
 	s.process = exec.Command(os.Getenv("FONS_TEST_REDIS_SERVER"), args...)
+	// Loader failures occur before the server can create its own logfile.
+	s.process.Stderr = os.Stderr
 	if err := s.process.Start(); err != nil {
 		t.Fatal(err)
 	}

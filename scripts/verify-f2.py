@@ -273,7 +273,8 @@ def main():
                 race = ['-race']
                 unit.append('./internal/storage/redis')
                 required.update({'TestIndependentRedisProfiles/sqlite','TestIndependentRedisProfiles/postgres',
-                                 'TestDelayedFillAndRebuild','TestFactsLostReplyAndRestart','TestNoEvictionNoTTL'})
+                                 'TestDelayedFillAndRebuild','TestFactsLostReplyAndRestart',
+                                 'TestInspectionBeforeTakeover','TestNoEvictionNoTTL'})
             tagged=['test','-count=1','-p','1','-json','-tags',PROFILES['full']]
             report['unit']=require_tests(run('unit',go,*tagged,*race,*unit),required)
             names = ['web','sqlite','postgres']

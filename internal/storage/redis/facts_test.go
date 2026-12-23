@@ -28,7 +28,7 @@ type wire struct {
 
 func (w wire) Read(p []byte) (int, error) {
 	n, e := w.Conn.Read(p)
-	if bytes.Contains(p[:n], []byte("value:{")) && w.hook.lost.CompareAndSwap(false, true) {
+	if bytes.Contains(p[:n], []byte("value:")) && w.hook.lost.CompareAndSwap(false, true) {
 		w.Close()
 		return 0, io.EOF
 	}
@@ -124,6 +124,98 @@ func TestFactsLostReplyAndRestart(t *testing.T) {
 	_, e = next.Put(ctx, "op-3", "A", 2, value)
 	code(t, e, "OWNERSHIP_LOST")
 }
+func TestInspectionBeforeTakeover(t *testing.T) {
+	ctx := t.Context()
+	s := testdb.StartRedis(t, "facts")
+	own := owner()
+	m := Maintenance{StorageID: core.Identity(), WritersStopped: true, Reconciled: true}
+	f, e := OpenFacts(ctx, s.URL, own, m)
+	must(t, e)
+	defer f.Close()
+	h := &wireHook{}
+	// Replace the pool before injecting the fault so that the new connection
+	// must be wrapped. Restart without a successful online receipt query.
+	must(t, f.Close())
+	f.c, e = client(s.URL, time.Second)
+	must(t, e)
+	f.c.AddHook(h)
+	v := json.RawMessage(`{"tag":"verified"}`)
+	_, e = f.Put(ctx, "lost", "doc", 0, v)
+	code(t, e, "COMMIT_UNKNOWN")
+	if !h.lost.Load() {
+		t.Fatal("fault was not injected")
+	}
+	s.Kill()
+	s.Start()
+	writer, e := InspectWriter(ctx, s.URL, m.StorageID)
+	must(t, e)
+	if writer != f.Writer() {
+		t.Fatal("writer changed before review")
+	}
+	own.OwnerTerm++
+	own.HostEpoch = core.Identity()
+	review := func() (Fact, error) { return InspectReceipt(ctx, s.URL, own, m.StorageID, writer, "lost") }
+	recovered, e := review()
+	must(t, e)
+	if recovered.Revision != 1 || recovered.Key != "doc" || !bytes.Equal(recovered.Value, v) {
+		t.Fatal(recovered)
+	}
+	got, e := InspectWriter(ctx, s.URL, m.StorageID)
+	must(t, e)
+	if got != writer {
+		t.Fatal("read took ownership")
+	}
+	_, e = InspectReceipt(ctx, s.URL, own, m.StorageID, writer, "absent")
+	code(t, e, "NOT_FOUND")
+	_, e = InspectReceipt(ctx, s.URL, own, core.Identity(), writer, "lost")
+	code(t, e, "OWNERSHIP_LOST")
+	_, e = InspectReceipt(ctx, s.URL, own, m.StorageID, core.Identity(), "lost")
+	code(t, e, "OWNERSHIP_LOST")
+	foreign := own
+	foreign.OwnerLineage = core.Identity()
+	_, e = InspectReceipt(ctx, s.URL, foreign, m.StorageID, writer, "lost")
+	code(t, e, "OWNERSHIP_LOST")
+	foreign = own
+	foreign.AppID = "other"
+	_, e = InspectReceipt(ctx, s.URL, foreign, m.StorageID, writer, "lost")
+	code(t, e, "OWNERSHIP_LOST")
+	c, e := client(s.URL, time.Second)
+	must(t, e)
+	defer c.Close()
+	must(t, c.Do(ctx, "HPEXPIRE", factKey, 60000, "FIELDS", 1, "r:lost").Err())
+	_, e = review()
+	code(t, e, "NOT_READY")
+	must(t, c.Do(ctx, "HPERSIST", factKey, "FIELDS", 1, "r:lost").Err())
+	raw, e := c.HGet(ctx, factKey, "r:lost").Bytes()
+	must(t, e)
+	corrupt := bytes.Replace(raw, []byte("verified"), []byte("altered"), 1)
+	must(t, c.HSet(ctx, factKey, "r:lost", corrupt).Err())
+	_, e = review()
+	code(t, e, "NOT_READY")
+	must(t, c.HSet(ctx, factKey, "r:lost", raw).Err())
+	m.PreviousWriter = writer
+	next, e := OpenFacts(ctx, s.URL, own, m)
+	must(t, e)
+	defer next.Close()
+	_, e = review()
+	code(t, e, "OWNERSHIP_LOST")
+	must(t, c.HSet(ctx, factKey, "r:lost", corrupt).Err())
+	_, e = next.Receipt(ctx, "lost")
+	code(t, e, "NOT_READY")
+	_, e = next.Put(ctx, "lost", "doc", 0, v)
+	code(t, e, "COMMIT_UNKNOWN")
+	_, e = next.Put(ctx, "another", "doc", 1, v)
+	code(t, e, "COMMIT_UNKNOWN")
+	must(t, c.HSet(ctx, factKey, "r:lost", raw).Err())
+	again, e := next.Put(ctx, "lost", "doc", 0, v)
+	must(t, e)
+	if again.Revision != 1 {
+		t.Fatal("repeated write")
+	}
+	_, e = next.Put(ctx, "another", "doc", 1, v)
+	must(t, e)
+}
+
 func TestNoEvictionNoTTL(t *testing.T) {
 	s := testdb.StartRedis(t, "facts")
 	cache := testdb.StartRedis(t, "cache")

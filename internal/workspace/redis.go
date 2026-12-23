@@ -113,6 +113,23 @@ func (h *Host) factCall(c context.Context, method string, raw json.RawMessage) (
 			}
 			out = status()
 			return nil
+		case "facts.review":
+			var v struct {
+				Previous string `json:"previous_writer"`
+				Op       string `json:"operation_id"`
+			}
+			if e := decode(raw, &v); e != nil {
+				return e
+			}
+			if r.facts != nil {
+				return fault.New("CONFLICT", "facts.attached")
+			}
+			record, e := redis.InspectReceipt(x, os.Getenv("FONS_FACTS"), h.primary.Ownership(), r.factID, v.Previous, v.Op)
+			if e != nil {
+				return e
+			}
+			out = record
+			return nil
 		case "facts.close", "facts.status", "facts.inspect":
 			if e := decode(raw, &struct{}{}); e != nil {
 				return e

@@ -65,6 +65,8 @@ func TestIndependentRedisProfiles(t *testing.T) {
 			if observed["previous_writer"] == "" {
 				t.Fatal("no writer observed")
 			}
+			review := args{"previous_writer": observed["previous_writer"], "operation_id": "op.a"}
+			o.reject("facts.review", review, "CONFLICT")
 			facts.Kill()
 			facts.Start()
 			o.reject("facts.put", put, "OWNERSHIP_LOST")
@@ -75,6 +77,13 @@ func TestIndependentRedisProfiles(t *testing.T) {
 			}
 			o.reject("facts.open", handover, "CONFLICT")
 			o.reject("facts.get", args{"key": "fact"}, "NOT_READY")
+			if v := o.call("facts.review", review); v["revision"] != "1" || v["value"].(args)["name"] != "oak" {
+				t.Fatal(v)
+			}
+			if v := o.call("facts.inspect", args{}); v["attached"] != false || v["previous_writer"] != observed["previous_writer"] {
+				t.Fatal(v)
+			}
+			o.reject("facts.put", put, "NOT_READY")
 			handover["previous_writer"] = observed["previous_writer"]
 			o.call("facts.open", handover)
 			if v := o.call("facts.receipt", args{"operation_id": "op.a"}); v["revision"] != "1" || v["value"].(args)["name"] != "oak" {
@@ -84,6 +93,7 @@ func TestIndependentRedisProfiles(t *testing.T) {
 				t.Fatal("writer reused")
 			}
 			o.call("facts.close", args{})
+			o.reject("facts.review", review, "OWNERSHIP_LOST")
 			replacement := testdb.StartRedis(t, "facts")
 			t.Setenv("FONS_FACTS", replacement.URL)
 			o.reject("facts.inspect", args{}, "NOT_READY")

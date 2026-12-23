@@ -65,7 +65,19 @@ if redis.call('EXISTS',k)==1 then
  local objects=tonumber(redis.call('HGET',k,'objects'))
  local receipts=tonumber(redis.call('HGET',k,'receipts'))
  if not objects or not receipts or redis.call('HLEN',k)~=5+2*objects+receipts then return 'damaged' end
+ local metadata=redis.call('HPTTL',k,'FIELDS',5,'storage','owner','writer','objects','receipts')
+ for _,n in ipairs(metadata) do if n~=-1 then return 'damaged' end end
 end
+`
+
+// Both the read-only maintenance probe and the writer switch must reject
+// stale primary owners. The fixed-width term comparison is lossless in Lua.
+const previousOwner = `
+if previous=='' or redis.call('HGET',k,'storage')~=storageID or redis.call('HGET',k,'writer')~=previous then return 'stale' end
+local old=redis.call('HGET',k,'owner')
+if not old or #old~=150 or string.sub(old,1,97)~=string.sub(owner,1,97) then return 'stale' end
+local oldTerm,newTerm=string.sub(old,99,117),string.sub(owner,99,117)
+if oldTerm>newTerm or (oldTerm==newTerm and old~=owner) then return 'stale' end
 `
 
 const openFact = factGuard + `
@@ -75,21 +87,32 @@ if redis.call('EXISTS',k)==0 then
  redis.call('HSET',k,'storage',storageID,'owner',owner,'writer',writer,'objects',0,'receipts',0)
  return 'opened'
 end
-if previous=='' or redis.call('HGET',k,'storage')~=storageID or redis.call('HGET',k,'writer')~=previous then return 'stale' end
-local old=redis.call('HGET',k,'owner')
-if not old or string.sub(old,1,97)~=string.sub(owner,1,97) then return 'stale' end
-local oldTerm,newTerm=string.sub(old,99,117),string.sub(owner,99,117)
-if oldTerm>newTerm or (oldTerm==newTerm and old~=owner) then return 'stale' end
+` + previousOwner + `
 redis.call('HSET',k,'owner',owner,'writer',writer)
 return 'opened'
 `
 
+func ownerValue(own storage.Ownership) (string, error) {
+	if own.AppID == "" || own.OwnerTerm <= 0 || !identity.MatchString(own.OwnerLineage) || !identity.MatchString(own.HostEpoch) {
+		return "", fault.New("NOT_READY", "facts.owner")
+	}
+	app, err := jsonwire.Digest(own.AppID)
+	if err != nil {
+		return "", err
+	}
+	term := strconv.FormatInt(own.OwnerTerm, 10)
+	return app + "." + own.OwnerLineage + "." + strings.Repeat("0", 19-len(term)) + term + "." + own.HostEpoch, nil
+}
+
 // OpenFacts is a maintenance operation. An absent previous token is valid
 // only for a new, empty standalone database. No watcher promotes a writer.
 func OpenFacts(ctx context.Context, address string, own storage.Ownership, m Maintenance) (*Facts, error) {
-	if !m.WritersStopped || !m.Reconciled || !identity.MatchString(m.StorageID) || m.PreviousWriter != "" && !identity.MatchString(m.PreviousWriter) ||
-		own.AppID == "" || own.OwnerTerm <= 0 || !identity.MatchString(own.OwnerLineage) || !identity.MatchString(own.HostEpoch) {
+	if !m.WritersStopped || !m.Reconciled || !identity.MatchString(m.StorageID) || m.PreviousWriter != "" && !identity.MatchString(m.PreviousWriter) {
 		return nil, fault.New("NOT_READY", "facts.maintenance")
+	}
+	owner, err := ownerValue(own)
+	if err != nil {
+		return nil, err
 	}
 	c, err := client(address, time.Second)
 	if err != nil {
@@ -107,12 +130,6 @@ func OpenFacts(ctx context.Context, address string, own storage.Ownership, m Mai
 	if err != nil {
 		return nil, err
 	}
-	app, err := jsonwire.Digest(own.AppID)
-	if err != nil {
-		return nil, err
-	}
-	term := strconv.FormatInt(own.OwnerTerm, 10)
-	owner := app + "." + own.OwnerLineage + "." + strings.Repeat("0", 19-len(term)) + term + "." + own.HostEpoch
 	f := &Facts{c: c, run: run, owner: owner, writer: core.Identity(), storageID: m.StorageID}
 	result, e := c.Eval(ctx, openFact, []string{factKey}, run, m.StorageID, owner, m.PreviousWriter, f.writer).Text()
 	if e != nil {
@@ -130,7 +147,7 @@ func OpenFacts(ctx context.Context, address string, own storage.Ownership, m Mai
 const factOperation = factGuard + `
 local storageID,owner,writer,mode,op,key,digest,before,after,body=unpack(ARGV,2)
 if redis.call('HGET',k,'storage')~=storageID or redis.call('HGET',k,'owner')~=owner or redis.call('HGET',k,'writer')~=writer then return 'stale' end
-local fields={'storage','owner','writer','objects','receipts','v:'..key,'o:'..key,'r:'..op}
+local fields={'v:'..key,'o:'..key,'r:'..op}
 local ttl=redis.call('HPTTL',k,'FIELDS',#fields,unpack(fields))
 for _,n in ipairs(ttl) do if n>=0 then return 'ttl' end end
 if mode=='get' then
@@ -141,7 +158,7 @@ end
 local prior=redis.call('HGET',k,'r:'..op)
 if prior then
  if digest~='' and string.sub(prior,1,64)~=digest then return 'conflict' end
- return 'value:'..string.sub(prior,65)
+ return 'value:'..prior
 end
 if mode=='receipt' then return 'missing' end
 local revision=redis.call('HGET',k,'v:'..key) or '0'
@@ -151,7 +168,7 @@ local r=tonumber(redis.call('HGET',k,'receipts'))
 if revision=='0' then n=n+1 end
 if n>4096 or r>=32768 then return 'full' end
 redis.call('HSET',k,'objects',n,'receipts',r+1,'v:'..key,after,'o:'..key,body,'r:'..op,digest..body)
-return 'value:'..body
+return 'value:'..digest..body
 `
 
 func (f *Facts) Get(ctx context.Context, key string) (Fact, error) {
@@ -236,13 +253,46 @@ func (f *Facts) do(ctx context.Context, mode, op, key string, before int64, valu
 	case "ttl":
 		return zero, fault.New("NOT_READY", "facts.ttl")
 	}
-	var out Fact
-	if !strings.HasPrefix(result, "value:") || jsonwire.StrictDecode([]byte(result[6:]), &out) != nil || !name.MatchString(out.Key) || out.Revision <= 0 || key != "" && out.Key != key {
-		return zero, fault.New("NOT_READY", "facts.value")
+	out, e := readFact(result, key, op != "")
+	if e != nil {
+		// A malformed success reply cannot establish that the write
+		// failed. Keep unrelated writes closed until the receipt checks.
+		if mode == "put" {
+			f.pending, f.digest = op, digest
+			return zero, fault.New("COMMIT_UNKNOWN", "facts.receipt")
+		}
+		return zero, e
 	}
 	if op != "" && op == f.pending {
 		f.pending = ""
 		f.digest = ""
+	}
+	return out, nil
+}
+
+// A receipt stores the canonical request digest and the original result.
+// A matching hash is an integrity check, not authorization to read a fact.
+func readFact(result, key string, receipt bool) (Fact, error) {
+	invalid := fault.New("NOT_READY", "facts.value")
+	body, ok := strings.CutPrefix(result, "value:")
+	if !ok {
+		return Fact{}, invalid
+	}
+	var digest string
+	if receipt {
+		if len(body) <= 64 {
+			return Fact{}, invalid
+		}
+		digest, body = body[:64], body[64:]
+	}
+	var out Fact
+	if jsonwire.StrictDecode([]byte(body), &out) != nil || !name.MatchString(out.Key) || out.Revision <= 0 || key != "" && out.Key != key || len(out.Value) == 0 || out.Value[0] != '{' {
+		return Fact{}, invalid
+	}
+	if receipt {
+		if actual, e := jsonwire.Digest(out); e != nil || actual != digest {
+			return Fact{}, invalid
+		}
 	}
 	return out, nil
 }
