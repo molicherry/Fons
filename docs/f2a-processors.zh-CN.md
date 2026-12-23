@@ -141,6 +141,8 @@ run_fons_demo stop --timeout-ms 5000
 
 在任一验证脚本后加 `--budget-runs 3` 可重复测量三轮。每轮都按原负载启动三个新 Host，所有轮次均须通过。报告的 `performance` 保存首轮，`repeat_performance` 保存余下各轮。Windows 还分别记录命名管道连接、发送与等待响应的 p95 和最大耗时，三阶段共用三秒命令期限。压测客户端不会重试已提交的命令。
 
+两套验证还会测量不经过 SQLite 和管理通道的[直接调用](../internal/plugin/wasm/cost_test.go)。`go1`、`go3`、`wasm1`、`wasm3` 各在独立测试进程运行，末尾数字表示处理段数。两种目标都编译同一份[业务函数](../internal/plugin/wasm/testdata/cost/work.go)。可用 `go test -tags fons_wasm,fons_cost -count=1 -v -run '^TestProcessorV1Costs$/^wasm3$' ./internal/plugin/wasm` 查看三段 Wasm 采样，完整组合与门槛由验证脚本核对。`fons_cost` 标签只用于测试。
+
 ## Windows 原生验收
 
 Windows amd64 可选候选版使用本地 NTFS，私有目录仅允许当前账号及 SYSTEM 访问，显式刷盘后在同卷禁止覆盖地发布目录。[原生工作流](../.github/workflows/f2a-processors.yml)为反向测试准备临时普通账号与第二个卷，使用 Go 1.26.0、Python 3.12 和 Node 24 运行默认验证与 `npm run verify:f2a:windows -- --out PATH`。平台不符或缺少夹具时会阻断。只有留存的成功报告才可证明已测范围。进程中断测试无法证明物理断电下的行为。

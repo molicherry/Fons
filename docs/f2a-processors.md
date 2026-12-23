@@ -141,6 +141,8 @@ In [additional diagnostics](evidence/f2a/default-saturation-20261223.json), the 
 
 For repeated measurements pass `--budget-runs 3` to either verifier. Each run starts three fresh Hosts with the original workload. Every run must pass. The report stores the first in `performance` and the rest in `repeat_performance`. Windows additionally reports the p95 and maximum elapsed time for pipe connection, writing and waiting for the reply. Those phases share the three-second command deadline. The verifier never retries a submitted command.
 
+Both verifiers also measure [direct calls](../internal/plugin/wasm/cost_test.go) without SQLite or the control channel. Each of `go1`, `go3`, `wasm1` and `wasm3` runs in its own test process. The suffix counts stages. The [business functions](../internal/plugin/wasm/testdata/cost/work.go) are compiled for both targets. For example, run `go test -tags fons_wasm,fons_cost -count=1 -v -run '^TestProcessorV1Costs$/^wasm3$' ./internal/plugin/wasm` to inspect the three-stage samples. Use the verifier to check all combinations and thresholds. The `fons_cost` tag is only for tests.
+
 ## Native Windows acceptance
 
 The optional Windows amd64 candidate uses local NTFS, private account and SYSTEM access, explicit flushing and same-volume no-replace directory moves. [The native workflow](../.github/workflows/f2a-processors.yml) provisions a throwaway ordinary account and a second volume for the negative cases. It runs the default checks and `npm run verify:f2a:windows -- --out PATH` with Go 1.26.0, Python 3.12 and Node 24. The runner blocks on the wrong platform or missing fixtures. Only a retained successful run qualifies the tested scope. Process termination tests do not establish physical power-loss behavior.

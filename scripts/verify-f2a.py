@@ -87,7 +87,7 @@ def main():
     os.chdir(ROOT)
     target = 'windows' if args.windows else 'linux'
     suffix = '.exe' if args.windows else ''
-    report = dict(version=4, budget_runs=args.budget_runs, started_at=timestamp(),
+    report = dict(version=5, budget_runs=args.budget_runs, started_at=timestamp(),
                   scope=f'Optional local processors, native {target} amd64',
                   system=sys.platform, commit=os.getenv('GITHUB_SHA'), ci_run=os.getenv('GITHUB_RUN_ID'),
                   kernel=platform.release(), arch=platform.machine(), python=platform.python_version(),
@@ -162,6 +162,8 @@ def main():
         passed = {e['Test'] for e in events if e['Action'] == 'pass' and 'Test' in e}
         report['required_tests'] = sorted(required)
         native.check(required <= passed, f'Missing required tests: {sorted(required - passed)}')
+        report['invocation_costs'] = abi.invocation_costs(run)
+        native.check(all(v['passed'] for v in report['invocation_costs'].values()), 'invocation budget failure')
         with tempfile.TemporaryDirectory(prefix='f2a-bins-') as tmp:
             for binary, flags in [('default', []), ('processors', ['-tags', TAG])]:
                 deps = run(binary + '-deps', 'list', *flags, '-buildvcs=false', '-deps', './cmd/fons')

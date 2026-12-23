@@ -16,10 +16,9 @@ func startABITimer(t *testing.T) func() time.Duration {
 	kernel := windows.NewLazySystemDLL("kernel32.dll")
 	counter := kernel.NewProc("QueryPerformanceCounter")
 	read := func(proc *windows.LazyProc) int64 {
-		t.Helper()
 		var value int64
 		if ok, _, err := proc.Call(uintptr(unsafe.Pointer(&value))); ok == 0 {
-			t.Fatal(err)
+			panic(err)
 		}
 		return value
 	}

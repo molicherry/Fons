@@ -79,5 +79,41 @@ def verify_runtime(report, events):
                   initial_memory_sha256=memory[0][2])
 
 
+def invocation_costs(run):
+    """Use a separate OS process and high-water mark per combination of runtime and depth."""
+    budget = load('tests/f1/budgets.json')
+    limits = budget['thresholds']
+    results = {}
+    expected = {(task, size, workers) for task in ('validate', 'transform', 'compute')
+                for size in (64, 4096) for workers in (1, 4, 8)}
+    for variant in ('go1', 'go3', 'wasm1', 'wasm3'):
+        log = run('cost-' + variant, 'test', '-tags', 'fons_wasm,fons_cost', '-count=1', '-v',
+                  '-run', '^TestProcessorV1Costs$/^' + variant + '$', './internal/plugin/wasm')
+        lines = [line.split('F2A_COST ', 1)[1] for line in log.read_text().splitlines() if 'F2A_COST ' in line]
+        check(len(lines) == 1, 'Missing invocation cost report ' + variant)
+        data = json.loads(lines[0])
+        stages = int(variant[-1])
+        check(data['variant'] == variant and data['stages'] == stages, 'Wrong cost variant')
+        if variant.startswith('wasm'):
+            check(re.fullmatch(r'sha256:[0-9a-f]{64}', data['guest_pin']), 'Missing cost guest pin')
+            check(len(data['cold']) == stages and all(c['compile_us'] > 0 and c['instantiate_us'] > 0
+                                                      for c in data['cold']), 'Missing cold samples')
+        else:
+            check(not data['guest_pin'] and not data['cold'], 'Unexpected guest in Go comparison')
+        rows = data['rows']
+        check(len(rows) == len(expected) and
+              {(r['task'], r['input_bytes'], r['workers']) for r in rows} == expected,
+              'Incomplete invocation cost coverage')
+        for r in rows:
+            check(r['warmups'] == 10 and r['calls'] == 100 and r['errors'] == limits['errors'] and
+                  0 < r['p50_ns'] <= r['p95_ns'] <= r['p99_ns'], r)
+        data['passed'] = (0 < data['max_rss_kib'] <= limits['max_rss_kib'] and all(
+            r['p95_ns'] <= limits['p95_ms'] * 1_000_000 and r['p99_ns'] <= limits['p99_ms'] * 1_000_000
+            and r['calls_per_second'] >= limits['throughput_per_second'] for r in rows))
+        results[variant] = data
+    check(results['wasm1']['guest_pin'] == results['wasm3']['guest_pin'], 'Mismatched cost guest')
+    return results
+
+
 if __name__ == '__main__':
     print(json.dumps(validate_vectors(), indent=2))

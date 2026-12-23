@@ -14,6 +14,8 @@ Pin the processor/v1 wire profile for the currently exercised amd64 scope, with 
 
 The ordinary Windows clock reported zero elapsed microseconds for a fresh instance on two native runs. Use the Windows performance counter for the two isolated timings in the test binary. Reject unmeasurable samples. Keep the end-to-end client clocks and production Host unchanged.
 
+[Wasm invocation cost](../../../design.md#102-wasm-invocation-cost) also requires separate validation, transformation and CPU workloads. Measure one and three stages of the same Go rules both natively and through the production Wasm call path, using 64 and 4,096 bytes at 1, 4 and 8 workers. Each cell has 10 warmups and 100 timed calls. Apply the original F1 numeric gates to each cell and process peak memory, independently of the end-to-end Host checks. Use fresh processes per variant, one compiled program per Wasm stage, a fresh instance per stage per call and no race instrumentation for the cost comparison. Keep the fixture, timing code and resource probe out of shipped executables.
+
 ## Alternatives considered
 
 A schema digest alone misses memory and query semantics. Freezing every implementation detail couples the protocol to one compiler. An unversioned allowlist can silently expand capabilities.
