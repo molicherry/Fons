@@ -13,6 +13,7 @@ import tempfile
 import time
 
 import jsonschema
+from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB_PROJECTS = ('web', 'examples/web/editor', 'examples/web/inspector')
@@ -58,6 +59,10 @@ def source_index():
 def contracts(out):
     schema = read(ROOT / 'docs/contracts/web-contribution.schema.json')
     jsonschema.Draft202012Validator.check_schema(schema)
+    external = read(ROOT / 'docs/contracts/plugin-manifest.schema.json')
+    jsonschema.Draft202012Validator.check_schema(external)
+    registry = Registry().with_resource(schema['$id'], Resource.from_contents(schema))
+    envelope = jsonschema.Draft202012Validator(external, registry=registry)
     ui = jsonschema.Draft202012Validator(schema)
     manifests = jsonschema.Draft202012Validator(dict(schema, **{'$ref':'#/$defs/uiManifest'}))
     ui.validate(read(ROOT / 'docs/contracts/examples/web-contribution.valid.json'))
@@ -88,6 +93,7 @@ def contracts(out):
             }, 'runtime tuple')
         else:
             manifest = read(bundle / 'plugin.json')
+            envelope.validate(manifest)
             for item in manifest['contributions']:
                 ui.validate(item['ui'])
                 check(item['ui']['shared_runtime'] == RUNTIME, name)
@@ -145,12 +151,16 @@ def main():
         log = out/(name+'.log')
         print(f'Running {name}',flush=True)
         started = time.monotonic()
-        with log.open('wb') as stream:
-            result = subprocess.run(command, cwd=cwd, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
+        # A cold Go module cache prints download notices to stderr. Keep
+        # those diagnostics distinct from package names and JSON test events.
+        errors = out/(name+'.stderr.log')
+        with log.open('wb') as stream, errors.open('wb') as stderr:
+            result = subprocess.run(command, cwd=cwd, stdout=stream, stderr=stderr, timeout=timeout)
         report['commands'].append(dict(name=name,seconds=round(time.monotonic()-started,3),
-                                       exit_code=result.returncode,sha256=sha(log)))
+                                       exit_code=result.returncode,sha256=sha(log),stderr_sha256=sha(errors)))
         if result.returncode:
             print(log.read_text(encoding='utf-8', errors='replace')[-3200:],flush=True)
+            print(errors.read_text(encoding='utf-8', errors='replace')[-3200:],flush=True)
             raise RuntimeError(f'{name} failed')
         return log
 
@@ -182,7 +192,8 @@ def main():
                 run(name+'-binary',go,'build','-trimpath','-buildvcs=false','-ldflags=-s -w',*flags,
                     '-o',str(path),target)
                 size = path.stat().st_size
-                report['binaries'][name] = dict(bytes=size,sha256=sha(path),dependencies=len(packages))
+                report['binaries'][name] = dict(bytes=size,sha256=sha(path),dependencies=len(packages),
+                                               packages_sha256=sha(deps))
                 for dep,expected in {
                     'fons.dev/fons/internal/plugin/react':'fons_web' in tags,
                     'fons.dev/fons/internal/modules/webapi':'fons_web' in tags,
@@ -195,6 +206,9 @@ def main():
                 if not tags:
                     baseline = budget['default']
                     check(len(packages)==baseline[system+'_amd64_dependencies'], 'default dependency drift')
+                    expected = {'linux':'286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b',
+                                'windows':'8388ecc6de01e20f74b4972635fb662989c4e29f127e9b611ed96b541e1e58c4'}
+                    check(sha(deps)==expected[system], 'default package list changed')
                     if not args.windows:
                         check(size==baseline['linux_amd64_stripped_bytes'],'default size drift')
                 else:

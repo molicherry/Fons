@@ -119,6 +119,11 @@ func start(t *testing.T, dir string, cfg Config) (operator, func()) {
 }
 
 func TestOptionalDataDisabled(t *testing.T) {
+	for _, id := range []string{"a..b", "a.-b", "b-", ".bad", "Test"} {
+		if _, err := Init(t.Context(), t.TempDir(), Config{App: id, Driver: "sqlite"}); err == nil {
+			t.Fatalf("invalid application id %q", id)
+		}
+	}
 	root := t.TempDir()
 	cfg, e := Init(t.Context(), root, Config{App: "test", Driver: "sqlite"})
 	if e != nil {

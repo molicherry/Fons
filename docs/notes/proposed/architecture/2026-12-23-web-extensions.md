@@ -16,6 +16,8 @@ An unmount can precede the subscription reply. Reserve an optional random client
 
 A different cookie does not invalidate an open SSE connection. Switching a loopback browser to a different token retires the previous session under exclusive admission. Do not carry pending inputs to another identity. Check both browser and server cleanup. The SDK builder resolves sources from the invocation directory even when a tool imported esbuild before selecting a project.
 
+The first Windows run counted ten Go download notices as packages on a cold cache. Preserve standard error separately from dependency and test output, compare the ordered package digests with the accepted F1 builds, and keep the numeric budgets. Resolve the Web and plugin schemas together offline. Reject application IDs outside the shared identifier grammar before creation.
+
 ## Alternatives considered
 
 Bundling React per extension breaks shared context. Running a Node service adds a runtime dependency. Polling without a cursor leaves a registration race.

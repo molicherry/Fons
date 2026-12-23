@@ -50,7 +50,7 @@ type Host struct {
 	locks   [128]core.Gate
 }
 
-var appID = regexp.MustCompile(`^[a-z][a-z0-9.-]{0,95}$`)
+var appID = regexp.MustCompile(`^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$`)
 var storageID = regexp.MustCompile(`^[a-f0-9]{32}$`)
 
 func Location(root string) string     { return filepath.Join(root, "workspace.db") }
@@ -97,7 +97,7 @@ func Init(ctx context.Context, root string, v Config) (Config, error) {
 	return v, nil
 }
 func open(ctx context.Context, root string, v Config, init bool, listen string) (*Host, error) {
-	if !appID.MatchString(v.App) || v.Driver != "sqlite" && v.Driver != "postgres" || !init && (!storageID.MatchString(v.StorageID) || v.RuntimeDir != "") || v.RuntimePin == "" && v.RuntimeDir != "" {
+	if len(v.App) > 96 || !appID.MatchString(v.App) || v.Driver != "sqlite" && v.Driver != "postgres" || !init && (!storageID.MatchString(v.StorageID) || v.RuntimeDir != "") || v.RuntimePin == "" && v.RuntimeDir != "" {
 		return nil, invalid("config")
 	}
 	if !hasData && (v.Sources || v.Tasks || v.Events || v.Cache || v.Facts || v.Driver == "postgres") || !hasWeb && v.RuntimePin != "" {
