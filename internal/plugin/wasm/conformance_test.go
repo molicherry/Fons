@@ -25,11 +25,13 @@ func TestGuestProtocolAndExecutionLimits(t *testing.T) {
 	for _, tc := range []struct{ mode, code string }{
 		{"empty", "INVALID_ARGUMENT"}, {"partial", "INVALID_ARGUMENT"}, {"two", "INVALID_ARGUMENT"},
 		{"wrong-id", "INVALID_ARGUMENT"}, {"unknown", "INVALID_ARGUMENT"}, {"exit", "INTERNAL"},
+		{"wrong-version", "INVALID_ARGUMENT"}, {"duplicate", "INVALID_ARGUMENT"}, {"unsafe-integer", "INVALID_ARGUMENT"},
+		{"invalid-error", "INVALID_ARGUMENT"}, {"oversize-plan", "INVALID_ARGUMENT"},
 		{"bounds", "INVALID_ARGUMENT"}, {"ignored-denial", "FORBIDDEN"},
 		{"open-limit", "RESOURCE_EXHAUSTED"}, {"count-limit", "RESOURCE_EXHAUSTED"},
 		{"response-limit", "RESOURCE_EXHAUSTED"}, {"long-stdout", "RESOURCE_EXHAUSTED"},
 		{"long-stderr", "RESOURCE_EXHAUSTED"}, {"loop", "DEADLINE_EXCEEDED"},
-		{"handles", ""},
+		{"handles", ""}, {"stdout-minus", ""}, {"stdout-limit", ""}, {"stderr-minus", ""}, {"stderr-limit", ""},
 	} {
 		t.Run(tc.mode, func(t *testing.T) {
 			r := request()
@@ -47,8 +49,12 @@ func TestGuestProtocolAndExecutionLimits(t *testing.T) {
 				return json.RawMessage(`{"text":"ok"}`), nil
 			})
 			if tc.code == "" {
-				if err != nil || !response.OK || calls != 1 {
-					t.Fatalf("repeated immutable query reads: %+v, calls %d, error %v", response, calls, err)
+				want := 0
+				if tc.mode == "handles" {
+					want = 1
+				}
+				if err != nil || !response.OK || calls != want {
+					t.Fatalf("successful guest: %+v, calls %d, error %v", response, calls, err)
 				}
 			} else if err == nil || response.OK || fault.Public(err).Code != tc.code {
 				t.Fatalf("wanted %s, got %+v %v", tc.code, response, err)

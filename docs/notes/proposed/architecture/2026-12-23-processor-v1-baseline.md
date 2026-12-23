@@ -1,0 +1,25 @@
+# Agent Note: A versioned processor/v1 compatibility baseline
+
+Status: proposed
+
+English | [简体中文](2026-12-23-processor-v1-baseline.zh-CN.md)
+
+## Problem
+
+The [processor design](../../../detailed-design/plugins.md) and envelope schema describe directions and capabilities. Host validation, concrete imports, error paths, owner payload constraints and reproducible cross-language checks still need a common compatibility boundary under AR03, AR06, AR10–AR12 and A06.
+
+## Proposal
+
+Pin the processor/v1 wire profile for the currently exercised amd64 scope, with exact protocol and WASI imports, transport codes, JSON policy, limits and golden vectors. Check the production runtime against independent guest and schema fixtures, including cold instantiation, invalid envelopes and memory-limit behavior. Separate this boundary from the SDK, owner schemas, installers, distribution and deferred platforms.
+
+## Alternatives considered
+
+A schema digest alone misses memory and query semantics. Freezing every implementation detail couples the protocol to one compiler. An unversioned allowlist can silently expand capabilities.
+
+## Acceptance criteria
+
+Run real standalone Go/WASI commands, all four imports, int64 and base64 round trips, cancellation, strict negative vectors, resource boundaries and the original F1 workload. Require independent native Linux and Windows amd64 evidence for the current product scope. Keep the broader four-platform freeze open.
+
+## Risks
+
+Strict validation can reject previously accepted malformed programs. Future incompatible changes need a new ABI identifier. Guest source and profile pins guard accidental drift. They do not authenticate a publisher.

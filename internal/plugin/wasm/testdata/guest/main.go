@@ -61,6 +61,18 @@ func main() {
 		response = append(response, response...)
 	case "wrong-id":
 		response = bytes.Replace(response, []byte(req.InvocationID), []byte("other"), 1)
+	case "wrong-version":
+		response = bytes.Replace(response, []byte("processor/v1"), []byte("processor/v2"), 1)
+	case "duplicate":
+		response = append(response[:len(response)-1], `,"ok":true}`...)
+	case "unsafe-integer":
+		response = bytes.Replace(response, []byte("{}"), []byte("9007199254740993"), 1)
+	case "invalid-error":
+		response = bytes.Replace(response, []byte(`"ok":true,"result":{}`), []byte(`"ok":false,"error":{"code":"committed","message":"untrusted"}`), 1)
+	case "oversize-plan":
+		response = append(response[:len(response)-1], `,"plan":{"contract":"`...)
+		response = append(response, bytes.Repeat([]byte("x"), 256)...)
+		response = append(response, `","value":null}}`...)
 	case "unknown":
 		response = append(response[:len(response)-1], `,"extra":true}`...)
 	case "exit":
@@ -69,10 +81,12 @@ func main() {
 	case "loop":
 		for {
 		}
-	case "long-stdout":
-		response = append(response, bytes.Repeat([]byte(" "), 65537-len(response))...)
-	case "long-stderr":
-		_, _ = os.Stderr.Write(make([]byte, 8193))
+	case "stdout-minus", "stdout-limit", "long-stdout":
+		size := map[string]int{"stdout-minus": 65535, "stdout-limit": 65536, "long-stdout": 65537}[req.Input.Text]
+		response = append(response, bytes.Repeat([]byte(" "), size-len(response))...)
+	case "stderr-minus", "stderr-limit", "long-stderr":
+		size := map[string]int{"stderr-minus": 8191, "stderr-limit": 8192, "long-stderr": 8193}[req.Input.Text]
+		_, _ = os.Stderr.Write(make([]byte, size))
 	case "bounds":
 		check(open(^uint32(0), 2) == -1)
 	case "handles":

@@ -36,7 +36,7 @@ type querySession struct {
 var nextHandle atomic.Int64
 
 func installQueries(ctx context.Context, rt wazero.Runtime) error {
-	_, err := rt.NewHostModuleBuilder("fons_query_v1").
+	_, err := rt.NewHostModuleBuilder(queryModule).
 		NewFunctionBuilder().WithFunc(openQuery).Export("query_open").
 		NewFunctionBuilder().WithFunc(queryLen).Export("query_len").
 		NewFunctionBuilder().WithFunc(readQuery).Export("query_read").
@@ -74,7 +74,7 @@ func openQuery(ctx context.Context, mod api.Module, ptr, size uint32) int32 {
 		Version string          `json:"version"`
 		Input   json.RawMessage `json:"input"`
 	}
-	if jsonwire.StrictDecode(append([]byte(nil), buf...), &req) != nil || req.ID == "" || req.Version == "" || req.Input == nil {
+	if jsonwire.StrictDecode(append([]byte(nil), buf...), &req) != nil || !ValidID(req.ID) || !ValidVersion(req.Version) || req.Input == nil {
 		return s.fail(invalid(), -1)
 	}
 	var value json.RawMessage
@@ -93,17 +93,28 @@ func openQuery(ctx context.Context, mod api.Module, ptr, size uint32) int32 {
 		// even if that guest ignores it and prints a valid success response.
 		public := fault.Public(err)
 		switch public.Code {
-		case "STALE_PLAN", "OWNERSHIP_LOST", "NOT_READY", "RESOURCE_EXHAUSTED", "CONFLICT", "INTERNAL":
+		case "CONFLICT", "NOT_FOUND":
+			public = fault.New(public.Code, "plugin.query-failed")
+		case "STALE_PLAN", "OWNERSHIP_LOST", "NOT_READY", "RESOURCE_EXHAUSTED", "INTERNAL":
 			return s.fail(err, -6)
 		default:
-			s.fail(fault.New("FORBIDDEN", "plugin.query-denied"), -6)
-			response = []byte(`{"ok":false,"error":{"code":"FORBIDDEN","message":"Access denied"}}`)
+			public = fault.New("FORBIDDEN", "plugin.query-denied")
 		}
+		s.fail(public, -6)
+		response, _ = json.Marshal(map[string]any{"ok": false, "error": map[string]string{"code": public.Code, "message": public.Message}})
 	} else {
-		if len(value) > maxQueryBytes || jsonwire.Validate(value) != nil {
+		if len(value) > maxQueryBytes {
 			return s.fail(exhausted(), -4)
 		}
+		// First require a single value. Then check depth and the strict JSON
+		// profile on the actual envelope, including its outer object.
+		if !json.Valid(value) {
+			return s.fail(invalid(), -6)
+		}
 		response = append(append([]byte(`{"ok":true,"value":`), value...), '}')
+		if jsonwire.Validate(response) != nil {
+			return s.fail(invalid(), -6)
+		}
 	}
 	if len(response) > maxQueryBytes-s.total {
 		return s.fail(exhausted(), -4)

@@ -12,11 +12,11 @@ import (
 	"io"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"fons.dev/fons/internal/fault"
 	"fons.dev/fons/internal/jsonwire"
 	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/api"
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 	"github.com/tetratelabs/wazero/sys"
 )
@@ -65,8 +65,9 @@ type Response struct {
 	Result       json.RawMessage `json:"result"`
 	Plan         *Plan           `json:"plan,omitempty"`
 	Error        *struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
+		Code    string                     `json:"code"`
+		Message string                     `json:"message"`
+		Details map[string]json.RawMessage `json:"details,omitempty"`
 	} `json:"error,omitempty"`
 }
 
@@ -75,7 +76,7 @@ func exhausted() error { return fault.New("RESOURCE_EXHAUSTED", "plugin.resource
 
 func decodeResponse(data []byte, id string) (Response, error) {
 	var v Response
-	if jsonwire.StrictDecode(data, &v) != nil || v.ABI != ABI || v.InvocationID != id || id == "" {
+	if jsonwire.StrictDecode(data, &v) != nil || v.ABI != ABI || v.InvocationID != id || !opaque(id) {
 		return Response{}, invalid()
 	}
 	// Presence matters, including a forbidden field explicitly set to null.
@@ -84,7 +85,7 @@ func decodeResponse(data []byte, id string) (Response, error) {
 		return Response{}, invalid()
 	}
 	if !v.OK {
-		if len(fields) != 4 || v.Error == nil || v.Error.Code != "rejected" {
+		if len(fields) != 4 || v.Error == nil || v.Error.Code != "rejected" || len(v.Error.Details) != 0 {
 			return Response{}, invalid()
 		}
 		var e map[string]json.RawMessage
@@ -93,7 +94,7 @@ func decodeResponse(data []byte, id string) (Response, error) {
 		}
 		return Response{}, fault.New("INVALID_ARGUMENT", "plugin.rejected")
 	}
-	if fields["error"] != nil || v.Result == nil || (fields["plan"] != nil && (v.Plan == nil || v.Plan.Contract == "" || v.Plan.Value == nil)) {
+	if fields["error"] != nil || v.Result == nil || (fields["plan"] != nil && (v.Plan == nil || v.Plan.Contract == "" || utf8.RuneCountInString(v.Plan.Contract) > 255 || v.Plan.Value == nil)) {
 		return Response{}, invalid()
 	}
 	return v, nil
@@ -134,7 +135,7 @@ func (h *Host) Compile(ctx context.Context, data []byte) (*Program, error) {
 	rt := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfig().WithMemoryLimitPages(memoryPages).WithCloseOnContextDone(true))
 	p := &Program{host: h, rt: rt, local: make(chan struct{}, maxPerProvider), drained: make(chan struct{})}
 	code, err := rt.CompileModule(ctx, data)
-	if err == nil && compatible(code) {
+	if err == nil && compatible(code, data) {
 		p.code = code
 		if _, err = wasi_snapshot_preview1.Instantiate(ctx, rt); err == nil {
 			err = installQueries(ctx, rt)
@@ -148,55 +149,6 @@ func (h *Host) Compile(ctx context.Context, data []byte) (*Program, error) {
 		return nil, ctx.Err()
 	}
 	return nil, fault.New("UNSUPPORTED_VERSION", "plugin.incompatible")
-}
-
-// Exact imports observed with Go 1.26.0. WASI has no preopened directories,
-// environment, extra descriptors or network listeners. All parameters and
-// results are i32 except the clock precision and proc_exit's empty result.
-func compatible(code wazero.CompiledModule) bool {
-	start := code.ExportedFunctions()["_start"]
-	if start == nil || len(start.ParamTypes()) != 0 || len(start.ResultTypes()) != 0 ||
-		len(code.ImportedMemories()) != 0 || code.ExportedMemories()["memory"] == nil {
-		return false
-	}
-	wasi := map[string]int{
-		"sched_yield": 0, "proc_exit": 1, "args_get": 2, "args_sizes_get": 2,
-		"clock_time_get": 3, "environ_get": 2, "environ_sizes_get": 2, "fd_write": 4,
-		"random_get": 2, "poll_oneoff": 4, "fd_close": 1, "fd_read": 4,
-		"fd_fdstat_get": 2, "fd_fdstat_set_flags": 2, "fd_prestat_get": 2, "fd_prestat_dir_name": 3,
-	}
-	queries := map[string]int{"query_open": 2, "query_len": 1, "query_read": 3, "query_close": 1}
-	for _, f := range code.ImportedFunctions() {
-		mod, name, _ := f.Import()
-		var n int
-		var ok bool
-		switch mod {
-		case wasi_snapshot_preview1.ModuleName:
-			n, ok = wasi[name]
-		case "fons_query_v1":
-			n, ok = queries[name]
-		}
-		if !ok || len(f.ParamTypes()) != n {
-			return false
-		}
-		for i, t := range f.ParamTypes() {
-			want := api.ValueTypeI32
-			if name == "clock_time_get" && i == 1 {
-				want = api.ValueTypeI64
-			}
-			if t != want {
-				return false
-			}
-		}
-		if name == "proc_exit" {
-			if len(f.ResultTypes()) != 0 {
-				return false
-			}
-		} else if !bytes.Equal(f.ResultTypes(), []byte{api.ValueTypeI32}) {
-			return false
-		}
-	}
-	return true
 }
 
 func (p *Program) acquire(ctx context.Context) error {
@@ -284,12 +236,12 @@ func (w *output) Write(data []byte) (int, error) {
 func (p *Program) Invoke(ctx context.Context, req Request, admit func(context.Context) error, query Query) (Response, error) {
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
-	data, err := json.Marshal(req)
-	if err != nil || req.ABI != ABI || req.InvocationID == "" || req.BindingRevision < 1 || req.ConfigRevision < 1 || admit == nil {
+	if admit == nil {
 		return Response{}, invalid()
 	}
-	if len(data) > maxIO {
-		return Response{}, exhausted()
+	data, err := encodeRequest(req)
+	if err != nil {
+		return Response{}, err
 	}
 	if err = p.acquire(ctx); err != nil {
 		return Response{}, err

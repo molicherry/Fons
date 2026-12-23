@@ -116,6 +116,9 @@ func TestResponseMustHaveExactlyOneDirection(t *testing.T) {
 		`"ok":true,"result":{}}{}`, `"ok":false,"error":{"code":"rejected"}}`,
 		`"ok":false,"error":{"code":"rejected","message":"secret"},"plan":{}}`,
 		`"ok":true,"result":{},"invocation_id":"other"}`, `"OK":true,"result":{}}`,
+		`"ok":false,"error":{"code":"rejected","message":null}}`,
+		`"ok":false,"error":{"code":"rejected","message":"x","details":null}}`,
+		`"ok":false,"error":{"code":"rejected","message":"x","details":{"token":"secret"}}}`,
 		`"ok":true,"result":{},"grant":true}`, `"ok":true,"result":{},`,
 	} {
 		_, err := decodeResponse([]byte(`{"abi":"processor/v1","invocation_id":"id",`+tail), "id")

@@ -1,0 +1,528 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "request": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "provider": {
+          "id": "compat.guest",
+          "release": "sha256:8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0.0"
+        },
+        "binding_revision": "9007199254740993",
+        "config_revision": "9223372036854775807",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "snapshot": null,
+        "config": {}
+      },
+      "queryRequest": {
+        "query": "compat.read",
+        "version": "1.0.0",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        }
+      },
+      "queryResponse": {
+        "ok": true,
+        "value": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        }
+      },
+      "response": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "ok": true,
+        "result": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        }
+      }
+    },
+    {
+      "name": "utf8",
+      "request": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-utf8",
+        "provider": {
+          "id": "compat.guest",
+          "release": "sha256:8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0.0"
+        },
+        "binding_revision": "9007199254740993",
+        "config_revision": "9223372036854775807",
+        "input": {
+          "text": "中文 🪐",
+          "value": "9007199254740993",
+          "binary": "QUJD"
+        },
+        "snapshot": null,
+        "config": {}
+      },
+      "queryRequest": {
+        "query": "compat.read",
+        "version": "1.0.0",
+        "input": {
+          "text": "中文 🪐",
+          "value": "9007199254740993",
+          "binary": "QUJD"
+        }
+      },
+      "queryResponse": {
+        "ok": true,
+        "value": {
+          "text": "中文 🪐",
+          "value": "9007199254740993",
+          "binary": "QUJD"
+        }
+      },
+      "response": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-utf8",
+        "ok": true,
+        "result": {
+          "text": "中文 🪐",
+          "value": "9007199254740993",
+          "binary": "QUJD"
+        }
+      }
+    },
+    {
+      "name": "minimum",
+      "request": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-minimum",
+        "provider": {
+          "id": "compat.guest",
+          "release": "sha256:8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0.0"
+        },
+        "binding_revision": "9007199254740993",
+        "config_revision": "9223372036854775807",
+        "input": {
+          "text": "a\u0000b",
+          "value": "-9223372036854775808",
+          "binary": "AAH+/w=="
+        },
+        "snapshot": null,
+        "config": {}
+      },
+      "queryRequest": {
+        "query": "compat.read",
+        "version": "1.0.0",
+        "input": {
+          "text": "a\u0000b",
+          "value": "-9223372036854775808",
+          "binary": "AAH+/w=="
+        }
+      },
+      "queryResponse": {
+        "ok": true,
+        "value": {
+          "text": "a\u0000b",
+          "value": "-9223372036854775808",
+          "binary": "AAH+/w=="
+        }
+      },
+      "response": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-minimum",
+        "ok": true,
+        "result": {
+          "text": "a\u0000b",
+          "value": "-9223372036854775808",
+          "binary": "AAH+/w=="
+        }
+      }
+    },
+    {
+      "name": "maximum",
+      "request": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-maximum",
+        "provider": {
+          "id": "compat.guest",
+          "release": "sha256:8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0.0"
+        },
+        "binding_revision": "9007199254740993",
+        "config_revision": "9223372036854775807",
+        "input": {
+          "text": "max",
+          "value": "9223372036854775807",
+          "binary": "eHl6AA=="
+        },
+        "snapshot": null,
+        "config": {}
+      },
+      "queryRequest": {
+        "query": "compat.read",
+        "version": "1.0.0",
+        "input": {
+          "text": "max",
+          "value": "9223372036854775807",
+          "binary": "eHl6AA=="
+        }
+      },
+      "queryResponse": {
+        "ok": true,
+        "value": {
+          "text": "max",
+          "value": "9223372036854775807",
+          "binary": "eHl6AA=="
+        }
+      },
+      "response": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-maximum",
+        "ok": true,
+        "result": {
+          "text": "max",
+          "value": "9223372036854775807",
+          "binary": "eHl6AA=="
+        }
+      }
+    },
+    {
+      "name": "overflow",
+      "request": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-overflow",
+        "provider": {
+          "id": "compat.guest",
+          "release": "sha256:8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0.0"
+        },
+        "binding_revision": "9007199254740993",
+        "config_revision": "9223372036854775807",
+        "input": {
+          "text": "too large",
+          "value": "-1",
+          "binary": "MTIzNDU="
+        },
+        "snapshot": null,
+        "config": {}
+      },
+      "response": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-overflow",
+        "ok": false,
+        "error": {
+          "code": "rejected",
+          "message": "binary size",
+          "details": {}
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "direction": "request",
+      "document": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "provider": {
+          "id": "compat.guest",
+          "release": "sha256:8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0.0"
+        },
+        "binding_revision": "9007199254740993",
+        "config_revision": "9223372036854775807",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "snapshot": null,
+        "config": []
+      }
+    },
+    {
+      "direction": "request",
+      "document": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "provider": {
+          "id": "compat.guest",
+          "release": "sha256:8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0.0"
+        },
+        "binding_revision": 7,
+        "config_revision": "9223372036854775807",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "snapshot": null,
+        "config": {}
+      }
+    },
+    {
+      "direction": "request",
+      "document": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "provider": {
+          "id": "compat.guest",
+          "release": "sha256:8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0.0"
+        },
+        "binding_revision": "9007199254740993",
+        "config_revision": "01",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "snapshot": null,
+        "config": {}
+      }
+    },
+    {
+      "direction": "request",
+      "document": {
+        "abi": "processor/v2",
+        "invocation_id": "probe-empty",
+        "provider": {
+          "id": "compat.guest",
+          "release": "sha256:8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0.0"
+        },
+        "binding_revision": "9007199254740993",
+        "config_revision": "9223372036854775807",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "snapshot": null,
+        "config": {}
+      }
+    },
+    {
+      "direction": "request",
+      "document": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "provider": {
+          "id": "Bad name",
+          "release": "sha256:8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0.0"
+        },
+        "binding_revision": "9007199254740993",
+        "config_revision": "9223372036854775807",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "snapshot": null,
+        "config": {}
+      }
+    },
+    {
+      "direction": "request",
+      "document": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "provider": {
+          "id": "compat.guest",
+          "release": "sha256:deadbeef",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0.0"
+        },
+        "binding_revision": "9007199254740993",
+        "config_revision": "9223372036854775807",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "snapshot": null,
+        "config": {}
+      }
+    },
+    {
+      "direction": "request",
+      "document": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "provider": {
+          "id": "compat.guest",
+          "release": "sha256:8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+          "generation": "example-generation"
+        },
+        "contract": {
+          "id": "compat.echo",
+          "version": "1.0"
+        },
+        "binding_revision": "9007199254740993",
+        "config_revision": "9223372036854775807",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "snapshot": null,
+        "config": {}
+      }
+    },
+    {
+      "direction": "queryRequest",
+      "document": {
+        "query": "",
+        "version": "1.0.0",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        }
+      }
+    },
+    {
+      "direction": "queryRequest",
+      "document": {
+        "query": "compat.read",
+        "version": "1.0.0",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "grant": true
+      }
+    },
+    {
+      "direction": "queryRequest",
+      "document": {
+        "query": "compat.read",
+        "version": "v1",
+        "input": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        }
+      }
+    },
+    {
+      "direction": "queryResponse",
+      "document": {
+        "ok": true,
+        "value": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "error": null
+      }
+    },
+    {
+      "direction": "response",
+      "document": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "ok": true,
+        "result": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "plan": null
+      }
+    },
+    {
+      "direction": "response",
+      "document": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "ok": 1,
+        "result": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        }
+      }
+    },
+    {
+      "direction": "response",
+      "document": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "ok": true,
+        "result": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "error": {}
+      }
+    },
+    {
+      "direction": "response",
+      "document": {
+        "abi": "processor/v1",
+        "invocation_id": "probe-empty",
+        "ok": true,
+        "result": {
+          "text": "",
+          "value": "0",
+          "binary": ""
+        },
+        "extra": true
+      }
+    }
+  ]
+}

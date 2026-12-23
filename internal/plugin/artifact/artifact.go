@@ -9,7 +9,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"regexp"
 	"strconv"
 
 	"fons.dev/fons/internal/fault"
@@ -75,14 +74,8 @@ type Bundle struct {
 	files                                map[string][]byte
 }
 
-var (
-	idPattern      = regexp.MustCompile(`^[a-z][a-z0-9]*([.-][a-z0-9]+)*$`)
-	semver         = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
-	releasePattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
-)
-
-func ValidID(s string) bool      { return len(s) <= 128 && idPattern.MatchString(s) }
-func ValidRelease(s string) bool { return releasePattern.MatchString(s) }
+func ValidID(s string) bool      { return wasm.ValidID(s) }
+func ValidRelease(s string) bool { return wasm.ValidRelease(s) }
 func digest(b []byte) string     { v := sha256.Sum256(b); return hex.EncodeToString(v[:]) }
 func badIntegrity() error        { return fault.New("INVALID_ARGUMENT", "plugin.integrity-failed") }
 func badManifest() error         { return fault.New("INVALID_ARGUMENT", "plugin.manifest-invalid") }
@@ -92,11 +85,10 @@ func sameSchema(a, b []byte) bool {
 	y, f := jsonwire.Canonical(b)
 	return e == nil && f == nil && bytes.Equal(x, y)
 }
-func validVersion(v string) bool { return len(v) <= 64 && semver.MatchString(v) }
 
 // Compare to the fixed Host API 1.0.0 without overflowing a machine integer.
 func supportsHost(min, max string) bool {
-	if !validVersion(min) || !validVersion(max) {
+	if !wasm.ValidVersion(min) || !wasm.ValidVersion(max) {
 		return false
 	}
 	return (min[0] == '0' || min == "1.0.0") && max[0] != '0' && max != "1.0.0"
@@ -119,7 +111,7 @@ func validate(profile Profile, id, release string, files map[string][]byte) (*Bu
 	}
 	var m manifest
 	if jsonwire.StrictDecode(files[manifestName], &m) != nil || m.Schema != "fons.plugin/v1" || !ValidID(m.ID) || m.ID != id ||
-		m.ID == profile.Builtin || !validVersion(m.Version) || len(m.Kinds) != 1 || m.Kinds[0] != "processor-wasm" ||
+		m.ID == profile.Builtin || !wasm.ValidVersion(m.Version) || len(m.Kinds) != 1 || m.Kinds[0] != "processor-wasm" ||
 		len(m.Contributions) != 1 || len(m.Queries) > 1 {
 		return nil, badManifest()
 	}

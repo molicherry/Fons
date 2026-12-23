@@ -1,0 +1,238 @@
+{
+  "abi": "processor/v1",
+  "profile": "wasm32-wasip1",
+  "entry": {
+    "name": "_start",
+    "params": [],
+    "results": [],
+    "implicit_start": false,
+    "memory": "memory",
+    "imported_memory": false,
+    "imported_globals": false,
+    "imported_tables": false
+  },
+  "imports": {
+    "fons_query_v1": {
+      "query_open": {
+        "params": [
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "query_len": {
+        "params": [
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "query_read": {
+        "params": [
+          "i32",
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "query_close": {
+        "params": [
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      }
+    },
+    "wasi_snapshot_preview1": {
+      "args_get": {
+        "params": [
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "args_sizes_get": {
+        "params": [
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "clock_time_get": {
+        "params": [
+          "i32",
+          "i64",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "environ_get": {
+        "params": [
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "environ_sizes_get": {
+        "params": [
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "fd_close": {
+        "params": [
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "fd_read": {
+        "params": [
+          "i32",
+          "i32",
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "fd_write": {
+        "params": [
+          "i32",
+          "i32",
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "fd_fdstat_get": {
+        "params": [
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "fd_fdstat_set_flags": {
+        "params": [
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "fd_prestat_get": {
+        "params": [
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "fd_prestat_dir_name": {
+        "params": [
+          "i32",
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "random_get": {
+        "params": [
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "poll_oneoff": {
+        "params": [
+          "i32",
+          "i32",
+          "i32",
+          "i32"
+        ],
+        "results": [
+          "i32"
+        ]
+      },
+      "proc_exit": {
+        "params": [
+          "i32"
+        ],
+        "results": []
+      },
+      "sched_yield": {
+        "params": [],
+        "results": [
+          "i32"
+        ]
+      }
+    }
+  },
+  "transport": {
+    "invalid_request_or_memory": -1,
+    "short_buffer": -2,
+    "invalid_handle": -3,
+    "quota": -4,
+    "canceled": -5,
+    "host_failure": -6
+  },
+  "limits": {
+    "module_bytes": 8388608,
+    "memory_pages": 512,
+    "input_bytes": 65536,
+    "output_bytes": 65536,
+    "stderr_bytes": 8192,
+    "json_depth": 64,
+    "query_count": 8,
+    "query_request_bytes": 4096,
+    "open_query_handles": 4,
+    "query_response_bytes": 65536
+  },
+  "json": {
+    "input": "request",
+    "output": "response",
+    "query_input": "queryRequest",
+    "query_output": "queryResponse",
+    "encoding": "UTF-8",
+    "integer": "safe-integer",
+    "int64": "decimal-string",
+    "binary": "standard-padded-base64",
+    "duplicates": false,
+    "trailing_document": false
+  },
+  "sha256": {
+    "docs/contracts/processor-v1.schema.json": "280f41fbef2e0615835f1dee2cfd4fae50db50124db5b959efb5e5a2c0b66688",
+    "docs/contracts/examples/processor-v1.vectors.json": "f3ffc61f0116931b5a25ba49e672e8046545e3370aee1020ce6f59a7db34390d",
+    "examples/processors/compat/main.go": "0a9f2a55ef53b4772c23499b6c2292f43d4112139e4e8b5f0170033c08c69d69",
+    "examples/processors/go.mod": "e3d54333e788f9c390ddc59534d419c517f4d06f55b816d0d7c9d4616aab7a71"
+  }
+}

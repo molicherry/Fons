@@ -15,6 +15,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tests' / 'f2a'))
+import abi
 import native
 import recovery
 
@@ -27,15 +28,17 @@ def digest(path):
 
 
 def source_index():
-    paths = [ROOT / p for p in ('go.mod', 'go.sum', 'package.json')]
+    paths = [ROOT / p for p in ('go.mod', 'go.sum', 'package.json', '.gitattributes',
+                                  '.github/workflows/f2a-processors.yml', abi.REQUIREMENTS,
+                                  abi.PROFILE, abi.SCHEMA, abi.VECTORS)]
     for folder in SOURCES:
         paths.extend(p for p in (ROOT / folder).rglob('*') if p.is_file() and
-                     (p.suffix in ('.go', '.sql', '.json', '.py', '.mod', '.sum')))
-    return {p.relative_to(ROOT).as_posix(): digest(p) for p in sorted(paths)}
+                     (p.suffix in ('.go', '.sql', '.json', '.py', '.mod', '.sum', '.mjs')))
+    return dict(sorted((p.relative_to(ROOT).as_posix(), digest(p)) for p in paths))
 
 
 def save(path, data):
-    path.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+    path.write_bytes((json.dumps(data, indent=2) + '\n').encode('utf-8'))
 
 
 def timestamp():
@@ -74,7 +77,7 @@ def main():
     os.chdir(ROOT)
     target = 'windows' if args.windows else 'linux'
     suffix = '.exe' if args.windows else ''
-    report = dict(version=2, scope=f'Optional local processors, native {target} amd64', started_at=timestamp(),
+    report = dict(version=3, scope=f'Optional local processors, native {target} amd64', started_at=timestamp(),
                   system=sys.platform, commit=os.getenv('GITHUB_SHA'), ci_run=os.getenv('GITHUB_RUN_ID'),
                   kernel=platform.release(), arch=platform.machine(), python=platform.python_version(),
                   logical_cpus=os.cpu_count(), commands=[], binaries={}, verdict='failed')
@@ -111,10 +114,15 @@ def main():
             report['verdict'] = 'blocked'
             parser.error(f'Native {target} amd64, Go 1.26.0 and platform fixtures required')
         report['os_release'] = platform.version()
+        if not report['commit'] and (ROOT / '.git').exists() and shutil.which('git'):
+            ref = subprocess.run(['git', 'rev-parse', '--verify', 'HEAD'], capture_output=True, text=True)
+            if not ref.returncode:
+                report['commit'] = ref.stdout.strip()
         sources = source_index()
         save(out / 'sources.json', sources)
         report['sources_sha256'] = digest(out / 'sources.json')
         report['budget_sha256'] = digest(ROOT / 'tests/f2a/budgets.json')
+        report['abi'] = abi.validate_vectors()
         run('vet', 'vet', '-tags', TAG, './...')
         race = [] if args.windows else ['-race']
         log = run('test', 'test', *race, '-count=1', '-p', '1', '-json', '-tags', TAG, './...')
@@ -125,7 +133,10 @@ def main():
         report['tests_passed_including_subtests'] = sum(e['Action'] == 'pass' and 'Test' in e for e in events)
         native.check(any(e['Action'] == 'pass' and e['Package'].endswith('/plugin/wasm') and 'Test' in e
                          for e in events), 'no Wasm tests ran')
-        required = {'TestProcessorBackupIncludesWALAndValidatesEmptySet', 'TestLocalArtifactPublication',
+        abi.verify_runtime(report['abi'], events)
+        required = {'TestProcessorV1ContractLock', 'TestProcessorV1IndependentGuest',
+                    'TestProcessorV1InvalidRequestNeverAdmitted', 'TestProcessorV1ModuleBoundaries',
+                    'TestProcessorV1QueryTransport', 'TestProcessorBackupIncludesWALAndValidatesEmptySet', 'TestLocalArtifactPublication',
                     'TestGuestProtocolAndExecutionLimits', 'TestGoGuestQueriesAndReclamation', 'TestBoundedScheduler',
                     'TestRollbackRevalidatesCurrentAuthorityAndFencesOldPlans', 'TestReleaseSwitchLostAckRecoversExactLedgerTarget',
                     'TestPluginPublicationCrash/published', 'TestPluginPublicationCrash/staged', 'TestPluginPublicationCrash/registered'}
