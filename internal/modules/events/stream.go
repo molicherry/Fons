@@ -38,6 +38,7 @@ func OutboxMigration(pg bool) storage.Migration {
 		ddl = outPG
 	}
 	return storage.Migration{Owner: "fons.outbox", ID: "0001", SQL: ddl + `
+ALTER TABLE event_subscriptions ADD COLUMN acknowledged_sequence BIGINT NOT NULL DEFAULT 0 CHECK (acknowledged_sequence>=0);
 CREATE TABLE event_capacity(slot INTEGER PRIMARY KEY CHECK(slot=1),streams INTEGER NOT NULL CHECK(streams BETWEEN 0 AND 256),events INTEGER NOT NULL CHECK(events BETWEEN 0 AND 32768));
 INSERT INTO event_capacity VALUES(1,0,0);
 CREATE UNIQUE INDEX event_one_retirement ON event_retirements(app_id,source_namespace,stream_id) WHERE state='pending';

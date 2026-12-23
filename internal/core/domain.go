@@ -176,24 +176,28 @@ func (d *Domain) run(ctx context.Context, read bool, fn func(context.Context, st
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	release, err := d.budget.enter(ctx)
-	if err != nil {
-		return err
-	}
-	defer release()
-	release, err = d.host.host.enter(ctx)
-	if err != nil {
-		return err
-	}
-	defer release()
+	// A queued reader must not reserve a transaction slot needed by a
+	// writer that already holds the gate (e.g. migration during refresh).
 	return d.host.Shared(ctx, func(c context.Context) error {
 		if err := d.ready(); err != nil {
+			return err
+		}
+		release, err := d.budget.enter(c)
+		if err != nil {
+			return err
+		}
+		defer release()
+		release, err = d.host.host.enter(c)
+		if err != nil {
+			return err
+		}
+		defer release()
+		if err = d.ready(); err != nil {
 			return err
 		}
 		c, done := context.WithTimeout(c, 3*time.Second)
 		defer done()
 		c = context.WithValue(c, transactionScope{}, true)
-		var err error
 		if read {
 			err = d.db.Read(c, fn)
 		} else {
@@ -243,6 +247,25 @@ func (d *Domain) Engine(repo control.Repository, cmd Command, opts Options) (*En
 type Dependency struct {
 	OwnerID, ContractID, Kind, Resource, Version, SourceID, Generation string
 	DisplayOnly                                                        bool
+}
+
+// UpdateConstrained admits an owner plan only when its declared strong
+// dependencies can be protected by this target transaction. Display-only
+// fields must never select a write or be used as a precondition.
+func (d *Domain) UpdateConstrained(ctx context.Context, deps []Dependency, fn func(context.Context, storage.Tx) error) error {
+	if len(deps) > 64 {
+		return fault.New("RESOURCE_EXHAUSTED", "dependency.count")
+	}
+	captured := append([]Dependency(nil), deps...)
+	if e := d.ValidateDependencies(captured); e != nil {
+		return e
+	}
+	return d.Update(ctx, func(c context.Context, tx storage.Tx) error {
+		if e := d.ValidateDependencies(captured); e != nil {
+			return e
+		}
+		return fn(c, tx)
+	})
 }
 
 func (d *Domain) ValidateDependencies(deps []Dependency) error {

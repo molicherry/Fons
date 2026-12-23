@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"fons.dev/fons/internal/storage"
-	"fons.dev/fons/internal/testdb"
+	"fons.dev/fons/internal/testdb/pgtest"
 )
 
 const app = "test.app"
@@ -63,7 +63,7 @@ func awaitRelease(t *testing.T, c *pgx.Conn) {
 	}
 }
 func TestPrimaryHandover(t *testing.T) {
-	dsn := testdb.Postgres(t)
+	dsn := pgtest.Postgres(t)
 	h1 := primary(t, dsn, true)
 	c := observer(t, dsn)
 	ctx := t.Context()
@@ -167,7 +167,7 @@ func TestPrimaryHandover(t *testing.T) {
 
 func TestSourceFencing(t *testing.T) {
 	ctx := t.Context()
-	dsn := testdb.Postgres(t)
+	dsn := pgtest.Postgres(t)
 	old := storage.Ownership{AppID: app, HostEpoch: id(), OwnerTerm: 1, OwnerLineage: id()}
 	a, e := OpenSource(ctx, dsn, old, "", true)
 	if e != nil {
@@ -233,7 +233,7 @@ func (c *missingReply) Read(p []byte) (int, error) {
 
 func TestLostHandoverCommit(t *testing.T) {
 	ctx := t.Context()
-	dsn := testdb.Postgres(t)
+	dsn := pgtest.Postgres(t)
 	h := primary(t, dsn, true)
 	h.Close()
 	config, err := pgx.ParseConfig(dsn)
@@ -270,7 +270,7 @@ func TestLostHandoverCommit(t *testing.T) {
 
 func TestTransactionsAndInventory(t *testing.T) {
 	ctx := t.Context()
-	dsn := testdb.Postgres(t)
+	dsn := pgtest.Postgres(t)
 	s := primary(t, dsn, true)
 	epoch := s.own.HostEpoch
 	m := []storage.Migration{{Owner: "app", ID: "1", SQL: "CREATE TABLE private_data(v TEXT)"}}

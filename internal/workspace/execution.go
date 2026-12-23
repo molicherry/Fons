@@ -1,0 +1,239 @@
+//go:build fons_data
+
+package workspace
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"fons.dev/fons/internal/core"
+	"fons.dev/fons/internal/fault"
+	"fons.dev/fons/internal/modules/events"
+	ex "fons.dev/fons/internal/modules/execution"
+	"fons.dev/fons/internal/storage"
+)
+
+func decimal(n int64) string { return strconv.FormatInt(n, 10) }
+
+type executionServices struct {
+	running atomic.Int32
+	errors  atomic.Int64
+}
+
+func (h *Host) workers(ctx context.Context) <-chan struct{} {
+	done := make(chan struct{})
+	if !h.config.Events && !h.config.Tasks {
+		close(done)
+		return done
+	}
+	var wg sync.WaitGroup
+	launch := func(step func(context.Context) error) {
+		h.data.execution.running.Add(1)
+		wg.Go(func() {
+			defer h.data.execution.running.Add(-1)
+			timer := time.NewTicker(250 * time.Millisecond)
+			defer timer.Stop()
+			for ctx.Err() == nil {
+				if err := step(ctx); err != nil && ctx.Err() == nil {
+					h.data.execution.errors.Add(1)
+				}
+				select {
+				case <-ctx.Done():
+					return
+				case <-timer.C:
+				}
+			}
+		})
+	}
+	if h.config.Events {
+		launch(h.pumpEvents)
+	}
+	if h.config.Tasks {
+		launch(h.pumpTasks)
+	}
+	go func() { wg.Wait(); close(done) }()
+	return done
+}
+func (h *Host) pumpTasks(ctx context.Context) error {
+	q := h.queue()
+	var errs []error
+	if _, e := q.RecoverOne(ctx); e != nil {
+		errs = append(errs, e)
+	}
+	due, e := q.Due(ctx)
+	if e != nil {
+		return e
+	}
+	for _, id := range due {
+		if _, e = q.Scan(ctx, id); e != nil {
+			errs = append(errs, e)
+		}
+	}
+	for range ex.Batch {
+		a, e := q.Claim(ctx)
+		if e != nil {
+			return e
+		}
+		if a == nil {
+			break
+		}
+		if e = q.RunLocal(ctx, *a, counterEffect); e != nil {
+			return e
+		}
+	}
+	return errors.Join(errs...)
+}
+func (h *Host) sourceIDs(ctx context.Context) ([]string, error) {
+	ids := []string{"primary"}
+	if r := h.data.registry; r != nil {
+		status, e := r.Status(ctx)
+		if e != nil {
+			return nil, e
+		}
+		for _, s := range status.Sources {
+			if s.ID != "primary" && s.State == "ready" {
+				ids = append(ids, s.ID)
+			}
+		}
+	}
+	return ids, nil
+}
+
+func (h *Host) eventSource(ctx context.Context, id string) (*core.Domain, error) {
+	if id == "primary" {
+		return h.primary, h.primary.Check(ctx)
+	}
+	if h.data.registry == nil {
+		return nil, invalid("source")
+	}
+	return h.data.registry.Domain(ctx, id)
+}
+
+func (h *Host) pumpEvents(ctx context.Context) error {
+	ids, e := h.sourceIDs(ctx)
+	if e != nil {
+		return e
+	}
+	var errs []error
+	for _, id := range ids {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		d, e := h.eventSource(ctx, id)
+		if e != nil {
+			errs = append(errs, e)
+			continue
+		}
+		out, in := events.Outbox{Source: d}, h.inbox(d)
+		for range ex.Batch {
+			claim, e := out.Claim(ctx)
+			if e != nil {
+				errs = append(errs, e)
+				break
+			}
+			if claim == nil {
+				break
+			}
+			deliveryErr := in.Consume(ctx, *claim)
+			ackErr := out.Finish(ctx, *claim, deliveryErr)
+			if deliveryErr != nil || ackErr != nil {
+				errs = append(errs, deliveryErr, ackErr)
+				break
+			}
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func (h *Host) executionStatus(c context.Context) (any, error) {
+	result := map[string]any{"workers": h.data.execution.running.Load(), "worker_errors": decimal(h.data.execution.errors.Load())}
+	e := h.primary.Read(c, func(x context.Context, tx storage.Tx) error {
+		if h.config.Events {
+			var count int64
+			if e := tx.QueryRow(x, `SELECT COALESCE(SUM(saved),0) FROM example_event_counts WHERE app_id=?`, h.config.App).Scan(&count); e != nil {
+				return e
+			}
+			result["event_effects"] = decimal(count)
+		}
+		if h.config.Tasks {
+			var effects, revision, expires, active, retained int64
+			if e := tx.QueryRow(x, `SELECT increments,revision,expires_at,active,retained FROM example_counter,example_counter_grant,task_capacity WHERE example_counter.slot=1 AND example_counter_grant.slot=1 AND task_capacity.slot=1`).Scan(&effects, &revision, &expires, &active, &retained); e != nil {
+				return e
+			}
+			result["task_effects"] = decimal(effects)
+			result["grant_revision"] = decimal(revision)
+			result["grant_expires_at_ms"] = decimal(expires)
+			result["active_tasks"] = decimal(active)
+			result["retained_tasks"] = decimal(retained)
+		}
+		return nil
+	})
+	return result, e
+}
+func (h *Host) executionCall(c context.Context, method string, raw json.RawMessage) (any, error) {
+	if method == "execution.status" {
+		if !h.config.Events && !h.config.Tasks {
+			return nil, disabled()
+		}
+		if e := decode(raw, &struct{}{}); e != nil {
+			return nil, e
+		}
+		return h.executionStatus(c)
+	}
+	if strings.HasPrefix(method, "task.") {
+		if !h.config.Tasks {
+			return nil, disabled()
+		}
+		return h.taskCall(c, method, raw)
+	}
+	if !h.config.Events {
+		return nil, disabled()
+	}
+	switch method {
+	case "event.retire":
+		var v struct {
+			ID        string `json:"source_id"`
+			Operation string `json:"operation_id"`
+			Floor     int64  `json:"new_floor,string"`
+		}
+		if e := decode(raw, &v); e != nil {
+			return nil, e
+		}
+		d, e := h.eventSource(c, v.ID)
+		if e != nil {
+			return nil, e
+		}
+		out := events.Outbox{Source: d}
+		if e = out.Retire(c, recordStream, v.Operation, v.Floor, map[string]events.Inbox{recordConsumer: h.inbox(d)}); e != nil {
+			return nil, e
+		}
+		return map[string]string{"confirmed_floor": decimal(v.Floor)}, nil
+	case "event.status":
+		var v struct {
+			ID string `json:"source_id"`
+		}
+		if e := decode(raw, &v); e != nil {
+			return nil, e
+		}
+		d, e := h.eventSource(c, v.ID)
+		if e != nil {
+			return nil, e
+		}
+		var last, floor, ack, failed int64
+		e = d.Read(c, func(x context.Context, tx storage.Tx) error {
+			if e := tx.QueryRow(x, `SELECT e.last_sequence,e.retention_floor,s.acknowledged_sequence FROM event_streams e JOIN event_subscriptions s ON e.app_id=s.app_id AND e.source_namespace=s.source_namespace AND e.stream_id=s.stream_id WHERE e.app_id=? AND e.source_namespace=? AND e.stream_id=? AND s.consumer_id=?`, d.AppID(), d.Namespace(), recordStream, recordConsumer).Scan(&last, &floor, &ack); e != nil {
+				return e
+			}
+			return tx.QueryRow(x, `SELECT COUNT(*) FROM outbox_deliveries WHERE app_id=? AND source_namespace=? AND consumer_id=? AND state='failed'`, d.AppID(), d.Namespace(), recordConsumer).Scan(&failed)
+		})
+		return map[string]string{"last_sequence": decimal(last), "retention_floor": decimal(floor), "acknowledged_sequence": decimal(ack), "failed": decimal(failed)}, e
+	default:
+		return nil, fault.New("NOT_FOUND", "workspace.event")
+	}
+}

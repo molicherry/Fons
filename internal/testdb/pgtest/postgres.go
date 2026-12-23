@@ -1,8 +1,8 @@
 //go:build fons_data
 
-// Package testdb allocates disposable databases under an explicitly supplied
+// Package pgtest allocates disposable databases under an explicitly supplied
 // test cluster. Tests never initialize or drop the supplied database itself.
-package testdb
+package pgtest
 
 import (
 	"context"

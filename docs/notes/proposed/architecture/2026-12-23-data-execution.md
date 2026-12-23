@@ -18,6 +18,14 @@ Ordered subscriptions replay complete history. A cleanup request must split at a
 
 Redis 8 rejects CONFIG in Lua. Probe the controlled settings before access, check the process ID and writer again in the script, and commit all fact changes with one final HSET. Administrative configuration is fixed while writers run. One bounded read-only probe can distinguish a stale pool connection after restart. A cache miss reserves a field during a source reread. Expiration or a competing rebuild supersedes that reservation.
 
+Each business store has an immutable command-window route so an old receipt is looked up at the original source. Initialize ordered consumers before advertising a new generation. Acquire the Host gate before transaction permits to avoid starving an exclusive switch behind waiting readers. Expose explicit cache display reads, a separate fact identity reserved in SQL and a manual writer inspection and takeover protocol. Use bounded task and event workers only when selected. The example uses a deployment grant for a local counter and never accepts a caller-provided effect or arbitrary target address.
+
+Scanning every older delivery for each pending event can grow quadratically. Keep the last confirmed sequence per ordered subscription in the same transaction as its ACK. Claim only its next event. A mismatched event, source, stream, claim or sequence rolls back both updates. Validate monotonicity under concurrent delivery, retirement and process termination.
+
+An integrated PostgreSQL task failed inspection because JSONB reformats valid objects. Strictly decode the declared resource and input and compare their fields. Validate the same content in both primary stores, including wrong-scope and extra-field rejections.
+
+A race-enabled integration run caught a clean restart racing PostgreSQL socket teardown. Explicitly release the fixed advisory slot and wait for the database reply after worker, pool and monitor drain. On transport failure the next process must still acquire the real lock. Do not hide an occupied slot with a delayed startup or an unverified ready state.
+
 ## Alternatives considered
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.

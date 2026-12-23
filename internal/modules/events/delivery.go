@@ -29,9 +29,10 @@ func (o Outbox) Claim(ctx context.Context) (delivery *Delivery, err error) {
 		e := &d.Event
 		var payload, oldID, state string
 		err := tx.QueryRow(c, `SELECT e.app_id,e.source_namespace,e.event_id,e.stream_id,e.stream_sequence,e.owner_id,e.event_contract,e.contract_version,COALESCE(e.aggregate_key,''),COALESCE(e.aggregate_revision,0),e.payload,e.payload_digest,e.created_at,d.consumer_id,d.attempt,COALESCE(d.claim_id,''),d.state
-   FROM outbox_deliveries d JOIN outbox_events e ON e.app_id=d.app_id AND e.source_namespace=d.source_namespace AND e.event_id=d.event_id
+   FROM event_subscriptions s JOIN outbox_events e ON e.app_id=s.app_id AND e.source_namespace=s.source_namespace AND e.stream_id=s.stream_id AND e.stream_sequence=CASE WHEN s.acknowledged_sequence<9223372036854775807 THEN s.acknowledged_sequence+1 END
+   JOIN outbox_deliveries d ON e.app_id=d.app_id AND e.source_namespace=d.source_namespace AND e.event_id=d.event_id AND d.consumer_id=s.consumer_id
    WHERE d.app_id=? AND d.source_namespace=? AND ((d.state='pending' AND d.next_attempt_at<=?) OR (d.state='dispatching' AND (d.claim_deadline<=? OR d.claim_epoch<>? OR d.claim_term<>? OR d.claim_lineage<>?)))
-   AND NOT EXISTS (SELECT 1 FROM outbox_events p JOIN outbox_deliveries u ON u.app_id=p.app_id AND p.source_namespace=u.source_namespace AND p.event_id=u.event_id WHERE p.app_id=e.app_id AND p.source_namespace=e.source_namespace AND p.stream_id=e.stream_id AND p.stream_sequence<e.stream_sequence AND u.consumer_id=d.consumer_id AND u.state<>'acknowledged')
+   AND s.state IN ('active','draining')
    ORDER BY d.next_attempt_at,e.stream_id,e.stream_sequence,d.consumer_id LIMIT 1`, own.AppID, o.Source.Namespace(), now, now, own.HostEpoch, own.OwnerTerm, own.OwnerLineage).Scan(&e.App, &e.Namespace, &e.ID, &e.Stream, &e.Sequence, &e.Owner, &e.Contract, &e.Version, &e.Resource, &e.Revision, &payload, &e.Digest, &e.Created, &d.Consumer, &d.Attempt, &oldID, &state)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
@@ -86,7 +87,14 @@ func (o Outbox) Finish(ctx context.Context, d Delivery, sendErr error) error {
 		}
 	}
 	return o.Source.Update(ctx, func(c context.Context, tx storage.Tx) error {
-		return ex.Changed(tx.Exec(c, `UPDATE outbox_deliveries SET state=?,acknowledged_at=?,last_error_code=?,next_attempt_at=? WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state='dispatching' AND attempt=? AND claim_id=? AND claim_lineage=? AND claim_term=? AND claim_epoch=?`, state, ack, code, next, e.App, e.Namespace, e.ID, d.Consumer, d.Attempt, d.ClaimID, own.OwnerLineage, own.OwnerTerm, own.HostEpoch))
+		err := ex.Changed(tx.Exec(c, `UPDATE outbox_deliveries SET state=?,acknowledged_at=?,last_error_code=?,next_attempt_at=? WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state='dispatching' AND attempt=? AND claim_id=? AND claim_lineage=? AND claim_term=? AND claim_epoch=?`, state, ack, code, next, e.App, e.Namespace, e.ID, d.Consumer, d.Attempt, d.ClaimID, own.OwnerLineage, own.OwnerTerm, own.HostEpoch))
+		if err != nil || sendErr != nil {
+			return err
+		}
+		if e.Sequence < 1 {
+			return fault.New("CONFLICT", "event.sequence")
+		}
+		return ex.Changed(tx.Exec(c, `UPDATE event_subscriptions SET acknowledged_sequence=? WHERE app_id=? AND source_namespace=? AND stream_id=? AND consumer_id=? AND acknowledged_sequence=? AND EXISTS (SELECT 1 FROM outbox_events WHERE app_id=? AND source_namespace=? AND stream_id=? AND event_id=? AND stream_sequence=? AND payload_digest=?)`, e.Sequence, e.App, e.Namespace, e.Stream, d.Consumer, e.Sequence-1, e.App, e.Namespace, e.Stream, e.ID, e.Sequence, e.Digest))
 	})
 }
 

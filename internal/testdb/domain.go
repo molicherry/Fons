@@ -11,6 +11,7 @@ import (
 	"fons.dev/fons/internal/storage"
 	"fons.dev/fons/internal/storage/postgres"
 	"fons.dev/fons/internal/storage/sqlite"
+	"fons.dev/fons/internal/testdb/pgtest"
 )
 
 func Location(t testing.TB, pg bool) string {
@@ -49,3 +50,5 @@ func Count(t testing.TB, d *core.Domain, query string, want int, args ...any) {
 		t.Fatalf("%s got %d, want %d, err %v", query, n, want, err)
 	}
 }
+
+func Postgres(t testing.TB) string { t.Helper(); return pgtest.Postgres(t) }

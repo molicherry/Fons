@@ -288,12 +288,23 @@ func (s *Store) Verify(ctx context.Context) error {
 func (s *Store) Close() error {
 	var err error
 	s.once.Do(func() {
-		s.lost.Store(true)
+		lost := s.lost.Swap(true)
 		close(s.stopped)
 		<-s.done
 		err = s.db.Close()
 		if s.keeper != nil {
 			s.permit <- struct{}{}
+			// A TCP close can complete before the server releases its advisory
+			// lock. Confirm a clean release before the next local startup.
+			if !lost && !s.keeper.IsClosed() {
+				ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+				var released bool
+				e := s.keeper.QueryRow(ctx, `SELECT pg_advisory_unlock($1,1)`, int32(lockClass)).Scan(&released)
+				cancel()
+				if e != nil || !released {
+					err = errors.Join(err, storage.ErrOwnershipLost)
+				}
+			}
 			closeSession(s.keeper)
 			<-s.permit
 		}

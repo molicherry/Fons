@@ -74,6 +74,8 @@ type Options struct {
 	Resolve func(string) string
 	// Prepare applies the application's complete, fixed target inventory.
 	Prepare func(context.Context, storage.Database) error
+	// OnAttach prepares owner subscriptions before making a generation visible.
+	OnAttach func(context.Context, *core.Domain) error
 }
 type Registry struct {
 	gate     *core.Admission
@@ -212,6 +214,12 @@ func (r *Registry) connect(c context.Context, s *physical) error {
 	}
 	if err = db.Barrier(t); err != nil {
 		return err
+	}
+	if r.opts.OnAttach != nil {
+		if err = r.opts.OnAttach(t, domain); err != nil {
+			domain.Stop()
+			return err
+		}
 	}
 	// Only now is the candidate eligible. Old handles never point at it.
 	if s.db != nil {
