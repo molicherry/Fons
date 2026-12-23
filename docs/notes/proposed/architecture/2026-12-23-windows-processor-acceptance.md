@@ -20,6 +20,10 @@ A portable rename alone cannot establish no-replace or persistence semantics on 
 
 Reject emulation, missing cases and skips. Exercise real files, locks, alternate accounts, case, long paths, occupied and cross-volume paths, malformed artifacts, WAL, upgrades, command receipts and real query imports on the Windows runner. Recheck the untagged profile.
 
+## Initial native result
+
+[Run 51354194343](https://github.com/molicherry/Fons/actions/runs/51354194343) passed F1 but failed the occupied-directory test. A metadata-only handle permitting rename did not exercise the intended share conflict. The fixture requests actual read access, verifies a sharing or access denial and then retries after close.
+
 ## Risks
 
 Process kills test interruption, not physical power loss or every filesystem. A platform or device that cannot confirm the required flush must reject publication. The broader ARM64 and distribution gates remain separate.

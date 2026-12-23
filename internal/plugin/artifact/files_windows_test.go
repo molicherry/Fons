@@ -35,15 +35,17 @@ func TestWindowsProcessorPrivatePublication(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	held, err := windows.CreateFile(name, windows.FILE_READ_ATTRIBUTES,
+	// NTFS permits metadata-only handles to survive a rename. Request
+	// directory listing access so the no-delete sharing mode participates.
+	held, err := windows.CreateFile(name, windows.GENERIC_READ,
 		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	moveErr := publishDirectory(stage, dest)
 	_ = windows.CloseHandle(held)
-	if moveErr == nil {
-		t.Fatal("moved a directory held without delete sharing")
+	if !errors.Is(moveErr, windows.ERROR_SHARING_VIOLATION) && !errors.Is(moveErr, windows.ERROR_ACCESS_DENIED) {
+		t.Fatalf("expected sharing conflict for a directory held open for reading, got %v", moveErr)
 	}
 	if err = publishDirectory(stage, dest); err != nil {
 		t.Fatalf("long path publication: %v", err)
