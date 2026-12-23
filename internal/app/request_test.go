@@ -15,7 +15,7 @@ import (
 )
 
 func TestLostControlConfirmationPreservesOriginalOperation(t *testing.T) {
-	for _, method := range []string{"command.invoke", "module.set", "database.migrate", "host.status"} {
+	for _, method := range []string{"command.invoke", "module.set", "database.migrate", "plugin.apply", "host.status"} {
 		t.Run(method, func(t *testing.T) {
 			dir, err := os.MkdirTemp("", "f1-rpc-")
 			if err != nil {

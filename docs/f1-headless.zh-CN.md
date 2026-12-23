@@ -6,6 +6,8 @@ F1 现已有可运行的本地应用：初始化 SQLite、启动单个前台 Hos
 
 维护者于 2026-11-06 明确当前产品没有 ARM64 要求，故暂缓 ARM64。Linux amd64 与 Windows Server 2022 amd64 现已通过[原生 CI 执行](https://github.com/molicherry/Fons/actions/runs/43073428294)，包括普通账户 SID／ACL 拒绝用例。两个 ARM64 目标均暂缓，F0 原 Windows arm64 结果保留 blocked。本次限定范围交付不等于原四平台 F1/F3/F4 退出条件全部满足，也不改写历史证据。
 
+本文针对默认构建和第 1 版数据库结构。[可选处理器](f2a-processors.zh-CN.md)需要单独构建并显式执行单向升级。请为该示例使用新数据库。
+
 ## 运行应用
 
 使用 **Go 1.26.0**、本地文件系统和根 `go.mod`／`go.sum` 锁定的依赖。根模块独立于 `prototypes/f0`。Node.js 22+ 仅用于开发验证；以下 Python 3 只从 JSON 响应提取 ID，不是 Host 依赖。

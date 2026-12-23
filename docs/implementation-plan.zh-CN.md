@@ -2,9 +2,9 @@
 
 [English](implementation-plan.md) | 简体中文
 
-更新日期：2026-10-31。依据：[项目设计方案 v0.3](design.zh-CN.md)、[架构约束](architecture-constraints.zh-CN.md)与[详细设计](detailed-design/README.zh-CN.md)。
+更新于 2026-12-23，依据[项目设计方案 v0.3](design.zh-CN.md)、[架构约束](architecture-constraints.zh-CN.md)与[详细设计](detailed-design/README.zh-CN.md)。
 
-设计基线规定下列目标批次。截至 2026-11-06，仓库已有一次性 F0 实验和首个可运行的 F1 SQLite 无界面应用；已执行范围与缺口见 [F1 验收映射](f1-acceptance.zh-CN.md)。这不表示已有公共 SDK、发行制品或四平台全部验收。每批代码都交付使用样例、行为测试和证据，目录或接口数量不能代替进度。
+设计基线规定下列目标批次。截至 2026-12-23，仓库已有一次性 F0 实验、默认的 [F1 SQLite 业务闭环和并发竞争测量](f1-acceptance.zh-CN.md)，以及 Linux amd64 的 [F2a 可选处理器](f2a-processors.zh-CN.md)。ABI 冻结、公共 SDK、发行资格及更广的平台验收仍待完成。每批代码都交付使用样例、行为测试和证据。
 
 各开发批次遵守 [工程开发与决策记录规范](development.zh-CN.md)：非平凡决定先检索并维护相应笔记，实际完成与验证后再更新状态。公共规范及其开发检查已经加入仓库，不代表 F0 风险原型或框架功能已经完成。
 

@@ -6,6 +6,8 @@ F1 now has a runnable local application: initialize SQLite, start one foreground
 
 The maintainer deferred ARM64 on 2026-11-06 because the current product does not target it. Linux amd64 and Windows Server 2022 amd64 now have passing native [CI execution](https://github.com/molicherry/Fons/actions/runs/43073428294), including the ordinary-account SID/ACL denial case. Both ARM64 targets are deferred. F0's original Windows arm64 result remains blocked. This scoped delivery does not establish the original four-platform F1/F3/F4 exit conditions or change historical evidence.
 
+This guide covers the default schema 1 build. [Optional processors](f2a-processors.md) need a separate build and an explicit, one-way schema upgrade. Use a fresh database for that example.
+
 ## Run the application
 
 Use **Go 1.26.0**, a local filesystem, and the locked dependencies in the root `go.mod`/`go.sum`. The root module is independent of `prototypes/f0`. Node.js 22+ is needed only for development verification. Python 3 below only extracts an ID from a JSON response; it is not a Host dependency.

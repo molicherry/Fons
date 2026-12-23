@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -34,6 +35,7 @@ type host struct {
 	db          storage.Database
 	repo        control.Repository
 	engine      *core.Engine
+	processors  processorHost
 	manager     *lifecycle.Manager
 	server      *controlwire.Server
 	recovery    bool
@@ -43,7 +45,26 @@ type host struct {
 	stop        chan time.Duration
 }
 
+type processorHost interface {
+	Start(context.Context, *core.Engine, bool) error
+	Ready() bool
+	Status(context.Context) (any, error)
+	Apply(context.Context, json.RawMessage) (control.Operation, error)
+	Close(context.Context) error
+}
+
 func Run(ctx context.Context, configPath string, recovery bool) error {
+	return runHost(ctx, configPath, recovery, false)
+}
+
+func RunProcessors(ctx context.Context, configPath string, recovery bool) error {
+	if !ProcessorSupport {
+		return fault.New("UNSUPPORTED_VERSION", "plugin.unavailable")
+	}
+	return runHost(ctx, configPath, recovery, true)
+}
+
+func runHost(ctx context.Context, configPath string, recovery, processors bool) (exitErr error) {
 	c, err := LoadConfig(configPath)
 	if err != nil {
 		return err
@@ -53,15 +74,32 @@ func Run(ctx context.Context, configPath string, recovery bool) error {
 		return ownershipError(err)
 	}
 	defer lock.Close()
-	startCtx, cancelStart := context.WithTimeout(ctx, 10*time.Second)
+	startBudget := 10 * time.Second
+	if processors {
+		startBudget = 45 * time.Second
+	}
+	startCtx, cancelStart := context.WithTimeout(ctx, startBudget)
 	db, err := sqlite.Open(startCtx, lock.Database(), c.AppID, false)
 	if err != nil {
 		cancelStart()
 		return err
 	}
 	defer db.Close()
-	repo := sqlite.NewControl(db)
-	if recovery {
+	var repo control.Repository = sqlite.NewControl(db)
+	var extensions processorHost
+	var planner core.Planner
+	if processors {
+		repo, extensions, planner, err = openProcessors(startCtx, db, lock.Database(), recovery)
+		if err != nil {
+			cancelStart()
+			return err
+		}
+		defer func() {
+			cleanup, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			exitErr = errors.Join(exitErr, extensions.Close(cleanup))
+		}()
+	} else if recovery {
 		if err = sqlite.ControlCompatible(startCtx, db); err != nil {
 			cancelStart()
 			return err
@@ -81,12 +119,12 @@ func Run(ctx context.Context, configPath string, recovery bool) error {
 		cancelStart()
 		return err
 	}
-	engine, err := core.NewEngine(db, repo, headless.NewCommand(), core.Options{Queries: headless.Queries(), Repositories: headless.Repositories(), IdempotencyScope: "deployment:local", Policy: func(context.Context, string, json.RawMessage) error { return nil }})
+	engine, err := core.NewEngine(db, repo, headless.NewCommand(), core.Options{Queries: headless.Queries(), Repositories: headless.Repositories(), IdempotencyScope: "deployment:local", Policy: headless.DeploymentPolicy, Planner: planner})
 	if err != nil {
 		cancelStart()
 		return err
 	}
-	h := &host{db: db, repo: repo, engine: engine, manager: manager, recovery: recovery, state: "recovering", coordinator: make(chan struct{}, 1), stop: make(chan time.Duration, 1)}
+	h := &host{db: db, repo: repo, engine: engine, processors: extensions, manager: manager, recovery: recovery, state: "recovering", coordinator: make(chan struct{}, 1), stop: make(chan time.Duration, 1)}
 	lifetime, cancelLifetime := context.WithCancel(context.Background())
 	defer cancelLifetime()
 	modules, err := repo.Modules(startCtx)
@@ -107,6 +145,9 @@ func Run(ctx context.Context, configPath string, recovery bool) error {
 	}
 	if err == nil {
 		err = h.persistObservations(startCtx)
+	}
+	if err == nil && extensions != nil {
+		err = extensions.Start(startCtx, engine, recovery)
 	}
 	if err == nil && !recovery {
 		err = h.reconcile(startCtx)
@@ -222,6 +263,9 @@ func (h *host) reconcile(ctx context.Context) error {
 		return err
 	}
 	for _, op := range ops {
+		if h.processors != nil && strings.HasPrefix(op.Kind, "plugin.") {
+			continue
+		}
 		if op.Kind != "module.set" {
 			if _, err = h.repo.FinishOperation(ctx, op.OperationID, "failed", "recovery-retry-maintenance", "INTERNAL"); err != nil {
 				return err
@@ -288,7 +332,11 @@ func (h *host) status(ctx context.Context, moduleID string) (any, error) {
 		mods = filtered
 	}
 	own := h.db.Ownership()
-	return map[string]any{"state": h.getState(), "recovery": h.recovery, "app_id": own.AppID, "host_epoch": own.HostEpoch, "owner_term": strconv.FormatInt(own.OwnerTerm, 10), "storage_identity": own.StorageIdentity, "generation": h.engine.Generation(), "modules": mods, "runtime": h.manager.Snapshot()}, nil
+	status := map[string]any{"state": h.getState(), "recovery": h.recovery, "app_id": own.AppID, "host_epoch": own.HostEpoch, "owner_term": strconv.FormatInt(own.OwnerTerm, 10), "storage_identity": own.StorageIdentity, "generation": h.engine.Generation(), "modules": mods, "runtime": h.manager.Snapshot()}
+	if h.processors != nil {
+		status["processors_ready"] = h.processors.Ready()
+	}
+	return status, nil
 }
 
 func params(raw json.RawMessage, target any) error {
@@ -416,6 +464,27 @@ func (h *host) handleRequest(ctx context.Context, r controlwire.Request) (any, e
 			return nil, err
 		}
 		return h.changeModule(ctx, p)
+	case "plugin.status", "plugin.apply":
+		if h.processors == nil {
+			return nil, fault.New("UNSUPPORTED_VERSION", "plugin.unavailable")
+		}
+		if r.Method == "plugin.status" {
+			if err := params(r.Params, &struct{}{}); err != nil {
+				return nil, err
+			}
+			return h.processors.Status(ctx)
+		}
+		select {
+		case h.coordinator <- struct{}{}:
+			defer func() { <-h.coordinator }()
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		if state := h.getState(); state != "ready" && state != "recovering" {
+			return nil, fault.New("NOT_READY", "host.unavailable")
+		}
+		op, err := h.processors.Apply(ctx, r.Params)
+		return op, ownershipError(err)
 	case "operation.get":
 		var p struct {
 			OperationID string `json:"operation_id"`
@@ -478,6 +547,9 @@ func (h *host) handleRequest(ctx context.Context, r controlwire.Request) (any, e
 		}
 		return h.engine.Query(ctx, p.Input)
 	case "database.migrate":
+		if h.processors != nil {
+			return nil, fault.New("UNSUPPORTED_VERSION", "plugin.maintenance")
+		}
 		var p struct {
 			SourceID    string `json:"source_id"`
 			Owner       string `json:"owner"`

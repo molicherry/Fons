@@ -106,6 +106,9 @@ func MigrateOffline(ctx context.Context, configPath, source, owner, operationID 
 		return control.Operation{}, err
 	}
 	defer db.Close()
+	if err = sqlite.ControlCompatible(ctx, db); err != nil {
+		return control.Operation{}, err
+	}
 	op, err := performMigrate(ctx, db, sqlite.NewControl(db), source, owner, operationID)
 	return op, ownershipError(err)
 }

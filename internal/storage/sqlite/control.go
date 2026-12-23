@@ -32,13 +32,17 @@ func ControlMigrations() []storage.Migration {
 // and repair module selections. A bad control schema still needs offline
 // maintenance; it cannot safely serve management requests using guessed DDL.
 func ControlCompatible(ctx context.Context, db storage.Database) error {
+	return controlCompatible(ctx, db, 1)
+}
+
+func controlCompatible(ctx context.Context, db storage.Database, schemaVersion int64) error {
 	return db.Read(ctx, func(ctx context.Context, tx storage.Tx) error {
 		var app string
 		var schema int64
 		if err := tx.QueryRow(ctx, `SELECT app_id,framework_schema FROM fons_meta WHERE slot=1`).Scan(&app, &schema); err != nil {
 			return err
 		}
-		if app != db.AppID() || schema != 1 {
+		if app != db.AppID() || schema != schemaVersion {
 			return fault.New("UNSUPPORTED_VERSION", "control.schema")
 		}
 		rows, err := tx.Query(ctx, `SELECT app_id,source_id,migration_id,checksum,state FROM schema_migrations WHERE owner='fons.control' ORDER BY migration_id`)

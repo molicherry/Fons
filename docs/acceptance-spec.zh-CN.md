@@ -2,6 +2,8 @@
 
 [English](acceptance-spec.md) | 简体中文
 
+实测覆盖与剩余缺口见 [F1 SQLite](f1-acceptance.zh-CN.md) 和 [F2a 本地处理器](f2a-processors.zh-CN.md)。下文描述完整的目标矩阵。
+
 | 项目 | 内容 |
 | --- | --- |
 | 文档标识 | FONS-ACCEPTANCE |

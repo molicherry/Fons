@@ -2,6 +2,8 @@
 
 English | [简体中文](plugins.zh-CN.md)
 
+The [runnable Linux amd64 profile](../f2a-processors.md) identifies the implemented subset, including its owner contracts, allowed imports and resource limits. This document continues to describe the broader design.
+
 | Item | Content |
 | --- | --- |
 | Document ID | FONS-DD-PLUGINS |

@@ -117,6 +117,11 @@ func (s *readSession) Query(caller context.Context, id string, raw json.RawMessa
 		return nil, fault.New("INVALID_ARGUMENT", "query.session-closed")
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
+	// Preserve the trusted session identity. Only propagate our own gate
+	// marker so an owner callback cannot upgrade a shared import to control.
+	if h, ok := caller.Value(gateContextKey{}).(heldGate); ok && h.engine == s.engine {
+		ctx = context.WithValue(ctx, gateContextKey{}, h)
+	}
 	stop := context.AfterFunc(caller, cancel)
 	defer func() { stop(); cancel() }()
 	if err := caller.Err(); err != nil {

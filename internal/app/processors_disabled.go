@@ -1,0 +1,18 @@
+//go:build !fons_wasm || !linux
+
+package app
+
+import (
+	"context"
+
+	"fons.dev/fons/internal/control"
+	"fons.dev/fons/internal/core"
+	"fons.dev/fons/internal/fault"
+	"fons.dev/fons/internal/storage"
+)
+
+const ProcessorSupport = false
+
+func openProcessors(context.Context, storage.Database, string, bool) (control.Repository, processorHost, core.Planner, error) {
+	return nil, nil, nil, fault.New("UNSUPPORTED_VERSION", "plugin.unavailable")
+}

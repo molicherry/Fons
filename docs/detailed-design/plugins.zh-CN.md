@@ -2,6 +2,8 @@
 
 [English](plugins.md) | 简体中文
 
+[Linux amd64 可运行版](../f2a-processors.zh-CN.md)列出了已实现的范围，包括 owner 契约、允许导入的函数和资源上限。本文保留更广的设计目标。
+
 | 项目 | 内容 |
 | --- | --- |
 | 文档标识 | FONS-DD-PLUGINS |

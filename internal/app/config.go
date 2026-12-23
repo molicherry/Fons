@@ -103,8 +103,12 @@ func seed(ctx context.Context, repo control.Repository) error {
 	if err != nil {
 		return err
 	}
+	return repo.Seed(ctx, seedFor(r))
+}
+
+func seedFor(r string) control.Seed {
 	d := headless.NewCommand().Declaration()
-	return repo.Seed(ctx, control.Seed{Modules: []control.ModuleSeed{{ID: d.ModuleID, Release: r, ContractVersion: d.ContractVersion, Config: json.RawMessage(`{}`)}}, Bindings: []control.BindingSeed{{ID: d.ExtensionID, ContractVersion: d.ContractVersion, ProviderID: d.ProviderID}}, Windows: []control.WindowSeed{{CommandID: d.ID, RetryWindowMS: d.RetryWindowMS}}})
+	return control.Seed{Modules: []control.ModuleSeed{{ID: d.ModuleID, Release: r, ContractVersion: d.ContractVersion, Config: json.RawMessage(`{}`)}}, Bindings: []control.BindingSeed{{ID: d.ExtensionID, ContractVersion: d.ContractVersion, ProviderID: d.ProviderID}}, Windows: []control.WindowSeed{{CommandID: d.ID, RetryWindowMS: d.RetryWindowMS}}}
 }
 
 func Initialize(ctx context.Context, configPath string, c Config) error {
@@ -208,7 +212,7 @@ func Request(ctx context.Context, configPath, method string, params any) (contro
 		return controlwire.Response{}, fault.New("NOT_READY", "host.unavailable")
 	}
 	response, err := controlwire.Call(ctx, conn, method, params)
-	if err != nil && (method == "command.invoke" || method == "module.set" || method == "database.migrate") {
+	if err != nil && (method == "command.invoke" || method == "module.set" || method == "database.migrate" || method == "plugin.apply") {
 		unknown := fault.New("COMMIT_UNKNOWN", "control.response-unavailable")
 		if data, e := json.Marshal(params); e == nil {
 			var fields struct {

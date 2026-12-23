@@ -2,9 +2,9 @@
 
 English | [简体中文](implementation-plan.zh-CN.md)
 
-Updated: 2026-10-31. Based on the [project design v0.3](design.md), [architecture constraints](architecture-constraints.md), and [detailed design](detailed-design/README.md).
+Updated 2026-12-23. Based on the [project design v0.3](design.md), [architecture constraints](architecture-constraints.md), and [detailed design](detailed-design/README.md).
 
-The design baseline defines the target batches below. As of 2026-11-06, disposable F0 experiments and a first runnable F1 SQLite headless application are present; the [F1 acceptance mapping](f1-acceptance.md) records executed scope and gaps. This is not a public SDK, release artifact, or completed four-platform acceptance. Every code batch delivers usage examples, behavior tests and evidence; directory/interface counts alone do not establish progress.
+The design baseline defines the target batches below. As of 2026-12-23 the repository includes disposable F0 experiments, the default [F1 SQLite flow and contention measurements](f1-acceptance.md), and an [optional F2a processor profile](f2a-processors.md) on Linux amd64. The ABI, public SDK, release qualification and wider platform matrix remain open. Each batch includes usage examples, behavior tests and evidence.
 
 Every batch follows the [engineering and decision-recording rules](development.md): search for and maintain relevant notes before nontrivial decisions, and change status only after actual completion and verification. The shared rules and development checks already in the repository do not mean F0 risk prototypes or framework features are complete.
 

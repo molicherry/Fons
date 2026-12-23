@@ -27,6 +27,7 @@ const maxInput = 1048576
 type backend struct {
 	initialize     func(context.Context, string, app.Config) error
 	run            func(context.Context, string, bool) error
+	runProcessors  func(context.Context, string, bool) error
 	request        func(context.Context, string, string, any) (controlwire.Response, error)
 	migrateOffline func(context.Context, string, string, string, string) (control.Operation, error)
 	backupOffline  func(context.Context, string, string, string) error
@@ -37,7 +38,7 @@ type backend struct {
 // response document, including usage and local transport failures.
 func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return run(ctx, args, stdin, stdout, stderr, backend{
-		initialize: app.Initialize, run: app.Run, request: app.Request,
+		initialize: app.Initialize, run: app.Run, runProcessors: app.RunProcessors, request: app.Request,
 		migrateOffline: app.MigrateOffline,
 		backupOffline:  app.OfflineBackup, restore: app.Restore,
 	})
@@ -56,6 +57,9 @@ func parse(args []string) (invocation, error) {
 	var words []string
 	seen := map[string]bool{}
 	booleans := map[string]bool{"json": true, "help": true, "recovery": true, "offline": true}
+	if app.ProcessorSupport {
+		booleans["processors"] = true
+	}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		if a == "-h" {
@@ -109,6 +113,11 @@ func parse(args []string) (invocation, error) {
 		"database backup":  "out operation-id",
 		"database restore": "bundle location",
 	}
+	if app.ProcessorSupport {
+		allowed["start"] += " processors"
+		allowed["plugin status"] = ""
+		allowed["plugin apply"] = "input"
+	}
 	options, ok := allowed[inv.command]
 	if !ok && !(inv.help && inv.command == "") {
 		return inv, invalid("cli.unknown-command")
@@ -137,10 +146,14 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return outputError(stdout, stderr, inv.json, err)
 	}
 	if inv.help {
-		if inv.json {
-			return output(stdout, stderr, true, success(map[string]any{"usage": helpText}))
+		usage := helpText
+		if app.ProcessorSupport {
+			usage += "\n\nstart --processors [--recovery] (upgrades this database to schema 2)\nplugin status\nplugin apply --input PATH"
 		}
-		_, err = fmt.Fprintln(stdout, helpText)
+		if inv.json {
+			return output(stdout, stderr, true, success(map[string]any{"usage": usage}))
+		}
+		_, err = fmt.Fprintln(stdout, usage)
 		if err != nil {
 			return 1
 		}
@@ -175,7 +188,11 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			return output(stdout, stderr, inv.json, success(map[string]any{"state": "initialized"}))
 		}
 	case "start":
-		err = b.run(ctx, inv.config, inv.flags["recovery"] == "true")
+		start := b.run
+		if app.ProcessorSupport && inv.flags["processors"] == "true" {
+			start = b.runProcessors
+		}
+		err = start(ctx, inv.config, inv.flags["recovery"] == "true")
 		if err == nil {
 			return output(stdout, stderr, inv.json, success(map[string]any{"state": "stopped"}))
 		}
@@ -322,6 +339,22 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		default:
 			method = "command.window"
 		}
+	case "plugin status":
+		method = "plugin.status"
+	case "plugin apply":
+		if err = require("input"); err != nil {
+			break
+		}
+		var raw json.RawMessage
+		raw, err = readInput(inv.flags["input"], stdin)
+		if err != nil {
+			break
+		}
+		if len(raw) > 65536 || jsonwire.StrictDecode(raw, &params) != nil {
+			err = invalid("cli.plugin-input")
+			break
+		}
+		method = "plugin.apply"
 	case "database migrate":
 		if err = require("source", "owner", "operation-id"); err != nil {
 			break

@@ -42,9 +42,16 @@ type Command interface {
 // in the atomic commit, and before a query/receipt result leaves the Host.
 type Policy func(context.Context, string, json.RawMessage) error
 
+// Planner is an optional trusted extension coordinator. It returns an
+// owner-specific plan and a mandatory check of the original execution view.
+// Only the coordinator sees the short commit transaction, never a processor.
+type Planner func(context.Context, control.View, ReadServices, Input) (any, PlanCheck, error)
+type PlanCheck func(context.Context, storage.Tx) error
+
 type Options struct {
 	IdempotencyScope string
 	Policy           Policy
+	Planner          Planner
 	Now              func() time.Time
 	MaxInFlight      int
 	Deadline         time.Duration
@@ -142,7 +149,16 @@ func (e *Engine) SetReady(ready bool) {
 	}
 	e.ready = true
 }
-func (e *Engine) Block()                   { e.mu.Lock(); e.ready = false; e.blocked = true; e.mu.Unlock() }
+func (e *Engine) Block() { e.mu.Lock(); e.ready = false; e.blocked = true; e.mu.Unlock() }
+
+// AdmissionState is a snapshot for diagnostics and shutdown. It never grants
+// permission to execute a call or replace the checks under the commit gate.
+func (e *Engine) AdmissionState() (ready, blocked bool) {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return e.ready, e.blocked
+}
+
 func (e *Engine) Generation() string       { e.mu.RLock(); defer e.mu.RUnlock(); return e.generation }
 func (e *Engine) Declaration() Declaration { return e.decl }
 
@@ -161,6 +177,22 @@ func (e *Engine) Exclusive(ctx context.Context, fn func(context.Context) error) 
 	}
 	defer e.gate.Unlock()
 	return fn(context.WithValue(ctx, gateContextKey{}, heldGate{e, true}))
+}
+
+// WithAdmission orders a short extension lookup or import with revocation.
+// The caller must release admission before waiting for or running a processor.
+func (e *Engine) WithAdmission(ctx context.Context, fn func(context.Context) error) error {
+	if h, ok := ctx.Value(gateContextKey{}).(heldGate); ok && h.engine == e {
+		return fault.New("INVALID_ARGUMENT", "gate.nested-admission")
+	}
+	if err := e.gate.RLock(ctx); err != nil {
+		return err
+	}
+	defer e.gate.RUnlock()
+	if _, err := e.admit(); err != nil {
+		return err
+	}
+	return fn(context.WithValue(ctx, gateContextKey{}, heldGate{e, false}))
 }
 
 func (e *Engine) admit() (string, error) {
@@ -277,11 +309,20 @@ func (e *Engine) Invoke(ctx context.Context, operationID string, raw json.RawMes
 	if receipt != nil {
 		return e.replay(ctx, *receipt, digest, in.Target)
 	}
-	if view.Desired != "enabled" || view.ProviderID != e.decl.ProviderID {
+	if view.Desired != "enabled" || (e.opts.Planner == nil && view.ProviderID != e.decl.ProviderID) {
 		return Result{}, fault.New("NOT_READY", "command.provider")
 	}
 	reads := e.newReadSession(ctx)
-	plan, err := e.command.Plan(ctx, reads, in)
+	var plan any
+	var check PlanCheck
+	if e.opts.Planner == nil {
+		plan, err = e.command.Plan(ctx, reads, in)
+	} else {
+		plan, check, err = e.opts.Planner(ctx, view, reads, in)
+		if err == nil && check == nil {
+			err = fault.New("NOT_READY", "plan.missing-check")
+		}
+	}
 	dependencies, readErr := reads.seal()
 	if err == nil {
 		err = readErr
@@ -323,6 +364,11 @@ func (e *Engine) Invoke(ctx context.Context, operationID string, raw json.RawMes
 		}
 		if current != view {
 			return fault.New("STALE_PLAN", "plan.control-versions")
+		}
+		if check != nil {
+			if err := check(txctx, tx); err != nil {
+				return err
+			}
 		}
 		if err = e.authorize(txctx, "command", in.Target); err != nil {
 			return err

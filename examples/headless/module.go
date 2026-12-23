@@ -28,6 +28,17 @@ const (
 
 type Command struct{}
 
+// The authenticated local deployment can operate on all example records.
+// An application with narrower privileges supplies its own core.Policy.
+func DeploymentPolicy(_ context.Context, action string, _ json.RawMessage) error {
+	switch action {
+	case "command", "query", "result":
+		return nil
+	default:
+		return fault.New("FORBIDDEN", "example.action")
+	}
+}
+
 func NewCommand() *Command { return &Command{} }
 func (*Command) Declaration() core.Declaration {
 	return core.Declaration{ID: CommandID, ContractVersion: ContractVersion, ModuleID: ModuleID, ExtensionID: ExtensionID, ProviderID: ProviderID, Access: "deployment", RetryWindowMS: RetryWindowMS}
@@ -80,23 +91,31 @@ func (*Command) ValidateTarget(raw json.RawMessage) (json.RawMessage, error) {
 	return json.Marshal(t)
 }
 func (c *Command) Plan(ctx context.Context, reads core.ReadServices, in core.Input) (any, error) {
+	p, err := readPlan(ctx, reads, in)
+	if err != nil {
+		return nil, err
+	}
+	p.text = normalize(p.text)
+	return p, nil
+}
+func readPlan(ctx context.Context, reads core.ReadServices, in core.Input) (plan, error) {
 	var parsed input
 	if err := jsonwire.Decode(in.Normalized, &parsed); err != nil {
-		return nil, err
+		return plan{}, err
 	}
 	expected, err := revision(parsed.ExpectedRevision)
 	if err != nil {
-		return nil, err
+		return plan{}, err
 	}
 	snapshot, err := queryRecord(ctx, reads, parsed.RecordID)
 	if err != nil {
-		return nil, err
+		return plan{}, err
 	}
 	if snapshot.Revision != expected {
-		return nil, fault.New("CONFLICT", "example.revision")
+		return plan{}, fault.New("CONFLICT", "example.revision")
 	}
 	// Processing takes place after the read transaction has closed.
-	return plan{recordID: parsed.RecordID, text: normalize(parsed.Text), expected: expected}, nil
+	return plan{recordID: parsed.RecordID, text: parsed.Text, expected: expected}, nil
 }
 func (*Command) Commit(ctx context.Context, repositories core.TxRepositories, opaque any, operationID string) (json.RawMessage, error) {
 	p, ok := opaque.(plan)
