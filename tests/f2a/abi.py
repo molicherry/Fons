@@ -71,7 +71,11 @@ def verify_runtime(report, events):
     for case in report['cases']:
         check(any(e['Action'] == 'pass' and e.get('Test') == 'TestProcessorV1IndependentGuest/' + case
                   and e['Package'].endswith('/plugin/wasm') for e in events), 'Missing guest vector ' + case)
-    report.update(compile_us=int(results[0][1]), instantiate_us=int(results[0][2]))
+    memory = re.findall(r'F2A_MEMORY segments=(\d+) initial_bytes=(\d+) sha256=([0-9a-f]{64})', outputs)
+    check(len(memory) == 1 and int(memory[0][0]) >= 1024, 'Missing original image comparison')
+    report.update(compile_us=int(results[0][1]), instantiate_us=int(results[0][2]),
+                  original_segments=int(memory[0][0]), initial_bytes=int(memory[0][1]),
+                  initial_memory_sha256=memory[0][2])
 
 
 if __name__ == '__main__':

@@ -144,7 +144,7 @@ def main():
         abi.verify_runtime(report['abi'], events)
         required = {'TestProcessorV1ContractLock', 'TestProcessorV1IndependentGuest',
                     'TestProcessorV1InvalidRequestNeverAdmitted', 'TestProcessorV1ModuleBoundaries',
-                    'TestProcessorV1QueryTransport', 'TestProcessorV1FreshMemory',
+                    'TestProcessorV1QueryTransport', 'TestProcessorV1FreshMemory', 'TestProcessorV1Initializers',
                     'TestProcessorBackupIncludesWALAndValidatesEmptySet', 'TestLocalArtifactPublication',
                     'TestGuestProtocolAndExecutionLimits', 'TestGoGuestQueriesAndReclamation', 'TestBoundedScheduler',
                     'TestRollbackRevalidatesCurrentAuthorityAndFencesOldPlans', 'TestReleaseSwitchLostAckRecoversExactLedgerTarget',
@@ -181,6 +181,11 @@ def main():
             report['recovery'] = recovery.checks(default, tagged, args.previous)
             report['performance'] = native.budget_checks(default, tagged)
             native.check(all(r['passed'] for r in report['performance']['runs'].values()), 'budget failure')
+            if args.previous is not None:
+                # A paired historical measurement is diagnostic. The new
+                # release must pass on its own before running this comparison.
+                print('Measuring the earlier Host on the same runner', flush=True)
+                report['previous_performance'] = native.budget_checks(default, args.previous)
         native.check(source_index() == sources, 'source files changed during verification')
         report['verdict'] = 'passed'
     finally:

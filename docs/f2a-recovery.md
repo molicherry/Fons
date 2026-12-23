@@ -55,12 +55,12 @@ Missing or extra files, links, digest mismatches, invalid bindings, mismatched s
 
 ## Change the Host release offline
 
-Use a different tagged build for `bin/fons-wasm-next`. Rebuilding identical bytes keeps the old pin and a schema 2 upgrade to itself returns `CONFLICT`. The new tool can capture earlier installations that lack coordinated backup. `--from-release` must match the recorded selection. Without it, backup requires the current executable. On Windows obtain pins with `Get-FileHash -Algorithm SHA256`, use lowercase hex prefixed with `sha256:` and pass the same CLI flags.
+Use a different tagged build for `bin/fons-wasm-next`. The demo uses a stripped, path-independent build to make the second executable distinct. Use the reviewed target executable for a production upgrade. Rebuilding identical bytes keeps the old pin and a schema 2 upgrade to itself returns `CONFLICT`. The new tool can capture earlier installations that lack coordinated backup. `--from-release` must match the recorded selection. Without it, backup requires the current executable. On Windows obtain pins with `Get-FileHash -Algorithm SHA256`, use lowercase hex prefixed with `sha256:` and pass the same CLI flags.
 
 ```sh
 old="sha256:$(sha256sum bin/fons-wasm | cut -d' ' -f1)"
 tool=bin/fons-wasm-next
-GOTOOLCHAIN=local go build -tags fons_wasm -o "$tool" ./cmd/fons
+GOTOOLCHAIN=local go build -tags fons_wasm -trimpath -buildvcs=false -ldflags='-s -w' -o "$tool" ./cmd/fons
 "$tool" --json --config var/f2a-demo/app.json database backup \
   --from-release "$old" --out var/checkpoint --operation-id before-upgrade \
   > var/capture.json

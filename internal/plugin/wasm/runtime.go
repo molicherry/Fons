@@ -134,6 +134,7 @@ func (h *Host) Compile(ctx context.Context, data []byte) (*Program, error) {
 	// runtime lets two releases with identical wasm bytes retire independently.
 	rt := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfig().WithMemoryLimitPages(memoryPages).WithCloseOnContextDone(true))
 	p := &Program{host: h, rt: rt, local: make(chan struct{}, maxPerProvider), drained: make(chan struct{})}
+	data = compilationInput(ctx, data)
 	code, err := rt.CompileModule(ctx, data)
 	if err == nil && compatible(code, data) {
 		p.code = code

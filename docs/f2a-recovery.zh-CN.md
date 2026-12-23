@@ -55,12 +55,12 @@ bin/fons-wasm --json --config var/copy/app.json database restore \
 
 ## 离线切换 Host 版本
 
-`bin/fons-wasm-next` 应采用不同的可选构建。重新生成的字节完全相同则摘要不变，第 2 版数据库升级到自身会返回 `CONFLICT`。新工具可为缺少协同备份功能的旧部署创建快照。`--from-release` 必须与库中选择相同。省略该参数时，备份只接受当前可执行文件。Windows 可用 `Get-FileHash -Algorithm SHA256` 取摘要，转换为小写十六进制并加上 `sha256:`，传给相同的 CLI 参数。
+`bin/fons-wasm-next` 应采用不同的可选构建。演练用去除调试信息和本机路径的构建生成不同的第二份程序。生产升级应使用已审核的目标程序。重新生成的字节完全相同则摘要不变，第 2 版数据库升级到自身会返回 `CONFLICT`。新工具可为缺少协同备份功能的旧部署创建快照。`--from-release` 必须与库中选择相同。省略该参数时，备份只接受当前可执行文件。Windows 可用 `Get-FileHash -Algorithm SHA256` 取摘要，转换为小写十六进制并加上 `sha256:`，传给相同的 CLI 参数。
 
 ```sh
 old="sha256:$(sha256sum bin/fons-wasm | cut -d' ' -f1)"
 tool=bin/fons-wasm-next
-GOTOOLCHAIN=local go build -tags fons_wasm -o "$tool" ./cmd/fons
+GOTOOLCHAIN=local go build -tags fons_wasm -trimpath -buildvcs=false -ldflags='-s -w' -o "$tool" ./cmd/fons
 "$tool" --json --config var/f2a-demo/app.json database backup \
   --from-release "$old" --out var/checkpoint --operation-id before-upgrade \
   > var/capture.json

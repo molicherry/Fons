@@ -135,6 +135,12 @@ func TestProcessorV1IndependentGuest(t *testing.T) {
 		t.Fatal(err)
 	}
 	instantiated := time.Since(started)
+	checkInitialMemory(t, code, instance)
+	compiledInput := compilationInput(t.Context(), code)
+	_, body, end := dataSection(compiledInput)
+	if body == 0 || body >= end || compiledInput[body] != 1 {
+		t.Fatal("the independent guest no longer exercises a single static initializer")
+	}
 	if err := instance.Close(t.Context()); err != nil {
 		t.Fatal(err)
 	}
