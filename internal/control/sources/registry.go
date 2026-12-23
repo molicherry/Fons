@@ -10,6 +10,7 @@ import (
 	"errors"
 	"regexp"
 	"sort"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -70,6 +71,7 @@ type physical struct {
 }
 type Options struct {
 	Keys []Key
+	// Startup calls these hooks concurrently for independent sources.
 	// Resolve only handles locally approved environment references.
 	Resolve func(string) string
 	// Prepare applies the application's complete, fixed target inventory.
@@ -95,19 +97,39 @@ func Open(ctx context.Context, gate *core.Admission, p *core.Domain, driver stri
 		if e := p.Update(c, func(txctx context.Context, tx storage.Tx) error { return r.load(txctx, tx, driver) }); e != nil {
 			return e
 		}
-		for _, s := range r.byID {
-			if !s.enabled || s.ID == "primary" {
-				continue
-			}
-			// A missing additional store blocks its own consumers only.
-			if err := r.connect(c, s); err != nil {
-				if e := r.observe(c, s, "blocked", "DEPENDENCY_BLOCKED"); e != nil {
-					return e
-				}
-			}
-		}
 		return r.observe(c, r.byID["primary"], "ready", "")
 	})
+	if err != nil {
+		return nil, err
+	}
+	// No external handle can observe this registry until Open returns.
+	// Each goroutine owns exactly one entry. A stalled additional store
+	// cannot spend another store's deadline or prevent primary startup.
+	var group sync.WaitGroup
+	errs := make(chan error, MaxSources)
+	for _, s := range r.byID {
+		if !s.enabled || s.ID == "primary" {
+			continue
+		}
+		group.Go(func() {
+			if e := gate.Shared(ctx, func(c context.Context) error {
+				if err := r.connect(c, s); err != nil {
+					return r.observe(c, s, "blocked", "DEPENDENCY_BLOCKED")
+				}
+				return nil
+			}); e != nil {
+				errs <- e
+			}
+		})
+	}
+	group.Wait()
+	close(errs)
+	for e := range errs {
+		err = errors.Join(err, e)
+	}
+	if err == nil {
+		err = p.Check(ctx)
+	}
 	if err != nil {
 		r.closePools()
 		return nil, err
@@ -234,11 +256,15 @@ func (r *Registry) connect(c context.Context, s *physical) error {
 }
 
 func (r *Registry) Status(ctx context.Context) (out Status, err error) {
-	err = r.gate.Shared(ctx, func(context.Context) error {
+	err = r.gate.Shared(ctx, func(c context.Context) error {
 		for _, s := range r.byID {
 			i := s.Info
-			if s.domain != nil && s.domain.Pending() {
-				i.State = "pending-reconcile"
+			if s.domain != nil && s.State == "ready" {
+				if s.domain.Pending() {
+					i.State = "pending-reconcile"
+				} else if s.domain.Check(c) != nil {
+					i.State = "blocked"
+				}
 			}
 			out.Sources = append(out.Sources, i)
 		}

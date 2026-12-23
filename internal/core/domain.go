@@ -23,6 +23,7 @@ type Admission struct {
 	host    limit
 	primary storage.Database
 	blocked atomic.Bool
+	pending atomic.Bool
 }
 type admissionKey struct{}
 type transactionScope struct{}
@@ -60,6 +61,9 @@ func (a *Admission) verify(ctx context.Context) error {
 	if a.blocked.Load() {
 		return fault.New("OWNERSHIP_LOST", "source.host-blocked")
 	}
+	if a.pending.Load() {
+		return fault.New("COMMIT_UNKNOWN", "source.control-reconcile")
+	}
 	if p, ok := a.primary.(interface{ Verify(context.Context) error }); ok {
 		if err := p.Verify(ctx); err != nil {
 			if errors.Is(err, storage.ErrOwnershipLost) {
@@ -84,6 +88,9 @@ func (a *Admission) hold(ctx context.Context, exclusive bool, fn func(context.Co
 	if prior, ok := ctx.Value(admissionKey{}).(*admitted); ok {
 		if exclusive || prior.host != a || prior.ended.Load() {
 			return fault.New("INVALID_ARGUMENT", "gate.nested-control")
+		}
+		if a.blocked.Load() || a.pending.Load() {
+			return a.verify(ctx)
 		}
 		return fn(ctx)
 	}
@@ -195,6 +202,13 @@ func (d *Domain) run(ctx context.Context, read bool, fn func(context.Context, st
 		if err = d.ready(); err != nil {
 			return err
 		}
+		// The original shared admission may precede discovery of primary
+		// lock loss. The target checks its own fence independently.
+		if d.db != d.host.primary {
+			if err = d.host.verify(c); err != nil {
+				return err
+			}
+		}
 		c, done := context.WithTimeout(c, 3*time.Second)
 		defer done()
 		c = context.WithValue(c, transactionScope{}, true)
@@ -205,6 +219,9 @@ func (d *Domain) run(ctx context.Context, read bool, fn func(context.Context, st
 		}
 		if errors.Is(err, storage.ErrCommitUnknown) {
 			d.pending.Store(true)
+			if d.db == d.host.primary {
+				d.host.pending.Store(true)
+			}
 			return fault.New("COMMIT_UNKNOWN", "source.commit")
 		}
 		if errors.Is(err, storage.ErrOwnershipLost) {

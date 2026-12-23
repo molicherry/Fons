@@ -217,7 +217,8 @@ def main():
             unit = ['./internal/control/sources','./internal/modules/events','./internal/modules/tasks',
                     './internal/modules/webapi','./internal/plugin/react','./internal/storage/postgres','./internal/workspace']
             required = {'TestPrimaryHandover','TestSourceFencing','TestLostHandoverCommit','TestRebind',
-                        'TestDisconnectDuringSwitch','TestForeignQuotaCannotAuthorize','TestOrderingAndRetention',
+                        'TestDisconnectDuringSwitch','TestIsolatedStartup','TestNestedAdmissionAfterLoss',
+                        'TestUncertainControlBlocksTarget','TestForeignQuotaCannotAuthorize','TestOrderingAndRetention',
                         'TestDrainingBoundary','TestCrashRedelivery','TestQueue','TestCrashAndExternalReconciliation',
                         'TestCronCalendar','TestDurableSchedule','TestRegisteredBeforeSnapshotAndReplay',
                         'TestLostInitializationExpiresAndCancellation','TestStreamRevocation','TestHTTPBudgetAndIdentity',

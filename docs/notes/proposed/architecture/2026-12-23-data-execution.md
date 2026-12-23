@@ -26,6 +26,8 @@ An integrated PostgreSQL task failed inspection because JSONB reformats valid ob
 
 A race-enabled integration run caught a clean restart racing PostgreSQL socket teardown. Explicitly release the fixed advisory slot and wait for the database reply after worker, pool and monitor drain. On transport failure the next process must still acquire the real lock. Do not hide an occupied slot with a delayed startup or an unverified ready state.
 
+A single five-second startup gate cannot contain several separate three-second connection deadlines. Load the fixed primary inventory first, probe enabled additional databases concurrently under individual deadlines, then publish the registry only after every candidate is ready or blocked. A trapped TCP handshake must not take the primary down. Check the primary lock again when entering a target transaction inside an existing admission and block fresh work if control commit confirmation is pending.
+
 ## Alternatives considered
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.
