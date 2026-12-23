@@ -4,7 +4,7 @@
 
 更新于 2026-12-23，依据[项目设计方案 v0.3](design.zh-CN.md)、[架构约束](architecture-constraints.zh-CN.md)与[详细设计](detailed-design/README.zh-CN.md)。
 
-设计基线规定下列目标批次。截至 2026-12-23，仓库已有一次性 F0 实验、默认的 [F1 SQLite 业务闭环和并发竞争测量](f1-acceptance.zh-CN.md)，以及 Linux amd64 的 [F2a 可选处理器](f2a-processors.zh-CN.md)。ABI 冻结、公共 SDK、发行资格及更广的平台验收仍待完成。每批代码都交付使用样例、行为测试和证据。
+设计基线规定下列目标批次。截至 2026-12-23，仓库已有一次性 F0 实验、默认的 [F1 SQLite 业务闭环和并发竞争测量](f1-acceptance.zh-CN.md)，以及 Linux amd64 和 Windows Server 2022 amd64 的 [F2a 可选处理器](f2a-processors.zh-CN.md)。[原生验收记录](f2a-acceptance.zh-CN.md)覆盖 SQLite 与制品协同恢复、显式升级回退和限定范围的 [processor/v1 线协议冻结](processor-v1.zh-CN.md)。公共 SDK、发行资格及更广的平台验收仍待完成。每批代码都交付使用样例、行为测试和证据。
 
 各开发批次遵守 [工程开发与决策记录规范](development.zh-CN.md)：非平凡决定先检索并维护相应笔记，实际完成与验证后再更新状态。公共规范及其开发检查已经加入仓库，不代表 F0 风险原型或框架功能已经完成。
 

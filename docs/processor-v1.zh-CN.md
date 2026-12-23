@@ -2,7 +2,7 @@
 
 [English](processor-v1.md) | 简体中文
 
-候选范围为 Linux 与 Windows amd64 的 `fons_wasm` 可选 Host。[ABI 配置](contracts/processor-v1.abi.json)、[分方向 JSON Schema](contracts/processor-v1.schema.json) 与[兼容向量](contracts/examples/processor-v1.vectors.json)共同定义线协议。[示例业务模块](f2a-processors.zh-CN.md)分别控制业务值、授权、计划类型和持久化。其 release 标识覆盖整个不可变制品包。独立兼容夹具使用编译后的模块摘要作为合成 release 标识。
+依据[原生验收结果](f2a-acceptance.zh-CN.md)，processor/v1 线协议已在 Linux amd64 和 Windows Server 2022 amd64 的 `fons_wasm` 可选 Host 上冻结。[ABI 配置](contracts/processor-v1.abi.json)、[分方向 JSON Schema](contracts/processor-v1.schema.json) 与[兼容向量](contracts/examples/processor-v1.vectors.json)共同定义线协议。[示例业务模块](f2a-processors.zh-CN.md)分别控制业务值、授权、计划类型和持久化。其 release 标识覆盖整个不可变制品包。独立兼容夹具使用编译后的模块摘要作为合成 release 标识。
 
 ## 调用命令
 
@@ -32,3 +32,7 @@
 线协议上限为模块 8 MiB、512 个 64 KiB 内存页、stdin 和 stdout 各 64 KiB、stderr 8 KiB、查询尝试 8 次、同时打开 4 个句柄、累计查询响应 64 KiB。[Host 调度与截止时间](../tests/f2a/budgets.json)属于单独的运行限制。
 
 使用 Go 1.26.0 运行 `go test -count=1 -tags fons_wasm ./internal/plugin/wasm -run TestProcessorV1` 和[原生验证脚本](f2a-processors.zh-CN.md#协议兼容性)。[独立插件](../examples/processors/compat/main.go)仅使用标准库，不依赖 Host 类型。测试锁定配置原始字节的 SHA-256，核对引用文件、完整导入签名、预算及实际行为。不兼容变更须使用新的 ABI 标识和配套向量。公共 SDK、安装器、分发和 ARM64 仍需单独验收。
+
+[Host 编译器](../internal/plugin/wasm/initialization.go)验证原始模块及导入后，可合并静态主动数据段，保留全部代码、数据写入顺序和初始内存字节。能访问数据索引、存在被动段、偏移不受支持或初始镜像过于稀疏时，使用原始表示。Host 对临时编译输入再次校验。磁盘制品、导出项和固定摘要保持不变。
+
+对于初始内存为 2 至 4 MiB 且上限至少为 4 MiB 的插件，可选 Host 可以[复用底层存储](../internal/plugin/wasm/memory.go)。每个实例在初始化前独享已清零的内存。模块关闭且调用结束后，Host 清空整块 4 MiB 内存，才允许再次使用。最多保留四块，最后一个已编译程序回收时丢弃。扩容后的大块内存用完即丢弃。插件实例、句柄和权限均不复用。

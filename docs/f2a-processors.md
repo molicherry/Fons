@@ -2,7 +2,7 @@
 
 English | [简体中文](f2a-processors.zh-CN.md)
 
-The optional Linux amd64 build lets the owner of `example.transform.put@1.0.0` delegate text processing to one provider or an ordered pipeline. Each command still commits one owner-controlled mutation and its receipt together in SQLite. The [default F1 build](f1-headless.md) runs the built-in Go provider and has no linked Wasm runtime, processor tables, plugin directory or background scheduler.
+The optional [Linux and Windows amd64 build](f2a-acceptance.md) lets the owner of `example.transform.put@1.0.0` delegate text processing to one provider or an ordered pipeline. Each command still commits one owner-controlled mutation and its receipt together in SQLite. The [default F1 build](f1-headless.md) runs the built-in Go provider and has no linked Wasm runtime, processor tables, plugin directory or background scheduler.
 
 Use a new store for the demo. F1 pins the exact executable. The first normal `start --processors` upgrades schema 1 to 2 in place and moves the old binding to position zero. Schema 2 requires the matching tagged binary and `--processors`. For an existing deployment, [capture a coordinated backup and rehearse upgrade and rollback](f2a-recovery.md) in a fresh location first.
 
@@ -119,9 +119,12 @@ Each operation ID is reusable only for the same request. Use `operation get --op
 | A05 | [Interrupted control operations](../internal/plugin/transition_test.go) preserve the last durable step. Tests hold an admitted transaction before COMMIT and an uncommitted plan before the gate, then exercise revocation. |
 | A06 | [Real Go/WASI conformance tests](../internal/plugin/wasm/conformance_test.go) cover invalid responses, nonzero exits, ignored denials, buffer bounds, handle lifetime, query quotas, deadline and import checks. The [scheduler tests](../internal/plugin/wasm/runtime_test.go) fill the queue, cancel waiters and check slot recovery. |
 | A07 | [Publication tests](../internal/plugin/crash_test.go) kill a test process after durable publication, operation staging and release registration. [Artifact validation](../internal/plugin/artifact/artifact_test.go) covers pins, metadata, extra files, links and tampering. |
+| A11 | [Recovery tests](../tests/f2a/recovery.py) check that a single snapshot retains the exact set of registered releases and command receipts. [Upgrade and rollback](f2a-recovery.md) use new destinations and pinned releases. |
 | Integration | [Local Host checks](../tests/f2a/native.py) compare CLI/RPC results with read-only SQLite queries and exercise two competing binding updates, module state changes, replacement, recovery and receipt replay. |
 
 ## Default footprint and latency
+
+The [current amd64 reports](f2a-acceptance.md) include recovery support. The figures below capture earlier milestones before the backup changes.
 
 The [Linux amd64 comparison](evidence/f2a/default-comparison-20261223.json) used the same Go client with 1 KiB text, eight workers, ten warmups and 200 timed commands per Host. Each of the six possible build orders ran twice. The table gives medians across twelve fresh Hosts per build. All runs had zero errors and matching record and receipt counts.
 
@@ -133,7 +136,7 @@ The [Linux amd64 comparison](evidence/f2a/default-comparison-20261223.json) used
 
 All three link the same 151 packages. Adding the optional build path increased the stripped default binary by 12 KiB relative to `2a26528`. The root module pins wazero for the tagged build. The ordinary build uses neither wazero nor the plugin packages.
 
-In [additional diagnostics](evidence/f2a/default-saturation-20261223.json), the final default build completed all 4,096 measured commands at each of 16 and 32 workers. Its median p99 was 21.25 ms and 64.62 ms respectively. At 32 workers the original build had 116 disconnects. The highest single-run p99 at 32 was 207.61 ms on the final build. The shared machine varies, and these measurements are local regressions only.
+In [additional diagnostics](evidence/f2a/default-saturation-20261223.json), the untagged F2a build completed all 4,096 measured commands at each of 16 and 32 workers. Its median p99 was 21.25 ms and 64.62 ms respectively. At 32 workers the original build had 116 disconnects. The highest single-run p99 at 32 was 207.61 ms on that untagged build. The shared machine varies, and these measurements are local regressions only.
 
 ## Wire compatibility
 
@@ -145,14 +148,14 @@ Both verifiers also measure [direct calls](../internal/plugin/wasm/cost_test.go)
 
 ## Native Windows acceptance
 
-The optional Windows amd64 candidate uses local NTFS, private account and SYSTEM access, explicit flushing and same-volume no-replace directory moves. [The native workflow](../.github/workflows/f2a-processors.yml) provisions a throwaway ordinary account and a second volume for the negative cases. It runs the default checks and `npm run verify:f2a:windows -- --out PATH` with Go 1.26.0, Python 3.12 and Node 24. The runner blocks on the wrong platform or missing fixtures. Only a retained successful run qualifies the tested scope. Process termination tests do not establish physical power-loss behavior.
+The optional Windows amd64 build uses local NTFS, private account and SYSTEM access, explicit flushing and same-volume no-replace directory moves. [The native workflow](../.github/workflows/f2a-processors.yml) provisions a throwaway ordinary account and a second volume for the negative cases. It runs the default checks and `npm run verify:f2a:windows -- --out PATH` with Go 1.26.0, Python 3.12 and Node 24. The runner blocks on the wrong platform or missing fixtures. The [native report](evidence/f2a/amd64-20261223/windows.json) records the tested scope. Process termination tests do not establish physical power-loss behavior.
 
 ## Verification and boundaries
 
-`npm run verify:f2a -- --go /path/to/go --out /tmp/fons-f2a-evidence` needs a new or empty output directory and a working race toolchain. It runs vet and race tests, inspects the two dependency graphs, builds the executables and exercises real processes, WASI commands and SQLite. The independent Python client uses the [unchanged F1 workload](../tests/f1/budgets.json) for built-in, one Wasm and three Wasm stages. Cold activation is measured separately. The [run report](evidence/f2a/linux-amd64-20261223.json) includes test counts, source and log digests, pins, percentiles, throughput, peak RSS and durable counts. Use `npm run verify:f1` for the separate default-build checks.
+`npm run verify:f2a -- --go /path/to/go --out /tmp/fons-f2a-evidence` needs a new or empty output directory and a working race toolchain. It runs vet and race tests, inspects the two dependency graphs, builds the executables and exercises real processes, WASI commands and SQLite. The independent Python client uses the [unchanged F1 workload](../tests/f1/budgets.json) for built-in, one Wasm and three Wasm stages. Cold activation is measured separately. The [Linux report](evidence/f2a/amd64-20261223/linux.json) includes test counts, source and log digests, pins, percentiles, throughput, peak RSS and durable counts. Use `npm run verify:f1` for the separate default-build checks.
 
 [Resource limits](../tests/f2a/budgets.json) include eight providers, four simultaneous calls globally, two per prepared program, eight waiting calls, 1.5 seconds per call including waiting and 32 MiB of linear memory per fresh instance. Each invocation allows eight query attempts, four open handles and 64 KiB of cumulative query responses. The [runtime](../internal/plugin/wasm/runtime.go) checks exact import signatures. The [query bridge](../internal/plugin/wasm/queries.go) exposes `query_open`, `query_len`, `query_read` and `query_close`. No directories, environment secrets or network listeners are passed to the guest.
 
-The runner also repeats the original Go-client workload seven times on the default Host. Keep its percentiles separate from the Python-client comparison. The [default regression](evidence/f2a/default-regression-20261223.json) and [source digests](evidence/f2a/sources-20261223.json) identify the code used for the comparison above. The [subsequent build verification](evidence/f2a/pinned-linux-amd64-20261223.json) and [updated sources](evidence/f2a/pinned-sources-20261223.json) cover reproducible guest builds. Use the latter run for example release pins. Both Host binaries are unchanged.
+The Linux runner also repeats the original Go-client workload seven times on the default Host. Keep its percentiles separate from the Python-client comparison. The [default regression](evidence/f2a/default-regression-20261223.json) and [source digests](evidence/f2a/sources-20261223.json) identify the code used for the comparison above. The [subsequent build verification](evidence/f2a/pinned-linux-amd64-20261223.json) and [updated sources](evidence/f2a/pinned-sources-20261223.json) cover reproducible guest builds. These early measurements precede coordinated recovery. Use the [amd64 results](f2a-acceptance.md) for the current pins, default footprint and comparison with earlier binaries.
 
-This is a tested subset of [A03–A07 and A11](acceptance-spec.md) for the example owner and trusted local installation. The [broader design](detailed-design/plugins.md) still needs ABI qualification, portable publication and multi-source recovery. Windows processor execution, ARM64, remote identities, UI plugins, plugin migrations, cross-source writes and public SDKs remain outside this profile.
+The tested subset of [A03–A07, A11 and A12](acceptance-spec.md) covers the example owner and trusted local installation. The wire freeze applies to the two tested amd64 targets. The [broader design](detailed-design/plugins.md) still needs ARM64, distribution and multi-source recovery. Remote identities, UI plugins, plugin migrations, cross-source writes and public SDKs remain outside this profile.

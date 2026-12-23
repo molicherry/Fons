@@ -13,6 +13,8 @@ Choose the operation by what must change.
 
 To exercise an older schema 2 deployment in the [native verifier](f2a-processors.md#wire-compatibility), append `--previous PATH --previous-pin sha256:HEX`. Supply a trusted tagged executable and its independently known digest. The test starts that program in a temporary directory, captures a real receipt, upgrades and rolls back into two separate locations, then checks the receipt and a new write on each copy.
 
+The [native acceptance results](f2a-acceptance.md) cover Linux amd64 and Windows Server 2022 amd64, including real previous executables. A separate [Linux interruption drill](evidence/f2a/amd64-20261223/publication-linux.json) records the files visible at five publication boundaries.
+
 ## Switch one processor online
 
 After installing and activating the two [demo processors](f2a-processors.md), keep the Host running. Read `plugin status` first. These commands assume the original wrap selection is enabled at revision `"2"`. Both versions may carry the same version label.
@@ -52,6 +54,15 @@ The tagged Host recognizes the original `fons-backup/v1` format for schema 1 and
 - `manifest.json` is published last. It pins the executable, exact schema checksums, raw database SHA-256 and a `processors` index with source ownership, binding revision, record, receipt and pending operation counts, and sorted release pins. Each release digest covers the original integrity file and transitively the exact member files. `required_by` is `enabled`, `disabled` or `retained`.
 
 Missing or extra files, links, digest mismatches, invalid bindings, mismatched schema or unrecognized keys stop preflight. Restore stages the database privately, creates a new owner lineage, host epoch and retry window, retains dataset identity and durable operation evidence, and clears volatile observations. It publishes the verified artifact tree, then SQLite, then configuration, each without replacement. Multi-file publication can be interrupted. A bundle without its manifest is incomplete. After a failure or `COMMIT_UNKNOWN`, inspect the existing names, preserve the evidence and retry into a fresh location. Never overlay a partial destination.
+
+### Inspect an interrupted operation
+
+| Visible state | Safe next step |
+| --- | --- |
+| Backup database or artifacts without `manifest.json` | Keep the partial directory out of restore jobs. Take a new backup in an empty location. |
+| Restored artifact tree alone, or tree and database without configuration | Leave the partial destination stopped. Retry with fresh paths using the same trusted checkpoint. |
+| All files present but no CLI acknowledgement | Keep the original Host stopped. Check pins, identity, bindings and existing receipts before choosing a copy. Missing acknowledgement can follow successful publication. |
+| Upgrade blocked by pending operations | Reconcile the original deployment using its matching executable, stop it, then take and pin a fresh checkpoint. Keep the earlier checkpoint intact. |
 
 ## Change the Host release offline
 

@@ -1,6 +1,6 @@
 # Agent Note: A versioned processor/v1 compatibility baseline
 
-Status: proposed
+Status: implemented
 
 English | [简体中文](2026-12-23-processor-v1-baseline.zh-CN.md)
 
@@ -8,7 +8,7 @@ English | [简体中文](2026-12-23-processor-v1-baseline.zh-CN.md)
 
 The [processor design](../../../detailed-design/plugins.md) and envelope schema describe directions and capabilities. Host validation, concrete imports, error paths, owner payload constraints and reproducible cross-language checks still need a common compatibility boundary under AR03, AR06, AR10–AR12 and A06.
 
-## Proposal
+## Decision
 
 Pin the processor/v1 wire profile for the currently exercised amd64 scope, with exact protocol and WASI imports, transport codes, JSON policy, limits and golden vectors. Check the production runtime against independent guest and schema fixtures, including cold instantiation, invalid envelopes and memory-limit behavior. Separate this boundary from the SDK, owner schemas, installers, distribution and deferred platforms.
 
@@ -20,10 +20,12 @@ The ordinary Windows clock reported zero elapsed microseconds for a fresh instan
 
 A schema digest alone misses memory and query semantics. Freezing every implementation detail couples the protocol to one compiler. An unversioned allowlist can silently expand capabilities.
 
-## Acceptance criteria
+## Verification
 
-Run real standalone Go/WASI commands, all four imports, int64 and base64 round trips, cancellation, strict negative vectors, resource boundaries and the original F1 workload. Require independent native Linux and Windows amd64 evidence for the current product scope. Keep the broader four-platform freeze open.
+[Native verification](../../../f2a-acceptance.md) used Go 1.26.0 and wazero v1.12.0 on Linux and Windows Server 2022 amd64. The [independent command](../../../../examples/processors/compat/main.go) invokes all four query functions, round-trips UTF-8, int64 and base64, and rejects excess bytes. Both platforms agree on guest and initial memory digests. The schema checks accept 18 valid documents and reject 15 negative vectors. Runtime cases include the six transport errors, cancellation, isolation, strict envelope handling, exact imports and resource bounds.
 
-## Risks
+All 72 direct cost combinations per platform and all three sets of end-to-end checks passed the stated thresholds. The frozen [machine profile](../../../contracts/processor-v1.abi.json) has SHA-256 `7ad2b0be8e92a8bf98895289918fe09851ecb22378817ffd36701f34322a9567`. [Wire compatibility](../../../processor-v1.md) is scoped to these two amd64 targets. Public SDK and four-target qualification remain open.
+
+## Consequences
 
 Strict validation can reject previously accepted malformed programs. Future incompatible changes need a new ABI identifier. Guest source and profile pins guard accidental drift. They do not authenticate a publisher.

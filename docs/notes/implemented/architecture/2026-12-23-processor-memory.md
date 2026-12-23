@@ -1,6 +1,6 @@
 # Agent Note: Bounded linear memory for fresh processor instances
 
-Status: proposed
+Status: implemented
 
 English | [简体中文](2026-12-23-processor-memory.zh-CN.md)
 
@@ -8,7 +8,7 @@ English | [简体中文](2026-12-23-processor-memory.zh-CN.md)
 
 [Native Windows run 51357309562](https://github.com/molicherry/Fons/actions/runs/51357309562) measured a three-processor p95 of 244.74 ms under the original 250 ms gate. Each command constructs three independent WASI instances. Linear memory allocation and growth can induce garbage collection in the request path. AR10 and A06 require precise upper bounds and isolation.
 
-## Proposal
+## Decision
 
 Reserve up to 4 MiB of backing capacity for each new guest that initially needs 2 to 4 MiB. Expose only the declared length. Grow on demand within the module maximum and the 512-page Host ceiling. Each invocation owns an isolated, initially zero-filled memory and a new instance. The allocator exists only in the tagged Host.
 
@@ -26,10 +26,10 @@ Keeping live instance pools would share mutable state. Preallocating maximum mem
 
 [Twelve two-CPU trials](../../../evidence/f2a/processor-storage-20261223.json) compared new allocations, strong references and weak references with and without an early collection. Among the two runs per variant, the original process peaks were 187,556 and 196,160 KiB. Strong references alone peaked at 202,576 and 188,296 KiB. With early collection they peaked at 130,896 and 129,160 KiB. Weak references with the same collection had similar memory usage but a wider range of worst p95 values, 169.38 to 223.96 ms versus 194.58 to 204.73 ms. A second optimizing compilation also reduced peak memory in a local probe but nearly doubled preparation time.
 
-## Acceptance criteria
+## Verification
 
-Require evidence of a benefit on the measured workloads, zero contents across calls and growth, fixed idle capacity, a race pass and native compatibility on both amd64 targets. Keep the default build independent of the allocator.
+Before adding storage reuse, the [two-CPU comparison](../../../evidence/f2a/processor-initialization-20261223.json) used six paired runs per build. Median three-stage p95 fell from 228.73 to 169.81 ms. [Native results](../../../f2a-acceptance.md) cover both amd64 targets and Linux race detection. The independent guest had 37,125 initializers. All 2,818,048 initial bytes matched a separate interpreter using the original module. Tests also cover overlapping writes, invalid or unsupported segments, small modules, lower maxima, fresh zeroed memory, growth, retirement and the unchanged 512-page ceiling. The cancellation and concurrent ownership tests verify that a block is unavailable to another invocation until the call returns, is cleared through its full capacity and is dropped on last program retirement. For the final three-stage direct workload, Windows reached 133,228 KiB after setup and 133,528 KiB over the whole run. Linux reached 124,656 and 124,756 KiB respectively. Both stayed below 262,144 KiB. The default dependency lists exclude wazero and all processor packages.
 
-## Risks
+## Consequences
 
 The allocator hook is experimental in the pinned wazero version. Growth can temporarily hold the previous allocation during copying. Changes in runtime cleanup or allocation semantics require a new review. An explicit collection can affect other work in the same process during setup. Released programs leave no reusable storage on an idle Host. A Host with prepared programs can retain up to 16 MiB between calls.

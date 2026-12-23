@@ -2,7 +2,7 @@
 
 [English](f2a-processors.md) | 简体中文
 
-在 Linux amd64 上，可通过可选构建让 `example.transform.put@1.0.0` 的业务模块调用单个处理器或按顺序执行多段处理。每个命令仍由业务模块将一次变更与回执写入同一个 SQLite 事务。[默认 F1 构建](f1-headless.zh-CN.md)使用内置 Go 处理器，不链接 Wasm 运行时，也不创建插件表、插件目录或后台调度器。
+在 [Linux 和 Windows amd64](f2a-acceptance.zh-CN.md) 上，可通过可选构建让 `example.transform.put@1.0.0` 的业务模块调用单个处理器或按顺序执行多段处理。每个命令仍由业务模块将一次变更与回执写入同一个 SQLite 事务。[默认 F1 构建](f1-headless.zh-CN.md)使用内置 Go 处理器，不链接 Wasm 运行时，也不创建插件表、插件目录或后台调度器。
 
 示例使用新库。F1 用实际可执行文件的摘要固定版本。首次正常运行 `start --processors` 会将第 1 版数据库原地升级至第 2 版，并将原绑定迁到第 0 位。第 2 版须用匹配的可选构建和 `--processors` 启动。现有部署请先阅读[协同备份、升级和回退](f2a-recovery.zh-CN.md)，先做完整快照，在新位置演练切换。
 
@@ -119,9 +119,12 @@ run_fons_demo stop --timeout-ms 5000
 | A05 | [控制操作中断测试](../internal/plugin/transition_test.go)检查最后一个持久化步骤能否保留。另有测试分别在事务提交前和旧计划取得提交锁前暂停，验证撤权顺序。 |
 | A06 | [真实 Go/WASI 契约测试](../internal/plugin/wasm/conformance_test.go)覆盖非法响应、非零退出、忽略权限拒绝、缓冲区边界、句柄生命周期、查询限额、超时和导入检查。[调度测试](../internal/plugin/wasm/runtime_test.go)覆盖队列满载、取消等待和名额回收。 |
 | A07 | [发布测试](../internal/plugin/crash_test.go)分别在制品落盘、操作登记、发布记录提交后强制终止测试进程。[制品校验](../internal/plugin/artifact/artifact_test.go)覆盖固定摘要、元数据、额外文件、链接和篡改。 |
+| A11 | [恢复测试](../tests/f2a/recovery.py)核对同一快照内的全部登记制品与命令回执。[升级和回退](f2a-recovery.zh-CN.md)使用新位置与固定的发布摘要。 |
 | 集成 | [本机 Host 验证](../tests/f2a/native.py)用只读 SQLite 查询交叉核对 CLI/RPC 结果，覆盖并发修改绑定、模块状态变化、版本替换、恢复和回执重放。 |
 
 ## 默认构建的开销与延迟
+
+[当前 amd64 报告](f2a-acceptance.zh-CN.md)包括恢复功能。以下数据用于回顾加入协同备份之前的改动。
 
 [Linux amd64 交替对照](evidence/f2a/default-comparison-20261223.json)使用同一 Go 客户端，每条文本 1 KiB，并发 8。每个 Host 先预热 10 条，再计时 200 条。三种构建的六种执行顺序各跑两次，表中数据为每种构建 12 轮独立 Host 的中位数。全部运行零错误，记录与回执数量一致。
 
@@ -133,7 +136,7 @@ run_fons_demo stop --timeout-ms 5000
 
 三种构建的依赖清单均为相同的 151 个包。相对 `2a26528`，加入可选构建路径后，默认精简二进制增加 12 KiB。根模块为带标签构建锁定了 wazero，默认构建不链接 wazero 或插件包。
 
-[额外诊断](evidence/f2a/default-saturation-20261223.json)中，最终默认版在并发 16 和 32 下各完成 4,096 个正式命令，全部成功。P99 中位数分别为 21.25 ms 和 64.62 ms。并发 32 时，原版本发生 116 次断连，最终版单轮最高 P99 为 207.61 ms。共享机器的负载会波动，数据只用于本地回归。
+[额外诊断](evidence/f2a/default-saturation-20261223.json)中，不加标签的 F2a 构建在并发 16 和 32 下各完成 4,096 个正式命令，全部成功。P99 中位数分别为 21.25 ms 和 64.62 ms。并发 32 时，原版本发生 116 次断连，该无标签构建单轮最高 P99 为 207.61 ms。共享机器的负载会波动，数据只用于本地回归。
 
 ## 协议兼容性
 
@@ -145,14 +148,14 @@ run_fons_demo stop --timeout-ms 5000
 
 ## Windows 原生验收
 
-Windows amd64 可选候选版使用本地 NTFS，私有目录仅允许当前账号及 SYSTEM 访问，显式刷盘后在同卷禁止覆盖地发布目录。[原生工作流](../.github/workflows/f2a-processors.yml)为反向测试准备临时普通账号与第二个卷，使用 Go 1.26.0、Python 3.12 和 Node 24 运行默认验证与 `npm run verify:f2a:windows -- --out PATH`。平台不符或缺少夹具时会阻断。只有留存的成功报告才可证明已测范围。进程中断测试无法证明物理断电下的行为。
+Windows amd64 可选构建使用本地 NTFS，私有目录仅允许当前账号及 SYSTEM 访问，显式刷盘后在同卷禁止覆盖地发布目录。[原生工作流](../.github/workflows/f2a-processors.yml)为反向测试准备临时普通账号与第二个卷，使用 Go 1.26.0、Python 3.12 和 Node 24 运行默认验证与 `npm run verify:f2a:windows -- --out PATH`。平台不符或缺少夹具时会阻断。[原生报告](evidence/f2a/amd64-20261223/windows.json)记录了实测范围。进程中断测试无法证明物理断电下的行为。
 
 ## 验证与边界
 
-运行 `npm run verify:f2a -- --go /path/to/go --out /tmp/fons-f2a-evidence`，输出目录须新建或为空，环境须支持 Go 竞态检测。脚本执行 vet 和竞态测试、对比两种构建的依赖，随后用实际进程、WASI 命令和 SQLite 验证行为。独立 Python 客户端按[原 F1 负载和预算](../tests/f1/budgets.json)对照内置、单 Wasm、三个 Wasm 串联，冷激活单独计时。[运行报告](evidence/f2a/linux-amd64-20261223.json)记录测试数量、源码和日志摘要、制品摘要、分位延迟、吞吐、峰值 RSS 及持久数据计数。默认构建另用 `npm run verify:f1` 验证。
+运行 `npm run verify:f2a -- --go /path/to/go --out /tmp/fons-f2a-evidence`，输出目录须新建或为空，环境须支持 Go 竞态检测。脚本执行 vet 和竞态测试、对比两种构建的依赖，随后用实际进程、WASI 命令和 SQLite 验证行为。独立 Python 客户端按[原 F1 负载和预算](../tests/f1/budgets.json)对照内置、单 Wasm、三个 Wasm 串联，冷激活单独计时。[Linux 报告](evidence/f2a/amd64-20261223/linux.json)记录测试数量、源码和日志摘要、制品摘要、分位延迟、吞吐、峰值 RSS 及持久数据计数。默认构建另用 `npm run verify:f1` 验证。
 
 [资源上限](../tests/f2a/budgets.json)包括最多 8 个插件、全局并发 4、每个已准备的程序并发 2、等待队列 8 个名额。单次调用含排队最多 1.5 秒，每个新实例的线性内存上限为 32 MiB。一次调用最多尝试查询 8 次，同时持有 4 个句柄，累计响应不超过 64 KiB。[运行时](../internal/plugin/wasm/runtime.go)核验导入函数的准确签名。[查询接口](../internal/plugin/wasm/queries.go)提供 `query_open`、`query_len`、`query_read`、`query_close`。实例没有预开放目录、环境机密或网络监听端口。
 
-运行器还会用原 Go 客户端对默认 Host 重复测量 7 轮，分位数与 Python 客户端的对照单独统计。[默认版回归记录](evidence/f2a/default-regression-20261223.json)和[源码摘要](evidence/f2a/sources-20261223.json)可用于核对上表的实测版本。[后续构建验证](evidence/f2a/pinned-linux-amd64-20261223.json)和[更新后的源码摘要](evidence/f2a/pinned-sources-20261223.json)覆盖了插件的可复现构建，示例制品的发布摘要请以后一次为准。两种 Host 的二进制均无变化。
+Linux 运行器还会用原 Go 客户端对默认 Host 重复测量 7 轮，分位数与 Python 客户端的对照单独统计。[默认版回归记录](evidence/f2a/default-regression-20261223.json)和[源码摘要](evidence/f2a/sources-20261223.json)可用于核对上表的实测版本。[后续构建验证](evidence/f2a/pinned-linux-amd64-20261223.json)和[更新后的源码摘要](evidence/f2a/pinned-sources-20261223.json)覆盖了插件的可复现构建。上述早期测量均在加入协同恢复之前完成。当前的制品摘要、默认程序开销及旧版对照见 [amd64 验收结果](f2a-acceptance.zh-CN.md)。
 
-本次只验证了示例业务和本机可信安装相关的 [A03～A07、A11](acceptance-spec.zh-CN.md) 子集。[完整设计](detailed-design/plugins.zh-CN.md)仍需完成 ABI 验收、跨平台发布及多源联合恢复。当前范围不含 Windows 插件运行、ARM64、远程身份、UI 插件、插件迁移、跨源写入或公共 SDK。
+已验证示例业务和本机可信安装相关的 [A03～A07、A11 与 A12](acceptance-spec.zh-CN.md) 子集。线协议冻结范围为这两个实测 amd64 目标。[完整设计](detailed-design/plugins.zh-CN.md)仍需完成 ARM64 验收、分发及多源联合恢复。当前范围不含远程身份、UI 插件、插件迁移、跨源写入或公共 SDK。

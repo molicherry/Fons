@@ -2,7 +2,7 @@
 
 English | [简体中文](acceptance-spec.zh-CN.md)
 
-For measured coverage and remaining gaps, see [F1 SQLite](f1-acceptance.md) and [F2a local processors](f2a-processors.md). The following specification describes the full target matrix.
+For measured coverage and remaining gaps, see [F1 SQLite](f1-acceptance.md) and [F2a local processors](f2a-acceptance.md). The following specification describes the full target matrix.
 
 | Item | Value |
 | --- | --- |

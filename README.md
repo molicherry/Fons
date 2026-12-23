@@ -4,7 +4,7 @@ English | [简体中文](docs/README.zh-CN.md)
 
 Fons is a general application and plugin framework with a Go backend and a database as the source of authoritative state. It supports headless applications and plans an optional TypeScript + React frontend.
 
-**The default build runs F1 locally with SQLite and a CLI.** On Linux amd64, an optional F2a build can run an ordered chain of Go/WASI processors with scoped read grants. The ABI, public SDK and multi-source features remain under development. ARM64 is deferred.
+**The default build runs F1 locally with SQLite and a CLI.** The optional F2a build runs ordered Go/WASI processors with scoped read grants on Linux amd64 and Windows Server 2022 amd64. The [processor/v1 wire profile](docs/processor-v1.md) is frozen for these targets. The public SDK and multi-source features remain open. ARM64 is deferred.
 
 - SQLite by default, with planned PostgreSQL primary storage and optional additional data sources.
 - Trusted built-in Go modules and optional, bounded Wasm processors. React presentation plugins remain planned.
@@ -19,7 +19,7 @@ Fons is a general application and plugin framework with a Go backend and a datab
 - [Acceptance specification](docs/acceptance-spec.md): fixtures, fault triggers, expected results, and evidence for A01–A12.
 - [Implementation plan](docs/implementation-plan.md): implementation batches, dependencies, and exit conditions.
 - [F1 headless application](docs/f1-headless.md): build, initialize, invoke, recover and verify the current SQLite application.
-- [Optional F2a processors](docs/f2a-processors.md) covers release pinning, ordering and grants. The [recovery guide](docs/f2a-recovery.md) explains coordinated backups, upgrades and rollback.
+- The [F2a processor guide](docs/f2a-processors.md) covers release pinning, ordering and grants. The [recovery guide](docs/f2a-recovery.md) explains coordinated backups, upgrades and rollback. See the [native acceptance results](docs/f2a-acceptance.md).
 - [F0 prototype execution](docs/f0-prototypes.md): disposable experiments, case coverage, reproduction, and native-platform blockers.
 - [Engineering and decision-note rules](docs/development.md): common rules, note states, and verification boundaries for all contributors.
 - [Contributing](docs/CONTRIBUTING.md): entry points, submission requirements, and checks.

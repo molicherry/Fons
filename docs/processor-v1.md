@@ -2,7 +2,7 @@
 
 English | [简体中文](processor-v1.zh-CN.md)
 
-This candidate covers the opt-in `fons_wasm` Host on Linux and Windows amd64. The [ABI profile](contracts/processor-v1.abi.json), [directional JSON Schema](contracts/processor-v1.schema.json) and [compatibility vectors](contracts/examples/processor-v1.vectors.json) define the wire boundary. The [example owner](f2a-processors.md) separately controls payloads, grants, plan types and persistence. Its release identifier covers the entire immutable bundle. The standalone compatibility fixture uses the compiled module digest for its synthetic release.
+The [native results](f2a-acceptance.md) support a frozen processor/v1 wire profile for the opt-in `fons_wasm` Host on Linux amd64 and Windows Server 2022 amd64. The [ABI profile](contracts/processor-v1.abi.json), [directional JSON Schema](contracts/processor-v1.schema.json) and [compatibility vectors](contracts/examples/processor-v1.vectors.json) define the wire boundary. The [example owner](f2a-processors.md) separately controls payloads, grants, plan types and persistence. Its release identifier covers the entire immutable bundle. The standalone compatibility fixture uses the compiled module digest for its synthetic release.
 
 ## Invoke a command
 
@@ -31,4 +31,8 @@ The transport uses `-1` for invalid memory or request, including a request over 
 
 The wire ceilings are 8 MiB of module bytes, 512 memory pages of 64 KiB, 64 KiB each for stdin and stdout, 8 KiB stderr, eight query attempts, four open handles and 64 KiB of cumulative query responses. [Host scheduling and deadlines](../tests/f2a/budgets.json) are separate operational limits.
 
-With Go 1.26.0, run `go test -count=1 -tags fons_wasm ./internal/plugin/wasm -run TestProcessorV1` and the [native verifiers](f2a-processors.md#wire-compatibility). The [standalone guest](../examples/processors/compat/main.go) uses the standard library and no Host types. The test pins the raw profile SHA-256 and checks its referenced files, complete import signatures, budgets and observed behavior. An incompatible change needs a new ABI identifier and its own vectors. The profile confers no public SDK, installer, distribution or ARM64 qualification.
+With Go 1.26.0, run `go test -count=1 -tags fons_wasm ./internal/plugin/wasm -run TestProcessorV1` and the [native verifiers](f2a-processors.md#wire-compatibility). The [standalone guest](../examples/processors/compat/main.go) uses the standard library and no Host types. The test pins the raw profile SHA-256 and checks its referenced files, complete import signatures, budgets and observed behavior. An incompatible change needs a new ABI identifier and its own vectors. Public SDKs, installers, distribution and ARM64 require separate qualification.
+
+The [Host compiler](../internal/plugin/wasm/initialization.go) may combine static active data segments after validating the original module and checking its imports. It preserves the code, data write order and initial memory bytes. Modules with observable data indices, passive segments, unsupported offsets or large sparse images use their original representation. The Host independently validates the transient input. Disk artifacts, exports and pinned digests stay unchanged.
+
+The tagged Host can [reuse storage](../internal/plugin/wasm/memory.go) for guests starting with 2 to 4 MiB and allowed at least 4 MiB. Every guest receives its own zero-filled memory before initialization. The Host waits for the invocation to return after module closure, clears the entire 4 MiB block, then permits reuse. It retains at most four such blocks until the last compiled program retires. Larger allocations are discarded on return. No guest instance, handle or permission survives.

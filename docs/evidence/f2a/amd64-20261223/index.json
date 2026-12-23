@@ -1,0 +1,173 @@
+{
+  "scope": "Native amd64 F1 and optional F2a with Go 1.26.0. Single SQLite store and trusted local artifacts.",
+  "tested_commit": "71cac1ecdb11ae846a94fd0aa662e20a4c44b551",
+  "sources_sha256": "1e072f9b5d8f129a981c7e4048eb62c4f1b299982de0f63201670ea49dcfbf16",
+  "go": "1.26.0",
+  "windows_server": "2022",
+  "windows_workflow": "https://github.com/molicherry/Fons/actions/runs/51373045734",
+  "windows_attempt": 1,
+  "windows_job": 158722684439,
+  "windows_artifact": {
+    "id": 17681125439,
+    "sha256": "5f1901a09342f2ff4ff87b74fe9a31024c2abde1abfa891b71abdb941e5c7552",
+    "retention_days": 7
+  },
+  "windows_history": [
+    {
+      "run_id": 51354194343,
+      "verdict": "failed",
+      "reason": "metadata-only handle did not block a directory move",
+      "report": "windows-sharing-fixture-failed.json",
+      "artifact_id": 17672655924,
+      "zip_sha256": "4b0b0866095e2ee697cc59aa2c63303be0324889e1392fc585788d97eb225653"
+    },
+    {
+      "run_id": 51355162212,
+      "verdict": "passed",
+      "report": "windows-previous.json",
+      "artifact_id": 17673185784,
+      "zip_sha256": "081c3d80cb26b1272b96e69b4cce2d7ac2bdf95c3c06a480138da107d8f8973c"
+    },
+    {
+      "run_id": 51357309562,
+      "verdict": "passed",
+      "report": "windows-before-reserve.json",
+      "artifact_id": 17673536994,
+      "zip_sha256": "af75156b37ef5b32da27ea4ed742d1a829f775bded023bd59a90b317cffac5e2"
+    },
+    {
+      "run_id": 51359689376,
+      "verdict": "failed",
+      "reason": "Three-stage p95 exceeded the 250 ms budget",
+      "report": "windows-reserve-failed.json",
+      "artifact_id": 17673453141,
+      "zip_sha256": "b52e90aa8a0cc720bd5b8effb49de498d3c5b08cf14cfdd5a4e6d0a6844a59b8"
+    },
+    {
+      "run_id": 51363164516,
+      "attempt": 1,
+      "job_id": 158688461533,
+      "verdict": "failed",
+      "reason": "Three-stage measurement hit a named pipe response timeout before the summary was saved",
+      "report": "windows-pipe-timeout.json",
+      "artifact_id": 17676031961,
+      "zip_sha256": "59a1d685a4b077248624b673a127d568543a6edd4f8bdf484f38cd24fde1cca2"
+    },
+    {
+      "run_id": 51363164516,
+      "attempt": 2,
+      "job_id": 158693096558,
+      "verdict": "passed",
+      "report": "windows-pipe-repeat.json",
+      "artifact_id": 17674634349,
+      "zip_sha256": "98739d6f5f99ebeddd0571e3b9c1fc8b8cfb12e443f5e84514f5a267262a0763"
+    },
+    {
+      "run_id": 51366075191,
+      "attempt": 1,
+      "job_id": 158698501424,
+      "verdict": "failed",
+      "reason": "Default Host exceeded p95 and p99 while waiting for the pipe response",
+      "report": "windows-default-tail.json",
+      "artifact_id": 17676162595,
+      "zip_sha256": "39a3c7a87522fb914ca9f69047a19333a0ba6d978d51b8ae3b01af85aed6a069"
+    },
+    {
+      "run_id": 51366075191,
+      "attempt": 2,
+      "job_id": 158701018821,
+      "verdict": "passed",
+      "report": "windows-three-runs.json",
+      "artifact_id": 17675379772,
+      "zip_sha256": "d4d16808c8a9bbddfee007c135b866b30c31ebf15d7b7a39387da7a010cfdbbd"
+    },
+    {
+      "run_id": 51368335850,
+      "attempt": 1,
+      "job_id": 158706330638,
+      "verdict": "failed",
+      "reason": "Direct costs passed. Second set of Host tests exceeded latency limits for single and three-guest commands",
+      "report": "windows-response-spike.json",
+      "artifact_id": 17677449769,
+      "zip_sha256": "f8fc13d7b0f2286999ec1509a7b671676bf950e63720a8e631aba9236f5c1d64"
+    },
+    {
+      "run_id": 51368335850,
+      "attempt": 2,
+      "job_id": 158710871206,
+      "verdict": "failed",
+      "reason": "Three-stage direct comparison peaked at 328752 KiB, above 262144 KiB",
+      "report": "windows-peak-failed.json",
+      "artifact_id": 17676389682,
+      "zip_sha256": "781ed4cd1305c2549086186aada414ef3a46dbf2405896c1d420db1e5fdcd890"
+    }
+  ],
+  "exclusions": [
+    "ARM64",
+    "public guest SDK",
+    "power loss",
+    "multi-source restore",
+    "release qualification"
+  ],
+  "reports": {
+    "linux.json": {
+      "sha256": "d978d5498eb2fc243b46d5f05a06d99d3378cf8d07902dfc7566607df027c50a"
+    },
+    "windows.json": {
+      "sha256": "8e57e98b4bfa8e2448d366c901d05131dc44bc3a7f9f319ac5fd03a108123239"
+    },
+    "default-linux.json": {
+      "sha256": "4fe98d664c54c239d07f341fd891b0e9185302432d8c88120f819a22fd82254c"
+    },
+    "default-windows.json": {
+      "sha256": "ed29acc4cb26fa72545a2b2c3a296539ab48260559207242aca02dce69ee3541"
+    },
+    "windows-previous.json": {
+      "sha256": "22c224f93b14e2691249c780cc5d557071754cf591f691c0a947c9d195c16b95",
+      "original_sha256": "644f2d968f51fd2bfc4e791a454646282d4130ca786b6ace548db99f4e032505"
+    },
+    "windows-before-reserve.json": {
+      "sha256": "97ea04755efb02621ba630bd33c596dccb1762932da4309c92effe915e990d58"
+    },
+    "windows-reserve-failed.json": {
+      "sha256": "38797a483a3cb7c58266dc67ae6829fc0d5b1a865779528cd35237467e7a30e8"
+    },
+    "windows-pipe-timeout.json": {
+      "sha256": "56f3a5aff2479c6fe34c7810a83b7c6a0b3011af5220fb23069b33226f2fa0ca"
+    },
+    "windows-default-tail.json": {
+      "sha256": "6b4718d085ce965e7950df7ea2679757f189cfa144c55f6ec82f05577a9a34ab"
+    },
+    "windows-three-runs.json": {
+      "sha256": "c0db43606edc875e0c5a9a03477ce0fe5c3696e3bf68ee0b645bbbfec8599447"
+    },
+    "windows-response-spike.json": {
+      "sha256": "8f25bb9f060af85d8992d625333d85116208cac09bf4b4be52a44816d5c32e20"
+    },
+    "windows-peak-failed.json": {
+      "sha256": "c5857cd2394131d5c58c6e02fcbc106e2c60930b29d4205c5298d79e6cd6763c"
+    },
+    "windows-pipe-repeat.json": {
+      "sha256": "b47779a0f0faf65bf7373b93e60d724a4e425be95cd78183ba0cca874642cc76"
+    },
+    "windows-sharing-fixture-failed.json": {
+      "sha256": "07f2d4208a024816a7ffc2faf00436d92fb3efdb30ec66e093c432f4ceada3fb",
+      "original_sha256": "83a47417738fda9ea3c96190b8fa486f3714f3c7e7b2446c534cd59cf967ec99"
+    },
+    "sources.json": {
+      "sha256": "1e072f9b5d8f129a981c7e4048eb62c4f1b299982de0f63201670ea49dcfbf16"
+    },
+    "default-linux-metrics.json": {
+      "sha256": "c91929f2b028b1498deed4996f254a5e949f223a3e58d2160070ffcb5303d19a"
+    },
+    "default-build-comparison.json": {
+      "sha256": "7b54e6caab20b184c0d92f90c231e0666789349783a7320a35d5dcbd6b77537f"
+    },
+    "legacy-linux.json": {
+      "sha256": "889f051a7f2b962755c7dbb8be9d22665ac58f567df7b2d7c65cfda9690c0d04"
+    },
+    "publication-linux.json": {
+      "sha256": "dce4ef49e12e58c40357bfb9b12d7e3b5eb1efa84ba5480024f43e96b06dd32a"
+    }
+  }
+}

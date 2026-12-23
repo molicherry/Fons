@@ -1,0 +1,46 @@
+{
+  "scope": "Independent default build comparison from git archives on Linux amd64, including cross-compilation for Windows amd64. Native test results and executable digests are in linux.json and windows.json.",
+  "go": "1.26.0",
+  "cgo_enabled": true,
+  "goarch": "amd64",
+  "command": "go build -trimpath -buildvcs=false -ldflags='-s -w' ./cmd/fons",
+  "dependencies": "go list -buildvcs=false -deps ./cmd/fons, SHA-256 over LF-terminated output. Check that neither list nor executable metadata includes wazero. No internal/plugin package in either list.",
+  "before": {
+    "commit": "9b95525784bce25077445bddcfad5d4f928b4a2b",
+    "go_mod_sha256": "b8977ae12ccd8747c86eb4bd734c8ac822d9ca343256a5129dc83614a6a14ae7",
+    "go_sum_sha256": "0cdb63cbfe08f23eb674185d46457e88a934739442b436aecd8a3c2f29ec2d21",
+    "platforms": {
+      "linux": {
+        "bytes": 8114441,
+        "sha256": "9b3a363fabed5b01765bd7504beff6ef89557c8b2a89c02bb2ea4955ae0ba107",
+        "packages": 151,
+        "packages_sha256": "286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b"
+      },
+      "windows": {
+        "bytes": 7770112,
+        "sha256": "5ed0ff9ff279b3b92a656c57c7c194ef05b7ac5c2547cbc620dda1baf2f63779",
+        "packages": 168,
+        "packages_sha256": "8388ecc6de01e20f74b4972635fb662989c4e29f127e9b611ed96b541e1e58c4"
+      }
+    }
+  },
+  "after": {
+    "commit": "71cac1ecdb11ae846a94fd0aa662e20a4c44b551",
+    "go_mod_sha256": "b8977ae12ccd8747c86eb4bd734c8ac822d9ca343256a5129dc83614a6a14ae7",
+    "go_sum_sha256": "0cdb63cbfe08f23eb674185d46457e88a934739442b436aecd8a3c2f29ec2d21",
+    "platforms": {
+      "linux": {
+        "bytes": 8122633,
+        "sha256": "dc90f4729e632f45e421aeaa328da3bb80480eb7797e3cec66daa2456014000f",
+        "packages": 151,
+        "packages_sha256": "286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b"
+      },
+      "windows": {
+        "bytes": 7785472,
+        "sha256": "3fc9af6c4888b55bf0a4b4a2bc66c19ff6f6b316a36dccefb3a22311e7135edc",
+        "packages": 168,
+        "packages_sha256": "8388ecc6de01e20f74b4972635fb662989c4e29f127e9b611ed96b541e1e58c4"
+      }
+    }
+  }
+}

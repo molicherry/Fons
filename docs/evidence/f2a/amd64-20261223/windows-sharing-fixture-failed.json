@@ -1,0 +1,58 @@
+{
+  "version": 2,
+  "scope": "Optional local processors, native windows amd64",
+  "started_at": "2026-12-23T14:21:10.329721+00:00",
+  "system": "win32",
+  "commit": "98dc162a759f1611d69a35dc96b2d6160e58676f",
+  "ci_run": "51354194343",
+  "kernel": "2022Server",
+  "arch": "AMD64",
+  "python": "3.12.10",
+  "logical_cpus": 2,
+  "commands": [
+    {
+      "id": "version",
+      "args": [
+        "version"
+      ],
+      "exit_code": 0,
+      "seconds": 0.047,
+      "log_sha256": "66142c2732b3583ce21e6d15b36f990c44f3e34dfa3915575ffb6c7749e35f06"
+    },
+    {
+      "id": "vet",
+      "args": [
+        "vet",
+        "-tags",
+        "fons_wasm",
+        "./..."
+      ],
+      "exit_code": 0,
+      "seconds": 33.516,
+      "log_sha256": "a371df63a974921423b8303bcc54fc58c34170ff1184bc020b8f077fa8a2e6e4"
+    },
+    {
+      "id": "test",
+      "args": [
+        "test",
+        "-count=1",
+        "-p",
+        "1",
+        "-json",
+        "-tags",
+        "fons_wasm",
+        "./..."
+      ],
+      "exit_code": 1,
+      "seconds": 56.828,
+      "log_sha256": "f5729b70da6f4dad62af9fa6647dacdef59673bac2befe3b2d007769047dd91c"
+    }
+  ],
+  "binaries": {},
+  "verdict": "failed",
+  "go": "go version go1.26.0 windows/amd64",
+  "os_release": "10.0.20348",
+  "sources_sha256": "6064ae49d7b7a774b22a198f6c5b09c3f64bb17db8d4add5691bf9518c057f76",
+  "budget_sha256": "3631a7345a4ea007df159016625bc0d1b5eff17167beaad09c09eed9c4597ddd",
+  "finished_at": "2026-12-23T14:22:40.786277+00:00"
+}

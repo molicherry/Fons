@@ -4,7 +4,7 @@
 
 Fons 是以数据库保存权威状态、以 Go 运行后端模块的通用应用与插件框架。支持纯后端应用，计划按需提供 TypeScript + React 前端。
 
-**默认构建使用 SQLite 和本地 CLI 运行 F1。** Linux amd64 可选用 F2a 构建，按指定顺序执行 Go/WASI 处理器并限制查询授权范围。ABI、公共 SDK 和多源功能仍在开发，当前暂缓 ARM64。
+**默认构建使用 SQLite 和本地 CLI 运行 F1。** Linux amd64 和 Windows Server 2022 amd64 可选用 F2a 构建，按指定顺序执行 Go/WASI 处理器并限制查询授权范围。这两个目标的 [processor/v1 线协议](processor-v1.zh-CN.md)已冻结。公共 SDK 和多源功能仍待完成，ARM64 暂缓。
 
 - 默认使用 SQLite，也计划支持 PostgreSQL 主库及按需附加数据源。
 - 支持可信内置 Go 模块和按需启用的受限 Wasm 处理器，React 展示插件仍处于规划阶段。
@@ -19,7 +19,7 @@ Fons 是以数据库保存权威状态、以 Go 运行后端模块的通用应�
 - [验收规格](acceptance-spec.zh-CN.md)：A01～A12 的夹具、故障触发、预期结果与证据要求。
 - [实施计划](implementation-plan.zh-CN.md)：从空仓库开始的开发批次、依赖关系及完成条件。
 - [F1 无界面应用](f1-headless.zh-CN.md)：当前 SQLite 应用的构建、初始化、调用、恢复和验证。
-- [F2a 可选处理器](f2a-processors.zh-CN.md)介绍版本固定、排序与授权。[备份和回退手册](f2a-recovery.zh-CN.md)介绍数据库与插件制品的协同恢复和升级。
+- [F2a 可选处理器](f2a-processors.zh-CN.md)介绍版本固定、排序与授权。[备份和回退手册](f2a-recovery.zh-CN.md)介绍数据库与插件制品的协同恢复和升级。另见[原生验收结果](f2a-acceptance.zh-CN.md)。
 - [F0 原型执行](f0-prototypes.zh-CN.md)：一次性实验、用例覆盖、复现命令与原生平台阻塞。
 - [工程开发与决策记录规范](development.zh-CN.md)：人类维护者与不同 coding harness 共用的开发规则、笔记状态及验证边界。
 - [贡献指南](CONTRIBUTING.zh-CN.md)：开发入口、提交要求和统一检查命令。

@@ -1,0 +1,68 @@
+{
+  "scope": "Additional Linux amd64 interruption drill against the stripped tagged Host. Only synthetic local data. No physical power-loss claim.",
+  "tested_commit": "71cac1ecdb11ae846a94fd0aa662e20a4c44b551",
+  "host": "sha256:7e8edfa9a77e5dcb77dfef6a00cf6b2105a0f5f9912cae63f9197148c799200b",
+  "started_at": "2026-12-23T15:48:08.420952+00:00",
+  "method": "Hold the stdout response pending to simulate lost acknowledgement. Watch the new directory with inotify IN_MOVED_TO. On each named event send SIGKILL to the child command. Inspect surviving components before any retry. Compare exact bytes against the source inventory. Attempt the same destination and require rejection. Restart only fully published copies. Check identity rotation, integrity and old receipt replay. Use a fresh directory for each cut.",
+  "cuts": [
+    {
+      "action": "backup",
+      "after": "database.sqlite",
+      "exit": -9,
+      "manifest": false,
+      "incomplete_restore_rejected": true,
+      "refill_rejected": true
+    },
+    {
+      "action": "backup",
+      "after": "artifacts",
+      "exit": -9,
+      "manifest": false,
+      "incomplete_restore_rejected": true,
+      "refill_rejected": true
+    },
+    {
+      "action": "restore",
+      "after": "app.sqlite.plugins",
+      "exit": -9,
+      "artifacts_intact": true,
+      "database": false,
+      "configuration": false,
+      "overwrite_rejected": true
+    },
+    {
+      "action": "restore",
+      "after": "app.sqlite",
+      "exit": -9,
+      "artifacts_intact": true,
+      "database": true,
+      "configuration": false,
+      "overwrite_rejected": true
+    },
+    {
+      "action": "restore",
+      "after": "bootstrap.json",
+      "exit": -9,
+      "artifacts_intact": true,
+      "database": true,
+      "configuration": true,
+      "overwrite_rejected": true
+    }
+  ],
+  "registered": 3,
+  "records": 386,
+  "receipts": 386,
+  "source_pins": {
+    "database": "sha256:41ef80ccec7f412b48d2df4e5c276a74b11f30af873495f1bf5ffcd5cd7e19d0",
+    "configuration": "sha256:cb69c2eb37bc3f876b04682fabe987157de2dadea4dd31aea201e684e907c0b9"
+  },
+  "controller": "A Python-only pilot did not consistently interrupt between short publication steps. The retained drill uses native inotify event handling and a pending stdout acknowledgement.",
+  "manifest_pin": "sha256:8a4f8719e64dfb5cf2592d09871aa6d680e5bee5547661d47aaba7d1f27e73f7",
+  "files_per_artifact_set": 16,
+  "source_unchanged": true,
+  "checkpoint_unchanged": true,
+  "published_receipt_replay": true,
+  "fresh_restore_after_cuts": true,
+  "live_rollback_after_restore": true,
+  "finished_at": "2026-12-23T15:48:23.837477+00:00"
+}

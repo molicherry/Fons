@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Version: 0.1. Updated: 2026-10-31. Status: first detailed design draft; public contracts are not frozen, and no framework implementation or runtime acceptance evidence exists.
+Version 0.2, updated 2026-12-23. This draft covers the wider release design. For measured implementation scope see [F1 SQLite](../f1-acceptance.md) and [F2a processors](../f2a-acceptance.md). Public SDK contracts remain open.
 
 This delivery covers architecture and detailed design: maintain overall boundaries, define cross-module contracts, specify subsystem designs and objective acceptance criteria, and revise them from implementation feedback. A later implementation team builds the framework, F0 risk prototypes, tests, and releases. Design covers the entire first-release architecture. Implementation may proceed in stages, but a stage must not invent public conventions incompatible with later modules.
 
@@ -72,7 +72,7 @@ These are explicitly missing inputs, not approved defaults. Subsystem documents 
 | O01 | Exact dependency versions, minimum OS, native environments for four targets | Implementers supply dependency lock, devices/runners, native smoke tests; architecture owner assesses compatibility | Platform claims and driver/ABI compatibility freeze; protocol review may proceed |
 | O02 | Core/SDK distribution license and dependency-license inventory | Maintainers choose distribution license; implementers verify locked-version licenses | Distribution and importing code with unclear licenses |
 | O03 | Runtime evidence for SQLite locks/transactions and PG ownership | Implementers return multi-connection, process-exit, unknown-commit results under F0/A01/A03/A05 | Ownership acceptance and support claims relying on it |
-| O04 | Actual Go/WASI toolchain, import signatures, cancellation feasibility | Implementers supply real Go guests and relevant four-target results under F0/A06 | processor/v1 and guest SDK freeze |
+| O04 | Actual Go/WASI toolchain, import signatures, cancellation feasibility | Implementers supply real Go guests and relevant four-target results under F0/A06 | Four-target processor/v1 qualification and public guest SDK freeze |
 | O05 | Shared React runtime and independent-build feasibility | Implementers provide two independent plugins, subpath/old-page results under F0/A08 | Web SDK, build templates, runtime-version combination freeze |
 | O06 | Numeric resource/latency/retention budgets and business-load targets | Design owner sets representative targets; implementers register thresholds/environment before measuring, then provide results | Performance/capacity acceptance and concrete release configuration handoff; thresholds cannot be chosen after measuring to produce a pass |
 | O07 (design attachments delivered) | Schema/DDL/fixed-vector consistency with prose in actual toolchains | Machine representations/examples are provided; implementers build matching parsers/migrations/SDKs and report positive/negative and cross-language results; architecture owner reviews differences | Compatibility freeze for parsers, durable formats, SDKs; attachments are not runtime proof |
@@ -82,6 +82,8 @@ These are explicitly missing inputs, not approved defaults. Subsystem documents 
 This delivery supplies design-determined Schemas, durable constraints, management protocols, digests, and expired-key recognition rather than leaving implementers to invent them independently. Structural checks close representation issues only. Actual Go/database/browser compatibility still needs O07 implementation evidence. Document authors cannot infer a pass for other unverified items.
 
 F0 now has [executable prototype entries and case-level evidence collection](../f0-prototypes.md). The Go/PG/Wasm/browser results address selected Linux candidate combinations; the prototype record does not close these items wholesale. Native Windows arm64, minimum-version qualification, the distribution-license decision, and formal SDK/platform acceptance remain open.
+
+For the current amd64 product scope, [F2a acceptance](../f2a-acceptance.md) records the Go 1.26.0 / wazero v1.12.0 [processor/v1 wire freeze](../processor-v1.md) on Linux and Windows Server 2022. [Coordinated recovery](../f2a-recovery.md) covers one SQLite store and its local artifacts. O01, O04 and O09 remain open for the wider four-target, SDK and recovery commitments.
 
 ## 5. Traceability and delivery record
 
