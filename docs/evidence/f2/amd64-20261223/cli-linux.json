@@ -1,0 +1,81 @@
+{
+  "commit": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+  "data_binary_sha256": "d507062200b10c004e6c24a7a5005b76cceb08a576200f01d829a8c403005c03",
+  "profile": {
+    "app_id": "studio",
+    "primary": "postgres",
+    "sources": true,
+    "events": true,
+    "tasks": true,
+    "cache": true,
+    "facts": true
+  },
+  "services": {
+    "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+    "redis": "Redis server v=8.0.2 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=b843bbd074c0e1da",
+    "sqlite": "3.54.1",
+    "sqlite_source_id": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76"
+  },
+  "transport": "native CLI, private Unix sockets",
+  "steps": [
+    {
+      "at": "2026-12-23T20:07:59.885230+00:00",
+      "case": "init and start",
+      "primary": "postgres",
+      "sources": true,
+      "cache": true,
+      "facts": true
+    },
+    {
+      "at": "2026-12-23T20:08:00.237396+00:00",
+      "case": "write, replay, and verify physical placement",
+      "primary_rows": 0,
+      "business_rows": 1,
+      "value": {
+        "record_id": "check",
+        "text": "ALPHA",
+        "revision": "1"
+      }
+    },
+    {
+      "at": "2026-12-23T20:08:00.412155+00:00",
+      "case": "cache shutdown, SQL fallback",
+      "cache_hit": false,
+      "revision": "1"
+    },
+    {
+      "at": "2026-12-23T20:08:00.544531+00:00",
+      "case": "open fact store, apply twice, confirm one receipt",
+      "revision": "1"
+    },
+    {
+      "at": "2026-12-23T20:08:00.746715+00:00",
+      "case": "ordered event and duplicate task",
+      "task_effects": "1",
+      "event_effects": "1",
+      "acknowledged_sequence": "1"
+    },
+    {
+      "at": "2026-12-23T20:08:00.862914+00:00",
+      "case": "rebind to primary and find original receipt",
+      "primary_revision": "0",
+      "receipt_revision": "1"
+    },
+    {
+      "at": "2026-12-23T20:08:01.284392+00:00",
+      "case": "Redis crash and Host restart, detached review, explicit writer handover",
+      "epoch_changed": true,
+      "detached_write": "NOT_READY",
+      "old_writer": "OWNERSHIP_LOST",
+      "fact_revision": "1",
+      "restored_receipt": true
+    },
+    {
+      "at": "2026-12-23T20:08:01.443158+00:00",
+      "case": "rebind to business source, revoke task grant and stop",
+      "ready_after_switch": true,
+      "exit_code": 0
+    }
+  ],
+  "verdict": "passed"
+}

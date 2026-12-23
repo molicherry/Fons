@@ -14,7 +14,7 @@ Fons is a Go application and plugin framework with a database as the source of a
 
 This is the project's main design document. It defines the target architecture, mandatory constraints, implementation stages, and acceptance conditions. Directories, interfaces, manifests, commands, and support matrices describe target contracts; they do not represent existing implementations or completed tests. Implementation and release claims depend on stage acceptance evidence. Design changes affecting public contracts must update this document, compatibility information, and acceptance cases together.
 
-Cross-module rules are in [Architecture Constraints and Common Contracts](architecture-constraints.md); interfaces, persistent models, and detailed sequences are in the [Detailed Design Delivery Index](detailed-design/README.md); reproducible triggers and expected results are in the [Acceptance Specification](acceptance-spec.md). This document retains responsibility for the overall design. A directory tree or the A01–A12 scenario scopes alone are not a complete development and test handoff package. The current assignment delivers architecture and detailed design; the subsequent implementation team supplies prototypes, implementation, and runtime evidence.
+Use [Architecture Constraints and Common Contracts](architecture-constraints.md) for cross-module rules, the [Detailed Design Delivery Index](detailed-design/README.md) for interfaces, storage and sequences, and the [Acceptance Specification](acceptance-spec.md) for reproducible cases. Section 16.2 links the tested builds and identifies open release gates.
 
 Fons is a working name derived from the Latin *fōns*, meaning “spring” or “source.” The CLI uses `fons`, and the frontend package uses `@fons/web` as naming examples. Verify names and package scopes before public release. This document does not depend on research, review, or migration files that have not been supplied. Application-specific migration materials are not prerequisite documents for starting framework work.
 
@@ -802,22 +802,22 @@ These are Talus migration deliverables. This document only defines admission con
 
 The initial direction is a Go Host, database-authoritative control state, default SQLite, optional PostgreSQL primary storage, parallel additional sources, optional React frontend, built-in Go modules, and independent bounded Wasm/trusted UI artifacts. Users, roles, tenants, and Web are not mandatory business models for every application. Exact dependency versions, numeric performance results, and formal support declarations require validation evidence.
 
-### 16.2 Pending Validation and Delivery Gates
+### 16.2 Delivered scope and remaining gates
 
-The following records design state at revision time, not implemented capabilities that passed acceptance. When an item completes, record evidence location, version, and date.
+As of 2026-12-23, the [F1](f1-acceptance.md), [F2a](f2a-acceptance.md) and [F2](f2-acceptance.md) records identify their commits, workloads and platform limits. The latest regression used `9b9991a`. Each result applies to its own build and service configuration.
 
-| Item | Current design state | Completion gate |
+| Item | Current scope | Remaining gate |
 | --- | --- | --- |
 | Naming and release identifiers | Working name Fons (源) | Verify repository, package scope, and naming use before F4 |
-| Exact dependencies/minimum OS | Technical direction selected; versions not locked | F0 selects candidates and secures native environments for four targets; F1 early validation; F3/F4 accept using the same dependency lock |
+| Dependencies and OS | Go 1.26.0, Node 24, locked modules and Web builds on Linux and Windows amd64 | Verify minimum OS versions and ARM64 targets with the release lock |
 | Core/SDK licensing | Distribution license undecided | F0 records licensing and dependency fit; do not copy reference code with unclear licensing |
-| Ownership and commit gate | Section 4 protocol defined; real-database validation pending | F1 validates SQLite and key PG prototypes; F2c validates complete PG/additional-source recovery/switching |
-| Invocation context and authorization | Section 9 contract defined; implementation pending | F1 validates entry/nested calls; F2a validates Wasm grant intersection; F2c validates task identities and cross-source boundaries |
-| Wasm ABI and SDK | processor/v1, WASI Preview 1, read-only imports, change plans | F0/F1 prototypes; F2a freezes after exact Schema/import signatures, real Go examples, exception/performance evidence; revise contracts first on failure |
-| Independent UI builds | Shared ESM runtime and versioned contribution manifest | F0/F1 prototypes; F2b accepts hooks/context, old pages, cache/subscriptions, and version rejection |
-| Sources and consumer atomicity | Primary exclusivity, capability declarations, same-source receipts/inbox | F1/F2a single-source loop; F2c PG/Redis, multiple-source fencing, consumption, and external-effect boundaries |
-| Lightweight budgets | One Go process + SQLite by default; numbers unmeasured | F1 defines hardware/workload/budgets; F2a validates chain costs; F3 validates combined growth and over-limit behavior |
-| Release recovery | Immutable artifacts, migration ledger, maintenance-window joint backup | F3 validates crashes, interruption, version incompatibility, and complete restoration |
+| Ownership and commit gate | SQLite and PostgreSQL handover, transaction barriers and stale writers exercised | Verify release recovery across all participating stores |
+| Invocation and authorization | Entry and nested calls, Wasm grant intersection, task identities and source boundaries exercised | Verify identities and revocations across the release upgrade matrix |
+| Wasm ABI and SDK | [processor/v1](processor-v1.md) frozen for the two tested amd64 targets | Check ABI and guest compatibility on additional targets |
+| Independent UI builds | [Web v1](web-v1.md) locks shared imports and contributions. Native browsers exercised hooks, context, subscriptions, stale pages and rollback | Repeat on the release browser matrix |
+| Sources and consumption | SQL source fencing, same-source effects and inbox, external reconciliation. Redis process tests on Linux | Verify multi-store restoration and expand the native service matrix |
+| Lightweight budgets | Default Go process with SQLite retains both binary digests. Processor and workspace loads measured separately | F3 checks sustained growth, overload and tail variability under controlled load |
+| Release recovery | F2a coordinates SQLite with Wasm artifacts. The workspace supports Web release rollback while preserving records | F3 verifies joint recovery, power interruption and version compatibility across stores |
 | Formal Talus integration | Early interface validation; formal migration after F4 | Complete and rehearse Section 15 data, authorization, key, protocol, and cutover checklists |
 
 ### 16.3 Maintenance Rules
@@ -835,5 +835,4 @@ The following records design state at revision time, not implemented capabilitie
 | 0.1 | 2026-10-29 | Initial architecture: database-authoritative state, Go/React, bounded plugins, multiple sources, and four-platform targets |
 | 0.2 | 2026-10-30 | Independent baseline; removed missing references/temporary walkthroughs; refined epoch/commit gate, invocation authorization, cross-source dependencies, and inbox atomicity; split F2; moved risk prototypes earlier; added acceptance matrix and maintenance rules |
 | 0.3 | 2026-10-31 | Separated overall design, architecture constraints, subsystem detailed designs, and acceptance specification; established handoff states, public errors/retries, traceability, lineage/term protection from delayed old source transitions, and design/implementation team responsibilities |
-
-No runnable implementation, performance measurements, or four-platform acceptance evidence exists yet. All implementation gates remain pending validation.
+| 0.4 | 2026-12-23 | Recorded F1 and F2 delivery, independent builds, amd64 evidence and remaining release gates |

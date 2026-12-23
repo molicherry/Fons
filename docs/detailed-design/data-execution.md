@@ -255,7 +255,7 @@ Backup/restore testing compares data counts, business invariants, consistency be
 
 ## DATA-11: Development and Acceptance Handoff
 
-The following requirements refine A09–A11 in the [acceptance specification](../acceptance-spec.md). All are expected outcomes; there is no actual evidence yet.
+These requirements refine A09–A11 in the [acceptance specification](../acceptance-spec.md). See the [F2 results](../f2-acceptance.md) for the exercised A09 and A10 cases. [F2a recovery](../f2a-recovery.md) covers SQLite and its Wasm inventory. Complete multi-store recovery remains an F3 gate.
 
 | Acceptance point | Trigger and observations | Required final outcome |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Agent Note: Fence optional named sources and persist reliable execution
 
-Status: proposed
+Status: implemented
 
 English | [简体中文](2026-12-23-data-execution.zh-CN.md)
 
@@ -8,7 +8,7 @@ English | [简体中文](2026-12-23-data-execution.zh-CN.md)
 
 F2c introduces multiple independent failure domains. A successful control transaction cannot certify effects on another source. A process can lose ownership or a reply at any commit boundary.
 
-## Proposal
+## Decision
 
 Keep the default path intact. Offer an explicit profile with a SQLite or PostgreSQL primary, named PostgreSQL business stores, bounded shared pools, durable revision and generation checks, target ownership and source-local receipts. Separate rebuildable Redis cache from maintenance-only Redis facts. Commit stream sequences and outbox with facts, apply consumer effects with inbox, acknowledge by claim identity and retire only confirmed prefixes. Persist task attempts, execution grants, release checks, external reconciliation and cron/v1 watermarks. Lock test inputs, fault boundaries and budgets before measuring.
 
@@ -50,10 +50,10 @@ Five boundary tests failed on the initial implementation. An event could block i
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.
 
-## Acceptance criteria
+## Verification
 
-Exercise A01, A09 and A10 on real services including lock loss, interrupted switching, stale claims, process death, lost replies, TTL and memory pressure, ordering, retry limits, DST and clock rollback. Test both primary combinations, Web integration and the unchanged headless build.
+The [native runs](../../../f2-acceptance.md) at `9b9991a` exercised both SQL engines on both amd64 targets. Both plans used `tasks_due`. Process exits before and after the inbox commit produced zero and one visible effect respectively. At P9, query and manual reconciliation each established a single external effect. [Boundary tests](../../../evidence/f2/amd64-20261223/boundary.json) reproduced five failures before the fix. Both engines passed at the exact limits and rejected oversized requests afterward. Linux also verified separate cache and fact processes, loss of a reply, AOF restart and explicit maintenance handover. The PostgreSQL 14.20 probe rejected the server with no published configuration or public tables.
 
-## Risks
+## Consequences
 
 Independent stores have no distributed atomicity. Restore across lineages needs maintenance. Process restart evidence does not qualify power failure, failover or full F3 backup and endurance.

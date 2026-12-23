@@ -1,6 +1,6 @@
 # Agent Note: Deliver independently installed React contributions on an optional Go host
 
-Status: proposed
+Status: implemented
 
 English | [简体中文](2026-12-23-web-extensions.zh-CN.md)
 
@@ -8,7 +8,7 @@ English | [简体中文](2026-12-23-web-extensions.zh-CN.md)
 
 F2a handles headless processors. A08 also requires independently distributed pages, explicit version negotiation and recovery from missed notifications, stale pages and revoked access.
 
-## Proposal
+## Decision
 
 Use an opt-in composition with a loopback Go server, immutable integrity-checked assets, durable activation preconditions and separate browser and administrative credentials. Build shared ESM entries once. Lock external imports and typed SDK, compile two separate projects and compare their production graphs. Reauthorize subscriptions and scope every mount. A projection is authoritative only after a snapshot, invalidations are hints. Use a versioned acceptance budget before measurements.
 
@@ -32,10 +32,10 @@ Keep the original F0 Vite experiments as historical evidence. Use direct esbuild
 
 Bundling React per extension breaks shared context. Running a Node service adds a runtime dependency. Polling without a cursor leaves a registration race.
 
-## Acceptance criteria
+## Verification
 
-Run A08-01 through A08-04 in Chromium and at HTTP, artifact and transaction boundaries. Demonstrate install, replacement, rejection, recovery, idempotency, unload cleanup and a headless build with no Web dependencies. Publish a compatibility baseline only after the two projects pass.
+The [native runs](../../../f2-acceptance.md) at `9b9991a` passed the four SDK lifecycle cases and 35 scenarios per platform across three browser profiles. The exact six shared imports, independent build graphs, SDK sources, contribution schemas, releases and editor upgrade match the [Web v1 lock](../../../../tests/f2/web-v1.json). Both views updated within budget for all 144 measured external writes across the paired runs and 72 more on an independent Linux repeat. The default builds retain their prior binary and package digests.
 
-## Risks
+## Consequences
 
 Same-origin JavaScript requires trusted publishers. Loopback is a deployment boundary. Production TLS, hostile script isolation and full F3 qualification require separate evidence.

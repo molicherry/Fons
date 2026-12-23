@@ -255,7 +255,7 @@ ownership.lineage 与 storage_identity 使用内核规定的 32 位小写十六�
 
 ## DATA-11：开发与验收交接
 
-以下要求细化[验收规格](../acceptance-spec.zh-CN.md) A09～A11；现阶段均为预期结果，尚无实际证据。
+以下要求细化[验收规格](../acceptance-spec.zh-CN.md)的 A09～A11。A09 和 A10 的实测范围见 [F2 验收记录](../f2-acceptance.zh-CN.md)。[F2a 恢复](../f2a-recovery.zh-CN.md)覆盖 SQLite 和登记的 Wasm 制品。完整的多存储恢复仍待 F3 验证。
 
 | 验收点 | 触发与观测要求 | 必须保持的最终结果 |
 | --- | --- | --- |

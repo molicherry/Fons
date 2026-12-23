@@ -1,0 +1,500 @@
+{
+  "schema": "fons.f2-evidence/v1",
+  "tested_commit": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+  "scope": "Native amd64 application profiles on Linux and Windows Server 2022. Redis process recovery, race detection and bounded workspace load on Linux.",
+  "sources_sha256": "51437646f38ed989be6492d71806c24e5b1db8baf9994a0d083a1b70c72f38f2",
+  "processor_sources_sha256": "1fab4958ef78b9effeb9ae126cc6017d76e1135a2090f5d519a1b08de524a08b",
+  "source_files": 277,
+  "web_v1_sha256": "8c5a3db4d7b6e7d0ce9acd5da826e21fdd9b21a34588dda07f51519060202218",
+  "workspace_budget_sha256": "11be1013d1158efb54c55efd5c9b2071bf75834cf1d31824c69970f67ac41f5a",
+  "processor_budget_sha256": "3631a7345a4ea007df159016625bc0d1b5eff17167beaad09c09eed9c4597ddd",
+  "base_budget_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+  "go": "1.26.0",
+  "windows_server": "2022",
+  "windows_artifact_retention_days": 7,
+  "windows_candidate": {
+    "workspace_run": 51425582663,
+    "processor_run": 51425582616
+  },
+  "windows_attempts": [
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51410645379",
+      "run_id": 51410645379,
+      "attempt": 1,
+      "profile": "workspace",
+      "commit": "23f493fa39cd7662f0296c6c56d53b908bb2f90c",
+      "verdict": "failed",
+      "artifact": {
+        "id": 17695991150,
+        "name": "f2-workspace-windows-amd64",
+        "created_at": "2026-12-23T18:48:44Z",
+        "digest": "sha256:0c8cfb895bf7f592255fc165e0552693f668ea8474f324713e57b1c432723e0f"
+      },
+      "raw_report_sha256": "8a03347c4be365f1f56d569b7586fb20d44f117180cdfbdbd9bb1fb1e7cf847b",
+      "job_id": 158853603775,
+      "failed_check": "The first package count included 10 go module download notices on stderr.",
+      "actual_packages_sha256": "8388ecc6de01e20f74b4972635fb662989c4e29f127e9b611ed96b541e1e58c4",
+      "actual_dependencies": 168,
+      "file": "workspace-windows-51410645379.json"
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51410645389",
+      "run_id": 51410645389,
+      "attempt": 1,
+      "profile": "processor",
+      "commit": "23f493fa39cd7662f0296c6c56d53b908bb2f90c",
+      "verdict": "failed",
+      "artifact": {
+        "id": 17695594210,
+        "name": "f2a-windows-amd64-native-evidence",
+        "created_at": "2026-12-23T18:51:51Z",
+        "digest": "sha256:f978075c70f50b19334c1155bfcef537b4715000c0b46ad1340fda6589711ba2"
+      },
+      "raw_report_sha256": "ddf2e919f671746ce5a85cee0c52bb68c16bd617c825ceed5621f31cda5e6b0c",
+      "job_id": 158853604483,
+      "processor_sha256": "714b011672b4b7b28082f6d7e81f182aca67bb7e13eb07a6e7f519977ebf3c50",
+      "passed_tests_including_subtests": 426,
+      "candidate_pipeline_p95_ms": [
+        358.7618999999904
+      ],
+      "failed_check": "candidate processor pipeline p95_ms > 250",
+      "file": "processor-windows-51410645389-1.json"
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51411668764",
+      "run_id": 51411668764,
+      "attempt": 1,
+      "profile": "workspace",
+      "commit": "06b0d57f3de0d81848f4f5d2af5e55a9ac876249",
+      "verdict": "failed",
+      "artifact": {
+        "id": 17697351151,
+        "name": "f2-workspace-windows-amd64",
+        "created_at": "2026-12-23T18:57:27Z",
+        "digest": "sha256:de23dca1a17046c3d70ceb1021a3ed5204dfcfe488b7137dc82586bc73d3d14f"
+      },
+      "raw_report_sha256": "fba367ceb49fc222eae437febf364990131312bd4c54e9252779ec35bb3b735c",
+      "job_id": 158857150243,
+      "failed_check": "The preinstalled PostgreSQL server rejected the required SQL/JSON predicate.",
+      "observed": {
+        "test": "TestRebind/postgres",
+        "message": "ERROR: syntax error at or near \"JSON\" (SQLSTATE 42601)"
+      },
+      "file": "workspace-windows-51411668764.json"
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51411668938",
+      "run_id": 51411668938,
+      "attempt": 1,
+      "profile": "processor",
+      "commit": "06b0d57f3de0d81848f4f5d2af5e55a9ac876249",
+      "verdict": "passed",
+      "artifact": {
+        "id": 17696302662,
+        "name": "f2a-windows-amd64-native-evidence",
+        "created_at": "2026-12-23T18:58:18Z",
+        "digest": "sha256:69cb0f2bdcac49c706dbbfa9de718100989b2d6f8a1f49fd604146a195be1747"
+      },
+      "raw_report_sha256": "884b09f7ab7abedf34ae40624c37d19aa6fd8da33df9effcdc9791b2f411528a",
+      "job_id": 158857150265,
+      "processor_sha256": "714b011672b4b7b28082f6d7e81f182aca67bb7e13eb07a6e7f519977ebf3c50",
+      "passed_tests_including_subtests": 426,
+      "candidate_pipeline_p95_ms": [
+        130.90020000004188,
+        132.60810000019774,
+        142.22439999980452
+      ],
+      "comparison_p95_ms": {
+        "builtin": 42.077900000094814,
+        "single": 111.55600000006416,
+        "pipeline": 224.52819999989515
+      }
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51413420488",
+      "run_id": 51413420488,
+      "attempt": 1,
+      "profile": "processor",
+      "commit": "0ad61d7d2c678b8c2468f1995a6c8562e5c20fe2",
+      "verdict": "passed",
+      "artifact": {
+        "id": 17698320167,
+        "name": "f2a-windows-amd64-native-evidence",
+        "created_at": "2026-12-23T19:05:31Z",
+        "digest": "sha256:40f946c785f3c90a02ff6e3f0166a5233a687529dbfb151de79004d6dddcad64"
+      },
+      "raw_report_sha256": "cd0332582cc8e2fcd2094d8c49e70b0b188f4107777695df3e5f822b4bb8bec6",
+      "job_id": 158863223472,
+      "processor_sha256": "714b011672b4b7b28082f6d7e81f182aca67bb7e13eb07a6e7f519977ebf3c50",
+      "passed_tests_including_subtests": 426,
+      "candidate_pipeline_p95_ms": [
+        133.73000000001412,
+        133.1166000001076,
+        143.77830000000813
+      ],
+      "comparison_p95_ms": {
+        "builtin": 52.40379999997913,
+        "single": 107.10499999993317,
+        "pipeline": 378.7318999999343
+      }
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51413420646",
+      "run_id": 51413420646,
+      "attempt": 1,
+      "profile": "workspace",
+      "commit": "0ad61d7d2c678b8c2468f1995a6c8562e5c20fe2",
+      "verdict": "passed",
+      "artifact": {
+        "id": 17696268701,
+        "name": "f2-workspace-windows-amd64",
+        "created_at": "2026-12-23T19:04:16Z",
+        "digest": "sha256:e9b948cd2e77440e0914d81a227f097cf85276e734818c552e19bd1ee8ea4f6c"
+      },
+      "raw_report_sha256": "4c946b490603fffd0261b322b5ab3101b4cce138f7dd41042970f7b7ca37c7cd",
+      "job_id": 158863221920
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51417161837",
+      "run_id": 51417161837,
+      "attempt": 1,
+      "profile": "processor",
+      "commit": "ae69402bcd642bc4122773e2d122e00a82b7f4a4",
+      "verdict": "failed",
+      "artifact": {
+        "id": 17698923027,
+        "name": "f2a-windows-amd64-native-evidence",
+        "created_at": "2026-12-23T19:23:09Z",
+        "digest": "sha256:3cc8dcbfc83f1acddf123cd00bdd0697e3213c7b932d2cecb2958da1a50d8453"
+      },
+      "raw_report_sha256": "a3c56a46a1f444b6225dea2e02b0598cfbe245479e563cdf7b8283d6ab5fc1af",
+      "job_id": 158876074692,
+      "processor_sha256": "714b011672b4b7b28082f6d7e81f182aca67bb7e13eb07a6e7f519977ebf3c50",
+      "passed_tests_including_subtests": 426,
+      "candidate_pipeline_p95_ms": [
+        727.9973000000268
+      ],
+      "failed_check": "candidate processor pipeline p95_ms > 250",
+      "file": "processor-windows-51417161837-1.json"
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51417161862",
+      "run_id": 51417161862,
+      "attempt": 1,
+      "profile": "workspace",
+      "commit": "ae69402bcd642bc4122773e2d122e00a82b7f4a4",
+      "verdict": "passed",
+      "artifact": {
+        "id": 17698267525,
+        "name": "f2-workspace-windows-amd64",
+        "created_at": "2026-12-23T19:24:08Z",
+        "digest": "sha256:410ec3d51ec15d2f52c7ded970f38d714a3c17cc6451496b01b1fc82c369db4e"
+      },
+      "raw_report_sha256": "d6ffd5d42af00fb419028be314143ea9338822461a960c8705f91947ca777ccb",
+      "job_id": 158876075126
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51418926925",
+      "run_id": 51418926925,
+      "attempt": 1,
+      "profile": "processor",
+      "commit": "6b33a656f1c9068e7d48ce7bb30f57792d2a155c",
+      "verdict": "failed",
+      "artifact": {
+        "id": 17697698923,
+        "name": "f2a-windows-amd64-native-evidence",
+        "created_at": "2026-12-23T19:31:34Z",
+        "digest": "sha256:a82b86155be92fd68d80410e187884c25034109d3b6e592662e09c3ee726924e"
+      },
+      "raw_report_sha256": "476d195178291d7d6a94d69259d0dea921ccdbf4dd764ba9e55cc0ab9983fccd",
+      "processor_sha256": "714b011672b4b7b28082f6d7e81f182aca67bb7e13eb07a6e7f519977ebf3c50",
+      "passed_tests_including_subtests": 426,
+      "candidate_pipeline_p95_ms": [
+        373.0666999999812
+      ],
+      "failed_check": "candidate processor pipeline p95_ms > 250",
+      "file": "processor-windows-51418926925-1.json"
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51418926925",
+      "run_id": 51418926925,
+      "attempt": 2,
+      "profile": "processor",
+      "commit": "6b33a656f1c9068e7d48ce7bb30f57792d2a155c",
+      "verdict": "passed",
+      "artifact": {
+        "id": 17697484799,
+        "name": "f2a-windows-amd64-native-evidence",
+        "created_at": "2026-12-23T19:36:31Z",
+        "digest": "sha256:281a3459ea72fdd740e60c9fcd0af41b2f78f3c4d88bee3bd3f33a323aa500a8"
+      },
+      "raw_report_sha256": "ff56c51f5c725eff0d0db7b485ebb3fdec6aba95f97812032c1925018e3a6fb5",
+      "job_id": 158885683669,
+      "processor_sha256": "714b011672b4b7b28082f6d7e81f182aca67bb7e13eb07a6e7f519977ebf3c50",
+      "passed_tests_including_subtests": 426,
+      "candidate_pipeline_p95_ms": [
+        98.5885000000053,
+        99.53670000004422,
+        101.12560000004578
+      ],
+      "comparison_p95_ms": {
+        "builtin": 42.849000000046544,
+        "single": 81.39399999993202,
+        "pipeline": 150.02660000004653
+      },
+      "file": "processor-windows-51418926925-2.json"
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51418927446",
+      "run_id": 51418927446,
+      "attempt": 1,
+      "profile": "workspace",
+      "commit": "6b33a656f1c9068e7d48ce7bb30f57792d2a155c",
+      "verdict": "passed",
+      "artifact": {
+        "id": 17700056421,
+        "name": "f2-workspace-windows-amd64",
+        "created_at": "2026-12-23T19:32:12Z",
+        "digest": "sha256:e53672759d48868aa6cfca605fb36c45c1c381c6f4aa248d4f9cdfc432ac8af4"
+      },
+      "raw_report_sha256": "fd7e38f8b9ed6c7c8fc5cb2e5de8e0edc2b02318c6b1a2a7ca4f68577dcbb98c",
+      "job_id": 158882150778
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51422647196",
+      "run_id": 51422647196,
+      "attempt": 1,
+      "profile": "processor",
+      "commit": "24a0bd4184065b89f04deaa435ab125aa0bfa64e",
+      "verdict": "passed",
+      "artifact": {
+        "id": 17701431201,
+        "name": "f2a-windows-amd64-native-evidence",
+        "created_at": "2026-12-23T19:51:55Z",
+        "digest": "sha256:4b81359b709bb8b397fdf776019d5e052785ff8e1dfac5064ec06070abc6f8df"
+      },
+      "raw_report_sha256": "767dd5a60003c7459cb0c6a4637e9c21bbe23dbe750ff243d34b202bcc5fe9e0",
+      "job_id": 158894901006,
+      "processor_sha256": "714b011672b4b7b28082f6d7e81f182aca67bb7e13eb07a6e7f519977ebf3c50",
+      "passed_tests_including_subtests": 426,
+      "candidate_pipeline_p95_ms": [
+        153.71399999992263,
+        151.88239999997677,
+        154.5370000000048
+      ],
+      "comparison_p95_ms": {
+        "builtin": 576.4080000000149,
+        "single": 1054.8377000000073,
+        "pipeline": 244.55990000001293
+      },
+      "file": "processor-windows-51422647196-1.json"
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51422647207",
+      "run_id": 51422647207,
+      "attempt": 1,
+      "profile": "workspace",
+      "commit": "24a0bd4184065b89f04deaa435ab125aa0bfa64e",
+      "verdict": "passed",
+      "artifact": {
+        "id": 17700453222,
+        "name": "f2-workspace-windows-amd64",
+        "created_at": "2026-12-23T19:51:40Z",
+        "digest": "sha256:8d6f09745d49d04c368b724c9efcb4d5d9b4a1eec0e46761925792057cd232a0"
+      },
+      "raw_report_sha256": "5791979b9a49fd23ee3ff15c20324e60802e19e6c131ef7cdf0db420561d8812",
+      "job_id": 158894900963
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51425582616",
+      "run_id": 51425582616,
+      "attempt": 1,
+      "profile": "processor",
+      "commit": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+      "verdict": "passed",
+      "artifact": {
+        "id": 17700929079,
+        "name": "f2a-windows-amd64-native-evidence",
+        "created_at": "2026-12-23T20:06:14Z",
+        "digest": "sha256:6ba43671dad4959c63b5f184bbb5e905553e716f2f1ba08d7cbb889610ebccd2"
+      },
+      "raw_report_sha256": "9d9aff0646589e8c26d06db39041663e040318a03900cebc372c72ddf55bb28d",
+      "job_id": 158904934432,
+      "processor_sha256": "714b011672b4b7b28082f6d7e81f182aca67bb7e13eb07a6e7f519977ebf3c50",
+      "passed_tests_including_subtests": 426,
+      "candidate_pipeline_p95_ms": [
+        141.0293000000138,
+        152.6202000000012,
+        143.94500000003063
+      ],
+      "comparison_p95_ms": {
+        "builtin": 58.369299999981195,
+        "single": 113.18990000006579,
+        "pipeline": 258.1084999999348
+      },
+      "file": "processor-windows.json"
+    },
+    {
+      "workflow": "https://github.com/molicherry/Fons/actions/runs/51425582663",
+      "run_id": 51425582663,
+      "attempt": 1,
+      "profile": "workspace",
+      "commit": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+      "verdict": "passed",
+      "artifact": {
+        "id": 17702412603,
+        "name": "f2-workspace-windows-amd64",
+        "created_at": "2026-12-23T20:05:35Z",
+        "digest": "sha256:51c26471613be8ce09bd77375cc4e3599b8b569c63e355e2bfa6af4630b7c85d"
+      },
+      "raw_report_sha256": "42c7369b7b91d86c2299ace551f654a68367f8b284d98e9a0e4b6b8465778ca1",
+      "job_id": 158904934853,
+      "file": "windows.json"
+    }
+  ],
+  "earlier_hosts": {
+    "linux": {
+      "commit": "71cac1ecdb11ae846a94fd0aa662e20a4c44b551",
+      "pin": "sha256:7e8edfa9a77e5dcb77dfef6a00cf6b2105a0f5f9912cae63f9197148c799200b"
+    },
+    "windows": {
+      "commit": "f6bcafa6e1a0ceb568bfb22c4a26014a4d688fbc",
+      "pin": "sha256:19c7a335fecd57914630ef3512c1f904a6561f9ae5012d8df0435b60d2f1ce0e"
+    }
+  },
+  "prior_linux_regression": {
+    "commit": "24a0bd4184065b89f04deaa435ab125aa0bfa64e",
+    "verdict": "passed",
+    "report_sha256": "ec2c690b98dd34f2b5e3f9f0730bd6c231d7d883d4afb64b7cbdeb89f5eaffd1",
+    "processor_sha256": "3e7cf25ba1fd2c5b84772874c6ef1b77dd5ec5b200c20a1478d00167f7a56ced",
+    "pipeline_p95_ms": [
+      53.779,
+      79.8877,
+      69.5345
+    ]
+  },
+  "incomplete_local_attempts": [
+    {
+      "commit": "ae69402bcd642bc4122773e2d122e00a82b7f4a4",
+      "profile": "workspace",
+      "stage": "load",
+      "reason": "Execution environment restarted before verdict. Excluded."
+    },
+    {
+      "commit": "24a0bd4184065b89f04deaa435ab125aa0bfa64e",
+      "profile": "processor",
+      "stage": "race",
+      "reason": "Execution environment restarted before verdict. Excluded."
+    }
+  ],
+  "evidence": {
+    "boundary.json": {
+      "sha256": "d1ba12f162db924a2dbe4756e50c697298ec684b21f7fe88a1ab4a6410b940a9",
+      "bytes": 9603
+    },
+    "cli-linux.json": {
+      "sha256": "142db65ba27ad1398bf08606818841921cb1cb9aadddad349180811bb9fd28ff",
+      "bytes": 2374
+    },
+    "combined-linux.json": {
+      "sha256": "d66cb70cfb0bf0dd60421fe3797bfccd5990ea8d0c90652556bf0eadc9fadaba",
+      "bytes": 31865
+    },
+    "default-linux-metrics.json": {
+      "sha256": "a9ea2db5c29661b8b89e3d61c114f2146ec4b87d8c529d83808511809ede4412",
+      "bytes": 1244
+    },
+    "default-linux.json": {
+      "sha256": "82f75d0cefe7016ec2ee5198bf0601d6b7fef0f0da7f63047d17d82749cfb540",
+      "bytes": 28737
+    },
+    "default-windows.json": {
+      "sha256": "b2c180cd083411bd0ee8cb008b7c77a9a158d09dc619cf74222ec37305557a03",
+      "bytes": 27386
+    },
+    "desktop.png": {
+      "sha256": "0dedde911274a06bbd2bbfd10f3cabf727020e513852935249c0efdce564415b",
+      "bytes": 68723
+    },
+    "editor-graph.json": {
+      "sha256": "e4a806aabf6b8c8a6246f9c0d278b39cce355927796557c8cddc1eb4f3562966",
+      "bytes": 756
+    },
+    "guide-linux.json": {
+      "sha256": "2c98abf39aed6d9c6e1b4c3caf382a6c44081b88d5edb02f16babef96a9cc003",
+      "bytes": 1088
+    },
+    "inspector-graph.json": {
+      "sha256": "d132ff1659b5e5525a16cf85a861c8872e977e7c5f75f54a746de108451f65b9",
+      "bytes": 756
+    },
+    "linux-repeat.json": {
+      "sha256": "c0e64abbb81094bf3227b7f58cddbb03a68267c1c5f3f8fa54007869b7a8e4f1",
+      "bytes": 90478
+    },
+    "linux.json": {
+      "sha256": "a78201b9d80ebbfd4a6eda2faf68bece2b229a0a27f1750929de9cddcc0bb334",
+      "bytes": 90482
+    },
+    "mobile.png": {
+      "sha256": "2437ee28e27ca82e43f6649d96a09b1eda9e6dd4ea586bc1751b1718f354c56e",
+      "bytes": 42730
+    },
+    "postgres14-linux.json": {
+      "sha256": "973620c0ddc9fb690638d5ab102a53762530466a01b17275b80344663d55a2b2",
+      "bytes": 714
+    },
+    "processor-linux.json": {
+      "sha256": "144adb98fcc7fe571918f77c2edb6bf5b5475a40e982dfe8b87c364455529dd1",
+      "bytes": 45996
+    },
+    "processor-sources.json": {
+      "sha256": "1fab4958ef78b9effeb9ae126cc6017d76e1135a2090f5d519a1b08de524a08b",
+      "bytes": 25203
+    },
+    "processor-windows-51410645389-1.json": {
+      "sha256": "ddf2e919f671746ce5a85cee0c52bb68c16bd617c825ceed5621f31cda5e6b0c",
+      "bytes": 38114
+    },
+    "processor-windows-51417161837-1.json": {
+      "sha256": "a3c56a46a1f444b6225dea2e02b0598cfbe245479e563cdf7b8283d6ab5fc1af",
+      "bytes": 38126
+    },
+    "processor-windows-51418926925-1.json": {
+      "sha256": "476d195178291d7d6a94d69259d0dea921ccdbf4dd764ba9e55cc0ab9983fccd",
+      "bytes": 39957
+    },
+    "processor-windows-51418926925-2.json": {
+      "sha256": "ff56c51f5c725eff0d0db7b485ebb3fdec6aba95f97812032c1925018e3a6fb5",
+      "bytes": 56327
+    },
+    "processor-windows-51422647196-1.json": {
+      "sha256": "767dd5a60003c7459cb0c6a4637e9c21bbe23dbe750ff243d34b202bcc5fe9e0",
+      "bytes": 56428
+    },
+    "processor-windows.json": {
+      "sha256": "9d9aff0646589e8c26d06db39041663e040318a03900cebc372c72ddf55bb28d",
+      "bytes": 56391
+    },
+    "sources.json": {
+      "sha256": "51437646f38ed989be6492d71806c24e5b1db8baf9994a0d083a1b70c72f38f2",
+      "bytes": 29386
+    },
+    "web-graph.json": {
+      "sha256": "0044e23f17a2417929af6eb4e387745b3d7618475249c51f972a6079705bd8cb",
+      "bytes": 10066
+    },
+    "windows.json": {
+      "sha256": "42c7369b7b91d86c2299ace551f654a68367f8b284d98e9a0e4b6b8465778ca1",
+      "bytes": 70461
+    },
+    "workspace-windows-51410645379.json": {
+      "sha256": "8a03347c4be365f1f56d569b7586fb20d44f117180cdfbdbd9bb1fb1e7cf847b",
+      "bytes": 2513
+    },
+    "workspace-windows-51411668764.json": {
+      "sha256": "fba367ceb49fc222eae437febf364990131312bd4c54e9252779ec35bb3b735c",
+      "bytes": 6157
+    }
+  }
+}

@@ -99,13 +99,38 @@ Both submissions return the same result. The record is `ALPHA` at revision `1`. 
 
 ## Observe and repair execution
 
-Only the local operator can enable the example counter. Its grant starts at revision 1, disabled. Grant five minutes, submit an idempotent increment and inspect the queue. Repeat the same key to obtain the original task. The worker polls every 250 ms. Use `task.get` with `task_id` to see the final state.
+Only the local operator can enable the example counter. Its grant starts at revision 1, disabled. Grant five minutes, submit an idempotent increment and inspect the queue. Repeat the same key to obtain the original task. The worker polls every 250 ms. The example checks the same task ID twice and waits up to 50 polls for success and event acknowledgement. If it times out, inspect the printed states before stopping. A queued task can finish after restart while the grant remains valid.
 
 ```bash
 until_ms=$(node -p 'Date.now()+300000')
 call_workspace task.grant "{\"expected_revision\":\"1\",\"expires_at_ms\":\"$until_ms\"}"
-call_workspace task.submit '{"idempotency_key":"demo-01"}'
-call_workspace task.submit '{"idempotency_key":"demo-01"}'
+task=$(call_workspace task.submit '{"idempotency_key":"demo-01"}')
+replay=$(call_workspace task.submit '{"idempotency_key":"demo-01"}')
+test "$task" = "$replay"
+
+await_example() {
+  local attempt row events
+  for attempt in {1..50}
+  do
+    row=$(call_workspace task.get "$task")
+    events=$(call_workspace event.status '{"source_id":"primary"}')
+    if node -e '
+      const task = JSON.parse(process.argv[1])
+      const stream = JSON.parse(process.argv[2])
+      const delivered = stream.last_sequence !== "0" &&
+        stream.acknowledged_sequence === stream.last_sequence
+      process.exit(task.state === "succeeded" && delivered ? 0 : 1)
+    ' "$row" "$events"
+    then
+      printf '%s\n' "$row" "$events"
+      return 0
+    fi
+    sleep 0.1
+  done
+  printf '%s\n' "$row" "$events" >&2
+  return 1
+}
+await_example
 call_workspace task.list
 call_workspace execution.status
 ```
