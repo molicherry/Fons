@@ -77,7 +77,6 @@ type Bundle struct {
 func ValidID(s string) bool      { return wasm.ValidID(s) }
 func ValidRelease(s string) bool { return wasm.ValidRelease(s) }
 func digest(b []byte) string     { v := sha256.Sum256(b); return hex.EncodeToString(v[:]) }
-func badIntegrity() error        { return fault.New("INVALID_ARGUMENT", "plugin.integrity-failed") }
 func badManifest() error         { return fault.New("INVALID_ARGUMENT", "plugin.manifest-invalid") }
 
 func sameSchema(a, b []byte) bool {

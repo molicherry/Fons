@@ -1,0 +1,66 @@
+{
+  "schema": "fons.plugin/v1",
+  "id": "fons-example.editor",
+  "version": "1.0.0",
+  "kinds": [
+    "react"
+  ],
+  "requires": {
+    "host_api": {
+      "min": "1.0.0",
+      "max_exclusive": "2.0.0"
+    },
+    "react": {
+      "min": "19.3.1",
+      "max_exclusive": "20.0.0"
+    },
+    "web_sdk": {
+      "min": "1.0.0",
+      "max_exclusive": "2.0.0"
+    }
+  },
+  "contributions": [
+    {
+      "kind": "react",
+      "id": "editor",
+      "contract": {
+        "id": "workspace.editor",
+        "version": "1.0.0"
+      },
+      "entry": "entry.js",
+      "ui": {
+        "schema": "fons.web-contributions/v1",
+        "styles": [
+          "editor.css"
+        ],
+        "shared_runtime": {
+          "react": "19.3.1",
+          "react_dom": "19.3.1",
+          "web_sdk": "1.0.0"
+        },
+        "api_contracts": {
+          "example.workspace.get": [
+            "1.0.0"
+          ],
+          "example.transform.put": [
+            "1.0.0"
+          ]
+        },
+        "component": "Editor",
+        "props_schema": {
+          "type": "object",
+          "properties": {
+            "recordId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            }
+          },
+          "required": [
+            "recordId"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ]
+}

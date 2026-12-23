@@ -4,7 +4,6 @@ package artifact
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"io"
 	"os"
@@ -12,11 +11,6 @@ import (
 
 	"fons.dev/fons/internal/fault"
 )
-
-func stageDirectory(parent string) (string, error) {
-	stage := filepath.Join(parent, ".stage-"+rand.Text())
-	return stage, createPrivateDir(stage)
-}
 
 // ExactInventory checks the closed set on a backup, including an empty
 // registry. A live store may additionally have an unregistered crash remnant.

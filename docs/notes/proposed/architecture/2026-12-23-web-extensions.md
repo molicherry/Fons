@@ -12,6 +12,8 @@ F2a handles headless processors. A08 also requires independently distributed pag
 
 Use an opt-in composition with a loopback Go server, immutable integrity-checked assets, durable activation preconditions and separate browser and administrative credentials. Build shared ESM entries once. Lock external imports and typed SDK, compile two separate projects and compare their production graphs. Reauthorize subscriptions and scope every mount. A projection is authoritative only after a snapshot, invalidations are hints. Use a versioned acceptance budget before measurements.
 
+An unmount can precede the subscription reply. Reserve an optional random client cancellation key scoped to the current session, while the Host still allocates the subscription ID and stream cursor. Cancel in-flight creation explicitly and expire abandoned initial connections. Invalidate the full set of mounts on a binding change so that unchanged plugins also restart their subscriptions. Keep pending operations in tab-scoped session storage and clear protected inputs on identity loss. Verify these races in a real browser.
+
 ## Alternatives considered
 
 Bundling React per extension breaks shared context. Running a Node service adds a runtime dependency. Polling without a cursor leaves a registration race.

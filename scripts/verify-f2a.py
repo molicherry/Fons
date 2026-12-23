@@ -32,7 +32,11 @@ def source_index():
                                   '.github/workflows/f2a-processors.yml', abi.REQUIREMENTS,
                                   abi.PROFILE, abi.SCHEMA, abi.VECTORS)]
     for folder in SOURCES:
+        # Workspace UI dependencies and release outputs are generated independently.
+        # Exclude only these generated subtrees, keeping untracked sources visible.
         paths.extend(p for p in (ROOT / folder).rglob('*') if p.is_file() and
+                     not (p.is_relative_to(ROOT / 'examples/web') and
+                          {'node_modules', 'dist'}.intersection(p.relative_to(ROOT / 'examples/web').parts)) and
                      (p.suffix in ('.go', '.sql', '.json', '.py', '.mod', '.sum', '.mjs')))
     return dict(sorted((p.relative_to(ROOT).as_posix(), digest(p)) for p in paths))
 

@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"fons.dev/fons/internal/fault"
 	"fons.dev/fons/internal/plugin/wasm"
 	"golang.org/x/sys/unix"
 )
@@ -87,26 +86,4 @@ func readDir(ctx context.Context, dir *os.File, prefix string, files map[string]
 		files[key] = data
 	}
 	return nil
-}
-
-func syncDirectory(path string) error {
-	d, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer d.Close()
-	return d.Sync()
-}
-
-func privateDir(path string) error {
-	info, err := os.Lstat(path)
-	if err != nil || !info.IsDir() || info.Mode().Perm() != 0700 || info.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) {
-		return fault.New("FORBIDDEN", "plugin.private-directory")
-	}
-	return nil
-}
-
-func createPrivateDir(path string) error { return os.Mkdir(path, 0700) }
-func publishDirectory(stage, dest string) error {
-	return unix.Renameat2(unix.AT_FDCWD, stage, unix.AT_FDCWD, dest, unix.RENAME_NOREPLACE)
 }
