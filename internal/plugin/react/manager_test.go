@@ -134,7 +134,7 @@ func TestRolloutAndIntegrity(t *testing.T) {
 	db, e := sqlite.Open(ctx, filepath.Join(t.TempDir(), "control.db"), "demo", true)
 	must(t, e)
 	defer db.Close()
-	must(t, db.Migrate(ctx, db.Ownership().HostEpoch, append(sqlite.ControlMigrations(), Migration())))
+	must(t, db.Migrate(ctx, db.Ownership().HostEpoch, append(sqlite.ControlMigrations(), Migrations()...)))
 	must(t, sqlite.NewControl(db).Seed(ctx, control.Seed{}))
 	gate := core.NewAdmission(db)
 	d, e := gate.Attach("primary", db)

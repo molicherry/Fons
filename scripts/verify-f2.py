@@ -215,7 +215,7 @@ def main():
                     env['FONS_F2_'+name.upper()+'_BIN'] = str(path)
             run('vet',go,'vet','-tags','fons_data,fons_web,fons_wasm','./...')
             unit = ['./internal/control/sources','./internal/modules/events','./internal/modules/tasks',
-                    './internal/modules/webapi','./internal/plugin/react','./internal/storage/postgres','./internal/workspace']
+                    './internal/modules/webapi','./internal/plugin/artifact','./internal/plugin/react','./internal/storage/postgres','./internal/workspace']
             required = {'TestPrimaryHandover','TestSourceFencing','TestRejectLegacyBeforeOwnership',
                         'TestLostHandoverCommit','TestRebind',
                         'TestDisconnectDuringSwitch','TestIsolatedStartup','TestNestedAdmissionAfterLoss',
@@ -225,6 +225,7 @@ def main():
                         'TestCronCalendar','TestDurableSchedule','TestRegisteredBeforeSnapshotAndReplay',
                         'TestLostInitializationExpiresAndCancellation','TestStreamRevocation','TestHTTPBudgetAndIdentity',
                         'TestCursorAndBudget','TestIndependentBuilds','TestRolloutAndIntegrity','TestGraphAndManifest',
+                        'TestFlatInterruptedStage','TestWebInterruptedInstall','TestRetentionAndRelease',
                         'TestWorkspaceStores/sqlite','TestWorkspaceStores/postgres','TestOptionalDataDisabled'}
             if args.windows:
                 race = ['-skip','^TestIndependentRedisProfiles$']

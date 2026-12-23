@@ -26,8 +26,13 @@ import (
 //go:embed registry.sql
 var registrySQL string
 
-func Migration() storage.Migration {
-	return storage.Migration{Owner: "fons.ui", ID: "0001", SQL: registrySQL}
+const Retention = 24 * time.Hour
+
+func Migrations() []storage.Migration {
+	return []storage.Migration{
+		{Owner: "fons.ui", ID: "0001", SQL: registrySQL},
+		{Owner: "fons.ui", ID: "0002", SQL: `ALTER TABLE plugin_releases ADD COLUMN retained_until BIGINT NOT NULL DEFAULT 0 CHECK(retained_until>=0);`},
+	}
 }
 
 type release struct {
@@ -50,6 +55,7 @@ type Manager struct {
 	runtime  *release
 	releases map[string]*release
 	active   map[string]selected
+	now      func() time.Time
 }
 
 var operationName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,128}$`)
@@ -68,6 +74,7 @@ type Status struct {
 	Current  bool   `json:"current"`
 	Revision int64  `json:"revision,string"`
 	State    string `json:"state"`
+	Retained int64  `json:"retained_until_ms,string,omitempty"`
 }
 
 func Open(ctx context.Context, gate *core.Admission, primary *core.Domain, p Profile, root, runtimeDir, pin string) (*Manager, error) {
@@ -93,7 +100,7 @@ func Open(ctx context.Context, gate *core.Admission, primary *core.Domain, p Pro
 		}
 	}
 	host.Compact()
-	m := &Manager{gate: gate, primary: primary, profile: p, root: root, runtime: &release{flat: host}, releases: map[string]*release{}, active: map[string]selected{}}
+	m := &Manager{now: time.Now, gate: gate, primary: primary, profile: p, root: root, runtime: &release{flat: host}, releases: map[string]*release{}, active: map[string]selected{}}
 	if e = m.restore(ctx); e != nil {
 		return nil, e
 	}
@@ -158,6 +165,10 @@ func (m *Manager) restore(ctx context.Context) error {
 		m.releases[v.pin] = r
 	}
 	return m.primary.Update(ctx, func(c context.Context, tx storage.Tx) error {
+		// Pre-window inventories get a full compatibility interval on upgrade.
+		if _, err := tx.Exec(c, `UPDATE plugin_releases SET retained_until=? WHERE app_id=? AND retained_until=0`, m.now().Add(Retention).UnixMilli(), app); err != nil {
+			return err
+		}
 		for _, s := range m.active {
 			r := m.releases[s.Release]
 			if r == nil || r.decl.ID != s.ID {
@@ -184,7 +195,7 @@ func (m *Manager) observe(c context.Context, tx storage.Tx, s selected, r *relea
 }
 
 func (m *Manager) Apply(ctx context.Context, v Change) error {
-	if !validID(v.PluginID) || !operationName.MatchString(v.OperationID) || !artifact.IsRelease(v.Release) || v.Expected < 0 || v.Expected == math.MaxInt64 || v.Action != "install" && v.Action != "activate" && v.Action != "disable" ||
+	if !validID(v.PluginID) || !operationName.MatchString(v.OperationID) || !artifact.IsRelease(v.Release) || v.Expected < 0 || v.Expected == math.MaxInt64 || v.Action != "install" && v.Action != "activate" && v.Action != "disable" && v.Action != "retire" ||
 		(v.Action == "install") != (v.Path != "") || v.Action == "install" && v.Expected != 0 {
 		return bad("change")
 	}
@@ -235,7 +246,11 @@ func (m *Manager) Apply(ctx context.Context, v Change) error {
 			if r == nil || r.decl.ID != v.PluginID {
 				return fault.New("NOT_FOUND", "web.release")
 			}
-			if v.Action == "disable" {
+			if v.Action == "retire" {
+				if current.Release == v.Release {
+					return fault.New("CONFLICT", "web.release-in-use")
+				}
+			} else if v.Action == "disable" {
 				if !current.Enabled || current.Release != v.Release {
 					return fault.New("CONFLICT", "web.selection")
 				}
@@ -253,13 +268,28 @@ func (m *Manager) Apply(ctx context.Context, v Change) error {
 		}
 		next := selected{ID: v.PluginID, Release: v.Release, Enabled: v.Action == "activate", Generation: core.Identity(), Revision: v.Expected + 1}
 		e = m.primary.Update(c, func(x context.Context, tx storage.Tx) error {
-			now := time.Now().UnixMilli()
+			now := m.now().UnixMilli()
+			until := now + Retention.Milliseconds()
 			if v.Action == "install" {
-				_, err := tx.Exec(x, `INSERT INTO plugin_releases(app_id,plugin_id,release,version,manifest_json,integrity_json,artifact_ref,source_policy_ref,published_at) VALUES(?,?,?,?,?,?,?,'local-pinned',?) ON CONFLICT DO NOTHING`, app, v.PluginID, v.Release, r.decl.Version, string(flat.Bytes("plugin.json")), string(flat.Bytes("integrity.json")), v.Release[7:], now)
+				_, err := tx.Exec(x, `INSERT INTO plugin_releases(app_id,plugin_id,release,version,manifest_json,integrity_json,artifact_ref,source_policy_ref,published_at,retained_until) VALUES(?,?,?,?,?,?,?,'local-pinned',?,?) ON CONFLICT DO NOTHING`, app, v.PluginID, v.Release, r.decl.Version, string(flat.Bytes("plugin.json")), string(flat.Bytes("integrity.json")), v.Release[7:], now, until)
 				if err != nil {
 					return err
 				}
+			} else if v.Action == "retire" {
+				result, e := tx.Exec(x, `DELETE FROM plugin_releases WHERE app_id=? AND plugin_id=? AND release=? AND retained_until>0 AND retained_until<=? AND NOT EXISTS(SELECT 1 FROM plugin_activations WHERE app_id=? AND selected_release=?)`, app, v.PluginID, v.Release, now, app, v.Release)
+				if e != nil {
+					return e
+				}
+				if n, e := result.RowsAffected(); e != nil || n != 1 {
+					return fault.New("CONFLICT", "web.retention")
+				}
 			} else {
+				if current.Release != "" && current.Release != next.Release {
+					// Never shorten an existing window under clock rollback.
+					if _, e := tx.Exec(x, `UPDATE plugin_releases SET retained_until=? WHERE app_id=? AND release=? AND retained_until<?`, until, app, current.Release, until); e != nil {
+						return e
+					}
+				}
 				if err := m.selectRelease(x, tx, next, r); err != nil {
 					return err
 				}
@@ -273,6 +303,10 @@ func (m *Manager) Apply(ctx context.Context, v Change) error {
 				m.gate.Block()
 			}
 			return e
+		}
+		if v.Action == "retire" {
+			delete(m.releases, v.Release)
+			return nil
 		}
 		if flat != nil {
 			flat.Compact()
@@ -333,10 +367,17 @@ func (m *Manager) selectRelease(c context.Context, tx storage.Tx, s selected, r 
 
 func (m *Manager) Status(c context.Context) (out []Status, err error) {
 	out = []Status{}
-	err = m.gate.Shared(c, func(context.Context) error {
+	err = m.gate.Shared(c, func(ctx context.Context) error {
+		retained, err := m.windows(ctx)
+		if err != nil {
+			return err
+		}
 		for pin, r := range m.releases {
 			s := m.active[r.decl.ID]
 			v := Status{ID: r.decl.ID, Release: pin, Current: s.Release == pin, Revision: s.Revision, State: "installed"}
+			if !v.Current {
+				v.Retained = retained[pin]
+			}
 			if v.Current {
 				v.State = "stopped"
 				if s.Enabled {
@@ -357,8 +398,8 @@ func (m *Manager) Status(c context.Context) (out []Status, err error) {
 func assetURL(release, name string) string       { return "/assets/plugins/" + release + "/" + name }
 func (m *Manager) RuntimeURL(name string) string { return assetURL(m.runtime.flat.Release(), name) }
 func (m *Manager) Asset(ctx context.Context, pin, name string) (data []byte, err error) {
-	var r *release
-	e := m.gate.Shared(ctx, func(context.Context) error {
+	err = m.gate.Shared(ctx, func(context.Context) error {
+		var r *release
 		if pin == m.runtime.flat.Release() {
 			r = m.runtime
 		} else {
@@ -367,16 +408,15 @@ func (m *Manager) Asset(ctx context.Context, pin, name string) (data []byte, err
 		if r == nil || r.failed.Load() {
 			return fault.New("NOT_FOUND", "web.asset")
 		}
-		return nil
+		var e error
+		data, e = r.flat.Asset(m.root, name)
+		if e != nil && fault.Public(e).Code != "NOT_FOUND" {
+			r.failed.Store(true)
+			data = nil
+			return fault.New("DEPENDENCY_BLOCKED", "web.corrupt-asset")
+		}
+		return e
 	})
-	if e != nil {
-		return nil, e
-	}
-	data, err = r.flat.Asset(m.root, name)
-	if err != nil && fault.Public(err).Code != "NOT_FOUND" {
-		r.failed.Store(true)
-		return nil, fault.New("DEPENDENCY_BLOCKED", "web.corrupt-asset")
-	}
 	return
 }
 

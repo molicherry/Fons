@@ -12,7 +12,7 @@ const hasWeb = false
 
 type webServices struct{}
 
-func webMigration() storage.Migration                                         { return storage.Migration{} }
+func webMigrations() []storage.Migration                                      { return nil }
 func (h *Host) startWeb(context.Context, string, bool) error                  { return disabled() }
 func (h *Host) webAddress() string                                            { return "" }
 func (h *Host) serveWeb(context.Context, chan<- error)                        {}

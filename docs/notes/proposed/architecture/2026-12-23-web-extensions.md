@@ -18,6 +18,8 @@ A different cookie does not invalidate an open SSE connection. Switching a loopb
 
 The first Windows run counted ten Go download notices as packages on a cold cache. Preserve standard error separately from dependency and test output, compare the ordered package digests with the accepted F1 builds, and keep the numeric budgets. Resolve the Web and plugin schemas together offline. Reject application IDs outside the shared identifier grammar before creation.
 
+A directory-count bound without collection would halt upgrades even after browser compatibility expires. Preserve every registered release until explicitly retired by digest and selection revision. The active or disabled selection, runtime and uncertain commits stay protected. Each release has a 24-hour minimum window from installation and its last deselection. Retire SQL references before a separate local sweep of aged unreferenced directories. Never traverse subdirectories or links. Keep static reads admitted until the checked buffer is detached from the file. Recheck before collection after a crash.
+
 ## Alternatives considered
 
 Bundling React per extension breaks shared context. Running a Node service adds a runtime dependency. Polling without a cursor leaves a registration race.

@@ -21,7 +21,7 @@ import (
 
 const hasWeb = true
 
-func webMigration() storage.Migration { return react.Migration() }
+func webMigrations() []storage.Migration { return react.Migrations() }
 
 type webServices struct {
 	manager  *react.Manager
@@ -165,9 +165,14 @@ func (h *Host) webCall(ctx context.Context, method string, raw json.RawMessage) 
 		if e := h.web.manager.Apply(ctx, v); e != nil {
 			return nil, e
 		}
-		if v.Action != "install" {
+		if v.Action == "activate" || v.Action == "disable" {
 			h.bindingsChanged()
 		}
+	case "web.gc":
+		if e := decode(raw, &struct{}{}); e != nil {
+			return nil, e
+		}
+		return h.web.manager.Collect(ctx)
 	case "web.status":
 		if e := decode(raw, &struct{}{}); e != nil {
 			return nil, e

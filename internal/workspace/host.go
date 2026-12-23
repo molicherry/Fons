@@ -133,7 +133,7 @@ func open(ctx context.Context, root string, v Config, init bool, listen string) 
 	migrations = append(migrations, h.businessMigrations(v.Driver == "postgres", true)...)
 	migrations = append(migrations, h.dataMigrations()...)
 	if v.RuntimePin != "" {
-		migrations = append(migrations, webMigration())
+		migrations = append(migrations, webMigrations()...)
 	}
 	if e = h.raw.Migrate(ctx, own.HostEpoch, migrations); e != nil {
 		return nil, e
