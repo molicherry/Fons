@@ -1,0 +1,156 @@
+//go:build fons_data
+
+package events
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+
+	"fons.dev/fons/internal/core"
+	"fons.dev/fons/internal/fault"
+	ex "fons.dev/fons/internal/modules/execution"
+	"fons.dev/fons/internal/storage"
+)
+
+type Delivery struct {
+	Event             Event
+	Consumer, ClaimID string
+	Attempt           int64
+}
+
+// An earlier unacknowledged sequence blocks only its own consumer and stream.
+// The old claim remains usable as evidence until a new CAS wins.
+func (o Outbox) Claim(ctx context.Context) (delivery *Delivery, err error) {
+	own := o.Source.Ownership()
+	now := o.Clock.Millis()
+	err = o.Source.Update(ctx, func(c context.Context, tx storage.Tx) error {
+		var d Delivery
+		e := &d.Event
+		var payload, oldID, state string
+		err := tx.QueryRow(c, `SELECT e.app_id,e.source_namespace,e.event_id,e.stream_id,e.stream_sequence,e.owner_id,e.event_contract,e.contract_version,COALESCE(e.aggregate_key,''),COALESCE(e.aggregate_revision,0),e.payload,e.payload_digest,e.created_at,d.consumer_id,d.attempt,COALESCE(d.claim_id,''),d.state
+   FROM outbox_deliveries d JOIN outbox_events e ON e.app_id=d.app_id AND e.source_namespace=d.source_namespace AND e.event_id=d.event_id
+   WHERE d.app_id=? AND d.source_namespace=? AND ((d.state='pending' AND d.next_attempt_at<=?) OR (d.state='dispatching' AND (d.claim_deadline<=? OR d.claim_epoch<>? OR d.claim_term<>? OR d.claim_lineage<>?)))
+   AND NOT EXISTS (SELECT 1 FROM outbox_events p JOIN outbox_deliveries u ON u.app_id=p.app_id AND p.source_namespace=u.source_namespace AND p.event_id=u.event_id WHERE p.app_id=e.app_id AND p.source_namespace=e.source_namespace AND p.stream_id=e.stream_id AND p.stream_sequence<e.stream_sequence AND u.consumer_id=d.consumer_id AND u.state<>'acknowledged')
+   ORDER BY d.next_attempt_at,e.stream_id,e.stream_sequence,d.consumer_id LIMIT 1`, own.AppID, o.Source.Namespace(), now, now, own.HostEpoch, own.OwnerTerm, own.OwnerLineage).Scan(&e.App, &e.Namespace, &e.ID, &e.Stream, &e.Sequence, &e.Owner, &e.Contract, &e.Version, &e.Resource, &e.Revision, &payload, &e.Digest, &e.Created, &d.Consumer, &d.Attempt, &oldID, &state)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		e.Payload = []byte(payload)
+		if sum, e2 := e.digest(); e2 != nil || sum != e.Digest {
+			return fault.New("CONFLICT", "event.digest")
+		}
+		if d.Attempt >= ex.Attempts {
+			_, err = tx.Exec(c, `UPDATE outbox_deliveries SET state='failed',last_error_code='claim.exhausted' WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state=? AND attempt=? AND COALESCE(claim_id,'')=?`, e.App, e.Namespace, e.ID, d.Consumer, state, d.Attempt, oldID)
+			return err
+		}
+		d.ClaimID = core.Identity()
+		changed, err := tx.Exec(c, `UPDATE outbox_deliveries SET state='dispatching',attempt=attempt+1,claim_id=?,claim_lineage=?,claim_term=?,claim_epoch=?,claimed_at=?,claim_deadline=?,last_error_code=NULL WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state=? AND attempt=? AND COALESCE(claim_id,'')=?`, d.ClaimID, own.OwnerLineage, own.OwnerTerm, own.HostEpoch, now, now+ex.LeaseMS, e.App, e.Namespace, e.ID, d.Consumer, state, d.Attempt, oldID)
+		if err != nil {
+			return err
+		}
+		n, err := changed.RowsAffected()
+		if err != nil || n == 0 {
+			return err
+		}
+		d.Attempt++
+		delivery = &d
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return
+}
+
+// Finish may only acknowledge a confirmed target commit. A retry preserves
+// the original envelope, recipient and event ID.
+func (o Outbox) Finish(ctx context.Context, d Delivery, sendErr error) error {
+	own, e, now := o.Source.Ownership(), d.Event, o.Clock.Millis()
+	if e.App != own.AppID || e.Namespace != o.Source.Namespace() {
+		return fault.New("INVALID_ARGUMENT", "event.source")
+	}
+	state := "acknowledged"
+	var ack, code any = now, nil
+	next := now
+	if sendErr != nil {
+		ack = nil
+		code = fault.Public(sendErr).Code
+		state = "pending"
+		next += ex.BackoffMS(d.Attempt)
+		if d.Attempt >= ex.Attempts || code == "FORBIDDEN" || code == "INVALID_ARGUMENT" {
+			state = "failed"
+		}
+	}
+	return o.Source.Update(ctx, func(c context.Context, tx storage.Tx) error {
+		return ex.Changed(tx.Exec(c, `UPDATE outbox_deliveries SET state=?,acknowledged_at=?,last_error_code=?,next_attempt_at=? WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state='dispatching' AND attempt=? AND claim_id=? AND claim_lineage=? AND claim_term=? AND claim_epoch=?`, state, ack, code, next, e.App, e.Namespace, e.ID, d.Consumer, d.Attempt, d.ClaimID, own.OwnerLineage, own.OwnerTerm, own.HostEpoch))
+	})
+}
+
+type Effect func(context.Context, storage.Tx, Event) error
+
+type Inbox struct {
+	Target                                                *core.Domain
+	Clock                                                 ex.Clock
+	Consumer, Namespace, Stream, Owner, Contract, Version string
+	Effect                                                Effect
+}
+
+// Consume requires the exact registered envelope. The effect sees only the
+// short target transaction. Returning any error rolls back the inbox as well.
+func (i Inbox) Consume(ctx context.Context, d Delivery) error {
+	e := d.Event
+	if i.Effect == nil || !ex.Names(i.Consumer) || d.Consumer != i.Consumer || e.App != i.Target.AppID() || e.Namespace != i.Namespace || e.Stream != i.Stream || e.Owner != i.Owner || e.Contract != i.Contract || e.Version != i.Version {
+		return fault.New("FORBIDDEN", "event.subscription")
+	}
+	if sum, err := e.digest(); err != nil || sum != e.Digest {
+		return fault.New("CONFLICT", "event.digest")
+	}
+	return i.Target.Update(ctx, func(c context.Context, tx storage.Tx) error {
+		args := []any{e.App, i.Consumer, e.Namespace, e.Stream}
+		res, err := tx.Exec(c, `INSERT INTO consumer_offsets(app_id,consumer_id,source_namespace,stream_id,ordered,revision) VALUES(?,?,?,?,TRUE,1) ON CONFLICT DO NOTHING`, args...)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 1 {
+			if err = ex.Changed(tx.Exec(c, `UPDATE consumer_capacity SET streams=streams+1 WHERE slot=1 AND streams<256`)); err != nil {
+				return capacity(err)
+			}
+		}
+		if err = ex.Changed(tx.Exec(c, `UPDATE consumer_offsets SET revision=revision WHERE app_id=? AND consumer_id=? AND source_namespace=? AND stream_id=?`, args...)); err != nil {
+			return err
+		}
+		var last, floor int64
+		if err = tx.QueryRow(c, `SELECT last_sequence,retention_floor FROM consumer_offsets WHERE app_id=? AND consumer_id=? AND source_namespace=? AND stream_id=?`, args...).Scan(&last, &floor); err != nil {
+			return err
+		}
+		if e.Sequence < floor {
+			return fault.New("CONFLICT", "event.retention-expired")
+		}
+		var digest string
+		err = tx.QueryRow(c, `SELECT payload_digest FROM inbox_receipts WHERE app_id=? AND consumer_id=? AND source_namespace=? AND event_id=?`, e.App, i.Consumer, e.Namespace, e.ID).Scan(&digest)
+		if err == nil {
+			if digest != e.Digest {
+				return fault.New("CONFLICT", "event.identity")
+			}
+			return nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if last+1 != e.Sequence {
+			return fault.New("CONFLICT", "event.sequence-gap")
+		}
+		_, err = tx.Exec(c, `INSERT INTO inbox_receipts(app_id,consumer_id,source_namespace,stream_id,event_id,stream_sequence,event_contract,payload_digest,received_at) VALUES(?,?,?,?,?,?,?,?,?)`, e.App, i.Consumer, e.Namespace, e.Stream, e.ID, e.Sequence, e.Contract, e.Digest, i.Clock.Millis())
+		if err != nil {
+			return err
+		}
+		if err = i.Effect(c, tx, e); err != nil {
+			return err
+		}
+		return ex.Changed(tx.Exec(c, `UPDATE consumer_offsets SET last_sequence=?,revision=revision+1 WHERE app_id=? AND consumer_id=? AND source_namespace=? AND stream_id=? AND last_sequence=?`, e.Sequence, e.App, i.Consumer, e.Namespace, e.Stream, last))
+	})
+}

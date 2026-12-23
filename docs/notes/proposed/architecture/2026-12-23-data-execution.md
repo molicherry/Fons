@@ -14,6 +14,8 @@ Keep the default path intact. Offer an explicit profile with a SQLite or Postgre
 
 The first real handover repetition exposed a timing gap. A cancelled client can return while the database session still owns its slot. Bound server-side lock waits and require observed release before another takeover. Registration reserves the physical identity before provisioning. A missing previously enabled store can never be recreated during refresh. Use a separate workspace application so the existing F1/F2a recovery validator never accepts a partial backup of another profile.
 
+Ordered subscriptions replay complete history. A cleanup request must split at a draining consumer’s end sequence before persisting its intent. Otherwise the required consumer could never attest to the requested watermark. The crash tests cover SQLite and PostgreSQL at P8 and before ACK. Lock the IANA 2025c time data shipped with Go 1.26.0 for cron/v1 to remove host timezone drift.
+
 ## Alternatives considered
 
 A primary lock alone leaves a target unfenced. Unrestricted retries can double effects. Cache eviction rules would lose business data. Loading every driver and scheduler by default violates the headless budget.
