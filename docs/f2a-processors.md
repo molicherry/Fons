@@ -139,6 +139,8 @@ In [additional diagnostics](evidence/f2a/default-saturation-20261223.json), the 
 
 [processor/v1](processor-v1.md) describes the wire profile and its scope. Before running either F2a verifier, install the existing test dependency with `python3 -m pip install -r prototypes/f0/requirements.txt` in a virtual environment. On Windows use `python`. Run `python3 -B tests/f2a/abi.py` to check the four message directions independently of the Host. Both native verifiers also build the standalone Go/WASI guest and check its execution against the same vectors.
 
+For repeated measurements pass `--budget-runs 3` to either verifier. Each run starts three fresh Hosts with the original workload. Every run must pass. The report stores the first in `performance` and the rest in `repeat_performance`. Windows additionally reports the p95 and maximum elapsed time for pipe connection, writing and waiting for the reply. Those phases share the three-second command deadline. The verifier never retries a submitted command.
+
 ## Native Windows acceptance
 
 The optional Windows amd64 candidate uses local NTFS, private account and SYSTEM access, explicit flushing and same-volume no-replace directory moves. [The native workflow](../.github/workflows/f2a-processors.yml) provisions a throwaway ordinary account and a second volume for the negative cases. It runs the default checks and `npm run verify:f2a:windows -- --out PATH` with Go 1.26.0, Python 3.12 and Node 24. The runner blocks on the wrong platform or missing fixtures. Only a retained successful run qualifies the tested scope. Process termination tests do not establish physical power-loss behavior.

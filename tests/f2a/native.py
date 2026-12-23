@@ -60,13 +60,13 @@ class Host:
         check(proc.returncode == exit_code and response['ok'], response)
         return response['result']
 
-    def rpc(self, method, params, deadline=3):
+    def rpc(self, method, params, deadline=3, timings=None):
         request_id = secrets.token_hex(16)
         body = json.dumps(dict(protocol='fons-control/v1', request_id=request_id, method=method,
                                params=params), separators=(',', ':')).encode()
         frame = struct.pack('!I', len(body)) + body
         if sys.platform == 'win32':
-            r = json.loads(winclient.exchange(self.address, self.process.pid, frame, deadline))
+            r = json.loads(winclient.exchange(self.address, self.process.pid, frame, deadline, timings))
         else:
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
                 s.settimeout(deadline)
@@ -81,14 +81,16 @@ class Host:
 
     @contextmanager
     def running(self, *flags):
-        with subprocess.Popen([*self.cli, 'start', *flags], stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, text=True, encoding='utf-8') as proc:
+        # A failed Host must be able to finish a stack trace even when nobody
+        # is reading its diagnostics during the run.
+        with tempfile.TemporaryFile() as log, subprocess.Popen(
+                [*self.cli, 'start', *flags], stdout=log, stderr=subprocess.STDOUT) as proc:
             self.process = proc
             try:
                 deadline = time.monotonic() + 50
                 while time.monotonic() < deadline:
                     if proc.poll() is not None:
-                        raise RuntimeError(proc.stdout.read())
+                        raise RuntimeError('Host stopped before readiness')
                     try:
                         status = self.rpc('host.status', {})
                     except (FileNotFoundError, ConnectionRefusedError):
@@ -101,6 +103,12 @@ class Host:
                 yield
                 self.call('stop', '--timeout-ms', '5000')
                 check(proc.wait(timeout=8) == 0, 'Host shutdown')
+            except Exception as exc:
+                exc.add_note(f'Host exit before cleanup: {proc.poll()}')
+                if proc.poll() is not None:
+                    log.seek(0)
+                    exc.add_note(log.read(4096).decode(errors='replace'))
+                raise
             finally:
                 if proc.poll() is None:
                     proc.kill()
@@ -124,9 +132,9 @@ class Host:
         check(r['ok'], r)
         return r['result']['window_epoch'] + '.' + r['result']['now_ms'] + '.'
 
-    def put(self, op, record, text, revision='0', error=None, deadline=3):
+    def put(self, op, record, text, revision='0', error=None, deadline=3, timings=None):
         params = dict(COMMAND, operation_id=op, input=dict(record_id=record, expected_revision=revision, text=text))
-        r = self.rpc('command.invoke', params, deadline)
+        r = self.rpc('command.invoke', params, deadline, timings)
         if error:
             check(not r['ok'] and r['error']['code'] == error and r['result'] is None, r)
             return
@@ -185,16 +193,23 @@ def measure(host, budget):
     payload = 'a' * work['text_bytes']
     deadline = budget['limits']['command_deadline_ms'] / 1000
 
+    count = work['measured_commands']
+    phases = [{} for _ in range(count)] if sys.platform == 'win32' else []
+
     def invoke(i):
         start = time.perf_counter()
         key = 'row-' + str(i)
-        value = host.put(window + secrets.token_hex(16), key, payload, deadline=deadline)
+        try:
+            value = host.put(window + secrets.token_hex(16), key, payload, deadline=deadline,
+                             timings=phases[i] if phases and i >= 0 else None)
+        except Exception as exc:
+            exc.add_note(f'Command {i}, Host exit={host.process.poll()}, elapsed_ms={(time.perf_counter() - start) * 1000:.2f}')
+            raise
         check(value == dict(record_id=key, revision='1', text=payload.upper()), 'incorrect result')
         return (time.perf_counter() - start) * 1000
 
     for index in range(work['warmup_commands']):
         invoke(-index - 1)
-    count = work['measured_commands']
     with concurrent.futures.ThreadPoolExecutor(max_workers=work['concurrency']) as clients:
         start = time.perf_counter()
         latencies = sorted(clients.map(invoke, range(count)))
@@ -204,6 +219,11 @@ def measure(host, budget):
     check(host.sql('SELECT count(*) FROM example_transform_records') == [(total,)], 'record count')
     check(host.sql('SELECT count(*) FROM fons_command_receipts') == [(total,)], 'receipt count')
     metrics = {f'p{p}_ms': latencies[math.ceil(p / 100 * count) - 1] for p in [50, 95, 99]}
+    if phases:
+        metrics['named_pipe_ms'] = {}
+        for name in ('connect', 'write', 'response'):
+            values = sorted(sample[name] for sample in phases)
+            metrics['named_pipe_ms'][name] = dict(p95=values[math.ceil(.95 * count) - 1], maximum=values[-1])
     metrics.update(max_rss_kib=peak, measured_seconds=seconds, throughput_per_second=count / seconds,
                    records=total, receipts=total, errors=0)
     metrics['passed'] = (metrics['p95_ms'] <= limits['p95_ms'] and metrics['p99_ms'] <= limits['p99_ms']
@@ -212,12 +232,14 @@ def measure(host, budget):
     return metrics
 
 
-def budget_checks(base_binary, tagged_binary):
+def budget_checks(base_binary, tagged_binary, results=None):
     config = json.loads((ROOT / 'tests/f2a/budgets.json').read_bytes())
     raw = (ROOT / config['base_budget']).read_bytes()
     check(hashlib.sha256(raw).hexdigest() == config['base_budget_sha256'], 'F1 budget changed')
     budget = json.loads(raw)
-    results = dict(workload=budget['workload'], thresholds=budget['thresholds'], runs={})
+    if results is None:
+        results = {}
+    results.update(workload=budget['workload'], thresholds=budget['thresholds'], runs={})
     with tempfile.TemporaryDirectory(prefix='f2a-') as directory:
         path = Path(directory).resolve()
         artifacts = {name: build(path / name, name.split('.')[-1], name)
@@ -247,7 +269,14 @@ def budget_checks(base_binary, tagged_binary):
                 doctor = app.call('doctor')
                 check(doctor['journal_mode'] == 'wal' and doctor['synchronous'] == 'FULL'
                       and doctor['foreign_keys'] and doctor['arch'] == 'amd64', doctor)
-                run = measure(app, budget)
+                try:
+                    run = measure(app, budget)
+                except Exception as exc:
+                    failure = dict(providers=ids, passed=False, error=type(exc).__name__)
+                    if isinstance(exc, TimeoutError):
+                        failure['detail'] = str(exc)
+                    results['runs'][kind] = failure
+                    raise
                 run.update(providers=ids, cold_activation_ms=activation_ms)
                 print(kind, run, flush=True)
                 results['runs'][kind] = run

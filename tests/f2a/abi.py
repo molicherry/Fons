@@ -68,6 +68,7 @@ def verify_runtime(report, events):
                       and e.get('Package', '').endswith('/plugin/wasm'))
     results = re.findall(r'F2A_ABI guest_sha256=([0-9a-f]{64}) compile_us=(\d+) instantiate_us=(\d+)', outputs)
     check(len(results) == 1 and results[0][0] == report['guest_sha256'], 'Missing or mismatched guest pin')
+    check(int(results[0][1]) > 0 and int(results[0][2]) > 0, 'Unmeasurable compile or instantiation time')
     for case in report['cases']:
         check(any(e['Action'] == 'pass' and e.get('Test') == 'TestProcessorV1IndependentGuest/' + case
                   and e['Package'].endswith('/plugin/wasm') for e in events), 'Missing guest vector ' + case)

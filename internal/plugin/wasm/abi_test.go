@@ -14,7 +14,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"fons.dev/fons/internal/fault"
 	"fons.dev/fons/internal/jsonwire"
@@ -120,21 +119,21 @@ func TestProcessorV1IndependentGuest(t *testing.T) {
 	}
 	code := buildGuestAt(t, "../../../examples/processors/compat", "-s -w")
 	host := NewHost()
-	started := time.Now()
+	elapsed := startABITimer(t)
 	program, err := host.Compile(t.Context(), code)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer program.Retire()
-	compiled := time.Since(started)
+	compiled := elapsed()
 	// Measure a fresh instance separately from the complete invocation.
 	// No _start or query is run in this first, discarded instance.
-	started = time.Now()
+	elapsed = startABITimer(t)
 	instance, err := program.rt.InstantiateModule(instanceContext(t.Context()), program.code, wazero.NewModuleConfig().WithName("").WithStartFunctions())
 	if err != nil {
 		t.Fatal(err)
 	}
-	instantiated := time.Since(started)
+	instantiated := elapsed()
 	checkInitialMemory(t, code, instance)
 	compiledInput := compilationInput(t.Context(), code)
 	_, body, end := dataSection(compiledInput)

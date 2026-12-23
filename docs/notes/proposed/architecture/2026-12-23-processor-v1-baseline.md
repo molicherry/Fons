@@ -12,6 +12,8 @@ The [processor design](../../../detailed-design/plugins.md) and envelope schema 
 
 Pin the processor/v1 wire profile for the currently exercised amd64 scope, with exact protocol and WASI imports, transport codes, JSON policy, limits and golden vectors. Check the production runtime against independent guest and schema fixtures, including cold instantiation, invalid envelopes and memory-limit behavior. Separate this boundary from the SDK, owner schemas, installers, distribution and deferred platforms.
 
+The ordinary Windows clock reported zero elapsed microseconds for a fresh instance on two native runs. Use the Windows performance counter for the two isolated timings in the test binary. Reject unmeasurable samples. Keep the end-to-end client clocks and production Host unchanged.
+
 ## Alternatives considered
 
 A schema digest alone misses memory and query semantics. Freezing every implementation detail couples the protocol to one compiler. An unversioned allowlist can silently expand capabilities.

@@ -62,6 +62,8 @@ def main():
     parser.add_argument('--windows', action='store_true', help='Require native Windows amd64 and the ACL/volume fixtures')
     parser.add_argument('--go', default=os.environ.get('FONS_GO', 'go'))
     parser.add_argument('--out', type=Path, help='New or empty evidence directory outside source directories')
+    parser.add_argument('--budget-runs', type=int, choices=range(1, 6), default=1,
+                        help='Fresh Host sets. Every run must pass independently')
     parser.add_argument('--previous', type=Path, help='Also run a trusted earlier tagged executable')
     parser.add_argument('--previous-pin', help='Expected sha256:<hex> of the earlier executable')
     args = parser.parse_args()
@@ -85,7 +87,8 @@ def main():
     os.chdir(ROOT)
     target = 'windows' if args.windows else 'linux'
     suffix = '.exe' if args.windows else ''
-    report = dict(version=3, scope=f'Optional local processors, native {target} amd64', started_at=timestamp(),
+    report = dict(version=4, budget_runs=args.budget_runs, started_at=timestamp(),
+                  scope=f'Optional local processors, native {target} amd64',
                   system=sys.platform, commit=os.getenv('GITHUB_SHA'), ci_run=os.getenv('GITHUB_RUN_ID'),
                   kernel=platform.release(), arch=platform.machine(), python=platform.python_version(),
                   logical_cpus=os.cpu_count(), commands=[], binaries={}, verdict='failed')
@@ -179,13 +182,23 @@ def main():
                 native.check(args.previous_pin == recovery.pin(args.previous) and args.previous_pin != recovery.pin(tagged),
                              'Expected a pinned, distinct previous release')
             report['recovery'] = recovery.checks(default, tagged, args.previous)
-            report['performance'] = native.budget_checks(default, tagged)
-            native.check(all(r['passed'] for r in report['performance']['runs'].values()), 'budget failure')
+            report['repeat_performance'] = []
+            for index in range(args.budget_runs):
+                print(f'Current budget run {index + 1}/{args.budget_runs}', flush=True)
+                result = {}
+                if index == 0:
+                    report['performance'] = result
+                else:
+                    report['repeat_performance'].append(result)
+                native.budget_checks(default, tagged, result)
+                native.check(result['release_pins'] == report['performance']['release_pins'], 'guest changed')
+                native.check(all(r['passed'] for r in result['runs'].values()), 'budget failure')
             if args.previous is not None:
                 # A paired historical measurement is diagnostic. The new
                 # release must pass on its own before running this comparison.
                 print('Measuring the earlier Host on the same runner', flush=True)
-                report['previous_performance'] = native.budget_checks(default, args.previous)
+                report['previous_performance'] = {}
+                native.budget_checks(default, args.previous, report['previous_performance'])
         native.check(source_index() == sources, 'source files changed during verification')
         report['verdict'] = 'passed'
     finally:

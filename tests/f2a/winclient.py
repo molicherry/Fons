@@ -34,22 +34,37 @@ def check_native():
     return machine.value == 0 and native.value == 0x8664 and ct.sizeof(ct.c_void_p) == 8
 
 
-def exchange(address, pid, frame, timeout):
-    deadline = time.monotonic() + timeout
+def exchange(address, pid, frame, timeout, timings=None):
+    started = time.perf_counter()
+    deadline = started + timeout
+    sample = timings if timings is not None else {}
+    phase_start = started
+
+    def observe(phase):
+        nonlocal phase_start
+        now = time.perf_counter()
+        sample[phase] = (now - phase_start) * 1000
+        if now >= deadline:
+            raise TimeoutError(f'named pipe {phase} timeout, milliseconds {sample}')
+        phase_start = now
+
+    # Retain one deadline across connection, write and both response reads.
     while True:
         # OPEN_EXISTING with identification-only security QoS.
         handle = create(address, 0xC0000000, 0, None, 3, 0x110000, None)
         if handle != w.HANDLE(-1).value:
             break
-        if ct.get_last_error() != 231 or time.monotonic() >= deadline:  # ERROR_PIPE_BUSY
+        if ct.get_last_error() != 231:  # ERROR_PIPE_BUSY
             require(False)
+        if time.perf_counter() >= deadline:
+            observe('connect')
         time.sleep(.002)
 
     def receive(length):
         data = bytearray()
         while len(data) < length:
-            if time.monotonic() >= deadline:
-                raise TimeoutError('named pipe response')
+            if time.perf_counter() >= deadline:
+                observe('response')
             available = w.DWORD()
             require(peek(handle, None, 0, None, ct.byref(available), None))
             if not available.value:
@@ -67,13 +82,17 @@ def exchange(address, pid, frame, timeout):
         require(server(handle, ct.byref(actual)))
         if actual.value != pid:
             raise RuntimeError('named pipe belongs to a different process')
+        observe('connect')
         require(write(handle, frame, len(frame), ct.byref(count), None))
         if count.value != len(frame):
             raise IOError('short frame write')
+        observe('write')
         length, = struct.unpack('!I', receive(4))
         if not 0 < length <= 1048576:
             raise ValueError('response frame size')
-        return receive(length)
+        body = receive(length)
+        observe('response')
+        return body
     finally:
         close(handle)
 

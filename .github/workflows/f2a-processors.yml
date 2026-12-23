@@ -84,7 +84,7 @@ jobs:
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         shell: pwsh
         run: |
-          npm run verify:f2a:windows -- --out "$env:RUNNER_TEMP/f2a-windows-evidence" `
+          npm run verify:f2a:windows -- --budget-runs 3 --out "$env:RUNNER_TEMP/f2a-windows-evidence" `
             --previous "$env:RUNNER_TEMP/fons-prior.exe" `
             --previous-pin sha256:19c7a335fecd57914630ef3512c1f904a6561f9ae5012d8df0435b60d2f1ce0e
       - name: Remove the temporary test account

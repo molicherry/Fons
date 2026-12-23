@@ -12,6 +12,8 @@ The processor profile lacks a Windows storage adapter. Cross-compilation cannot 
 
 Confine publication to the optional Windows build, local NTFS, exact entry names, private account and SYSTEM access, no reparse points or linked files, and no-replace publication from a flushed same-volume stage. Fail closed on a failed durability step. Run the CLI, independent processors, restart, recovery, rejection and crash cases on Windows Server 2022 amd64. Keep the source, command and log digests with the native result.
 
+On [the first attempt at 158ee26](https://github.com/molicherry/Fons/actions/runs/51363164516/attempts/1) the three-stage workload timed out waiting for the named pipe response. The [same-source rerun](https://github.com/molicherry/Fons/actions/runs/51363164516/attempts/2) passed. The first result lacks timing by phase. Preserve both results. Add connect, send and response timing with the same three-second total limit and no command retries. Keep Host diagnostics off an undrained output pipe, retain partial measurements on failure and require three fresh sets of Hosts to pass separately on each platform. The earlier executable stays a separate comparison.
+
 ## Alternatives considered
 
 A portable rename alone cannot establish no-replace or persistence semantics on all platforms. Linux execution of a Windows build cannot establish native SID, path and file behavior.
