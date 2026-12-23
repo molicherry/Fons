@@ -56,6 +56,10 @@ type backupLayout struct {
 	inspect    func(context.Context, *sql.Conn) error
 }
 
+// ProcessorSupport is a build constant. Keep inventory and publication
+// paths unreachable in the default executable, including manifest checks.
+func (l backupLayout) hasArtifacts() bool { return ProcessorSupport && l.files != nil }
+
 func layoutFor(version string) (backupLayout, error) {
 	if version == backupVersion {
 		return backupLayout{schema: 1, migrations: migrations()}, nil
@@ -262,7 +266,7 @@ func offlineBackup(ctx context.Context, configPath, bundleDir, operationID, sour
 		SchemaLocks: compiledSchemaLocks(layout.migrations), SHA256: map[string]string{backupDatabase: hex.EncodeToString(h[:])},
 		KeyRefs: []string{}, SourceCount: 1, OperationID: operationID, CreatedAt: time.Now().UTC().Format(time.RFC3339Nano),
 	}
-	if layout.files != nil {
+	if layout.hasArtifacts() {
 		if err = layout.files.transfer(ctx, lock.Database()+".plugins", filepath.Join(bundle, backupArtifacts), false); err != nil {
 			return err
 		}
@@ -495,7 +499,7 @@ func validateBackupDatabase(ctx context.Context, q *sql.Conn, appID, builtinRele
 	if err = q.QueryRowContext(ctx, "SELECT count(*) FROM extension_bindings").Scan(&count); err != nil || count != 1 {
 		return bad()
 	}
-	if layout.files != nil {
+	if layout.hasArtifacts() {
 		if err = layout.files.capture(ctx, q, appID); err != nil {
 			return err
 		}
@@ -608,7 +612,7 @@ func verifyBundle(ctx context.Context, bundleDir, r, pin string) (backupManifest
 	if err != nil {
 		return m, nil, err
 	}
-	if (m.layout.files == nil) != (m.Processors == nil) || m.OwnershipFormat != 1 || m.SourceCount != 1 || !validID(m.AppID) || !validID(m.OperationID) || len(m.OperationID) > 128 || m.KeyRefs == nil || len(m.KeyRefs) != 0 || m.BuiltinRelease != r {
+	if m.layout.hasArtifacts() != (m.Processors != nil) || m.OwnershipFormat != 1 || m.SourceCount != 1 || !validID(m.AppID) || !validID(m.OperationID) || len(m.OperationID) > 128 || m.KeyRefs == nil || len(m.KeyRefs) != 0 || m.BuiltinRelease != r {
 		return m, nil, fault.New("UNSUPPORTED_VERSION", "backup.manifest-incompatible")
 	}
 	if _, err = time.Parse(time.RFC3339Nano, m.CreatedAt); err != nil {
@@ -627,7 +631,7 @@ func verifyBundle(ctx context.Context, bundleDir, r, pin string) (backupManifest
 		return m, nil, fault.New("INVALID_ARGUMENT", "backup.manifest-digest")
 	}
 	want := map[string]bool{backupDatabase: true, backupManifestFile: true}
-	if m.layout.files != nil {
+	if m.layout.hasArtifacts() {
 		want[backupArtifacts] = true
 	}
 	d, err := os.Open(bundleDir)
@@ -655,7 +659,8 @@ func verifyBundle(ctx context.Context, bundleDir, r, pin string) (backupManifest
 	if err = validateSnapshotBytes(ctx, data, m.AppID, r, m.layout); err != nil {
 		return m, nil, err
 	}
-	if files := m.layout.files; files != nil {
+	if m.layout.hasArtifacts() {
+		files := m.layout.files
 		got, e := jsonwire.Digest(m.Processors)
 		expected, e2 := jsonwire.Digest(files.metadata())
 		if e != nil || e2 != nil || got != expected {
@@ -779,7 +784,7 @@ func restoreVerified(ctx context.Context, bundleDir, configPath, location string
 	if err = stage.Close(); err != nil {
 		return err
 	}
-	if err = resetRestoredIdentities(ctx, stagePath, m.AppID, m.layout.files != nil); err != nil {
+	if err = resetRestoredIdentities(ctx, stagePath, m.AppID, m.layout.hasArtifacts()); err != nil {
 		return err
 	}
 	layout, target := m.layout, m.BuiltinRelease
@@ -797,7 +802,7 @@ func restoreVerified(ctx context.Context, bundleDir, configPath, location string
 	if err = validateSnapshotBytes(ctx, restored, m.AppID, target, layout); err != nil {
 		return err
 	}
-	if m.layout.files != nil {
+	if m.layout.hasArtifacts() {
 		// Re-open each source by its validated pin. A concurrent replacement
 		// cannot supply different bytes between preflight and publication.
 		if err = m.layout.files.transfer(ctx, filepath.Join(bundleDir, backupArtifacts), location+".plugins", true); err != nil {

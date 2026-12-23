@@ -25,15 +25,25 @@ jobs:
   windows-amd64:
     runs-on: windows-2022
     timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: current
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          path: current
+      - name: Check out the first native Windows processor baseline
+        uses: actions/checkout@v4
+        with:
+          ref: f6bcafa6e1a0ceb568bfb22c4a26014a4d688fbc
+          persist-credentials: false
+          path: previous
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26.0'
           cache: true
-          cache-dependency-path: go.sum
+          cache-dependency-path: current/go.sum
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -42,6 +52,10 @@ jobs:
           python-version: '3.12'
       - name: Install the pinned schema checker for test fixtures
         run: python -m pip install --disable-pip-version-check -r prototypes/f0/requirements.txt
+      - name: Rebuild the pinned previous Host in a separate checkout
+        working-directory: previous
+        shell: pwsh
+        run: go build -tags fons_wasm -trimpath -buildvcs=false '-ldflags=-s -w' -o "$env:RUNNER_TEMP/fons-prior.exe" ./cmd/fons
       - name: Prepare an ordinary local account for negative ACL acceptance
         id: prepare
         shell: pwsh
@@ -69,7 +83,10 @@ jobs:
       - name: Native processor, publication, recovery and performance cases
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         shell: pwsh
-        run: npm run verify:f2a:windows -- --out "$env:RUNNER_TEMP/f2a-windows-evidence"
+        run: |
+          npm run verify:f2a:windows -- --out "$env:RUNNER_TEMP/f2a-windows-evidence" `
+            --previous "$env:RUNNER_TEMP/fons-prior.exe" `
+            --previous-pin sha256:19c7a335fecd57914630ef3512c1f904a6561f9ae5012d8df0435b60d2f1ce0e
       - name: Remove the temporary test account
         if: always()
         shell: pwsh

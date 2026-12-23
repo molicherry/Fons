@@ -11,6 +11,8 @@ Choose the operation by what must change.
 | Adopt the tagged executable | `database upgrade` | Creates a schema 2 copy for this binary from a compatible schema 1 or 2 snapshot. |
 | Return to a pre-upgrade recovery point | `database rollback` | Creates a copy for the exact earlier executable and schema. Later writes and revocations are outside that recovery point. |
 
+To exercise an older schema 2 deployment in the [native verifier](f2a-processors.md#wire-compatibility), append `--previous PATH --previous-pin sha256:HEX`. Supply a trusted tagged executable and its independently known digest. The test starts that program in a temporary directory, captures a real receipt, upgrades and rolls back into two separate locations, then checks the receipt and a new write on each copy.
+
 ## Switch one processor online
 
 After installing and activating the two [demo processors](f2a-processors.md), keep the Host running. Read `plugin status` first. These commands assume the original wrap selection is enabled at revision `"2"`. Both versions may carry the same version label.

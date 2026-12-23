@@ -10,7 +10,7 @@ The [processor profile](2026-12-23-optional-processor-chain.md) moves SQLite to 
 
 ## Decision
 
-The F1 format stays unchanged. The optional build validates and publishes a WAL-aware snapshot, a bounded inventory of every registered release and its exact files, with the manifest published last. Restore verifies inputs, then publishes artifacts, SQLite and configuration in order in a fresh location. It rotates authority and preserves receipts, grants and durable choices. Cross-binary upgrades and point-in-time rollback require pinned input. Processor switches check selection revisions and use current authorization.
+The F1 format stays unchanged. The optional build validates and publishes a WAL-aware snapshot, a bounded inventory of every registered release and its exact files, with the manifest published last. Restore verifies inputs, then publishes artifacts, SQLite and configuration in order in a fresh location. It rotates authority and preserves receipts, grants and durable choices. Cross-binary upgrades and point-in-time rollback require pinned input. Processor switches check selection revisions and use current authorization. A compile-time capability check guards the shared backup layout so the untagged binary can discard the artifact transfer paths.
 
 ## Alternatives considered
 

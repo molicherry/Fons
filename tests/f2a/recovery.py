@@ -168,6 +168,9 @@ def checks(default, binary, previous=None):
                 legacy.apply(**old)
                 legacy.apply(action='activate', plugin_id=provider, release=old['release'], expected_revision='1')
                 legacy.apply(action='bind', mode='single', providers=[provider], expected_revision='1')
+                legacy_key = legacy.window() + secrets.token_hex(16)
+                legacy_record = legacy.put(legacy_key, 'before', 'prior')
+                check(legacy_record['text'] == '[prior]', 'wrong source processor')
             old_bundle = root / 'older'
             source = identities(legacy)
             tool = target('legacy')
@@ -179,8 +182,15 @@ def checks(default, binary, previous=None):
                 check(report['builtin_release'] == pin(exe) and report['artifacts'] == 1, report)
                 host = target(name, exe)
                 verify_copy(host, source)
+                check(host.sql('SELECT count(*) FROM plugin_observations') == [(0,)], 'carried stale observation')
                 with host.running('--processors'):
+                    check(host.put(legacy_key, 'before', 'prior') == legacy_record, 'lost earlier F2a receipt')
                     check(host.put(host.window() + secrets.token_hex(16), 'A', 'a')['text'] == '[a]', report)
-            check(identities(legacy) == source, 'legacy input mutated')
-            result.update(previous_binary=pin(previous), legacy_f2a_upgrade_and_rollback=True)
+                check(host.sql('SELECT count(*) FROM example_transform_records') == [(2,)] and
+                      host.sql('SELECT count(*) FROM fons_command_receipts') == [(2,)], 'legacy effects repeated')
+            check(identities(legacy) == source and pin(old_bundle / 'manifest.json') == prior_pin and
+                  legacy.sql('SELECT count(*) FROM fons_command_receipts') == [(1,)], 'legacy input mutated')
+            result.update(previous_binary=pin(previous), legacy_f2a_upgrade_and_rollback=True,
+                          legacy_f2a_receipt_replayed=True)
+            result['cases'].extend(['old F2a host upgrade and rollback', 'previous F2a receipt replay'])
         return result

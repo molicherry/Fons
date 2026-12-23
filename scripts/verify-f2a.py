@@ -62,7 +62,15 @@ def main():
     parser.add_argument('--windows', action='store_true', help='Require native Windows amd64 and the ACL/volume fixtures')
     parser.add_argument('--go', default=os.environ.get('FONS_GO', 'go'))
     parser.add_argument('--out', type=Path, help='New or empty evidence directory outside source directories')
+    parser.add_argument('--previous', type=Path, help='Also run a trusted earlier tagged executable')
+    parser.add_argument('--previous-pin', help='Expected sha256:<hex> of the earlier executable')
     args = parser.parse_args()
+    if (args.previous is None) != (args.previous_pin is None):
+        parser.error('--previous and --previous-pin must be supplied together')
+    if args.previous is not None:
+        args.previous = args.previous.resolve()
+        if not args.previous.is_file() or recovery.pin(args.previous) != args.previous_pin:
+            parser.error('Earlier executable missing or pin mismatch')
     out = args.out.resolve() if args.out else Path(tempfile.mkdtemp(prefix='fons-f2a-')).resolve()
     if any(ROOT / name in (out, *out.parents) for name in SOURCES) or (
             out.exists() and (not out.is_dir() or any(out.iterdir()))):
@@ -136,7 +144,8 @@ def main():
         abi.verify_runtime(report['abi'], events)
         required = {'TestProcessorV1ContractLock', 'TestProcessorV1IndependentGuest',
                     'TestProcessorV1InvalidRequestNeverAdmitted', 'TestProcessorV1ModuleBoundaries',
-                    'TestProcessorV1QueryTransport', 'TestProcessorBackupIncludesWALAndValidatesEmptySet', 'TestLocalArtifactPublication',
+                    'TestProcessorV1QueryTransport', 'TestProcessorV1FreshMemory',
+                    'TestProcessorBackupIncludesWALAndValidatesEmptySet', 'TestLocalArtifactPublication',
                     'TestGuestProtocolAndExecutionLimits', 'TestGoGuestQueriesAndReclamation', 'TestBoundedScheduler',
                     'TestRollbackRevalidatesCurrentAuthorityAndFencesOldPlans', 'TestReleaseSwitchLostAckRecoversExactLedgerTarget',
                     'TestPluginPublicationCrash/published', 'TestPluginPublicationCrash/staged', 'TestPluginPublicationCrash/registered'}
@@ -166,7 +175,10 @@ def main():
             default, tagged = [Path(tmp) / (name + suffix) for name in ('default', 'processors')]
             print('Running native control, recovery and budget cases', flush=True)
             report['functional'] = native.functional_checks(tagged)
-            report['recovery'] = recovery.checks(default, tagged)
+            if args.previous is not None:
+                native.check(args.previous_pin == recovery.pin(args.previous) and args.previous_pin != recovery.pin(tagged),
+                             'Expected a pinned, distinct previous release')
+            report['recovery'] = recovery.checks(default, tagged, args.previous)
             report['performance'] = native.budget_checks(default, tagged)
             native.check(all(r['passed'] for r in report['performance']['runs'].values()), 'budget failure')
         native.check(source_index() == sources, 'source files changed during verification')

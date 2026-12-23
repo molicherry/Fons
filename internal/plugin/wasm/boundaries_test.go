@@ -49,7 +49,7 @@ func memoryModule(t *testing.T, pages int) api.Module {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { <-p.Retire() })
-	mod, err := p.rt.InstantiateModule(t.Context(), p.code, wazero.NewModuleConfig().WithName("").WithStartFunctions())
+	mod, err := p.rt.InstantiateModule(instanceContext(t.Context()), p.code, wazero.NewModuleConfig().WithName("").WithStartFunctions())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,6 +104,68 @@ func TestProcessorV1ModuleBoundaries(t *testing.T) {
 				t.Fatalf("expected rejection and no retained program: %v", err)
 			}
 		})
+	}
+}
+
+func TestProcessorV1FreshMemory(t *testing.T) {
+	const page = 65536
+	ctx := t.Context()
+	host := NewHost()
+	p, err := host.Compile(ctx, commandModule(43, nil, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Retire()
+	instantiate := func() api.Module {
+		t.Helper()
+		m, err := p.rt.InstantiateModule(instanceContext(ctx), p.code, wazero.NewModuleConfig().WithName("").WithStartFunctions())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	for range 2 {
+		mod := instantiate()
+		mem := mod.Memory()
+		if mem.Size() != 43*page || mem.WriteByte(43*page, 1) {
+			t.Fatal("reserved memory became visible")
+		}
+		var last uint32
+		for _, pages := range []uint32{43, 52, 64, 65, memoryPages} {
+			if add := pages - mem.Size()/page; add > 0 {
+				if _, ok := mem.Grow(add); !ok {
+					t.Fatal("growth refused", pages)
+				}
+			}
+			if last != 0 {
+				if b, ok := mem.ReadByte(last - 1); !ok || b != 123 {
+					t.Fatal("guest data lost during growth")
+				}
+			}
+			data, ok := mem.Read(last, pages*page-last)
+			if !ok || bytes.Count(data, []byte{0}) != len(data) || !mem.WriteByte(pages*page-1, 123) {
+				t.Fatal("dirty or inaccessible new memory", pages)
+			}
+			last = pages * page
+		}
+		if _, ok := mem.Grow(1); ok {
+			t.Fatal("exceeded module ceiling")
+		}
+		if err := mod.Close(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Also check lower maxima, zero-page modules and growth after free.
+	for _, n := range []uint64{0, 1, 43, 52, 64, 65, memoryPages} {
+		m := newLinearMemory(n*page, n*page)
+		b := m.Reallocate(n * page)
+		if b == nil || uint64(len(b)) != n*page || uint64(cap(b)) > n*page || m.Reallocate((n+1)*page) != nil {
+			t.Fatalf("module maximum of %d pages lost", n)
+		}
+		m.Free()
+		if m.Reallocate(page) != nil {
+			t.Fatal("growth after free")
+		}
 	}
 }
 

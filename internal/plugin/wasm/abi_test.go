@@ -130,7 +130,7 @@ func TestProcessorV1IndependentGuest(t *testing.T) {
 	// Measure a fresh instance separately from the complete invocation.
 	// No _start or query is run in this first, discarded instance.
 	started = time.Now()
-	instance, err := program.rt.InstantiateModule(t.Context(), program.code, wazero.NewModuleConfig().WithName("").WithStartFunctions())
+	instance, err := program.rt.InstantiateModule(instanceContext(t.Context()), program.code, wazero.NewModuleConfig().WithName("").WithStartFunctions())
 	if err != nil {
 		t.Fatal(err)
 	}

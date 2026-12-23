@@ -18,7 +18,7 @@ A portable rename alone cannot establish no-replace or persistence semantics on 
 
 ## Acceptance criteria
 
-Reject emulation, missing cases and skips. Exercise real files, locks, alternate accounts, case, long paths, occupied and cross-volume paths, malformed artifacts, WAL, upgrades, command receipts and real query imports on the Windows runner. Recheck the untagged profile.
+Reject emulation, missing cases and skips. Exercise real files, locks, alternate accounts, case, long paths, occupied and cross-volume paths, malformed artifacts, WAL, upgrades, command receipts and real query imports on the Windows runner. Recheck the untagged profile. Use the first qualified Windows build (`f6bcafa`) as a separately pinned source to exercise a schema 2 upgrade and return to the old executable, including a pre-upgrade receipt. The earlier Linux-only build `9b95525` supplies the equivalent Linux case.
 
 ## Initial native result
 

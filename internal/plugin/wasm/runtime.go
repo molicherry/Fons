@@ -271,7 +271,7 @@ func (p *Program) Invoke(ctx context.Context, req Request, admit func(context.Co
 	cfg := wazero.NewModuleConfig().WithName("").WithStartFunctions().WithArgs("processor").
 		WithStdin(bytes.NewReader(data)).WithStdout(stdout).WithStderr(stderr).
 		WithSysNanotime().WithSysWalltime()
-	mod, err := p.rt.InstantiateModule(ctx, p.code, cfg)
+	mod, err := p.rt.InstantiateModule(instanceContext(ctx), p.code, cfg)
 	if err == nil {
 		defer mod.Close(context.Background())
 		_, err = mod.ExportedFunction("_start").Call(ctx)
