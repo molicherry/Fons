@@ -48,7 +48,7 @@ type Host struct {
 	data    dataServices
 	web     webServices
 	stop    context.CancelFunc
-	locks   [128]core.Gate
+	locks   operationLocks
 }
 
 var appID = regexp.MustCompile(`^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$`)

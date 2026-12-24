@@ -25,10 +25,12 @@ The examples use Bash variables for absolute paths and a non-secret key identifi
 
 ```bash
 ./fons-recovery backup -root "$source" -bundle "$bundle" -host "$old_host" \
-  -key-id "$key_id" -operation cut.001 -writers-stopped
+  -key-id "$key_id" -operation cut.001 -writers-stopped -pin-out "$receipt_dir"
 ```
 
-Save `manifest_digest` from a successful result as `pin`, including its `sha256:` prefix. Do not obtain the trusted value from the later restore media. A usable set has a final [backup/v1 manifest](contracts/backup-v1.schema.json). Missing markers or unknown publication outcomes require investigation before use.
+For `-pin-out`, choose a **new directory** under an existing, separately protected parent outside the workspace and bundle. The tool creates it and saves `manifest.sha256` before publishing the final [backup/v1 manifest](contracts/backup-v1.schema.json). Keep the receipt independently, ideally on a separate device. Its presence alone cannot establish success. Set `pin=$(cat "$receipt_dir/manifest.sha256")`. Compare the entire value including the `sha256:` prefix to `manifest_digest` if the response arrived. Stop on any discrepancy.
+
+The export is optional. Without it, record the digest from a successful response independently. After a lost response run `verify` with the independently retained pin. If the pin is unavailable or verification fails, quarantine the attempt and make a new backup from the stopped deployment. Never derive the trusted digest from the bundle you are trying to verify.
 
 ```bash
 ./fons-recovery verify -bundle "$bundle" -key-id "$key_id" -pin "$pin" -host "$old_host"
@@ -46,15 +48,29 @@ Remap references in a separate environment to dedicated empty PostgreSQL databas
 unset FONS_RECOVERY_KEY
 ```
 
-If `pending_external` is positive, supply `-evidence FILE -evidence-pin sha256:…` only on restore. A trusted operator queries the independent target using the original sending key. The separately approved UTF-8 JSON file has `schema_version` equal to `effect-receipts/v1`, `manifest_digest` equal to the trusted backup digest, and `receipts` sorted by task ID. Every entry contains `applied: true`, a non-secret `reference`, and `request` with `task_id`, decimal string `attempt`, `policy`, `target_ref`, `idempotency_key` and the bare 64-hex `request_digest` from the durable send. The step key has the form `storage.lineage.task_id.effect`. Use the original lineage. The full file is bounded at 4 MiB. See the [durable target test](../internal/workspace/recovery_external_test.go).
+If `pending_external` is positive, supply `-evidence FILE -evidence-pin sha256:…` on restore and repeat both flags on `check-restore`. A trusted operator queries the independent target using the original sending key. The separately approved UTF-8 JSON file has `schema_version` equal to `effect-receipts/v1`, `manifest_digest` equal to the trusted backup digest, and `receipts` sorted by task ID. Every entry contains `applied: true`, a non-secret `reference`, and `request` with `task_id`, decimal string `attempt`, `policy`, `target_ref`, `idempotency_key` and the bare 64-hex `request_digest` from the durable send. The step key has the form `storage.lineage.task_id.effect`. Use the original lineage. The full file is bounded at 4 MiB. See the [durable target test](../internal/workspace/recovery_external_test.go).
 
 Every pending operation must have a matching confirmed positive receipt. The digest binds the evidence bytes. Its issuer remains a trust boundary. A missing response or an inconclusive lookup leaves the external outcome unknown and blocks restoration. Never retry a send with a new key or assume that SQL rollback reverses it. The standard workspace submits only its local counter task.
 
-The tool writes `recovery.intent` before staging, switches to a new lineage, epoch and command windows, installs `fons.workspace/0002` on the copy and invalidates the counter grant. It commits additional SQL stores, the primary, then facts. It reopens the targets, verifies ownership, data and artifacts and publishes `workspace.json` last. A staged `recovery.json` alone cannot authorize startup. These independent commits have no distributed rollback. Quarantine an interrupted set of targets and use fresh ones. If publication was uncertain, check the final configuration, ownership and report against the trusted digest before deciding whether it completed.
+The tool writes `recovery.intent` before staging, switches to a new lineage, epoch and command windows, installs `fons.workspace/0002` on the copy and invalidates the counter grant. It commits additional SQL stores, the primary, then facts. It reopens the targets, verifies ownership, data and artifacts and publishes `workspace.json` last. A staged `recovery.json` alone cannot authorize startup. These independent commits have no distributed rollback. Keep an interrupted set isolated.
+
+## Resolve a lost restore response
+
+Keep all writers stopped. Before starting the copy even once, supply the same recovery key securely and use the **same** target service references, source Host, pin, operation ID and any evidence or purge parameters. Change only the subcommand.
+
+```bash
+./fons-recovery check-restore -root "$target" -bundle "$bundle" -host "$old_host" \
+  -key-id "$key_id" -pin "$pin" -operation restore.001 -writers-stopped
+unset FONS_RECOVERY_KEY
+```
+
+A successful check returns the original `restore` or `purge-copy` report. It verifies the backup first. It then checks the sealed `recovery.aes`, intent, report, bootstrap, restored ownership, complete SQL images, Web files and durable facts where present. It does not activate the Host, publish missing files, replay effects or grant permissions. An identical durable Redis restart is allowed during this check. A restart within the original restore stops publication.
+
+If the check fails, do not cut over. Verify that the correct isolated services are reachable and repeat the check only after correcting access. Quarantine partial, damaged, changed or previously used targets. Use fresh destinations for another restore. A copy created before this tool added the seal cannot be reconciled by this command. If any traffic may have reached the copy, reconcile those effects separately before choosing a rollback point.
 
 ## Diagnose a failed file write
 
-The offline command redacts paths, system errors and service details. A file-size limit on a Linux child returned `INTERNAL` with reason `request.internal` during both backup and restore. The same public error can have other causes.
+The offline command hides paths, system errors and service details. Before final publication a recognized space, quota or file-size limit returns `RESOURCE_EXHAUSTED` with `recovery.storage-limit`. A device I/O failure or write protection can return `NOT_READY` with `recovery.io`. Correct the cause before a new attempt. Drivers can mask the cause, so `INTERNAL` remains possible. If a commit or final marker may already be visible, `COMMIT_UNKNOWN` takes precedence. Reconcile that outcome first.
 
 1. Keep writers stopped and isolate every target used in that attempt. Record the operation ID, time, phase, public code and reason. Keep keys and connection strings out of diagnostic output.
 2. Check directory ownership and access, free space, quotas, the service account’s per-file limit and database availability. On Linux, check `ulimit -f` in the launching shell or the service manager's configured limit. Allow room for temporary files, journals and the complete set.

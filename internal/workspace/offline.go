@@ -30,6 +30,7 @@ import (
 // are obtained only through approved environment names and are never logged.
 type RecoveryRequest struct {
 	Root, Bundle, Host, KeyID, Pin, Operation string
+	PinOut                                    string
 	Evidence, EvidencePin                     string
 	PurgeOwner, PurgeStorage, PurgeCount      string
 	Stopped                                   bool
@@ -94,24 +95,62 @@ func (j *recoveryJob) closeSlots() {
 // compiled utility. The Host never receives backup keys or loads a dump.
 func RunRecovery(ctx context.Context, action string, req RecoveryRequest) (RecoveryReport, error) {
 	job := &recoveryJob{RecoveryRequest: req}
-	result, e := job.run(ctx, action)
+	result, err := job.run(ctx, action)
+	return result, recoveryError(err)
+}
+
+func recoveryError(err error) error {
+	var public *fault.Error
 	switch {
-	case errors.Is(e, storage.ErrSnapshotLimit):
-		e = fault.New("RESOURCE_EXHAUSTED", "recovery.size")
-	case errors.Is(e, postgres.ErrOccupied), errors.Is(e, os.ErrExist):
-		e = fault.New("CONFLICT", "recovery.occupied")
-	case errors.Is(e, postgres.ErrIdentity):
-		e = rec.Invalid("identity")
+	case err == nil:
+		return nil
+	case errors.Is(err, storage.ErrCommitUnknown):
+		// A failed reply or directory sync can leave a visible marker.
+		return fault.New("COMMIT_UNKNOWN", "workspace.commit")
+	case errors.Is(err, storage.ErrOwnershipLost), errors.Is(err, local.ErrLocked), errors.Is(err, storage.ErrMigration):
+		return normalize(err)
+	case errors.As(err, &public):
+		return public
+	case errors.Is(err, storage.ErrSnapshotLimit):
+		return fault.New("RESOURCE_EXHAUSTED", "recovery.size")
+	case errors.Is(err, postgres.ErrOccupied), errors.Is(err, os.ErrExist):
+		return fault.New("CONFLICT", "recovery.occupied")
+	case errors.Is(err, postgres.ErrIdentity):
+		return rec.Invalid("identity")
 	}
-	return result, normalize(e)
+	for _, kind := range mediaErrors {
+		for _, cause := range kind.causes {
+			if errors.Is(err, cause) {
+				e := fault.New(kind.code, kind.reason)
+				// Correct the underlying condition and use fresh destinations.
+				e.Retry = "after-change"
+				return e
+			}
+		}
+	}
+	return err
+}
+
+type mediaError struct {
+	code, reason string
+	causes       []error
 }
 
 func (j *recoveryJob) run(ctx context.Context, action string) (RecoveryReport, error) {
 	var zero RecoveryReport
-	if action != "backup" && action != "restore" && action != "purge-copy" && action != "verify" || !filepath.IsAbs(j.Bundle) || filepath.Clean(j.Bundle) != j.Bundle {
+	if action != "backup" && action != "restore" && action != "purge-copy" && action != "verify" && action != "check-restore" || !filepath.IsAbs(j.Bundle) || filepath.Clean(j.Bundle) != j.Bundle {
 		return zero, invalid("maintenance")
 	}
-	if action == "purge-copy" {
+	if j.PinOut != "" {
+		if action != "backup" || j.PinOut == j.Bundle || !filepath.IsAbs(j.PinOut) || filepath.Clean(j.PinOut) != j.PinOut || artifact.CheckRoot(filepath.Dir(j.PinOut)) != nil || !separateTrees(j.Root, j.PinOut) {
+			return zero, invalid("pin-out")
+		}
+		if _, e := os.Lstat(j.PinOut); !errors.Is(e, os.ErrNotExist) {
+			return zero, invalid("pin-out")
+		}
+	}
+	purge := action == "purge-copy" || action == "check-restore" && j.PurgeOwner != ""
+	if purge {
 		if !filepath.IsAbs(j.Host) || j.PurgeOwner == "" || j.PurgeStorage == "" || j.PurgeCount == "" {
 			return zero, invalid("purge")
 		}
@@ -119,7 +158,7 @@ func (j *recoveryJob) run(ctx context.Context, action string) (RecoveryReport, e
 		return zero, invalid("purge")
 	}
 	if j.Evidence != "" || j.EvidencePin != "" {
-		if action != "restore" || !filepath.IsAbs(j.Evidence) || filepath.Clean(j.Evidence) != j.Evidence || !artifact.IsRelease(j.EvidencePin) || !separateTrees(j.Evidence, j.Bundle) || !separateTrees(j.Root, j.Evidence) {
+		if action != "restore" && (action != "check-restore" || purge) || !filepath.IsAbs(j.Evidence) || filepath.Clean(j.Evidence) != j.Evidence || !artifact.IsRelease(j.EvidencePin) || !separateTrees(j.Evidence, j.Bundle) || !separateTrees(j.Root, j.Evidence) {
 			return zero, invalid("evidence")
 		}
 	}
@@ -170,10 +209,16 @@ func (j *recoveryJob) run(ctx context.Context, action string) (RecoveryReport, e
 		j.Operation = j.inventory.Operation
 		return j.report(action), nil
 	}
-	if action == "purge-copy" {
+	if purge {
 		if e := j.checkPurge(); e != nil {
 			return zero, e
 		}
+	}
+	if action == "check-restore" {
+		if purge {
+			return j.checkRestore(ctx, "purge-copy")
+		}
+		return j.checkRestore(ctx, "restore")
 	}
 	return j.restore(ctx, action)
 }
@@ -350,10 +395,32 @@ func (j *recoveryJob) create(ctx context.Context) (RecoveryReport, error) {
 	if j.manifest, e = i.manifest(j.bundle.Key, index); e != nil {
 		return zero, e
 	}
-	if e = j.validate(ctx, false); e != nil {
+	body, e := rec.EncodeManifest(j.manifest)
+	if e != nil {
 		return zero, e
 	}
+	j.Pin = rec.Digest(body)
+	if j.PinOut != "" {
+		if !separateTrees(j.Bundle, j.PinOut) {
+			return zero, invalid("pin-out")
+		}
+		if e = artifact.NewPrivateSet(j.PinOut); e != nil {
+			return zero, e
+		}
+		if e = local.PublishFile(filepath.Join(j.PinOut, rec.ManifestPinName), []byte(j.Pin+"\n"), 0600); e != nil {
+			return zero, e
+		}
+	}
 	if e = j.point(ctx, "before-manifest"); e != nil {
+		return zero, e
+	}
+	if j.PinOut != "" {
+		data, err := artifact.OfflineFile(j.PinOut, rec.ManifestPinName, 128)
+		if err != nil || string(data) != j.Pin+"\n" || artifact.CheckSet(j.PinOut, []string{rec.ManifestPinName}) != nil {
+			return zero, rec.Invalid("pin-out")
+		}
+	}
+	if e = j.validate(ctx, false); e != nil {
 		return zero, e
 	}
 	for _, s := range j.slots {
@@ -372,8 +439,11 @@ func (j *recoveryJob) create(ctx context.Context) (RecoveryReport, error) {
 	if e = ctx.Err(); e != nil {
 		return zero, e
 	}
-	if j.Pin, e = rec.PublishManifest(j.Bundle, j.manifest); e != nil {
-		return zero, e
+	if e = local.PublishFile(filepath.Join(j.Bundle, rec.ManifestName), body, 0600); e != nil {
+		return zero, errors.Join(storage.ErrCommitUnknown, e)
+	}
+	if e = j.point(ctx, "manifest-published"); e != nil {
+		return zero, errors.Join(storage.ErrCommitUnknown, e)
 	}
 	return j.report("backup"), nil
 }

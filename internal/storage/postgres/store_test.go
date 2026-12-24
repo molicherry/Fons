@@ -356,6 +356,11 @@ func TestTransactionsAndInventory(t *testing.T) {
 	rollback := errors.New("cancel")
 	e := s.Write(ctx, epoch, func(c context.Context, tx storage.Tx) error {
 		leaked = tx
+		for _, q := range []string{"COMMIT", "WITH x AS (DELETE FROM private_data) SELECT 1; COMMIT", "WITH x AS (SELECT 1) SELECT $1", "WITH x AS (SELECT 1) SELECT 1 --"} {
+			if err := tx.QueryRow(c, q).Scan(); err == nil {
+				t.Fatal(q)
+			}
+		}
 		if !errors.Is(s.Read(c, nil), storage.ErrNestedTransaction) {
 			t.Fatal("nested read")
 		}
@@ -372,10 +377,16 @@ func TestTransactionsAndInventory(t *testing.T) {
 	if !errors.Is(e, rollback) {
 		t.Fatal(e)
 	}
+	if e = leaked.QueryRow(ctx, "WITH x AS (SELECT 1) SELECT 1").Scan(); !errors.Is(e, storage.ErrTransactionClosed) {
+		t.Fatal(e)
+	}
 	if _, e = leaked.Exec(ctx, `DELETE FROM private_data`); !errors.Is(e, storage.ErrTransactionClosed) {
 		t.Fatal(e)
 	}
 	if e := s.Read(ctx, func(c context.Context, tx storage.Tx) error {
+		if err := tx.QueryRow(c, "WITH x AS (DELETE FROM private_data) SELECT 1").Scan(); !errors.Is(err, storage.ErrReadOnly) {
+			t.Fatal(err)
+		}
 		if _, e := tx.Exec(c, "DELETE FROM private_data"); !errors.Is(e, storage.ErrReadOnly) {
 			t.Fatal(e)
 		}

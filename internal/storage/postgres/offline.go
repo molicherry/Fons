@@ -137,7 +137,8 @@ func Offline(ctx context.Context, dsn string, primary bool, ms []storage.Migrati
 		if err = l.validate(ctx, c); err != nil {
 			return nil, err
 		}
-		s.Snapshot = func(ctx context.Context) ([]byte, error) { return l.snapshot(ctx, c) }
+		s.Snapshot = func(ctx context.Context) ([]byte, error) { return l.snapshot(ctx, c, false) }
+		s.StableSnapshot = func(ctx context.Context) ([]byte, error) { return l.snapshot(ctx, c, true) }
 	}
 	ok = true
 	return s, nil
@@ -210,7 +211,7 @@ func (b *boundedArchive) Write(v []byte) (int, error) {
 	}
 	return b.Buffer.Write(v)
 }
-func (l offlineLayout) snapshot(ctx context.Context, c *sql.Conn) ([]byte, error) {
+func (l offlineLayout) snapshot(ctx context.Context, c *sql.Conn, stable bool) ([]byte, error) {
 	var b boundedArchive
 	output := zip.NewWriter(&b)
 	err := c.Raw(func(driver any) error {
@@ -220,7 +221,13 @@ func (l offlineLayout) snapshot(ctx context.Context, c *sql.Conn) ([]byte, error
 			if e != nil {
 				return e
 			}
-			if _, e = pg.CopyTo(ctx, w, "COPY public."+t+" TO STDOUT WITH (FORMAT text)"); e != nil {
+			source := "public." + t
+			if stable {
+				// Heap scan order may change between two reads of identical rows.
+				// Only sort the private target copy when producing its local proof.
+				source = "(SELECT v.* FROM " + source + ` AS v ORDER BY v::text COLLATE "C")`
+			}
+			if _, e = pg.CopyTo(ctx, w, "COPY "+source+" TO STDOUT WITH (FORMAT text)"); e != nil {
 				return e
 			}
 		}

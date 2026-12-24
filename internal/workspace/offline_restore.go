@@ -4,10 +4,10 @@ package workspace
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -152,37 +152,39 @@ func (j *recoveryJob) restore(ctx context.Context, action string) (RecoveryRepor
 	if err != nil {
 		return zero, err
 	}
-	if err = local.PublishFile(filepath.Join(j.Root, "recovery.json"), append(body, '\n'), 0600); err != nil {
+	body = append(body, '\n')
+	if err = local.PublishFile(filepath.Join(j.Root, "recovery.json"), body, 0600); err != nil {
 		return zero, err
-	}
-	if err = j.point(ctx, "before-bootstrap"); err != nil {
-		return zero, err
-	}
-	for _, s := range j.slots {
-		if e := s.Check(ctx); e != nil {
-			return zero, e
-		}
-	}
-	if err = x.webFiles(ctx, j.Root, "", true); err != nil {
-		return zero, err
-	}
-	if f := x.Facts; f != nil {
-		image, e := redis.CaptureFacts(ctx, os.Getenv("FONS_FACTS"), next.For(v.App, v.StorageID), f.Storage)
-		if e != nil {
-			return zero, e
-		}
-		if rec.Ownership(image.Owner) != next || image.Run != run || image.Service != f.Service || image.Objects != f.Objects || image.Receipts != f.Receipts || sha256.Sum256(image.Data) != factDigest {
-			return zero, rec.Invalid("restored-facts")
-		}
-	}
-	if e := ctx.Err(); e != nil {
-		return zero, e
 	}
 	config, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return zero, err
 	}
-	if err = local.PublishFile(filepath.Join(j.Root, "workspace.json"), append(config, '\n'), 0600); err != nil {
+	config = append(config, '\n')
+	stamp := rec.Publication{Manifest: j.Pin, Report: rec.Digest(body), Bootstrap: rec.Digest(config)}
+	if stamp.Databases, err = j.targetDigests(ctx); err != nil {
+		return zero, err
+	}
+	if x.Facts != nil {
+		stamp.Facts = fmt.Sprintf("sha256:%x", factDigest)
+	}
+	if err = j.bundle.SealPublication(j.Root, stamp); err != nil {
+		return zero, err
+	}
+	if err = j.point(ctx, "before-bootstrap"); err != nil {
+		return zero, err
+	}
+	read, _, err := j.publication()
+	if err != nil || !reflect.DeepEqual(read, stamp) || j.checkFiles(false) != nil {
+		return zero, rec.Invalid("publication")
+	}
+	if err = j.confirmTargets(ctx, next, run, stamp.Facts); err != nil {
+		return zero, err
+	}
+	if err = local.PublishFile(filepath.Join(j.Root, "workspace.json"), config, 0600); err != nil {
+		return zero, errors.Join(storage.ErrCommitUnknown, err)
+	}
+	if err = j.point(ctx, "bootstrap-published"); err != nil {
 		return zero, errors.Join(storage.ErrCommitUnknown, err)
 	}
 	return report, nil

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"testing"
 	"time"
@@ -72,10 +73,11 @@ func TestNativeUpgrade(t *testing.T) {
 			key := core.Identity() + core.Identity()
 			backup := func(site, exe, op string) (string, string) {
 				bundle := filepath.Join(t.TempDir(), "set")
-				create := run(t, tool, key, true, nil, "backup", "-root", site, "-bundle", bundle, "-host", exe, "-key-id", "test.v1", "-operation", op, "-writers-stopped")
+				receipt := filepath.Join(t.TempDir(), "receipt")
+				create := run(t, tool, key, true, nil, "backup", "-root", site, "-bundle", bundle, "-pin-out", receipt, "-host", exe, "-key-id", "test.v1", "-operation", op, "-writers-stopped")
 				pin := create["manifest_digest"].(string)
 				manifest := read(t, filepath.Join(bundle, rec.ManifestName))
-				if rec.Digest(manifest) != pin || create["verified_releases"] != float64(3) {
+				if string(read(t, filepath.Join(receipt, rec.ManifestPinName))) != pin+"\n" || rec.Digest(manifest) != pin || create["verified_releases"] != float64(3) {
 					t.Fatal("manifest publication")
 				}
 				must(t, os.WriteFile(filepath.Join(fixture(t, "REPORT"), "manifest-"+driver+"-"+op+".json"), manifest, 0600))
@@ -93,6 +95,10 @@ func TestNativeUpgrade(t *testing.T) {
 			branch := filepath.Join(t.TempDir(), "branch")
 			restore := []string{"restore", "-root", branch, "-bundle", set, "-pin", digest, "-host", previous, "-key-id", "test.v1", "-operation", "upgrade", "-writers-stopped"}
 			result := run(t, tool, key, true, nil, restore...)
+			checkRestore := append([]string{"check-restore"}, restore[1:]...)
+			if !reflect.DeepEqual(run(t, tool, key, true, nil, checkRestore...), result) {
+				t.Fatal("lost reply check changed report")
+			}
 			run(t, tool, key, false, nil, restore...)
 			if result["task_reauthorization_required"] != true || result["facts_takeover_required"] != redis {
 				t.Fatal("authorization inherited")
@@ -136,6 +142,7 @@ func TestNativeUpgrade(t *testing.T) {
 				t.Fatal("side effects", v)
 			}
 			stopped = append(stopped, p.stop())
+			run(t, tool, key, false, nil, checkRestore...)
 			next, nextPin := backup(branch, current, "updated")
 			verify(true, key, next, nextPin, current)
 			source.bind(t)
@@ -148,7 +155,7 @@ func TestNativeUpgrade(t *testing.T) {
 				t.Fatal("rollback replay")
 			}
 			stopped = append(stopped, p.stop())
-			report(t, "upgrade-"+driver, obj{"passed": true, "primary": driver, "postgres_source": true, "redis": redis, "releases": 3, "rollback_revision": 1, "isolated_revision": 2, "old_binary_blocked": true, "old_command_blocked": true, "reauthorization_required": true, "manifest_v1": digest, "manifest_v2": nextPin, "stop_ms": stopped})
+			report(t, "upgrade-"+driver, obj{"passed": true, "primary": driver, "postgres_source": true, "redis": redis, "releases": 3, "rollback_revision": 1, "isolated_revision": 2, "old_binary_blocked": true, "old_command_blocked": true, "independent_pin": true, "checked_publication": true, "used_copy_blocked": true, "reauthorization_required": true, "manifest_v1": digest, "manifest_v2": nextPin, "stop_ms": stopped})
 		})
 	}
 }

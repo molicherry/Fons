@@ -33,24 +33,41 @@ type admitted struct {
 	ended     atomic.Bool
 }
 
-type limit struct{ active, total chan struct{} }
+type limit struct{ active, queued chan struct{} }
 
 func newLimit(active, queued int) limit {
-	return limit{make(chan struct{}, active), make(chan struct{}, active+queued)}
+	return limit{make(chan struct{}, active), make(chan struct{}, queued)}
+}
+
+// Share one queue across conflicting groups and ordinary admission. A waiter
+// does not reserve a general execution slot until its group can proceed.
+func (l limit) take(ctx context.Context, slots chan struct{}) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	select {
+	case slots <- struct{}{}:
+		return nil
+	default:
+	}
+	select {
+	case l.queued <- struct{}{}:
+		defer func() { <-l.queued }()
+	default:
+		return fault.New("RESOURCE_EXHAUSTED", "source.queue")
+	}
+	select {
+	case slots <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 func (l limit) enter(ctx context.Context) (func(), error) {
-	select {
-	case l.total <- struct{}{}:
-	default:
-		return nil, fault.New("RESOURCE_EXHAUSTED", "source.queue")
+	if err := l.take(ctx, l.active); err != nil {
+		return nil, err
 	}
-	select {
-	case l.active <- struct{}{}:
-		return func() { <-l.active; <-l.total }, nil
-	case <-ctx.Done():
-		<-l.total
-		return nil, ctx.Err()
-	}
+	return func() { <-l.active }, nil
 }
 func NewAdmission(primary storage.Database) *Admission {
 	return &Admission{host: newLimit(64, 64), primary: primary}
@@ -129,7 +146,8 @@ func (a *Admission) hold(ctx context.Context, exclusive bool, fn func(context.Co
 // unknown-commit state, and adds a binding check evaluated under admission.
 type Domain struct {
 	*physical
-	valid func() error
+	valid  func() error
+	writes chan struct{}
 }
 type physical struct {
 	host             *Admission
@@ -148,7 +166,7 @@ func (a *Admission) Attach(id string, db storage.Database) (*Domain, error) {
 	return &Domain{physical: &physical{host: a, db: db, id: id, generation: Identity(), budget: newLimit(16, 32)}}, nil
 }
 func (d *Domain) Lease(valid func() error) *Domain {
-	return &Domain{physical: d.physical, valid: func() error {
+	return &Domain{physical: d.physical, writes: d.writes, valid: func() error {
 		if d.valid != nil {
 			if e := d.valid(); e != nil {
 				return e
@@ -157,6 +175,16 @@ func (d *Domain) Lease(valid func() error) *Domain {
 		return valid()
 	}}
 }
+
+// WithWriteLimit scopes a shared permit pool to writes on this lease. The
+// composition root owns the buffered channel for the lifetime of the Host.
+// No transaction, connection or extra admission queue is held outside run.
+func (d *Domain) WithWriteLimit(slots chan struct{}) *Domain {
+	scoped := *d
+	scoped.writes = slots
+	return &scoped
+}
+
 func (d *Domain) ID() string                   { return d.id }
 func (d *Domain) Generation() string           { return d.generation }
 func (d *Domain) AppID() string                { return d.db.AppID() }
@@ -199,6 +227,12 @@ func (d *Domain) run(ctx context.Context, read bool, fn func(context.Context, st
 		if err := d.ready(); err != nil {
 			return err
 		}
+		if !read && d.writes != nil {
+			if err := d.budget.take(c, d.writes); err != nil {
+				return err
+			}
+			defer func() { <-d.writes }()
+		}
 		release, err := d.budget.enter(c)
 		if err != nil {
 			return err
@@ -209,6 +243,12 @@ func (d *Domain) run(ctx context.Context, read bool, fn func(context.Context, st
 			return err
 		}
 		defer release()
+		if err = c.Err(); err != nil {
+			return err
+		}
+		if d.host.blocked.Load() || d.host.pending.Load() {
+			return d.host.verify(c)
+		}
 		if err = d.ready(); err != nil {
 			return err
 		}

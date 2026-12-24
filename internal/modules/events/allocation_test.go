@@ -34,6 +34,8 @@ func (p *publishTrace) Query(ctx context.Context, s string, a ...any) (storage.R
 	return p.Tx.Query(ctx, s, a...)
 }
 
+func (p *publishTrace) PostgresDialect() bool { return storage.IsPostgres(p.Tx) }
+
 func TestEventAllocation(t *testing.T) {
 	for _, pg := range []bool{false, true} {
 		t.Run(map[bool]string{true: "postgres", false: "sqlite"}[pg], func(t *testing.T) {
@@ -65,8 +67,12 @@ func TestEventAllocation(t *testing.T) {
 			}
 			first, n, err := post("stream", nil)
 			must(t, err)
-			if first.Sequence != 1 || n != 4 {
-				t.Fatalf("first sequence=%d statements=%d, want 1 and 4", first.Sequence, n)
+			want := 4
+			if pg {
+				want = 2
+			}
+			if first.Sequence != 1 || n != want {
+				t.Fatalf("first sequence=%d statements=%d, want 1 and %d", first.Sequence, n, want)
 			}
 			must(t, o.Drain(ctx, "stream", "b", 1))
 			const writers = 8

@@ -2,6 +2,8 @@
 
 English | [简体中文](f3-acceptance.zh-CN.md)
 
+The [latency and recovery follow-up](f3-stability.md) covers paired comparisons, isolated guest failures and publication checks. Use the source revision recorded by each evidence set when reviewing historical data.
+
 [The measured results](#results) cover the default Host, processors and workspaces on Linux and Windows Server 2022 amd64. The Linux results include 30 minutes of activity followed by 30 minutes of idle time for the pipeline and each workspace configuration. Earlier deadline misses and instrumented repeats are listed separately below.
 
 Use the [offline operator guide](f3-recovery.md) for actual maintenance. The tests below create disposable databases, services and private directories. Never point them at a deployment. The four-platform release gate, physical power interruption and the choice of a Fons distribution license remain open.

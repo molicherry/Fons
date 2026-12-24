@@ -12,12 +12,14 @@ import (
 // OfflineSQL borrows one physical connection for the maintenance window.
 // It is deliberately absent from every regular application build.
 type OfflineSQL struct {
-	DB        *sql.DB
-	Conn      *sql.Conn
-	Service   string
-	Snapshot  func(context.Context) ([]byte, error)
-	Check     func(context.Context) error
-	committed bool
+	DB       *sql.DB
+	Conn     *sql.Conn
+	Service  string
+	Snapshot func(context.Context) ([]byte, error)
+	// StableSnapshot orders the post-restore image for repeatable comparison.
+	StableSnapshot func(context.Context) ([]byte, error)
+	Check          func(context.Context) error
+	committed      bool
 }
 
 const MaxSnapshot = 128 << 20

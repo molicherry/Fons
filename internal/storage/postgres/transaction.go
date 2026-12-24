@@ -23,6 +23,10 @@ func (s *Store) Read(ctx context.Context, fn func(context.Context, storage.Tx) e
 	return s.run(ctx, s.own.HostEpoch, true, false, func(c context.Context, t *transaction) error { return fn(c, t) })
 }
 func (s *Store) Write(ctx context.Context, epoch string, fn func(context.Context, storage.Tx) error) error {
+	if s.receipts.Load() >= seedThreshold && ctx.Err() == nil && epoch == s.own.HostEpoch &&
+		ctx.Value(transactionKey{}) == nil && s.seeded.CompareAndSwap(false, true) {
+		s.seedPlans(ctx, epoch)
+	}
 	return s.run(ctx, epoch, false, false, func(c context.Context, t *transaction) error { return fn(c, t) })
 }
 
@@ -84,6 +88,9 @@ func (s *Store) run(ctx context.Context, epoch string, read, barrier bool, fn fu
 		}
 		return errors.Join(storage.ErrCommitUnknown, err)
 	}
+	if tx.receipt && s.receipts.Load() < seedThreshold {
+		s.receipts.Add(1)
+	}
 	return nil
 }
 func known(err error) error {
@@ -101,8 +108,19 @@ type transaction struct {
 	raw      *sql.Tx
 	identity string
 	read     bool
+	receipt  bool
 	closed   atomic.Bool
 }
+
+// ReceiptWritten only marks the transaction. An abort or an uncertain
+// commit must not advance the confirmed sample.
+func (t *transaction) ReceiptWritten() {
+	if !t.read && !t.closed.Load() {
+		t.receipt = true
+	}
+}
+
+func (t *transaction) PostgresDialect() bool { return true }
 
 func (t *transaction) SourceIdentity() string { return t.identity }
 
@@ -121,7 +139,8 @@ func (t *transaction) bind(q string) (string, error) {
 	}
 	switch strings.ToUpper(fields[0]) {
 	case "SELECT":
-	case "INSERT", "DELETE", "UPDATE":
+	// Treat every WITH statement as a potential data modification.
+	case "INSERT", "DELETE", "UPDATE", "WITH":
 		if t.read {
 			return "", storage.ErrReadOnly
 		}

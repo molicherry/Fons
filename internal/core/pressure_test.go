@@ -63,7 +63,7 @@ func TestNativeAdmissionRecovery(t *testing.T) {
 	}{{"source", d.budget, q.Source}, {"host", a.host, q.Host}} {
 		l := tc.b
 		active, queued := tc.bounds[0], tc.bounds[1]
-		if cap(l.active) != active || cap(l.total) != active+queued {
+		if cap(l.active) != active || cap(l.queued) != queued {
 			t.Fatal("capacity changed", tc.name)
 		}
 		for repeat := 1; repeat <= q.Repetitions; repeat++ {
@@ -102,7 +102,7 @@ func TestNativeAdmissionRecovery(t *testing.T) {
 					enqueue(c, i%2 == 0)
 				}
 				awaitFull := func() {
-					for len(l.total) != cap(l.total) && ctx.Err() == nil {
+					for len(l.queued) != cap(l.queued) && ctx.Err() == nil {
 						runtime.Gosched()
 					}
 					if ctx.Err() != nil || len(l.active) != active {
@@ -143,7 +143,7 @@ func TestNativeAdmissionRecovery(t *testing.T) {
 					}
 				}
 				reclaimed := time.Since(stopped)
-				if reclaimed > time.Duration(q.Reclaim)*time.Millisecond || len(l.total) != active+queued/2 {
+				if reclaimed > time.Duration(q.Reclaim)*time.Millisecond || len(l.queued) != queued/2 || len(l.active) != active {
 					t.Fatal("slow cancellation or lost capacity", reclaimed)
 				}
 				for range queued / 2 {
@@ -162,7 +162,7 @@ func TestNativeAdmissionRecovery(t *testing.T) {
 					}
 					waits = append(waits, r.us)
 				}
-				if len(l.active) != q.Remaining || len(l.total) != q.Remaining {
+				if len(l.active) != q.Remaining || len(l.queued) != q.Remaining {
 					t.Fatal("permits leaked")
 				}
 				// A physical transaction on this same domain must work after
@@ -179,7 +179,7 @@ func TestNativeAdmissionRecovery(t *testing.T) {
 				slices.Sort(waits)
 				percentile := func(p int) int64 { return waits[(p*len(waits)-1)/100] }
 				reports = append(reports, sample{"layer": tc.name, "run": repeat, "peak_active": active, "peak_queued": queued,
-					"rejected": q.Excess * 2, "cancelled": queued / 2, "refilled": queued / 2, "remaining": len(l.total),
+					"rejected": q.Excess * 2, "cancelled": queued / 2, "refilled": queued / 2, "remaining": len(l.active) + len(l.queued),
 					"reclaim_us": reclaimed.Microseconds(), "elapsed_us": time.Since(started).Microseconds(),
 					"p50_wait_us": percentile(50), "p95_wait_us": percentile(95), "p99_wait_us": percentile(99)})
 			})

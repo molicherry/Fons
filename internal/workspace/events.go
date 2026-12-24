@@ -33,6 +33,16 @@ func (h *Host) attachStream(ctx context.Context, d *core.Domain) error {
 	return (events.Outbox{Source: d}).Subscribe(ctx, recordStream, recordConsumer)
 }
 
+// There is one active records binding under shared admission. Only its
+// PostgreSQL command writes contend for the same ordered stream. Attached
+// sources are PostgreSQL, even when the primary uses SQLite.
+func (h *Host) recordWriter(d *core.Domain) *core.Domain {
+	if h.data.publishers != nil && (h.config.Driver == "postgres" || d.Ownership().StorageIdentity != h.config.StorageID) {
+		return d.WithWriteLimit(h.data.publishers)
+	}
+	return d
+}
+
 type emittingWriter struct {
 	writer headless.RecordWriter
 	tx     storage.Tx

@@ -64,6 +64,16 @@ type businessControl struct {
 	identity string
 }
 
+func (b businessControl) PutReceipt(ctx context.Context, tx storage.Tx, receipt control.Receipt) error {
+	if err := b.Repository.PutReceipt(ctx, tx, receipt); err != nil {
+		return err
+	}
+	if w, ok := tx.(interface{ ReceiptWritten() }); ok {
+		w.ReceiptWritten()
+	}
+	return nil
+}
+
 func (b businessControl) View(c context.Context, tx storage.Tx, module, extension string) (control.View, error) {
 	if tx != nil && tx.SourceIdentity() != b.identity || module != headless.ModuleID || extension != headless.ExtensionID {
 		return control.View{}, invalid("domain")
@@ -157,15 +167,14 @@ func (h *Host) invoke(ctx context.Context, a actor, op string, raw json.RawMessa
 	// Serialize identical operation IDs before planning. Other records may
 	// proceed in parallel and still face the owner revision CAS.
 	key := sha256.Sum256([]byte(op))
-	lock := &h.locks[int(key[0])%len(h.locks)]
 	err = h.active(ctx, func(c context.Context, d *core.Domain, rev int64) error {
 		// HTTP has already acquired shared admission. Keep the same order
 		// for local calls to avoid a cycle with a queued control change.
-		if e := lock.Lock(c); e != nil {
+		if e := h.locks.acquire(c, key); e != nil {
 			return e
 		}
-		defer lock.Unlock()
-		e, err := h.engine(d, rev, a, func() { h.committed(in.Target) })
+		defer h.locks.release(key)
+		e, err := h.engine(h.recordWriter(d), rev, a, func() { h.committed(in.Target) })
 		if err != nil {
 			return err
 		}

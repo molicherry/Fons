@@ -90,6 +90,18 @@ func TestRecoveryFactIsolation(t *testing.T) {
 			mustRecovery(t, "verify", verify)
 		})
 	}
-	t.Setenv("FONS_FACTS", testdb.StartRedis(t, "facts").URL)
-	mustRecovery(t, "restore", newBranch(t, verify))
+	t.Run("published-restart", func(t *testing.T) {
+		target := testdb.StartRedis(t, "facts")
+		t.Setenv("FONS_FACTS", target.URL)
+		dst := newBranch(t, verify)
+		result := mustRecovery(t, "restore", dst)
+		target.Kill()
+		refuse(t, "check-restore", dst)
+		target.Start()
+		checkPublished(t, dst, result)
+		mutate(ctx, target.URL, *result.Restored)
+		if reason := refuse(t, "check-restore", dst); reason != "recovery.restored-facts" {
+			t.Fatal(reason)
+		}
+	})
 }

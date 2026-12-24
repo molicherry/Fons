@@ -23,6 +23,11 @@ F3 = ROOT / 'tests/f3/budget.json'
 SCHEMA = ROOT / 'docs/contracts/backup-v1.schema.json'
 TAGS = 'fons_web,fons_data,fons_recovery'
 COMMON = {
+    'TestPublisherSaturation','TestOrderedWriteAdmission','TestRecordPublisherBudget','TestConcurrentRecordReplay','TestOperationIsolation','TestIndependentBackupPin','TestRecoveryStorageErrors','TestRecoverySessionLoss','TestPublicationReadback',
+    'TestFirstReceiptPlans','TestOptionalReceiptStatistics',
+    'TestQueuedOwnershipChecks','TestCheckAfterInFlightProbe','TestTransactionsAndInventory',
+    'TestConcurrentInboxCreation','TestPublishAfterSubscriptionWait','TestRepositoryDialectScope',
+    'TestOrderedDeliveryPlans','TestDeliverySequenceHole','TestRecoveryPublication',
     'TestEventAllocation','TestTaskWorkerProbe','TestDeliveryWorkerProbe','TestWorkerTransactions',
     'TestSQLiteMigrationCut','TestPostgresMigrationCut','TestPostgresOwnerCheckpoint',
     'TestRecoveryHostProfile','TestDeploymentCopy','TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn',
@@ -36,9 +41,10 @@ REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintena
 
 
 def cases(windows):
-    tests = COMMON | ({'TestNativeSCM'} if windows else REDIS)
+    tests = COMMON | ({'TestNativeSCM','TestRecoveryFileSharing'} if windows else REDIS)
     required = tests.copy()
-    for name in ('TestEventAllocation','TestTaskWorkerProbe','TestDeliveryWorkerProbe','TestWorkerTransactions',
+    for name in ('TestConcurrentRecordReplay','TestOrderedDeliveryPlans','TestDeliverySequenceHole','TestRecoveryPublication',
+                 'TestConcurrentInboxCreation','TestEventAllocation','TestTaskWorkerProbe','TestDeliveryWorkerProbe','TestWorkerTransactions',
                  'TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn',
                  'TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
                  'TestOwnerPurge','TestRecoveryReceiptHistory','TestJointRecoverySQL','TestRecoveryHistoricalRetirement','TestStopBarrier',
@@ -51,12 +57,24 @@ def cases(windows):
     required.update(f'TestPurgeDependencies/{db}/{kind}' for db in ('sqlite','postgres')
                     for kind in ('control','reference','configuration','selection','task','schedule'))
     required.update('TestPostgresOwnerCheckpoint/'+n for n in ('before','after','different','invalid'))
+    required.update('TestOrderedWriteAdmission/'+n for n in ('cancel','rebind','pending','blocked','stopped','resume'))
+    required.update('TestIndependentBackupPin/'+n for n in ('occupied','source','bundle','changed','extra'))
+    required.update('TestRecoverySessionLoss/'+n for n in ('snapshot','staged','partial','committed','readback'))
+    required.update('TestPublicationReadback/'+n for n in
+                    ('workspace.aes','recovery.intent','recovery.json','recovery.aes','unexpected'))
+    required.update('TestOptionalReceiptStatistics/'+n for n in ('busy','lost'))
     required.update('TestBoundedApplicationPlans/'+n for n in ('512','4','0'))
     required.update('TestRecoveryHostProfile/'+n for n in ('web','data','both','missing-web',
                     'missing-data','wrong-os','wrong-tag','missing-features','foreground','other-command'))
     for phase in ('snapshot/primary','snapshot/extra','before-manifest','stage/primary',
-                  'stage/extra','rotated','commit/extra','commit/primary','before-bootstrap'):
+                  'stage/extra','rotated','commit/extra','commit/primary','before-bootstrap',
+                  'manifest-published','bootstrap-published'):
         required.add('TestInterruptedRecovery/'+phase)
+    if windows:
+        required.update('TestRecoveryFileSharing/'+n for n in
+                        ('workspace.json','recovery.intent','recovery.json','recovery.aes'))
+    else:
+        required.add('TestRecoveryFactIsolation/published-restart')
     for layer in ('host','source'):
         required.update(f'TestNativeAdmissionRecovery/{layer}-{i}' for i in range(1,4))
     return '^('+'|'.join(sorted(tests))+')$', required
@@ -70,11 +88,11 @@ def maintenance_evidence(log, required, windows):
         if event['Action']!='output' or 'Test' not in event:
             continue
         body=event['Output'].strip().partition('.go:')[2].partition(': ')[2]
-        if body.startswith(('A12 clock ','A10 allocation ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
+        if body.startswith(('A11 publication ','A11 reply ','A11 session ','receipt force_','delivery force_','A12 clock ','A10 allocation ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
                             'PostgreSQL snapshot ','primary=')):
             messages.append(body)
             result['observations'].append(dict(test=event['Test'],time=event['Time'],result=body))
-    for prefix,count in [('A12 clock ',1),('A10 allocation ',2),('A12 idle ',2),('A10 handoff ',6),('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
+    for prefix,count in [('A11 publication ',2),('A11 reply ',2),('A11 session ',5),('receipt force_',2),('delivery force_',4),('A12 clock ',1),('A10 allocation ',2),('A12 idle ',2),('A10 handoff ',6),('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
                          ('WAL snapshot ',1),('PostgreSQL snapshot ',1),('primary=',2 if windows else 4)]:
         check(sum(m.startswith(prefix) for m in messages)==count, 'missing observations '+prefix)
     return result
@@ -125,7 +143,8 @@ def check_service(out, stop, binaries, shell, validator):
 
 
 def check_upgrade(r, out, driver, windows, binaries, validator):
-    check(r['passed'] and r['old_binary_blocked'] and r['old_command_blocked'] and
+    check(r['passed'] and r['independent_pin'] and r['checked_publication'] and r['used_copy_blocked'] and
+          r['old_binary_blocked'] and r['old_command_blocked'] and
           r['rollback_revision']==1 and r['isolated_revision']==2 and r['primary']==driver and
           r['reauthorization_required'] and r['redis']==(not windows) and r['postgres_source'] and
           r['releases']==len(r['stop_ms'])==3 and max(r['stop_ms'])<=5000, 'native rollback')

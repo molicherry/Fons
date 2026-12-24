@@ -270,13 +270,43 @@ func TestInterruptedRecovery(t *testing.T) {
 		t.Run(point, func(t *testing.T) {
 			req := r
 			req.Bundle = filepath.Join(t.TempDir(), "incomplete")
+			req.PinOut = filepath.Join(t.TempDir(), "receipt")
 			cut(t, req, "backup", point)
+			if point == "before-manifest" {
+				pin := strings.TrimSpace(string(fileBytes(t, filepath.Join(req.PinOut, rec.ManifestPinName))))
+				refuse(t, "verify", verifyRequest(req, pin))
+			} else {
+				missing(t, req.PinOut)
+			}
 			missing(t, filepath.Join(req.Bundle, rec.ManifestName))
 			refuse(t, "backup", req)
 			t.Logf("A11-03 cut=%s exit=84 manifest=false reuse=false", point)
 		})
 	}
+	t.Run("manifest-published", func(t *testing.T) {
+		req := r
+		req.Bundle = filepath.Join(t.TempDir(), "lost")
+		req.PinOut = filepath.Join(t.TempDir(), "receipt")
+		cut(t, req, "backup", "manifest-published")
+		pin := strings.TrimSpace(string(fileBytes(t, filepath.Join(req.PinOut, rec.ManifestPinName))))
+		refuse(t, "verify", verifyRequest(req, ""))
+		refuse(t, "backup", req)
+		mustRecovery(t, "verify", verifyRequest(req, pin))
+		t.Log("A11 reply backup exit=84 external_pin=true reuse=false")
+	})
 	verify := verifyRequest(r, backup.Pin)
+	t.Run("bootstrap-published", func(t *testing.T) {
+		t.Setenv("FONS_SOURCE_EXTRA", testdb.Postgres(t))
+		dst := newBranch(t, verify)
+		cut(t, dst, "restore", "bootstrap-published")
+		got := mustRecovery(t, "check-restore", dst)
+		if got.Action != "restore" || got.Restored == nil || got.Operation != dst.Operation || got.Pin != backup.Pin {
+			t.Fatal("lost restore result")
+		}
+		checkPublished(t, dst, got)
+		refuse(t, "restore", dst)
+		t.Log("A11 reply restore exit=84 verified=true reuse=false")
+	})
 	for _, point := range []string{"stage/primary", "stage/extra", "rotated", "commit/extra", "commit/primary", "before-bootstrap"} {
 		t.Run(point, func(t *testing.T) {
 			t.Setenv("FONS_SOURCE_EXTRA", testdb.Postgres(t))
@@ -284,6 +314,7 @@ func TestInterruptedRecovery(t *testing.T) {
 			cut(t, dest, "restore", point)
 			missing(t, filepath.Join(dest.Root, "workspace.json"))
 			refuse(t, "restore", dest)
+			refuse(t, "check-restore", dest)
 			t.Logf("A11-04 cut=%s exit=84 bootstrap=false reuse=false", point)
 			if _, e := Init(t.Context(), dest.Root, Config{App: v.App, Driver: "sqlite"}); e == nil {
 				t.Fatal("partial restore adopted")

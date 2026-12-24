@@ -208,6 +208,23 @@ func (o Outbox) allocate(c context.Context, tx storage.Tx, stream string) (int64
 	return 0, fault.New("CONFLICT", "execution.cas")
 }
 
+// Keep the stream lock in a separate statement. In READ COMMITTED, a
+// publisher that waited for a subscription change needs the next statement's
+// snapshot for fanout. An empty fanout is a successful publication.
+const publishBatch = `WITH charged AS (
+ UPDATE event_capacity SET events=events+1 WHERE slot=1 AND events<32768 RETURNING slot
+), published AS (
+ INSERT INTO outbox_events(app_id,source_namespace,event_id,stream_id,stream_sequence,event_contract,contract_version,owner_id,aggregate_key,aggregate_revision,payload,payload_digest,created_at)
+ SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? FROM charged
+ RETURNING app_id,source_namespace,event_id,stream_id,created_at
+), deliveries AS (
+ INSERT INTO outbox_deliveries(app_id,source_namespace,event_id,consumer_id,state,next_attempt_at)
+ SELECT e.app_id,e.source_namespace,e.event_id,s.consumer_id,'pending',e.created_at
+ FROM published e JOIN event_subscriptions s USING(app_id,source_namespace,stream_id)
+ WHERE s.state='active'
+)
+SELECT EXISTS (SELECT 1 FROM published)`
+
 // Publish borrows the business transaction. The caller must propagate errors
 // so the original effect and the gap-free allocation roll back together.
 func (o Outbox) Publish(c context.Context, tx storage.Tx, v Message) (Event, error) {
@@ -224,15 +241,26 @@ func (o Outbox) Publish(c context.Context, tx storage.Tx, v Message) (Event, err
 	if err != nil {
 		return Event{}, err
 	}
-	if err = ex.Changed(tx.Exec(c, `UPDATE event_capacity SET events=events+1 WHERE slot=1 AND events<32768`)); err != nil {
-		return Event{}, capacity(err)
-	}
 	var key, revision any
 	if v.Resource != "" {
 		key = v.Resource
 		revision = v.Revision
 	}
-	_, err = tx.Exec(c, `INSERT INTO outbox_events(app_id,source_namespace,event_id,stream_id,stream_sequence,event_contract,contract_version,owner_id,aggregate_key,aggregate_revision,payload,payload_digest,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`, e.App, e.Namespace, e.ID, e.Stream, e.Sequence, v.Contract, v.Version, v.Owner, key, revision, string(v.Payload), e.Digest, e.Created)
+	args := []any{e.App, e.Namespace, e.ID, e.Stream, e.Sequence, v.Contract, v.Version, v.Owner, key, revision, string(v.Payload), e.Digest, e.Created}
+	if storage.IsPostgres(tx) {
+		var published bool
+		if err = tx.QueryRow(c, publishBatch, args...).Scan(&published); err != nil {
+			return Event{}, err
+		}
+		if !published {
+			return Event{}, fault.New("RESOURCE_EXHAUSTED", "event.capacity")
+		}
+		return e, nil
+	}
+	if err = ex.Changed(tx.Exec(c, `UPDATE event_capacity SET events=events+1 WHERE slot=1 AND events<32768`)); err != nil {
+		return Event{}, capacity(err)
+	}
+	_, err = tx.Exec(c, `INSERT INTO outbox_events(app_id,source_namespace,event_id,stream_id,stream_sequence,event_contract,contract_version,owner_id,aggregate_key,aggregate_revision,payload,payload_digest,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`, args...)
 	if err != nil {
 		return Event{}, err
 	}

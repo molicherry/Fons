@@ -7,6 +7,7 @@ package wasm
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"io"
@@ -105,6 +106,8 @@ func decodeResponse(data []byte, id string) (Response, error) {
 type Host struct {
 	programs, running, queued chan struct{}
 	buffers                   startupCache
+	mu                        sync.Mutex // protects image ownership and program slots
+	spare                     *image
 }
 
 func NewHost() *Host {
@@ -117,9 +120,8 @@ func NewHost() *Host {
 }
 
 type Program struct {
-	host    *Host
-	rt      wazero.Runtime
-	code    wazero.CompiledModule
+	host *Host
+	*image
 	local   chan struct{}
 	mu      sync.Mutex
 	retired bool
@@ -128,18 +130,35 @@ type Program struct {
 }
 
 func (h *Host) Compile(ctx context.Context, data []byte) (*Program, error) {
+	return h.compile(ctx, "", data)
+}
+
+func (h *Host) compile(ctx context.Context, release string, data []byte) (*Program, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if len(data) == 0 || len(data) > MaxModuleBytes {
 		return nil, exhausted()
 	}
-	select {
-	case h.programs <- struct{}{}:
-	default:
-		return nil, exhausted()
+	key := imageKey{release: release}
+	if release != "" {
+		key.module = sha256.Sum256(data)
 	}
-	// The manager keeps one of these per selected immutable release. A separate
-	// runtime lets two releases with identical wasm bytes retire independently.
+	img, err := h.reserve(key)
+	if err != nil {
+		return nil, err
+	}
+	p := &Program{host: h, image: img, local: make(chan struct{}, maxPerProvider), drained: make(chan struct{})}
+	if img.code != nil {
+		if err = ctx.Err(); err != nil {
+			p.Retire()
+			return nil, err
+		}
+		return p, nil
+	}
+	// Distinct releases always have independent runtimes and lifetimes.
 	rt := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfig().WithMemoryLimitPages(memoryPages).WithCloseOnContextDone(true))
-	p := &Program{host: h, rt: rt, local: make(chan struct{}, maxPerProvider), drained: make(chan struct{})}
+	img.rt = rt
 	data = compilationInput(ctx, data)
 	code, err := rt.CompileModule(ctx, data)
 	if err == nil && compatible(code, data) {
@@ -198,26 +217,29 @@ func (p *Program) finish() {
 	defer p.mu.Unlock()
 	p.active--
 	if p.active == 0 && p.retired {
-		p.close()
+		p.close(false)
 	}
 }
-func (p *Program) close() {
-	_ = p.rt.Close(context.Background())
-	<-p.host.programs
-	if len(p.host.programs) == 0 {
-		p.host.buffers.drain()
-	}
+func (p *Program) close(keep bool) {
+	p.host.releaseImage(p.image, keep)
+	p.image = nil
 	close(p.drained)
 }
 
 // Retire closes admission immediately. Only the last caller releases code.
-func (p *Program) Retire() <-chan struct{} {
+func (p *Program) Retire() <-chan struct{} { return p.retire(false) }
+
+// Disable is for a confirmed disable only. An active program takes the normal
+// retirement path. Even on reuse queued callers only see a retired program.
+func (p *Program) Disable() <-chan struct{} { return p.retire(true) }
+
+func (p *Program) retire(keep bool) <-chan struct{} {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if !p.retired {
 		p.retired = true
 		if p.active == 0 {
-			p.close()
+			p.close(keep)
 		}
 	}
 	return p.drained

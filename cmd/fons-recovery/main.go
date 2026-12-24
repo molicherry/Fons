@@ -21,12 +21,17 @@ import (
 func main() {
 	if len(os.Args) == 1 || os.Args[1] == "-h" || os.Args[1] == "--help" {
 		fmt.Println(`fons-recovery backup -root DIR -bundle NEW -host EXE -key-id ID -operation ID -writers-stopped
+    [-pin-out NEW_PRIVATE_DIRECTORY]
 fons-recovery verify -bundle DIR -key-id ID -pin sha256:... [-host EXE]
 fons-recovery restore -root NEW -bundle DIR -key-id ID -pin sha256:... -operation ID -writers-stopped [-host EXE]
     [-evidence PRIVATE_RECEIPTS_FILE -evidence-pin sha256:...]
 
 fons-recovery purge-copy -root NEW -bundle DIR -host EXE -key-id ID -pin sha256:... -operation ID
     -writers-stopped -owner example.transform -storage ID -expect-rows COUNT
+
+fons-recovery check-restore -root COPY -bundle DIR -key-id ID -pin sha256:... -operation ID -writers-stopped
+    Repeat the exact flags of restore or purge-copy on an unused, isolated copy.
+    Success returns the original publication report without activating the Host.
 
 Supply the separate 32-byte recovery key as hex in FONS_RECOVERY_KEY.
 Restore uses fresh, isolated target services. Never reuse source endpoints.`)
@@ -45,6 +50,7 @@ func run(args []string) error {
 	f.StringVar(&req.Bundle, "bundle", "", "recovery set")
 	f.StringVar(&req.Host, "host", "", "source executable")
 	f.StringVar(&req.Pin, "pin", "", "trusted manifest digest")
+	f.StringVar(&req.PinOut, "pin-out", "", "separate new directory for manifest.sha256")
 	f.StringVar(&req.Operation, "operation", "", "maintenance operation")
 	f.StringVar(&req.KeyID, "key-id", "", "key version")
 	f.StringVar(&req.Evidence, "evidence", "", "external receipts")
@@ -56,7 +62,7 @@ func run(args []string) error {
 	if f.Parse(args[1:]) != nil || f.NArg() != 0 {
 		return fault.New("INVALID_ARGUMENT", "recovery.usage")
 	}
-	for _, p := range []*string{&req.Root, &req.Bundle, &req.Host, &req.Evidence} {
+	for _, p := range []*string{&req.Root, &req.Bundle, &req.Host, &req.Evidence, &req.PinOut} {
 		if *p != "" {
 			abs, e := filepath.Abs(*p)
 			if e != nil {

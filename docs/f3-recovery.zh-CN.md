@@ -25,10 +25,12 @@ go build -trimpath -tags fons_web,fons_data,fons_recovery -o fons-recovery ./cmd
 
 ```bash
 ./fons-recovery backup -root "$source" -bundle "$bundle" -host "$old_host" \
-  -key-id "$key_id" -operation cut.001 -writers-stopped
+  -key-id "$key_id" -operation cut.001 -writers-stopped -pin-out "$receipt_dir"
 ```
 
-将成功输出的 `manifest_digest` 另存为 `pin`，包含 `sha256:` 前缀。恢复时不能从待恢复介质本身提取可信值。可用备份集须有最后发布的 [backup/v1 清单](contracts/backup-v1.schema.json)。缺失标记或发布结果未知时先核查。
+使用 `-pin-out` 时，请在工作区和备份集以外、受独立保护的现有父目录下指定一个**尚不存在的目录**。工具会创建该目录，在最终发布 [backup/v1 清单](contracts/backup-v1.schema.json)前写入 `manifest.sha256`。请独立保管回执，优先选择另一台存储设备。仅有回执不能证明成功。通过 `pin=$(cat "$receipt_dir/manifest.sha256")` 读取摘要。若已收到响应，将包含 `sha256:` 前缀的完整值与 `manifest_digest` 核对，不一致就停止。
+
+导出可选。如果省略该选项，请独立保存成功响应中的摘要。响应丢失时，用独立保留的摘要执行 `verify`。若摘要不可用或核验失败，隔离本次产物，从停写的部署重新备份。禁止从待验证的备份集中提取可信摘要。
 
 ```bash
 ./fons-recovery verify -bundle "$bundle" -key-id "$key_id" -pin "$pin" -host "$old_host"
@@ -46,15 +48,29 @@ go build -trimpath -tags fons_web,fons_data,fons_recovery -o fons-recovery ./cmd
 unset FONS_RECOVERY_KEY
 ```
 
-若 `pending_external` 大于零，仅在恢复时添加 `-evidence FILE -evidence-pin sha256:…`。可信运维人员用原发送键独立查询实际目标。单独审批的 UTF-8 JSON 文件包含取值为 `effect-receipts/v1` 的 `schema_version`、等于可信备份摘要的 `manifest_digest` 和按任务 ID 排序的 `receipts`。每条记录含 `applied: true`、非敏感的 `reference`，以及 `request`。后者使用持久化发送记录的 `task_id`、十进制字符串 `attempt`、`policy`、`target_ref`、`idempotency_key` 和不带前缀的 64 位十六进制 `request_digest`。步骤键格式为 `storage.lineage.task_id.effect`，必须使用原谱系。整个文件上限 4 MiB。参见[持久化目标测试](../internal/workspace/recovery_external_test.go)。
+若 `pending_external` 大于零，在恢复和核验该次恢复时均添加 `-evidence FILE -evidence-pin sha256:…`。可信运维人员用原发送键独立查询实际目标。单独审批的 UTF-8 JSON 文件包含取值为 `effect-receipts/v1` 的 `schema_version`、等于可信备份摘要的 `manifest_digest` 和按任务 ID 排序的 `receipts`。每条记录含 `applied: true`、非敏感的 `reference`，以及 `request`。后者使用持久化发送记录的 `task_id`、十进制字符串 `attempt`、`policy`、`target_ref`、`idempotency_key` 和不带前缀的 64 位十六进制 `request_digest`。步骤键格式为 `storage.lineage.task_id.effect`，必须使用原谱系。整个文件上限 4 MiB。参见[持久化目标测试](../internal/workspace/recovery_external_test.go)。
 
 每个待核对项都需要匹配的成功回执。摘要绑定证据字节，签发方仍是信任边界。缺少响应或查询结果不明确时，外部结果保持未知，恢复受阻。不得用新键重发，也不能假定回退 SQL 会撤销外部效果。标准工作区只提交本地计数任务。
 
-工具先写 `recovery.intent`，再暂存数据，切换到新谱系、纪元和命令窗口，在副本安装 `fons.workspace/0002` 并让计数器授权失效。依次提交附加 SQL 库、主库和事实。重新连接目标，复核所有权、数据与制品，最后发布 `workspace.json`。仅有暂存的 `recovery.json` 不能启动。各服务独立提交，无法分布式回滚。中断后隔离整组目标，使用新目标重做。发布结果未知时，对照可信摘要检查最终配置、所有权和报告，判定是否完成。
+工具先写 `recovery.intent`，再暂存数据，切换到新谱系、纪元和命令窗口，在副本安装 `fons.workspace/0002` 并让计数器授权失效。依次提交附加 SQL 库、主库和事实。重新连接目标，复核所有权、数据与制品，最后发布 `workspace.json`。仅有暂存的 `recovery.json` 不能启动。各服务独立提交，无法分布式回滚。中断后保持整组目标隔离。
+
+## 核对丢失的恢复响应
+
+保持所有写入停止。在副本首次启动前，安全地重新提供同一恢复密钥，使用**原来的**目标服务引用、源 Host、备份摘要、操作 ID 以及证据或清理参数。只更换子命令。
+
+```bash
+./fons-recovery check-restore -root "$target" -bundle "$bundle" -host "$old_host" \
+  -key-id "$key_id" -pin "$pin" -operation restore.001 -writers-stopped
+unset FONS_RECOVERY_KEY
+```
+
+核验成功后返回原始 `restore` 或 `purge-copy` 报告。工具先验证备份，再核对加密认证的 `recovery.aes`、意图、报告、启动文件、恢复后的所有权、完整 SQL 镜像以及启用的 Web 文件和持久化事实。核验不会启动 Host、补发缺失文件、重放效果或授予权限。此时允许 Redis 从持久化内容完全一致地重启。原恢复过程中 Redis 重启会阻断发布。
+
+核验失败时不要切换。确认连接的是正确的隔离服务，排除访问故障后再核验。对于残缺、损坏、变化或已使用的目标，保持隔离并另选全新目标恢复。旧工具未生成封装凭据的副本无法用本命令核对。如果流量可能已到达副本，须先独立核清相关效果再决定回退点。
 
 ## 排查文件写入失败
 
-离线命令会隐藏路径、系统错误和服务细节。Linux 子进程受单文件大小限制时，备份和恢复均返回 `INTERNAL`，原因为 `request.internal`。其他故障也可能返回这一通用错误。
+离线命令会隐藏路径、系统错误和服务细节。最终发布前若检测到空间、配额或单文件大小限制，返回 `RESOURCE_EXHAUSTED` 和 `recovery.storage-limit`。设备读写故障或写保护可能返回 `NOT_READY` 和 `recovery.io`。排除原因后再重新尝试。驱动可能隐藏原因，仍有可能返回 `INTERNAL`。若提交或最终标记可能已生效，优先返回 `COMMIT_UNKNOWN`，应先核清结果。
 
 1. 保持停写，隔离本次用过的全部目标。记录操作 ID、时间、阶段、公开错误码和原因。诊断输出中不要包含密钥或连接串。
 2. 核实目录所有权和访问权限、剩余空间、配额、服务账户的单文件大小上限及数据库可用性。Linux 可在启动命令的 Shell 中检查 `ulimit -f`，或检查服务管理器配置的上限。为临时文件、日志和整组数据预留空间。

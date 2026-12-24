@@ -20,19 +20,53 @@ type Delivery struct {
 	Attempt           int64
 }
 
-// Both the read-only worker probe and the transactional claim consider
-// only the next unacknowledged delivery for each stream and consumer.
-const eligibleDelivery = `FROM event_subscriptions s
-   JOIN outbox_events e ON e.app_id=s.app_id AND e.source_namespace=s.source_namespace
-    AND e.stream_id=s.stream_id AND e.stream_sequence=CASE
-      WHEN s.acknowledged_sequence<9223372036854775807 THEN s.acknowledged_sequence+1 END
-   JOIN outbox_deliveries d ON e.app_id=d.app_id AND e.source_namespace=d.source_namespace
-    AND e.event_id=d.event_id AND d.consumer_id=s.consumer_id
-   WHERE d.app_id=? AND d.source_namespace=? AND (
-        (d.state='pending' AND d.next_attempt_at<=?)
-     OR (d.state='dispatching' AND
-        (d.claim_deadline<=? OR d.claim_epoch<>? OR d.claim_term<>? OR d.claim_lineage<>?)))
-   AND s.state IN ('active','draining')`
+// Always drive the lookup from subscriptions, even on a new store without
+// table statistics. SQLite respects CROSS JOIN order. Both paths use the
+// stream sequence key and the complete delivery key.
+const nextSequence = `CASE WHEN s.acknowledged_sequence<9223372036854775807 THEN s.acknowledged_sequence+1 END`
+const due = `
+ AND e.stream_sequence=` + nextSequence + `
+ AND s.state IN ('active','draining')
+ AND ((d.state='pending' AND d.next_attempt_at<=?)
+  OR (d.state='dispatching' AND
+    (d.claim_deadline<=? OR d.claim_epoch<>? OR d.claim_term<>? OR d.claim_lineage<>?)))`
+
+const orderedDelivery = `FROM event_subscriptions s
+ CROSS JOIN outbox_events e
+ CROSS JOIN outbox_deliveries d
+ WHERE s.app_id=? AND s.source_namespace=?
+ AND e.app_id=s.app_id AND e.source_namespace=s.source_namespace AND e.stream_id=s.stream_id
+ AND d.app_id=e.app_id AND d.source_namespace=e.source_namespace
+ AND d.event_id=e.event_id AND d.consumer_id=s.consumer_id` + due
+
+// Without statistics PostgreSQL can scan the full event history once per
+// claim, even for equality on a unique key. Seek to the first sequence at
+// or above the watermark. The outer equality in due rejects every gap.
+const postgresDelivery = `FROM event_subscriptions s
+ CROSS JOIN LATERAL (
+    SELECT ev.* FROM outbox_events ev
+    WHERE ev.app_id=s.app_id AND ev.source_namespace=s.source_namespace AND ev.stream_id=s.stream_id
+    AND ev.stream_sequence>=` + nextSequence + `
+    ORDER BY ev.stream_sequence LIMIT 1
+ ) e
+ CROSS JOIN LATERAL (
+    SELECT del.* FROM outbox_deliveries del
+    WHERE del.app_id=e.app_id AND del.source_namespace=e.source_namespace
+    AND del.event_id=e.event_id AND del.consumer_id=s.consumer_id LIMIT 1
+ ) d
+ WHERE s.app_id=? AND s.source_namespace=?` + due
+
+func eligibleDelivery(tx storage.Tx) string {
+	if storage.IsPostgres(tx) {
+		return postgresDelivery
+	}
+	return orderedDelivery
+}
+
+const deliveryColumns = `SELECT e.app_id,e.source_namespace,e.event_id,e.stream_id,e.stream_sequence,e.owner_id,e.event_contract,e.contract_version,COALESCE(e.aggregate_key,''),COALESCE(e.aggregate_revision,0),e.payload,e.payload_digest,e.created_at,d.consumer_id,d.attempt,COALESCE(d.claim_id,''),d.state
+   `
+const deliveryOrder = `
+   ORDER BY d.next_attempt_at,e.stream_id,e.stream_sequence,d.consumer_id LIMIT 1`
 
 // MayHaveWork only decides whether to attempt the first claim of a turn.
 // The read snapshot neither reserves a delivery nor orders a later ACK.
@@ -40,7 +74,7 @@ func (o Outbox) MayHaveWork(ctx context.Context) (bool, error) {
 	var ready bool
 	err := o.Source.Read(ctx, func(c context.Context, tx storage.Tx) error {
 		own, now := o.Source.Ownership(), o.Clock.Millis()
-		return tx.QueryRow(c, `SELECT EXISTS (SELECT 1 `+eligibleDelivery+`)`,
+		return tx.QueryRow(c, `SELECT EXISTS (SELECT 1 `+eligibleDelivery(tx)+`)`,
 			own.AppID, o.Source.Namespace(), now, now, own.HostEpoch, own.OwnerTerm, own.OwnerLineage).Scan(&ready)
 	})
 	return ready && err == nil, err
@@ -75,9 +109,7 @@ func (o Outbox) advance(ctx context.Context, confirmed *Delivery) (delivery *Del
 		var d Delivery
 		e := &d.Event
 		var payload, oldID, state string
-		err := tx.QueryRow(c, `SELECT e.app_id,e.source_namespace,e.event_id,e.stream_id,e.stream_sequence,e.owner_id,e.event_contract,e.contract_version,COALESCE(e.aggregate_key,''),COALESCE(e.aggregate_revision,0),e.payload,e.payload_digest,e.created_at,d.consumer_id,d.attempt,COALESCE(d.claim_id,''),d.state
-   `+eligibleDelivery+`
-   ORDER BY d.next_attempt_at,e.stream_id,e.stream_sequence,d.consumer_id LIMIT 1`, own.AppID, o.Source.Namespace(), now, now, own.HostEpoch, own.OwnerTerm, own.OwnerLineage).Scan(&e.App, &e.Namespace, &e.ID, &e.Stream, &e.Sequence, &e.Owner, &e.Contract, &e.Version, &e.Resource, &e.Revision, &payload, &e.Digest, &e.Created, &d.Consumer, &d.Attempt, &oldID, &state)
+		err := tx.QueryRow(c, deliveryColumns+eligibleDelivery(tx)+deliveryOrder, own.AppID, o.Source.Namespace(), now, now, own.HostEpoch, own.OwnerTerm, own.OwnerLineage).Scan(&e.App, &e.Namespace, &e.ID, &e.Stream, &e.Sequence, &e.Owner, &e.Contract, &e.Version, &e.Resource, &e.Revision, &payload, &e.Digest, &e.Created, &d.Consumer, &d.Attempt, &oldID, &state)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -183,6 +215,38 @@ type Inbox struct {
 	Effect                                                Effect
 }
 
+// An existing offset needs only one round trip to acquire the row lock
+// and read the watermarks. On first delivery a concurrent creator may win
+// the insert. Only its transaction charges capacity.
+func (i Inbox) lockOffset(c context.Context, tx storage.Tx, e Event) (last, floor int64, err error) {
+	args := []any{e.App, i.Consumer, e.Namespace, e.Stream}
+	const key = " WHERE app_id=? AND consumer_id=? AND source_namespace=? AND stream_id=?"
+	statement := "UPDATE consumer_offsets SET revision=revision" + key + " RETURNING last_sequence,retention_floor"
+	if storage.IsPostgres(tx) {
+		// A no-op UPDATE would still create a new tuple on every duplicate.
+		statement = "SELECT last_sequence,retention_floor FROM consumer_offsets" + key + " FOR NO KEY UPDATE"
+	}
+	lock := func() error { return tx.QueryRow(c, statement, args...).Scan(&last, &floor) }
+	if err = lock(); !errors.Is(err, sql.ErrNoRows) {
+		return
+	}
+	res, err := tx.Exec(c, `INSERT INTO consumer_offsets(app_id,consumer_id,source_namespace,stream_id,ordered,revision) VALUES(?,?,?,?,TRUE,1) ON CONFLICT DO NOTHING`, args...)
+	if err != nil {
+		return
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return
+	}
+	if n == 1 {
+		if err = ex.Changed(tx.Exec(c, `UPDATE consumer_capacity SET streams=streams+1 WHERE slot=1 AND streams<256`)); err != nil {
+			return 0, 0, capacity(err)
+		}
+	}
+	err = lock()
+	return
+}
+
 // Consume requires the exact registered envelope. The effect sees only the
 // short target transaction. Returning any error rolls back the inbox as well.
 func (i Inbox) Consume(ctx context.Context, d Delivery) error {
@@ -194,21 +258,8 @@ func (i Inbox) Consume(ctx context.Context, d Delivery) error {
 		return fault.New("CONFLICT", "event.digest")
 	}
 	return i.Target.Update(ctx, func(c context.Context, tx storage.Tx) error {
-		args := []any{e.App, i.Consumer, e.Namespace, e.Stream}
-		res, err := tx.Exec(c, `INSERT INTO consumer_offsets(app_id,consumer_id,source_namespace,stream_id,ordered,revision) VALUES(?,?,?,?,TRUE,1) ON CONFLICT DO NOTHING`, args...)
+		last, floor, err := i.lockOffset(c, tx, e)
 		if err != nil {
-			return err
-		}
-		if n, _ := res.RowsAffected(); n == 1 {
-			if err = ex.Changed(tx.Exec(c, `UPDATE consumer_capacity SET streams=streams+1 WHERE slot=1 AND streams<256`)); err != nil {
-				return capacity(err)
-			}
-		}
-		if err = ex.Changed(tx.Exec(c, `UPDATE consumer_offsets SET revision=revision WHERE app_id=? AND consumer_id=? AND source_namespace=? AND stream_id=?`, args...)); err != nil {
-			return err
-		}
-		var last, floor int64
-		if err = tx.QueryRow(c, `SELECT last_sequence,retention_floor FROM consumer_offsets WHERE app_id=? AND consumer_id=? AND source_namespace=? AND stream_id=?`, args...).Scan(&last, &floor); err != nil {
 			return err
 		}
 		if e.Sequence < floor {

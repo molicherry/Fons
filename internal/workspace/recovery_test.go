@@ -143,6 +143,7 @@ func exerciseRecovery(t *testing.T, driver string, withRedis bool) {
 	source = testdb.Postgres(t)
 	t.Setenv("FONS_SOURCE_EXTRA", source)
 	restored := mustRecovery(t, "restore", target)
+	checkPublished(t, target, restored)
 	own := restored.Restored
 	if own == nil || own.Term != 1 || own.Epoch == report.Original.Epoch || own.Lineage == report.Original.Lineage || !restored.RenewGrant {
 		t.Fatal("authority reused")

@@ -26,9 +26,10 @@ var records = sources.Key{Owner: headless.ModuleID, ID: "records"}
 var reference = sources.Key{Owner: "example.reference", ID: "display"}
 
 type dataServices struct {
-	registry  *sources.Registry
-	redis     redisServices
-	execution executionServices
+	registry   *sources.Registry
+	redis      redisServices
+	execution  executionServices
+	publishers chan struct{}
 }
 
 func pgMigrations() []storage.Migration { return postgres.ControlMigrations() }
@@ -93,6 +94,9 @@ func (h *Host) prepareStore(c context.Context, db storage.Database) error {
 	return h.registerWindow(c, db)
 }
 func (h *Host) startData(c context.Context) error {
+	if h.config.Events && (h.config.Driver == "postgres" || h.config.Sources) {
+		h.data.publishers = make(chan struct{}, 2)
+	}
 	if e := h.attachStream(c, h.primary); e != nil {
 		return e
 	}

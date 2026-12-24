@@ -18,9 +18,10 @@ import (
 )
 
 const (
-	ManifestName  = "manifest.json"
-	InventoryName = "workspace.aes"
-	MaxMetadata   = 2 << 20
+	ManifestName    = "manifest.json"
+	ManifestPinName = "manifest.sha256"
+	InventoryName   = "workspace.aes"
+	MaxMetadata     = 2 << 20
 )
 
 var keyName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$`)
@@ -104,15 +105,12 @@ func ReadManifest(dir, pin string) (Manifest, error) {
 	return m, nil
 }
 
-func PublishManifest(dir string, m Manifest) (string, error) {
+// EncodeManifest freezes the exact bytes before exporting the independent
+// pin. Publish these same bytes only after all final checks succeed.
+func EncodeManifest(m Manifest) ([]byte, error) {
 	data, e := json.MarshalIndent(m, "", "  ")
 	if e != nil || len(data) >= MaxMetadata {
-		return "", Invalid("manifest")
+		return nil, Invalid("manifest")
 	}
-	data = append(data, '\n')
-	pin := Digest(data)
-	if err := local.PublishFile(filepath.Join(dir, ManifestName), data, 0600); err != nil {
-		return pin, storage.ErrCommitUnknown
-	}
-	return pin, nil
+	return append(data, '\n'), nil
 }

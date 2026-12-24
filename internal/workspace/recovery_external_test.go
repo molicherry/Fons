@@ -171,6 +171,10 @@ func TestRecoveryExternal(t *testing.T) {
 			}
 			write(export)
 			result := mustRecovery(t, "restore", dst)
+			checkPublished(t, dst, result)
+			noProof := dst
+			noProof.Evidence, noProof.EvidencePin = "", ""
+			refuse(t, "check-restore", noProof)
 			if result.Pending != 0 || result.Active != 0 || result.Settled != 2 || result.TaskEffects != 0 || result.EvidencePin != dst.EvidencePin {
 				t.Fatal("incorrect settlement")
 			}

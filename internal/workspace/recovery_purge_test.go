@@ -132,6 +132,10 @@ func TestOwnerPurge(t *testing.T) {
 			} else {
 				result = mustRecovery(t, "purge-copy", r)
 			}
+			checkPublished(t, r, result)
+			omitted := r
+			omitted.PurgeOwner, omitted.PurgeStorage, omitted.PurgeCount = "", "", ""
+			refuse(t, "check-restore", omitted)
 			if result.Action != "purge-copy" || result.Purged == nil || *result.Purged != (purgeResult{headless.ModuleID, cfg.StorageID, 2, 3}) || result.TaskEffects != 1 || result.Pin != b.Pin || result.Restored == nil || result.Restored.Lineage == b.Original.Lineage {
 				t.Fatal("purge receipt")
 			}

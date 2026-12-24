@@ -1,0 +1,56 @@
+# F3 amd64 延迟与恢复核验
+
+[English](f3-stability.md) | 简体中文
+
+实际恢复请使用[操作手册](f3-recovery.zh-CN.md)。以下实验需要隔离的测试服务，以受控对照和一次性虚拟机故障补充[原生套件](f3-acceptance.zh-CN.md)。默认 Host 不增加依赖包、守护进程或维护端点。沿用原有负载预算、处理器 ABI、Web SDK 锁和同步提交。
+
+## 复现 Linux 对照
+
+在 Linux amd64 上使用含完整历史的干净检出，准备[原生环境](f3-acceptance.zh-CN.md)，完成 F2 构建以生成固定的 Web 制品。对照使用 Go 1.26.0 和 Python 3.12。保留相同的一次性 PostgreSQL 17.12 和 Redis 8.0.2 测试环境。同一台机器一次只跑一项负载，输出放在检出目录以外。
+
+```bash
+set -euo pipefail
+export GOMAXPROCS=4 GOTOOLCHAIN=local
+out="$(mktemp -d)"
+mkdir "$out/old"
+git archive 3c13bccdaf9a6fa00e0d6ad626894e5a69ee24fa | tar -x -C "$out/old"
+(cd "$out/old" && go build -tags fons_wasm -trimpath -buildvcs=false \
+  -ldflags="-s -w" -o "$out/prior" ./cmd/fons)
+python3 -B tests/f3/compare_processors.py --previous "$out/prior" \
+  --out "$out/paired-processors.json"
+python3 -B tests/f3/compare_workspace.py --out "$out/paired-http.json"
+```
+
+[处理器对照](../tests/f3/compare_processors.py)核实历史二进制及客体摘要。旧版和候选版各运行两次，交换先后顺序。每个 Host 运行三组单客户端预热和测量，另做六轮停用、重新启用与八客户端写入。驱动核对每次效果、对应回执、代际和重启结果。激活耗时不含随后的写入，CPU 为 Host 用户态与内核态时间之和。调用结束即销毁客体实例。
+
+[HTTP 对照](../tests/f3/compare_workspace.py)把两次提交导出到临时目录，通过 Go overlay 注入[仅测试计时](../tests/f3/testdata/phaseprobe.go)。保留原 HTTP 客户端和准入逻辑、10,000 条预填充、两档超限拒绝，以及 1、8、32 客户端各三轮测试。每轮预热 32 次、测量 192 次。阶段计时包含预热，HTTP 分位数不包含。每次运行核实记录、回执、事件、投递、收件箱回执和已确认效果各 12,016 条。此诊断在首次清空积压并有序停止后结束，正式验收另跑短测与长测。
+
+慢样本指至少 10 毫秒的实测区间。操作锁计时包含等待其他请求释放锁的时间，候选版单独计量取得常规执行位前等候两个发布名额之一的时间，事务启动包含借用 PostgreSQL 连接。序号、回执和投递语句计时到驱动返回行句柄为止。提交包含服务端确认。不同请求之间可能重叠，不能直接求和作为总耗时。观测代码和系统环境都会影响速率。
+
+各阶段的 `tails_ms` 按批次记录排在 p95、p99 和最慢位置的请求及其各自的阶段耗时，预热单独列出。`http` 沿用客户端原始计时，`invoke` 为记录命令校验输入之后的内部耗时，其他字段为该命令各类调用耗时之和。`admission` 计量普通数据源和 Host 的准入耗时，`verify` 计量 PostgreSQL 所有权检查，`cache` 包含可能发生的权威读取，与其他字段可能重叠。阶段汇总另含数据库后台工作。仅在请求期间用内存中的摘要关联模拟客户端与服务端命令，返回时清除。[复核器](../tests/f3/review_diagnostics.py)检查计时顺序、覆盖范围以及与每轮实测结果的一致性。
+
+## 复现虚拟机存储故障
+
+使用独立的 Linux amd64 测试账户。[控制程序](../tests/f3/media.py)需要支持 TCG 和 NBD 的 QEMU、SeaBIOS、内建 virtio PCI、ext4、串口控制台、devtmpfs 和 initramfs 的 Linux amd64 内核、对应的 `virtio_blk.ko` 或 `.ko.xz`、静态 BusyBox 和 `mke2fs`。将实际路径填入下列变量。示例使用 Debian 云内核和可信的 Redis 8.0.2 程序。使用动态链接的服务程序时，按运行时名称带入动态加载器及共享库。只对可信程序运行 `ldd`。Host 二进制仅用于核对发布身份，静态链接的客体测试程序执行恢复逻辑。仅在一次性虚拟机中运行该测试程序。
+
+```bash
+go build -tags fons_web,fons_data -trimpath -buildvcs=false \
+  -ldflags="-s -w" -o "$out/host" ./cmd/fons-workspace
+CGO_ENABLED=0 go test -c -tags fons_data,fons_web,fons_recovery,fons_media \
+  -trimpath -buildvcs=false -ldflags="-s -w" -o "$out/probe" ./internal/workspace
+redis_args=()
+while IFS= read -r lib; do
+  redis_args+=(--redis-lib "$lib")
+done < <(ldd "$FONS_TEST_REDIS_SERVER" | awk '$3 ~ /^\// {print $3} $1 ~ /^\// {print $1}')
+python3 -B tests/f3/media.py --redis "$FONS_TEST_REDIS_SERVER" "${redis_args[@]}" \
+  --host "$out/host" --probe "$out/probe" \
+  --qemu "$qemu" --firmware "$firmware" --bios "$bios" --kernel "$kernel" \
+  --module "$module" --busybox "$busybox" --mke2fs "$mke2fs" \
+  --out "$out/linux-media.json"
+```
+
+不共享挂载，不接入物理设备，不启用虚拟机网络接口。每个场景从同一份已验证快照开始。[专用测试盘](../tests/f3/media_disk.py)大小为 64 MiB，通过私有 Unix 套接字提供。关机后只保留已刷新或强制持久化的写入。每次突然停机之前都会向独立文件发出一次对齐的直接写入，不做同步。重启后必须读到原始字节。可信摘要由独立控制程序保存。禁止为此测试填满共享文件系统或中断生产系统。
+
+[事实测试](../internal/workspace/recovery_fact_media_linux_test.go)在在线确认、恢复事实提交和最终发布后中断 SQL 与 Redis。另一个场景在恢复事实时拒绝设备写入。Redis 使用私有 Unix 套接字、不淘汰、同步 AOF 和禁止载入截断日志的配置。一次重启特意使用截短的目标日志副本，原始日志在此期间保持离线。每个服务使用独立目录。切换写入者前先复核操作回执。成功恢复仍然只代表原备份时点。
+
+[虚拟机测试](../internal/workspace/recovery_media_linux_test.go)还验证暂存及最终发布时实际耗尽文件系统空间和设备拒绝写入。重启后核对原始记录、全新恢复结果、拒绝复用已有目标以及完整副本核验。实测只覆盖一种虚拟存储模型。物理掉电、设备固件、Windows 设备故障、部署环境的外部效果核对以及暂缓的 ARM64 目标仍需单独验证。

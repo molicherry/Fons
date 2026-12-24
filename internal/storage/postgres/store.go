@@ -36,15 +36,18 @@ var (
 )
 
 type Store struct {
-	db      *sql.DB
-	own     storage.Ownership
-	table   string
-	keeper  *pgx.Conn
-	permit  chan struct{}
-	lost    atomic.Bool
-	stopped chan struct{}
-	done    chan struct{}
-	once    sync.Once
+	db       *sql.DB
+	own      storage.Ownership
+	table    string
+	keeper   *pgx.Conn
+	permit   chan struct{}
+	probes   atomic.Uint64
+	receipts atomic.Uint32
+	seeded   atomic.Bool
+	lost     atomic.Bool
+	stopped  chan struct{}
+	done     chan struct{}
+	once     sync.Once
 }
 
 var _ storage.Database = (*Store)(nil)
@@ -301,6 +304,9 @@ func (s *Store) Verify(ctx context.Context) error {
 	if s.keeper == nil {
 		return ctx.Err()
 	}
+	// Only a probe started after this sample can cover this caller. A
+	// caller arriving during a probe must wait for a subsequent one.
+	before := s.probes.Load()
 	select {
 	case s.permit <- struct{}{}:
 		defer func() { <-s.permit }()
@@ -310,11 +316,20 @@ func (s *Store) Verify(ctx context.Context) error {
 	if s.lost.Load() {
 		return storage.ErrOwnershipLost
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	// A failed probe sets lost before releasing the permit. A changed
+	// counter with the permit held therefore proves a fresh success.
+	if before != s.probes.Load() {
+		return nil
+	}
+	s.probes.Add(1)
 	probe, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	var ok bool
 	err := s.keeper.QueryRow(probe, `SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype='advisory' AND pid=pg_backend_pid() AND classid=$1 AND objid=1 AND objsubid=2 AND granted AND mode='ExclusiveLock')`, uint32(lockClass)).Scan(&ok)
-	if err != nil || !ok {
+	if err != nil || !ok || s.lost.Load() {
 		s.lost.Store(true)
 		return storage.ErrOwnershipLost
 	}

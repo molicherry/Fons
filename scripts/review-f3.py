@@ -200,6 +200,9 @@ def negative_checks(folder, inputs):
         ('f3-extended.json', ('lifecycles','postgres-extended','cycle_us',-1,-1), 1000001),
         ('f3.json', ('pressure',0,'remaining'), 1),
         ('f3.json', ('shutdown','task_effects'), '2'),
+        ('f3.json', ('upgrade','sqlite','independent_pin'), False),
+        ('f3.json', ('upgrade','postgres','checked_publication'), False),
+        ('f3.json', ('upgrade','postgres','used_copy_blocked'), False),
         ('f3.json', ('upgrade','postgres','manifest_v1'), 'sha256:'+'0'*64),
         ('f3-extended.json', ('lifecycles','sqlite-extended','idle_growth_per_minute','rss_mib'), -999),
         ('f3-extended.json', ('lifecycles','postgres-extended','after_cleanup','records'), 1),
@@ -224,6 +227,63 @@ def negative_checks(folder, inputs):
     print('Rejected', len(cases), 'altered reports')
 
 
+def diagnostics(folder, test_rejections):
+    tools = runpy.run_path(str(ROOT/'tests/f3/review_diagnostics.py'))
+    native = read(folder/'linux/f3.json')
+    processor = read(folder/'linux/f2a.json')
+    old = read(ROOT/'docs/evidence/f3/amd64-20261224/linux/f2a.json')
+    reports = [
+        ('linux-media.json', 'media', (native,), [
+            (('cases', 0, 'interrupt', 'volatile'), False),
+            (('cases', 1, 'inspect', 'published'), True),
+            (('cases', -1, 'interrupt', 'refused'), 0),
+            (('cases', -1, 'inspect', 'retry'), 2),
+            (('cases', -4, 'inspect', 'source'), 1),
+            (('cases', -3, 'inspect', 'published'), True),
+            (('cases', -2, 'inspect', 'damaged_rejected'), False),
+            (('cases', -1, 'interrupt', 'result'), 'NOT_READY'),
+            (('complete',), False),
+        ]),
+        ('linux-file-limit.json', 'limits', (native,), [
+            (('observations', 'limited_restore', 'reason'), 'request.internal'),
+            (('verified_bundle_unchanged',), False),
+        ]),
+        ('paired-processors.json', 'paired_processors', (old, processor, sha(LOAD['SPEC'])), [
+            (('runs', 0, 'effects', 'receipts'), 1),
+            (('runs', 1, 'generations'), 1),
+        ]),
+        ('paired-http.json', 'paired_http', (native, read(WEB)['artifacts']), [
+            (('runs', 0, 'effects'), 1),
+            (('runs', 1, 'phases', 'c32', 'timings', 'sequence', 'count'), 0),
+            (('runs', 2, 'load', 1, 'throughput_rps'), 0),
+            (('runs', 2, 'phases', 'c8', 'timings', 'publish_wait', 'count'), 1),
+            (('runs', 1, 'phases', 'c32', 'tails_ms', 'c32-r2', 'p99', 'http'), 0),
+            (('runs', 3, 'phases', 'seed', 'tails_ms', 'seed', 'max', 'commit'), 1e9),
+        ]),
+    ]
+    rejected = 0
+    for filename, name, args, mutations in reports:
+        path = folder/'diagnostics'/filename
+        tools[name](read(path), *args)
+        if not test_rejections:
+            continue
+        for keys, bad in mutations:
+            doc = read(path)
+            parent = doc
+            for k in keys[:-1]:
+                parent = parent[k]
+            check(parent[keys[-1]] != bad, 'unchanged diagnostic control')
+            parent[keys[-1]] = bad
+            try:
+                tools[name](doc, *args)
+            except ValueError:
+                rejected += 1
+                continue
+            raise AssertionError(f'accepted altered {filename} {keys}')
+    if test_rejections:
+        print('Rejected', rejected, 'altered diagnostics')
+
+
 def review(folder, test_rejections=False):
     index = read(folder/'index.json')
     check(index['schema'] == 'fons.f3-evidence/v1' and not any(
@@ -238,6 +298,7 @@ def review(folder, test_rejections=False):
           'use the measured code revision for review')
     pins = [platform(folder/system, commit, original, inputs) for system in ('linux','windows')]
     check(pins[0] == pins[1], 'guest pins differ')
+    diagnostics(folder, test_rejections)
     if test_rejections:
         negative_checks(folder/'linux', inputs)
     print('Rechecked', len(files), 'files for', commit, 'on linux/amd64 and windows/amd64')

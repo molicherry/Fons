@@ -69,13 +69,15 @@ func (v *view) ready() error {
 
 // Retire only replaced programs. Reusing a prepared release across a grant or
 // binding change never shares guest memory, query handles, or authorization.
-func (v *view) retireExcept(ctx context.Context, keep *view) error {
+func (v *view) retireExcept(ctx context.Context, keep *view, disabled string) error {
 	if v == nil {
 		return nil
 	}
 	var pending []<-chan struct{}
 	for id, p := range v.providers {
-		if keep == nil || p != keep.providers[id] {
+		if id == disabled {
+			pending = append(pending, p.program.Disable())
+		} else if keep == nil || p != keep.providers[id] {
 			pending = append(pending, p.program.Retire())
 		}
 	}
@@ -121,7 +123,7 @@ func (m *Manager) prepareOne(ctx context.Context, p control.Plugin, prev *view, 
 	if err = ValidateSelection(p, b); err != nil {
 		return nil, err
 	}
-	code, err := m.host.Compile(ctx, b.Module)
+	code, err := m.host.CompileRelease(ctx, b.Release, b.Module)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +147,7 @@ func (m *Manager) prepare(ctx context.Context, state control.Registry, prev *vie
 	v := &view{state, map[string]*prepared{}, map[string]control.PluginObservation{}, m.spec.Profile.Builtin}
 	defer func() {
 		if err != nil {
-			_ = v.retireExcept(context.Background(), prev)
+			_ = v.retireExcept(context.Background(), prev, "")
 		}
 	}()
 	ids := make([]string, 0, len(state.Plugins))
@@ -224,7 +226,7 @@ func (m *Manager) Close(ctx context.Context) error {
 	if v == nil {
 		return nil
 	}
-	if err := v.retireExcept(ctx, nil); err != nil {
+	if err := v.retireExcept(ctx, nil, ""); err != nil {
 		return err
 	}
 	if _, blocked := m.engine.AdmissionState(); blocked {
@@ -413,7 +415,7 @@ func (m *Manager) Apply(ctx context.Context, raw json.RawMessage) (control.Opera
 		})
 	}
 	if !published {
-		_ = candidate.retireExcept(context.Background(), prev)
+		_ = candidate.retireExcept(context.Background(), prev, "")
 		if unknown(err) {
 			m.engine.Block()
 			return zero, err
@@ -426,7 +428,11 @@ func (m *Manager) Apply(ctx context.Context, raw json.RawMessage) (control.Opera
 	}
 	drain, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	if e := prev.retireExcept(drain, candidate); e != nil {
+	disabled := ""
+	if err == nil && c.Action == "disable" {
+		disabled = c.PluginID
+	}
+	if e := prev.retireExcept(drain, candidate, disabled); e != nil {
 		m.engine.Block()
 		return zero, errors.Join(storage.ErrCommitUnknown, e)
 	}

@@ -98,6 +98,7 @@ func Offline(ctx context.Context, path string, ms []storage.Migration, target bo
 		}
 		return data, nil
 	}
+	s.StableSnapshot = s.Snapshot
 	ok = true
 	return s, nil
 }
