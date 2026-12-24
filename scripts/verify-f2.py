@@ -147,7 +147,7 @@ def require_tests(log, required):
             if len(detail) == 2:
                 message = detail[1].partition(': ')[2]
                 if message.startswith(('SQL SELECT ', 'SQL PLAN ', 'task state=', 'A01-03 ', 'P2 confirmed',
-                                       'A09-06 ', 'A10-01 ', 'A10-04 ')):
+                                       'A09-05 ', 'A09-06 ', 'A10-01 ', 'A10-04 ')):
                     observations.append(dict(test=event['Test'], time=event['Time'], result=message))
         if event['Action'] == 'pass':
             passed.append(event['Test'])
@@ -303,14 +303,16 @@ def main():
                 race = ['-race']
                 unit.append('./internal/storage/redis')
                 required.update({'TestIndependentRedisProfiles/sqlite','TestIndependentRedisProfiles/postgres',
-                                 'TestDelayedFillAndRebuild','TestFactsLostReplyAndRestart',
+                                 'TestDelayedFillAndRebuild','TestUpdatePresent','TestPausedRedisCommit','TestCacheOpening',
+                                 'TestConcurrentProjection/sqlite','TestConcurrentProjection/postgres',
+                                 'TestFactsLostReplyAndRestart',
                                  'TestInspectionBeforeTakeover','TestNoEvictionNoTTL'})
             tagged=['test','-count=1','-p','1','-json','-tags',PROFILES['full']]
             report['unit']=require_tests(run('unit',go,*tagged,*race,*unit),required)
             checks = report['unit']['observations']
             probes = ['A01-03 term=', 'P2 confirmed', 'A10-04 P9', 'SQL SELECT ', 'task state=']
             if not args.windows:
-                probes.append('A09-06 dropped_reply=true')
+                probes.extend(('A09-05 pause_ms=2000 committed_us=', 'A09-06 dropped_reply=true'))
             for probe in probes:
                 check(any(v['result'].startswith(probe) for v in checks), 'missing evidence '+probe)
             for db in ('sqlite','postgres'):

@@ -93,3 +93,52 @@ func TestDelayedFillAndRebuild(t *testing.T) {
 		t.Fatal("rebuild")
 	}
 }
+
+func TestUpdatePresent(t *testing.T) {
+	s := testdb.StartRedis(t, "cache")
+	ctx := t.Context()
+	v := Entry{"business", core.Identity(), "doc", 1, false, json.RawMessage(`{"text":"one"}`)}
+	c, err := OpenCache(ctx, s.URL, v.Source, v.Generation)
+	must(t, err)
+	defer c.Close()
+	missing := func() {
+		t.Helper()
+		n, err := c.c.HLen(ctx, c.key).Result()
+		must(t, err)
+		if n != 0 {
+			t.Fatal("cold update left a value or reservation", n)
+		}
+	}
+	must(t, c.UpdatePresent(ctx, v))
+	missing()
+	next := v
+	next.Revision, next.Payload = 2, json.RawMessage(`{"text":"two"}`)
+	loaded := false
+	must(t, c.Refresh(ctx, v, func(context.Context, string) (Entry, error) {
+		loaded = true
+		// Interleave an update after the reservation but before the old
+		// authoritative read completes. The old token must stop working.
+		must(t, c.UpdatePresent(ctx, next))
+		missing()
+		return v, nil
+	}))
+	if !loaded {
+		t.Fatal("did not reserve the missing field")
+	}
+	missing()
+	must(t, c.Refresh(ctx, v, func(context.Context, string) (Entry, error) { return next, nil }))
+	deleted := next
+	deleted.Revision, deleted.Deleted, deleted.Payload = 3, true, json.RawMessage("null")
+	must(t, c.UpdatePresent(ctx, deleted))
+	must(t, c.UpdatePresent(ctx, v))
+	bad := next
+	bad.Revision = 3
+	code(t, c.UpdatePresent(ctx, bad), "CONFLICT")
+	bad.Generation = core.Identity()
+	code(t, c.UpdatePresent(ctx, bad), "STALE_PLAN")
+	got, ok, err := c.Get(ctx, v.Key)
+	must(t, err)
+	if !ok || !got.Deleted || got.Revision != 3 {
+		t.Fatal("lost deletion after delayed update", got)
+	}
+}

@@ -51,6 +51,14 @@ func (g *operationLocks) acquire(ctx context.Context, key operationKey) error {
 	}
 }
 
+// contended is a hint for optional cache fills, never an admission check.
+// The caller holds one of the active guards.
+func (g *operationLocks) contended() bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return len(g.active) > 1
+}
+
 func (g *operationLocks) release(key operationKey) {
 	g.mu.Lock()
 	defer g.mu.Unlock()

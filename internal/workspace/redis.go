@@ -18,6 +18,7 @@ import (
 type redisServices struct {
 	mu          sync.Mutex
 	cache       *redis.Cache
+	opening     bool
 	generation  string
 	retry       time.Time
 	facts       *redis.Facts

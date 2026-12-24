@@ -137,6 +137,10 @@ local old=redis.call('HGET',k,f)
 if expected~='' then
  if not old or old~=expected then return 'superseded' end
 elseif not old or string.sub(old,1,1)=='!' then
+ if token=='' then
+  if old then redis.call('HDEL',k,f) end
+  return 'ignored'
+ end
  if not old and redis.call('HLEN',k)>=4096 then return 'full' end
  redis.call('HSET',k,f,token)
  redis.call('HPEXPIRE',k,2000,'FIELDS',1,f)
@@ -153,10 +157,20 @@ return 'applied'
 
 type Load func(context.Context, string) (Entry, error)
 
+// UpdatePresent keeps a hot projection current without starting a load. A
+// pending load may have read before this commit. Revoke it atomically even
+// when no replacement value is available: a receipt cannot seed a miss.
+func (c *Cache) UpdatePresent(ctx context.Context, candidate Entry) error {
+	return c.refresh(ctx, candidate, nil, "")
+}
+
 func (c *Cache) Refresh(ctx context.Context, candidate Entry, load Load) error {
+	return c.refresh(ctx, candidate, load, "!"+core.Identity())
+}
+
+func (c *Cache) refresh(ctx context.Context, candidate Entry, load Load, token string) error {
 	ctx, cancel := context.WithTimeout(ctx, cacheTimeout)
 	defer cancel()
-	token := "!" + core.Identity()
 	key := candidate.Key
 	expected := ""
 	for range 2 {

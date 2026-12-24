@@ -206,6 +206,8 @@ On source loss, restore connectivity and use `source.refresh` with `source_id`. 
 
 `cache.get` accepts `record_id`. It can serve a display value up to 30 seconds old. A miss or Redis failure uses SQL. Generation, revision and tombstone checks protect against delayed fills. Business decisions, authorization, command receipts and protected browser queries use the authoritative database.
 
+After SQL commits, optional cache work has a 25 ms context budget. A writer does not queue behind cache connection setup. With other record commands active, a write can advance an existing projection or cancel a pending refill. A missing field stays empty until a display requests it or an uncontended write warms it. Rebuilding reserves the field before reading SQL, including on receipt replay. Up to 4,096 fields share a generation. A response with `cached: false` reports the SQL value. Never resubmit a successful command because the cache was unavailable.
+
 ### Redis fact maintenance
 
 1. Stop all old writers, verify the Redis configuration and call `facts.status` and `facts.inspect`. Keep the SQL-reserved `storage_identity` and observed `previous_writer`. Only an uninitialized, empty store accepts an empty previous writer.

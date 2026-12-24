@@ -5,12 +5,15 @@ package workspace
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"time"
+
 	"fons.dev/fons/examples/headless"
 	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/storage/redis"
-	"os"
-	"time"
 )
+
+const cacheWriteBudget = 25 * time.Millisecond
 
 // Called only under the active binding lease. A generation change waits for
 // all users of the old cache. No cache connection exists before first use.
@@ -20,7 +23,6 @@ func (h *Host) cache(c context.Context, d *core.Domain) *redis.Cache {
 	}
 	r := &h.data.redis
 	r.mu.Lock()
-	defer r.mu.Unlock()
 	if r.generation != d.Generation() {
 		if r.cache != nil {
 			_ = r.cache.Close()
@@ -29,13 +31,24 @@ func (h *Host) cache(c context.Context, d *core.Domain) *redis.Cache {
 		r.generation = d.Generation()
 		r.retry = time.Time{}
 	}
-	if r.cache == nil && time.Now().After(r.retry) {
-		r.cache, _ = redis.OpenCache(c, os.Getenv("FONS_CACHE"), d.ID(), d.Generation())
-		if r.cache == nil {
-			r.retry = time.Now().Add(time.Second)
-		}
+	if r.cache != nil || r.opening || time.Now().Before(r.retry) {
+		cache := r.cache
+		r.mu.Unlock()
+		return cache
 	}
-	return r.cache
+	// One caller opens the optional service. Other commands can complete
+	// without waiting on the Redis configuration checks.
+	r.opening = true
+	r.mu.Unlock()
+	cache, _ := redis.OpenCache(c, os.Getenv("FONS_CACHE"), d.ID(), d.Generation())
+	r.mu.Lock()
+	r.opening = false
+	r.cache = cache
+	if cache == nil {
+		r.retry = time.Now().Add(time.Second)
+	}
+	r.mu.Unlock()
+	return cache
 }
 
 type projection struct {
@@ -48,17 +61,25 @@ func (h *Host) cacheCommit(ctx context.Context, d *core.Domain, raw json.RawMess
 	if !h.config.Cache {
 		return
 	}
-	c, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	c, cancel := context.WithTimeout(ctx, cacheWriteBudget)
 	defer cancel()
-	cache := h.cache(c, d)
-	if cache == nil {
-		return
+	if cache := h.cache(c, d); cache != nil {
+		// This call still holds its operation guard. Leave cold fields to
+		// display reads while other commands are using the same SQL pool.
+		h.refreshProjection(c, d, cache, raw, !h.locks.contended())
 	}
+}
+
+func (h *Host) refreshProjection(c context.Context, d *core.Domain, cache *redis.Cache, raw json.RawMessage, fill bool) {
 	var current projection
 	if decode(raw, &current) != nil || current.Revision == 0 {
 		return
 	}
 	entry := redis.Entry{Source: d.ID(), Generation: d.Generation(), Key: recordKey(current.ID), Revision: current.Revision, Payload: raw}
+	if !fill {
+		_ = cache.UpdatePresent(c, entry)
+		return
+	}
 	// Missing fields must reserve first and then reread. Replaying an old
 	// operation's receipt can never reconstruct a missing projection by itself.
 	_ = cache.Refresh(c, entry, func(load context.Context, key string) (redis.Entry, error) {
@@ -94,9 +115,12 @@ func (h *Host) display(ctx context.Context, raw json.RawMessage) (out any, err e
 			return e
 		}
 		key := recordKey(record.ID)
-		if cache := h.cache(c, d); cache != nil {
+		cache := h.cache(c, d)
+		if cache != nil {
 			v, found, e := cache.Get(c, key)
-			if e == nil && found && !v.Deleted {
+			if e != nil {
+				cache = nil // No second Redis wait on the fallback path.
+			} else if found && !v.Deleted {
 				var stored projection
 				if decode(v.Payload, &stored) == nil && stored.ID == record.ID && stored.Revision == v.Revision {
 					out = map[string]any{"data": v.Payload, "cached": true, "max_age_ms": "30000"}
@@ -108,7 +132,9 @@ func (h *Host) display(ctx context.Context, raw json.RawMessage) (out any, err e
 		if e != nil {
 			return e
 		}
-		h.cacheCommit(c, d, data)
+		if cache != nil {
+			h.refreshProjection(c, d, cache, data, true)
+		}
 		out = map[string]any{"data": data, "cached": false, "max_age_ms": "0"}
 		return nil
 	})
