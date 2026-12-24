@@ -1,6 +1,7 @@
 """Native F3 workspace exercises. Requires the matching successful F2 run."""
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -86,8 +87,23 @@ def check_queue(samples, q):
                   r['elapsed_us']<=1000*q['finish_ms'], 'queue bounds')
 
 
-def check_upgrade(out, driver, windows, binaries, validator):
-    r=read(out/f'upgrade-{driver}.json')
+def check_stop(stop, windows):
+    if windows:
+        check(stop['controller']=='SCM' and stop['passed'] and stop['account']=='LocalService'
+              and not stop['overlap'] and stop['busy_sqlite'] and
+              stop['service_owned'] and stop['other_account_denied'] and
+              stop['pinned_shell'] and stop['incomplete_http_request'] and
+              stop['listener_released'] and stop['lock_released'] and
+              stop['event_effects']==stop['task_effects']==1 and
+              len(stop['stops_ms'])==2 and max(stop['stops_ms'])<=5000,'SCM stop')
+    else:
+        check(stop['signal']=='SIGTERM' and stop['elapsed_ms']<=5000 and
+              stop['blocked_sessions']>=2 and stop['revision_on_restart']=='1' and
+              stop['revision_after_replay']=='2' and stop['task_effects']=='1' and
+              stop['incomplete_control_frame'] and stop['incomplete_http_request'],'signal stop')
+
+
+def check_upgrade(r, out, driver, windows, binaries, validator):
     check(r['passed'] and r['old_binary_blocked'] and r['old_command_blocked'] and
           r['rollback_revision']==1 and r['isolated_revision']==2 and r['primary']==driver and
           r['reauthorization_required'] and r['redis']==(not windows) and r['postgres_source'] and
@@ -110,9 +126,24 @@ def check_upgrade(out, driver, windows, binaries, validator):
     return r
 
 
-def check_life(out, name, budget, extended, windows):
+def check_slopes(samples, rates):
+    # Recompute against elapsed time with centered values, independently of Go.
+    x = [s['elapsed_ms'] / 60000 for s in samples]
+    check(len(x) >= 3 and all(a < b for a,b in zip(x, x[1:])), 'sample times')
+    mean = math.fsum(x) / len(x)
+    xx = math.fsum((v-mean)**2 for v in x)
+    for counter in ('rss_bytes', 'disk_bytes', 'handles', 'goroutines'):
+        y = [s[counter] for s in samples]
+        avg = math.fsum(y) / len(y)
+        rate = math.fsum((a-mean)*(b-avg) for a,b in zip(x,y)) / xx
+        if counter.endswith('_bytes'):
+            rate /= 1 << 20
+        observed = rates[counter.replace('_bytes','_mib')]
+        check(math.isclose(rate, observed, rel_tol=1e-9, abs_tol=1e-9), 'growth mismatch '+counter)
+
+
+def check_life(r, name, budget, extended, windows):
     l,load=budget['lifecycle'],budget['load']
-    r=read(out/f'lifecycle-{name}.json')
     duration=l['extended_linux_phase_seconds'] if extended else l['active_seconds']
     check(r['passed'] and r['profile']==name and r['budget_digest']=='sha256:'+sha(F3) and
           r['active_seconds']==r['idle_seconds']==duration and r['redis']==(not windows),
@@ -145,6 +176,7 @@ def check_life(out, name, budget, extended, windows):
         samples=r[phase]
         check(len(samples)>=duration//l['sample_seconds']+1 and samples[-1]['elapsed_ms']>=duration*1000,
               'incomplete resource sampling')
+        check_slopes(samples, r[phase+'_growth_per_minute'])
         for entry in samples:
             check(0<entry['rss_bytes']<=entry['peak_rss_bytes']<=l['peak_rss_mib']<<20 and
                   0<entry['handles']<=l['peak_handles'] and 0<entry['goroutines']<=l['peak_goroutines'] and
@@ -287,24 +319,12 @@ def main():
                 if not windows:
                     required.add('TestNativeSignal')
                 report['cli']=f2['require_tests'](run('upgrade',go,*flags,'-timeout=8m','./tests/f3'),required)
-                if windows:
-                    stop=read(out/'scm.json')
-                    check(stop['controller']=='SCM' and stop['passed'] and stop['account']=='LocalService'
-                          and not stop['overlap'] and stop['busy_sqlite'] and
-                          stop['service_owned'] and stop['other_account_denied'] and
-                          stop['pinned_shell'] and stop['incomplete_http_request'] and
-                          stop['listener_released'] and stop['lock_released'] and
-                          stop['event_effects']==stop['task_effects']==1 and
-                          len(stop['stops_ms'])==2 and max(stop['stops_ms'])<=5000,'SCM stop')
-                else:
-                    stop=read(out/'signal.json')
-                    check(stop['signal']=='SIGTERM' and stop['elapsed_ms']<=5000 and
-                          stop['blocked_sessions']>=2 and stop['revision_on_restart']=='1' and
-                          stop['revision_after_replay']=='2' and stop['task_effects']=='1' and
-                          stop['incomplete_control_frame'] and stop['incomplete_http_request'],'signal stop')
+                stop=read(out/('scm.json' if windows else 'signal.json'))
+                check_stop(stop,windows)
                 report['shutdown']=stop
                 validator=jsonschema.Draft202012Validator(read(SCHEMA),format_checker=jsonschema.FormatChecker())
-                report['upgrade']={drv:check_upgrade(out,drv,windows,report['binaries'],validator)
+                report['upgrade']={drv:check_upgrade(read(out/f'upgrade-{drv}.json'),out,drv,windows,
+                                                     report['binaries'],validator)
                                    for drv in ('sqlite','postgres')}
             env['FONS_F3_LIFECYCLE']='1'
             env['FONS_F3_EXTENDED']='1' if args.extended else '0'
@@ -315,7 +335,8 @@ def main():
                            '-run',f'^TestNativeLifecycle$/^{driver}$','./internal/workspace',
                            timeout=5400 if args.extended else 1380)
                 f2['require_tests'](result,{'TestNativeLifecycle/'+driver})
-                report['lifecycles'][name]=check_life(out,name,budget,args.extended,windows)
+                report['lifecycles'][name]=check_life(read(out/f'lifecycle-{name}.json'),name,
+                                                      budget,args.extended,windows)
             check(sources==f2['source_index']() and not output('git','status','--porcelain'),'source changes during run')
         report['verdict']='passed'
     finally:

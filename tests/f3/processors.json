@@ -1,0 +1,61 @@
+{
+  "schema": "fons.processor-load/v1",
+  "scope": "A12-03 and A12-04 on native amd64 with pinned F1 and F2a builds",
+  "locks": {
+    "tests/f1/budgets.json": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+    "tests/f2a/budgets.json": "3631a7345a4ea007df159016625bc0d1b5eff17167beaad09c09eed9c4597ddd",
+    "tests/f3/budget.json": "3212d57ffb4c0b14682f3a5d0902b08ae9203367a558bab0533e67a3d77cf552"
+  },
+  "load": {
+    "initial_records": 10000,
+    "seed_text_bytes": 1024,
+    "payload_bytes": 1024,
+    "rejected_bytes": [
+      65536,
+      1048576
+    ],
+    "concurrency": [
+      1,
+      8,
+      32
+    ],
+    "repetitions": 3,
+    "warmup_requests": 32,
+    "measured_requests": 192,
+    "maximum_seconds": 60,
+    "throughput_accepted_per_second": 20,
+    "p95_ms": 250,
+    "p99_ms": 1000,
+    "burst": {
+      "concurrency": 32,
+      "p95_ms": 1000,
+      "p99_ms": 3000,
+      "minimum_accepted_per_wave": 1,
+      "allowed_reasons": [
+        "plugin.resource-limit",
+        "command.in-flight"
+      ],
+      "retry_repetitions": 1
+    },
+    "unexpected_errors": 0
+  },
+  "lifecycle": {
+    "active_seconds": 180,
+    "idle_seconds": 180,
+    "extended_linux_seconds": 1800,
+    "cycle_seconds": 15,
+    "cycles_per_period": 12,
+    "requests_per_cycle": 64,
+    "concurrency": 8,
+    "idle_sample_seconds": 10,
+    "activation_deadline_ms": 12000,
+    "shutdown_ms": 5000,
+    "peak_rss_kib": 262144,
+    "peak_handles": 256,
+    "max_disk_growth_mib": 512,
+    "idle_extra_handles": 8,
+    "max_idle_rss_mib_per_minute": 8,
+    "max_idle_disk_mib_per_minute": 4,
+    "max_idle_handles_per_minute": 2
+  }
+}

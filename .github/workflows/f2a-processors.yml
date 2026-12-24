@@ -24,7 +24,7 @@ permissions:
 jobs:
   windows-amd64:
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: current
@@ -94,6 +94,14 @@ jobs:
           if ($env:FONS_WINDOWS_TEST_USERNAME) {
             Remove-LocalUser -Name $env:FONS_WINDOWS_TEST_USERNAME -ErrorAction Stop
           }
+      - name: Measure native processor pressure, reactivation and idle resources
+        env:
+          FONS_WINDOWS_TEST_PASSWORD: ''
+          FONS_WINDOWS_TEST_USERNAME: ''
+        shell: pwsh
+        run: |
+          npm run verify:f3:processors:windows -- --f2a "$env:RUNNER_TEMP/f2a-windows-evidence" `
+            --out "$env:RUNNER_TEMP/f2a-windows-evidence/processor-load.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,0 +1,239 @@
+"""Recheck the recorded amd64 evidence against Git and the versioned budgets."""
+import argparse
+import hashlib
+import io
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import tarfile
+
+import jsonschema
+
+ROOT = Path(__file__).resolve().parents[1]
+F3 = runpy.run_path(str(ROOT / 'scripts/verify-f3.py'))
+F2 = F3['f2']
+LOAD = runpy.run_path(str(ROOT / 'tests/f3/processors.py'))
+check, read, sha = (F3[k] for k in ('check', 'read', 'sha'))
+BUDGET = read(F3['F3'])
+WEB = ROOT / 'tests/f2/web-v1.json'
+F1 = ROOT / 'tests/f1/budgets.json'
+
+
+def sources(commit):
+    """Read Git objects only. Never extract or run anything in the report."""
+    check(re.fullmatch('[a-f0-9]{40}', commit), 'candidate commit')
+    inputs = ['go.mod', 'go.sum', 'package.json', '.gitattributes', '.github/workflows',
+              'cmd', 'internal', 'sdk', 'web', 'examples', 'scripts', 'tests', 'docs/contracts',
+              'prototypes/f0/requirements.txt']
+    docs = ['docs/' + p + '.md' for p in ('implementation-plan', 'acceptance-spec',
+            'architecture-constraints', 'detailed-design/core', 'detailed-design/web',
+            'detailed-design/data-execution', 'f1-acceptance', 'f1-acceptance.zh-CN')]
+    raw = subprocess.check_output(['git', 'archive', '--format=tar', commit, '--', *inputs, *docs],
+                                  cwd=ROOT)
+    with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
+        hashes = {f.name: hashlib.sha256(archive.extractfile(f).read()).hexdigest()
+                  for f in archive if f.isfile()}
+    return hashes, {k:v for k,v in hashes.items() if k not in docs}
+
+
+def passed(result, required=()):
+    check(not result['skipped'] and len(result['passed']) == result['passed_including_subtests']
+          and result['required'] and set(required) <= set(result['required']) <= set(result['passed']),
+          'missing or skipped tests')
+
+
+def latency(row, thresholds):
+    check(row['errors'] == 0 and 0 < row['p50_ms'] <= row['p95_ms'] <= row['p99_ms']
+          and row['p95_ms'] <= thresholds['p95_ms'] and row['p99_ms'] <= thresholds['p99_ms'],
+          'latency or errors')
+
+
+def workspace(r, windows):
+    lock = read(WEB)
+    check(r['schema'] == 'fons.f2-report/v1' and r['web_v1_sha256'] == sha(WEB)
+          and r['budget_sha256'] == sha(ROOT / 'tests/f2/budget.json')
+          and r['artifacts'] == lock['artifacts'] and r['sdk_tests'] == lock['sdk_cases']
+          and set(r['browser']) == {'web', 'sqlite', 'postgres'}, 'F2 summary')
+    passed(r['unit'])
+    passed(r['browser_tests'], ['TestNativeBrowser/'+k for k in r['browser']])
+    for key, result in r['browser'].items():
+        F2['check_browser'](result, lock, key, r['system'])
+        check(result['passed'] and result['runtime'] == r['artifacts']['web'] and
+              all(result[k] == r['artifacts']['examples/web/'+k] for k in ('editor','inspector')), key)
+    if windows:
+        return
+    budget = read(ROOT / 'tests/f2/budget.json')['smoke']
+    plan = [(c,i+1) for c in budget['concurrency'] for i in range(budget['repetitions'])]
+    check(set(r['smoke']) == {'web','sqlite-local','postgres-local','sqlite-web','postgres-web'},
+          'incomplete load profiles')
+    for name, s in r['smoke'].items():
+        check(s['budget_sha256'] == r['budget_sha256'] and s['profile'] == name and s['passed']
+              and s['initial_records'] == budget['initial_records']
+              and s['committed'] == len(plan)*(budget['warmup_requests']+budget['measured_requests'])
+              and s['remaining_workers'] == 0 and s['shutdown_ms'] <= budget['shutdown_ms']
+              and 0 < s['peak_host_rss_bytes'] <= budget['peak_host_rss_mib'] << 20
+              and s['growth_bytes'] <= budget['disk_growth_mib'] << 20, name)
+        for (c,i), row in zip(plan, s['measured'], strict=True):
+            check((row['concurrency'], row['repetition']) == (c,i) and row['ops_per_second'] > 0
+                  and row['count'] == budget['measured_requests']
+                  and 0 < row['elapsed_s'] <= budget['max_run_seconds'], name)
+            latency(row, budget)
+        if name != 'web':
+            e = s['execution']
+            check(e['event_effects'] == str(s['committed']) and e['task_effects'] == '1'
+                  and e['worker_errors'] == e['active_tasks'] == '0', 'missing effects')
+
+
+def processors(folder, base, p, windows):
+    thresholds = read(F1)['thresholds']
+    work = read(F1)['workload']
+    check(p['budget_sha256'] == sha(ROOT / 'tests/f2a/budgets.json') and
+          p['recovery']['legacy_f2a_upgrade_and_rollback'] and p['recovery']['legacy_f2a_receipt_replayed']
+          and p['tests_passed_including_subtests'] >= len(p['required_tests']) > 0
+          and p['budget_runs'] == len(p['repeat_performance'])+1 >= 3, 'F2a summary')
+    sets = [p['performance'], *p['repeat_performance']]
+    for trial in sets:
+        check(trial['thresholds'] == thresholds and trial['workload'] == work and
+              trial['release_pins'] == sets[0]['release_pins'] and
+              set(trial['runs']) == set(LOAD['CHAIN']), 'processor profile')
+        for key, row in trial['runs'].items():
+            latency(row, thresholds)
+            check(row['passed'] and row['providers'] == LOAD['CHAIN'][key] and
+                  row['records'] == row['receipts'] == work['measured_commands']+work['warmup_commands']
+                  and row['max_rss_kib'] <= thresholds['max_rss_kib'] and
+                  row['throughput_per_second'] >= thresholds['throughput_per_second'], key)
+    if not windows:
+        path = folder / 'f1-metrics.json'
+        check(base['metrics_sha256'] == sha(path) and read(path)['passed'] and
+              read(path)['budgets_sha256'] == p['default_go_client']['budgets_sha256'] == sha(F1)
+              and len(p['default_go_client']['runs']) == 7, 'F1 metrics')
+        for row in [read(path), *p['default_go_client']['runs']]:
+            latency(row, thresholds)
+            check(row['max_rss_kib'] <= thresholds['max_rss_kib'] and
+                  row['throughput_per_second'] >= thresholds['throughput_per_second'], 'F1 budget')
+
+
+def recovery(folder, r, p, windows, extended, inputs):
+    old = read(ROOT / 'docs/evidence/f2/amd64-20261223' / (folder.name+'.json'))
+    locks = {k:v for k,v in inputs.items() if k.endswith('/package-lock.json') or k in ('go.mod','go.sum')}
+    check(r['schema'] == 'fons.f3-report/v1' and r['mode'] == ('extended' if extended else 'standard')
+          and r['budget_sha256'] == sha(F3['F3']) and r['backup_contract_sha256'] == sha(F3['SCHEMA'])
+          and r['previous'] == BUDGET['previous'] == old['commit']
+          and r['binaries']['default'] == p['binaries']['default'] == old['binaries']['default']
+          and r['binaries']['previous']['sha256'] == old['binaries']['full']['sha256']
+          and r['binaries']['full']['sha256'] == p['binaries']['full']['sha256']
+          and all(r[k] == p[k] for k in ('arch','go','system','services','specifications','sources_sha256'))
+          and r['dependency_locks'] == locks and r['f2_sha256'] == sha(folder/'f2.json'), 'recovery inputs')
+    expected = {k + ('-extended' if extended else '') for k in ('sqlite','postgres')}
+    check(set(r['lifecycles']) == expected, 'missing lifecycle')
+    for key, row in r['lifecycles'].items():
+        F3['check_life'](row, key, BUDGET, extended, windows)
+    if extended:
+        return
+    passed(r['maintenance'], F3['cases'](windows)[1])
+    passed(r['cli'], ['TestNativeUpgrade/sqlite','TestNativeUpgrade/postgres'] +
+           ([] if windows else ['TestNativeSignal']))
+    F3['check_queue'](r['pressure'], BUDGET['queue'])
+    F3['check_stop'](r['shutdown'], windows)
+    validator = jsonschema.Draft202012Validator(read(F3['SCHEMA']), format_checker=jsonschema.FormatChecker())
+    for driver in ('sqlite','postgres'):
+        F3['check_upgrade'](r['upgrade'][driver], folder, driver, windows, r['binaries'], validator)
+
+
+def platform(folder, commit, original, inputs):
+    system = folder.name
+    windows = system == 'windows'
+    native = 'win32' if windows else 'linux'
+    go = 'go version go' + BUDGET['platform']['go'] + ' ' + system + '/amd64'
+    base, proc, app = (read(folder / (k+'.json')) for k in ('f1','f2a','f2'))
+    check(base['base_commit'] == commit and not base['dirty'] and base['environment']['os'] == native
+          and base['environment']['go'] == go and base['sources'] and
+          all(original[k] == v for k,v in base['sources'].items()) and base['tests']['passed'] > 0
+          and base['tests']['skipped'] == base['tests']['failed'] == 0, 'default Host')
+    check(proc['system'] == native and proc['sources_sha256'] == sha(folder.parent/'processor-sources.json')
+          and app['system'] == system and app['sources_sha256'] == sha(folder.parent/'sources.json')
+          and all(original['docs/'+p] == v for p,v in app['specifications'].items())
+          and all(proc['binaries']['default'][k] == app['binaries']['default'][k]
+                  for k in ('bytes','sha256','packages_sha256')), 'source or binary mismatch')
+    processors(folder, base, proc, windows)
+    workspace(app, windows)
+    reports = [base, proc, app]
+    for extended in ([False] if windows else [False, True]):
+        suffix = '-extended.json' if extended else '.json'
+        load, restore = (read(folder / (k+suffix)) for k in ('processors','f3'))
+        check(load['f2a_sha256'] == sha(folder/'f2a.json') and load['system'] == system
+              and load['mode'] == ('extended' if extended else 'short')
+              and load['release_pins'] == proc['performance']['release_pins']
+              and all(load[k] == proc[k] for k in ('sources_sha256','go','binaries')), 'processor inputs')
+        LOAD['validate'](load)
+        recovery(folder, restore, app, windows, extended, inputs)
+        reports.extend([load, restore])
+    for r in reports:
+        check(r['verdict'] == 'passed' and (r is base or (r['commit'] == commit and r['go'] == go))
+              and all(cmd['exit_code'] == 0 for cmd in r.get('commands', [])), 'candidate or command')
+    return proc['performance']['release_pins']
+
+
+def negative_checks(folder, inputs):
+    # Exercise inner validators as well as file hashes. Each test gets a fresh
+    # document from disk. All mutations remain in memory.
+    cases = [
+        ('processors.json', ('profiles','builtin','requests',0,'wave_accepted'), []),
+        ('processors.json', ('profiles','single','requests',-1,'retried'), -1),
+        ('processors.json', ('profiles','pipeline','oversized','65536'), 'other'),
+        ('processors-extended.json', ('profiles','pipeline','lifecycle','idle',2,'peak_kib'), 0),
+        ('processors-extended.json', ('profiles','pipeline','lifecycle','unique_generations'), 1),
+        ('f2.json', ('browser','web','notification','p95_ms'), 0),
+        ('f2.json', ('smoke','sqlite-local','measured',0,'errors'), 1),
+        ('f3.json', ('pressure',0,'remaining'), 1),
+        ('f3.json', ('shutdown','task_effects'), '2'),
+        ('f3.json', ('upgrade','postgres','manifest_v1'), 'sha256:'+'0'*64),
+        ('f3-extended.json', ('lifecycles','sqlite-extended','idle_growth_per_minute','rss_mib'), -999),
+        ('f3-extended.json', ('lifecycles','postgres-extended','after_cleanup','records'), 1),
+    ]
+    for name, keys, bad in cases:
+        doc = read(folder/name)
+        parent = doc
+        for key in keys[:-1]:
+            parent = parent[key]
+        check(parent[keys[-1]] != bad, 'negative control unchanged')
+        parent[keys[-1]] = bad
+        try:
+            if name.startswith('processors'):
+                LOAD['validate'](doc)
+            elif name == 'f2.json':
+                workspace(doc, False)
+            else:
+                recovery(folder, doc, read(folder/'f2.json'), False, 'extended' in name, inputs)
+        except (AssertionError, ValueError):
+            continue
+        raise AssertionError(f'accepted changed {name} field {keys}')
+    print('Rejected', len(cases), 'altered reports')
+
+
+def review(folder, test_rejections=False):
+    index = read(folder/'index.json')
+    check(index['schema'] == 'fons.f3-evidence/v1' and not any(
+          p.is_symlink() for p in folder.rglob('*')), 'invalid evidence directory')
+    files = {p.relative_to(folder).as_posix():sha(p) for p in folder.rglob('*') if
+             p.is_file() and p != folder/'index.json'}
+    check(files == index['sha256'], 'changed file inventory')
+    commit = index['candidate']
+    original, inputs = sources(commit)
+    check(read(folder/'sources.json') == inputs == F2['source_index']() and
+          read(folder/'processor-sources.json') == LOAD['F2A']['source_index'](),
+          'use the measured code revision for review')
+    pins = [platform(folder/system, commit, original, inputs) for system in ('linux','windows')]
+    check(pins[0] == pins[1], 'guest pins differ')
+    if test_rejections:
+        negative_checks(folder/'linux', inputs)
+    print('Rechecked', len(files), 'files for', commit, 'on linux/amd64 and windows/amd64')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('folder', type=Path, help='F3 evidence directory with index.json')
+    parser.add_argument('--test-rejections', action='store_true', help='also reject altered copies in memory')
+    args = parser.parse_args()
+    review(args.folder.resolve(), args.test_rejections)
