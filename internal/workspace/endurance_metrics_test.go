@@ -83,6 +83,7 @@ type trial struct {
 	stream   string
 	active   *core.Domain
 	cycleUS  [][]int64
+	clock    requestClock
 }
 
 func profile(t *testing.T, driver string) *trial {
@@ -109,7 +110,11 @@ func profile(t *testing.T, driver string) *trial {
 		s.name += "-extended"
 		l.Active, l.Idle = l.Extended, l.Extended
 	}
-	s.result = args{"passed": false, "profile": s.name, "budget_digest": rec.Digest(raw), "started_at": timestamp(), "active_seconds": l.Active, "idle_seconds": l.Idle, "measurement": "Host and HTTP driver in one native Go test process"}
+	s.clock = nativeRequestClock()
+	if s.clock.Frequency <= 1000 || s.clock.now() < 0 {
+		t.Fatal("invalid request clock")
+	}
+	s.result = args{"request_clock": s.clock, "passed": false, "profile": s.name, "budget_digest": rec.Digest(raw), "started_at": timestamp(), "active_seconds": l.Active, "idle_seconds": l.Idle, "measurement": "Host and HTTP driver in one native Go test process"}
 	dir := os.Getenv("FONS_F3_REPORT")
 	if !filepath.IsAbs(dir) {
 		t.Fatal("missing F3 report directory")

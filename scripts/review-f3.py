@@ -192,6 +192,8 @@ def negative_checks(folder, inputs):
         ('processors-extended.json', ('profiles','pipeline','lifecycle','unique_generations'), 1),
         ('f2.json', ('browser','web','notification','p95_ms'), 0),
         ('f2.json', ('smoke','sqlite-local','measured',0,'errors'), 1),
+        ('f3.json', ('lifecycles','sqlite','request_clock','source'), 'unknown'),
+        ('f3-extended.json', ('lifecycles','postgres-extended','request_clock','ticks_per_second'), 1000),
         ('f3.json', ('lifecycles','sqlite','cycle_us'), []),
         ('f3.json', ('lifecycles','postgres','cycle_us',0,0), 0),
         ('f3-extended.json', ('lifecycles','sqlite-extended','cycle_us',0,0), 1000001),

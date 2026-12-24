@@ -29,7 +29,7 @@ COMMON = {
     'TestMaintenanceSQLite','TestMaintenancePostgres','TestRecoveryManifestFailures','TestRecoveryWebBindings',
     'TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
     'TestInterruptedRecovery','TestRecoveryReceiptHistory','TestOwnerPurge','TestPurgeDependencies','TestJointRecoverySQL','TestRecoveryHistoricalRetirement',
-    'TestStopBarrier','TestStopPrimaryLoss','TestStopLateReadDeadline','TestNativeAdmissionRecovery','TestBoundedApplicationPlans'
+    'TestNativeRequestClock','TestStopBarrier','TestStopPrimaryLoss','TestStopLateReadDeadline','TestNativeAdmissionRecovery','TestBoundedApplicationPlans'
 }
 REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintenance',
          'TestFactSnapshotEscapedBoundary'}
@@ -70,11 +70,11 @@ def maintenance_evidence(log, required, windows):
         if event['Action']!='output' or 'Test' not in event:
             continue
         body=event['Output'].strip().partition('.go:')[2].partition(': ')[2]
-        if body.startswith(('A10 allocation ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
+        if body.startswith(('A12 clock ','A10 allocation ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
                             'PostgreSQL snapshot ','primary=')):
             messages.append(body)
             result['observations'].append(dict(test=event['Test'],time=event['Time'],result=body))
-    for prefix,count in [('A10 allocation ',2),('A12 idle ',2),('A10 handoff ',6),('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
+    for prefix,count in [('A12 clock ',1),('A10 allocation ',2),('A12 idle ',2),('A10 handoff ',6),('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
                          ('WAL snapshot ',1),('PostgreSQL snapshot ',1),('primary=',2 if windows else 4)]:
         check(sum(m.startswith(prefix) for m in messages)==count, 'missing observations '+prefix)
     return result
@@ -171,6 +171,10 @@ def check_life(r, name, budget, extended, windows):
           'lifecycle identity')
     check(r['cycles']>=duration*1000/l['cycle_ms']*l['minimum_cycles_fraction'] and
           r['initial_drain_ms']<=l['backlog_deadline_seconds']*1000,'lifecycle progress')
+    clock=r.get('request_clock',{})
+    check(clock.get('source')==('QueryPerformanceCounter' if windows else 'time.Since')
+          and type(clock.get('ticks_per_second')) is int and clock['ticks_per_second']>1000
+          and (windows or clock['ticks_per_second']==1_000_000_000), 'request clock')
     # Each row is one complete eight-client tick. Batch percentiles use
     # nearest rank, including when p95 and p99 both select the maximum.
     groups,writes=r['cycle_us'],l['writes_per_cycle']

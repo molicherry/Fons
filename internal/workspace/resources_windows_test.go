@@ -3,10 +3,24 @@
 package workspace
 
 import (
-	"golang.org/x/sys/windows"
 	"testing"
 	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
+
+func nativeRequestClock() requestClock {
+	kernel := windows.NewLazySystemDLL("kernel32.dll")
+	counter := kernel.NewProc("QueryPerformanceCounter")
+	read := func(p *windows.LazyProc) int64 {
+		var value int64
+		if ok, _, _ := p.Call(uintptr(unsafe.Pointer(&value))); ok == 0 {
+			return -1
+		}
+		return value
+	}
+	return requestClock{Source: "QueryPerformanceCounter", Frequency: read(kernel.NewProc("QueryPerformanceFrequency")), now: func() int64 { return read(counter) }}
+}
 
 var processMemory = windows.NewLazySystemDLL("psapi.dll").NewProc("GetProcessMemoryInfo")
 var processHandles = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetProcessHandleCount")

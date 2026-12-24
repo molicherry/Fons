@@ -128,7 +128,7 @@ func (w *webTrial) batch(prefix string, concurrency, count int) args {
 	failures := make([]error, count)
 	var wg sync.WaitGroup
 	work := make(chan int)
-	start := time.Now()
+	start := w.clock.now()
 	for range concurrency {
 		wg.Go(func() {
 			for i := range work {
@@ -137,13 +137,15 @@ func (w *webTrial) batch(prefix string, concurrency, count int) args {
 					continue
 				}
 				id := fmt.Sprintf("%s-%d", prefix, i)
-				began := time.Now()
+				began := w.clock.now()
 				code, e := w.write(t.Context(), id, text)
-				delays[i] = time.Since(began).Microseconds()
+				delays[i] = w.clock.elapsed(began).Microseconds()
 				if e != nil {
 					failures[i] = e
 				} else if code != 200 {
 					failures[i] = fmt.Errorf("HTTP %d", code)
+				} else if delays[i] <= 0 {
+					failures[i] = errors.New("invalid request interval")
 				}
 			}
 		})
@@ -153,7 +155,10 @@ func (w *webTrial) batch(prefix string, concurrency, count int) args {
 	}
 	close(work)
 	wg.Wait()
-	elapsed := time.Since(start)
+	elapsed := w.clock.elapsed(start)
+	if elapsed <= 0 {
+		t.Fatal("invalid batch interval")
+	}
 	bad := 0
 	var first error
 	for _, e := range failures {

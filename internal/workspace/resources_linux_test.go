@@ -7,7 +7,13 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
+
+func nativeRequestClock() requestClock {
+	origin := time.Now()
+	return requestClock{Source: "time.Since", Frequency: int64(time.Second), now: func() int64 { return time.Since(origin).Nanoseconds() }}
+}
 
 func processUsage(t *testing.T) (rss, peak, handles int64) {
 	t.Helper()
