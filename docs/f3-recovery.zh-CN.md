@@ -6,7 +6,7 @@
 
 ## 准备维护窗口
 
-用 Go 1.26.0 构建。新 Host 必须包含使用中的全部能力。恢复工具始终带两类可选能力的清单，仅在本地运行，不接受网络请求，也不会执行指定的源程序。
+用 Go 1.26.0 构建。新 Host 必须包含使用中的全部能力。恢复工具始终带两类可选能力的清单，仅在本地运行，不接受网络请求，也不会执行指定的源程序。 Windows 上，初始化、发布、运行、备份和恢复对应 Web 根目录须使用同一专用账户。Linux 上使用同一所有者和私有目录。参见[账户与停机核对清单](f2-workspace.zh-CN.md#shutdown)。
 
 ```bash
 go build -trimpath -tags fons_web,fons_data -o fons-workspace ./cmd/fons-workspace

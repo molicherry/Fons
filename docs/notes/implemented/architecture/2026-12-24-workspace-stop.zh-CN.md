@@ -20,7 +20,7 @@ Status: implemented
 
 ## Verification
 
-[Linux 真实进程用例](../../../../tests/f3/signal_linux_test.go)在两个数据库会话等待锁、HTTP 和本地帧未完整时接收 SIGTERM。一次原生试跑耗时 15 毫秒。重启保留修订 1，重放仅推进到修订 2，任务保持一次效果。两种主库注入 50 毫秒超时后仍保持互斥。PostgreSQL 所有者会话丢失产生脱敏诊断。取消后清除读期限曾可能延长排空，现用确定性的 net.Pipe 回归验证读取仍中断且写入可确认停机。Windows 服务和测试程序已交叉编译并通过对应 vet 检查，SCM 原生验证单独记录。
+[Linux 真实进程用例](../../../../tests/f3/signal_linux_test.go)在两个数据库会话等待锁、HTTP 和本地帧未完整时接收 SIGTERM。一次原生试跑耗时 15 毫秒。重启保留修订 1，重放仅推进到修订 2，任务保持一次效果。两种主库注入 50 毫秒超时后仍保持互斥。PostgreSQL 所有者会话丢失产生脱敏诊断。取消后清除读期限曾可能延长排空，现用确定性的 net.Pipe 回归验证读取仍中断且写入可确认停机。[Windows Server 2022 第 51488017783 次运行](https://github.com/molicherry/Fons/actions/runs/51488017783)使用服务实际身份完成初始化和复核。SCM 在 Web 服务繁忙和重启后两次停机分别耗时 150 和 25 毫秒。另一身份被拒绝访问。每次停机后锁和端口均已释放，事件和任务各生效一次。
 
 ## Consequences
 

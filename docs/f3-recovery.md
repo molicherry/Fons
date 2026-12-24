@@ -6,7 +6,7 @@ Use this offline utility with a [workspace](f2-workspace.md). Keep a separate co
 
 ## Prepare the maintenance window
 
-Build with Go 1.26.0. The new Host must include every feature in use. The recovery utility always includes both optional inventories. It runs locally, accepts no network requests and never executes the nominated source binary.
+Build with Go 1.26.0. The new Host must include every feature in use. The recovery utility always includes both optional inventories. It runs locally, accepts no network requests and never executes the nominated source binary. On Windows use the same dedicated account to initialize, publish, serve, back up and restore the corresponding Web root. On Linux use the same owner and private directories. See the [account and shutdown checklist](f2-workspace.md#shutdown).
 
 ```bash
 go build -trimpath -tags fons_web,fons_data -o fons-workspace ./cmd/fons-workspace

@@ -15,6 +15,8 @@ See [coordinated backup, isolated restore and rollback](f3-recovery.md) before m
 | `go build -tags fons_web ./cmd/fons-workspace` | F2b Web on SQLite |
 | `go build -tags fons_data ./cmd/fons-workspace` | F2c headless with optional services |
 | `go build -tags 'fons_data fons_web' ./cmd/fons-workspace` | Web and data in one workspace |
+| `go build -tags 'fons_data fons_web fons_recovery' ./cmd/fons-recovery` | Separate [offline recovery](f3-recovery.md) utility |
+| `go build -tags 'fons_data fons_web fons_service' ./cmd/fons-service` | Optional Windows SCM entry point |
 
 Use a fresh private directory per workspace. Keep the database, workspace.json, web directory and all configured stores together. F2a recovery recognizes only its own SQLite and processor inventory. Never point it at workspace storage. The workspace uses the built-in transformation and has no Wasm loader. A Web build starts no listener unless a runtime is configured. Sources, events, tasks, cache and facts are individually opt-in.
 
@@ -207,4 +209,28 @@ On source loss, restore connectivity and use `source.refresh` with `source_id`. 
 {"operation_id":"op.a","key":"fact","expected_revision":"0","value":{"name":"oak"}}
 ```
 
-This limited profile permits 4,096 objects, 4 KiB per JSON input and 32,768 permanent receipts. There is no automatic pruning. Plan capacity before enabling it. The tested loss budget is zero acknowledged writes under process termination followed by intact AOF replay on the same disk. Host power loss, damaged media, cluster failover and coordinated multi-store restore remain outside this promise. Keep maintainers and backups independent of the live Host.
+This limited profile permits 4,096 objects, 4 KiB per JSON input and 32,768 permanent receipts. There is no automatic pruning. Plan capacity before enabling it. Linux process termination followed by intact AOF replay on the same disk lost zero acknowledged writes. Use the [offline procedure](f3-recovery.md) to restore a complete combination into empty targets. Host power loss, damaged media and cluster failover remain outside this evidence. Keep maintenance privileges and backups independent of the live Host.
+
+<a id="shutdown"></a>
+
+## Shutdown and recovery checks
+
+A local `stop`, Linux SIGTERM, Ctrl+C or a Windows service stop closes admission and scheduling. The Host drains local requests, HTTP and workers against a shared five-second deadline. It checks the primary and closes the pools before releasing the instance lock. Incomplete reads are interrupted. The local `stop` reply acknowledges the request. Wait for the process or SCM to finish and check its exit status before backup or takeover.
+
+If a write cannot be confirmed or the deadline expires, keep other writers fenced. A blocked driver may retain the lock until it returns or the process exits. The first unresolved shutdown may create `shutdown.pending.json` beside `workspace.json`. The file contains a reason, epoch, timestamp and `primary_commit_confirmed=false`. The next `status` reports `shutdown_diagnostic=true` while the file is present or cannot be inspected. A disk failure may also prevent recording the notice.
+
+Preserve the original files. Check the authoritative storage identity and owner, command receipts, task attempts, event acknowledgements and independent targets before resuming. Query by the original operation ID. Archive the diagnostic after reconciliation so a future incident can record its own evidence. Never use absence of the file as proof of a commit or delete a held lock file.
+
+## Optional Windows service
+
+The Windows-only `fons-service` uses the same workspace with `fons_service` plus `fons_data`, `fons_web` or both. Building it does not install a service. Use a private local NTFS directory and a dedicated low-privilege identity with service logon rights. Give it read and execute access to a separately protected executable and write access only to its own state. Initialize with `fons-workspace init` under that account before registration. Run management calls as the same identity. Provision required connection variables through the deployment environment and keep secrets out of the service command line.
+
+The SCM binary path can take this form. The registered name and `-name` must match. The service accepts an absolute, clean root and a loopback address. Choose a fixed free port for a Web workspace.
+
+```text
+"C:\Fons\bin\fons-service.exe" -name FonsWorkspace -root "C:\Fons\state" -listen 127.0.0.1:8173
+```
+
+Use SCM to start and stop the registered service. Running status follows primary readiness. Inspect the service-specific exit code when Windows reports 1066. Codes 10–12 indicate access, missing files or invalid readiness. Codes 20–29 cover configuration, ownership, migrations, listener, artifacts and other workspace errors. Codes 30–32 identify a stop timeout, an unconfirmed outcome or a diagnostic write failure. Code 40 denotes a database driver error and 1 is unclassified. No error text or credentials are sent to SCM.
+
+Web publication verifies the current user SID and an exact protected directory ACL for that user and SYSTEM. A service SID added to a different account's artifact tree breaks the deployment contract. Do not recursively change that ACL. The [native test](../internal/workspace/service_windows_test.go) uses LocalService only on a disposable runner. On a shared machine other services under LocalService have the same user identity and would share the management trust boundary.

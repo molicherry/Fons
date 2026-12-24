@@ -15,6 +15,8 @@
 | `go build -tags fons_web ./cmd/fons-workspace` | F2b Web 与 SQLite |
 | `go build -tags fons_data ./cmd/fons-workspace` | F2c 无界面程序与可选服务 |
 | `go build -tags 'fons_data fons_web' ./cmd/fons-workspace` | 同一工作区的 Web 和数据能力 |
+| `go build -tags 'fons_data fons_web fons_recovery' ./cmd/fons-recovery` | 独立的[离线恢复](f3-recovery.zh-CN.md)工具 |
+| `go build -tags 'fons_data fons_web fons_service' ./cmd/fons-service` | 可选的 Windows SCM 入口 |
 
 每个工作区使用新的私有目录。数据库、workspace.json、web 目录和所有已配置存储作为一个整体管理。F2a 恢复工具只识别其 SQLite 和处理器清单，禁止用于工作区。工作区使用内置转换器，不加载 Wasm。编译了 Web 也要配置运行时才会监听。本机按需分别开启命名源、事件、任务、缓存和事实。
 
@@ -207,4 +209,28 @@ printf 'Workspace retained in %s\n' "$root"
 {"operation_id":"op.a","key":"fact","expected_revision":"0","value":{"name":"oak"}}
 ```
 
-此受限配置允许 4,096 个对象，单个 JSON 输入最多 4 KiB，永久保留的回执最多 32,768 条，不自动清理。启用前规划容量。已验证的丢失预算为进程中止后在同一磁盘完整重放 AOF 时，已确认写入丢失零条。宿主断电、介质损坏、集群故障转移和多存储协同恢复尚未覆盖。维护权限和备份应独立于运行中的宿主。
+此受限配置允许 4,096 个对象，单个 JSON 输入最多 4 KiB，永久保留的回执最多 32,768 条，不自动清理。启用前规划容量。Linux 进程中止后在同一磁盘完整重放 AOF，已确认写入丢失零条。要把完整组合恢复到全新目标，请使用[离线流程](f3-recovery.zh-CN.md)。目前证据未覆盖宿主断电、介质损坏和集群故障转移。维护权限和备份应独立于运行中的宿主。
+
+<a id="shutdown"></a>
+
+## 停机与恢复核对
+
+本机 `stop`、Linux SIGTERM、Ctrl+C 或 Windows 服务停止会关闭请求准入及调度。Host 在同一五秒期限内排空本机请求、HTTP 和后台工作，核对主库、关闭连接池后才释放实例锁，未读完的请求会被中断。本机 `stop` 回复表示已接收请求。备份或接管前，等待进程或 SCM 停止并检查退出状态。
+
+写入无法确认或超过期限时，继续隔离其他写入者。被阻塞的驱动可能一直持锁到调用返回或进程结束。第一次未解决的停机可能在 `workspace.json` 旁生成 `shutdown.pending.json`，记录原因、代际、时间和 `primary_commit_confirmed=false`。只要文件仍在或无法检查，下次 `status` 就会返回 `shutdown_diagnostic=true`。磁盘故障也可能导致提示无法落盘。
+
+保留原始文件。恢复前核对权威存储身份和所有者、命令回执、任务尝试、事件确认及独立目标。用原操作 ID 查询。完成对账后将诊断文件归档，以便后续异常记录自己的证据。不能用文件缺失证明已提交，也禁止删除持有中的锁文件。
+
+## 可选 Windows 服务
+
+仅 Windows 上提供 `fons-service`，使用同一工作区，构建需 `fons_service` 加上 `fons_data`、`fons_web` 或两者。构建不会安装服务。使用本地 NTFS 私有目录以及具备服务登录权的专用低权限账户。对独立保护的可执行文件仅授予读取和执行权限，写权限限于自身状态目录。注册前以该账户运行 `fons-workspace init`，本机管理调用也使用该身份。所需连接变量由部署环境提供，服务命令行中不得包含密钥。
+
+SCM 的二进制路径可按下例设置。注册名必须与 `-name` 相同。服务使用规范化的绝对根目录及回环地址。Web 工作区选择固定的可用端口。
+
+```text
+"C:\Fons\bin\fons-service.exe" -name FonsWorkspace -root "C:\Fons\state" -listen 127.0.0.1:8173
+```
+
+通过 SCM 启动和停止已注册服务。主库就绪后才报告运行。Windows 报 1066 时查看服务专用退出码。10–12 表示访问受限、文件缺失或就绪信息无效。20–29 涵盖配置、所有权、迁移、监听、制品及其他工作区错误。30–32 分别指停机超时、结果未确认和诊断写入失败。40 代表数据库驱动错误，1 代表未分类。不会向 SCM 传递原始报错或凭据。
+
+Web 发布要求当前用户 SID 与目录所有者匹配，受保护的目录 ACL 只含该用户和 SYSTEM。对其他账户创建的制品树追加服务 SID 会违反部署约定。不要递归更改此 ACL。[原生测试](../internal/workspace/service_windows_test.go)只在一次性运行器上使用 LocalService。在共享机器上，其他 LocalService 服务具有相同的用户身份，会共用管理信任边界。
