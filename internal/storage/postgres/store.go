@@ -128,7 +128,14 @@ func open(ctx context.Context, dsn string, own storage.Ownership, expected strin
 	if err != nil {
 		return nil, err
 	}
-	s := &Store{db: stdlib.OpenDB(*cfg), own: next, table: table, permit: make(chan struct{}, 1), stopped: make(chan struct{}), done: make(chan struct{})}
+	// The keeper above uses explicit execution. Only fresh application
+	// connections cache the bounded set of parameterized repository calls.
+	pool := cfg.Copy()
+	if pool.StatementCacheCapacity > 0 {
+		pool.StatementCacheCapacity = min(pool.StatementCacheCapacity, 128)
+		pool.DefaultQueryExecMode = pgx.QueryExecModeCacheStatement
+	}
+	s := &Store{db: stdlib.OpenDB(*pool), own: next, table: table, permit: make(chan struct{}, 1), stopped: make(chan struct{}), done: make(chan struct{})}
 	s.db.SetMaxOpenConns(maxConnections)
 	s.db.SetMaxIdleConns(maxConnections)
 	if primary {

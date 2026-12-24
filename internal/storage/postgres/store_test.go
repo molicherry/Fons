@@ -6,8 +6,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
+	"net/url"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -64,6 +66,50 @@ func awaitRelease(t *testing.T, c *pgx.Conn) {
 		time.Sleep(5 * time.Millisecond)
 	}
 }
+func TestBoundedApplicationPlans(t *testing.T) {
+	for _, tc := range []struct{ requested, bound int }{{512, 128}, {4, 4}, {0, 0}} {
+		t.Run(fmt.Sprint(tc.requested), func(t *testing.T) {
+			ctx := t.Context()
+			u, err := url.Parse(pgtest.Postgres(t))
+			if err != nil {
+				t.Fatal("fixture URL")
+			}
+			params := u.Query()
+			params.Set("statement_cache_capacity", fmt.Sprint(tc.requested))
+			u.RawQuery = params.Encode()
+			s := primary(t, u.String(), true)
+			if s.keeper.Config().DefaultQueryExecMode != pgx.QueryExecModeExec {
+				t.Fatal("dedicated session must not use the application cache")
+			}
+			// Pin a physical connection. Inspect the actual server-side
+			// statements after more distinct queries than fit in the cache.
+			conn, err := s.db.Conn(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer conn.Close()
+			for i := range 144 {
+				var v int
+				if err := conn.QueryRowContext(ctx, fmt.Sprintf("SELECT $1::integer AS plan_%d", i), i).Scan(&v); err != nil || v != i {
+					t.Fatal(err, v)
+				}
+			}
+			var count int
+			for range 2 { // pgx deallocates evicted statements on the next call
+				if err := conn.QueryRowContext(ctx, "SELECT count(*) FROM pg_prepared_statements").Scan(&count); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if count != tc.bound {
+				t.Fatalf("prepared statements got %d want %d", count, tc.bound)
+			}
+			if err = s.Verify(ctx); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
 func TestPrimaryHandover(t *testing.T) {
 	dsn := pgtest.Postgres(t)
 	h1 := primary(t, dsn, true)
