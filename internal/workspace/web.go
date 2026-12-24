@@ -108,7 +108,7 @@ func (h *Host) serveWeb(ctx context.Context, done chan<- error) {
 	}
 	h.web.http.BaseContext = func(net.Listener) context.Context { return ctx }
 	go func() {
-		err := h.web.http.Serve(h.web.listener)
+		err := h.web.http.Serve(drainingListener{h.web.listener, ctx})
 		if errors.Is(err, http.ErrServerClosed) {
 			err = nil
 		}

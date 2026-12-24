@@ -211,13 +211,13 @@ func Serve(ctx context.Context, root, listen string, out io.Writer) error {
 	if e != nil {
 		return normalize(e)
 	}
-	defer h.close()
 	h.stop = cancel
 	l, e := h.lock.Listen()
 	if e != nil {
+		h.close()
 		return e
 	}
-	controlServer := controlwire.NewServer(l, h.handle)
+	controlServer := controlwire.NewServer(drainingListener{l, ctx}, h.handle)
 	done := make(chan error, 3)
 	go func() { done <- controlServer.Serve(ctx) }()
 	h.serveWeb(ctx, done)
@@ -229,10 +229,5 @@ func Serve(ctx context.Context, root, listen string, out io.Writer) error {
 		}
 	}
 	cancel()
-	drain, stop := context.WithTimeout(context.Background(), 5*time.Second)
-	defer stop()
-	controlErr := controlServer.Close(drain)
-	webErr := h.drainWeb(drain)
-	<-workers
-	return errors.Join(e, controlErr, webErr)
+	return errors.Join(e, h.shutdown(controlServer, workers, 5*time.Second))
 }

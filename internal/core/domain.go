@@ -57,6 +57,16 @@ func NewAdmission(primary storage.Database) *Admission {
 }
 func (a *Admission) Block() { a.blocked.Store(true) }
 
+// WaitStopped closes admission permanently and waits for callbacks which
+// already hold the shared or exclusive gate. A deadline may be reported to
+// the caller earlier, but the Host must keep its lock until this returns.
+func (a *Admission) WaitStopped() {
+	a.Block()
+	if a.gate.Lock(context.Background()) == nil {
+		a.gate.Unlock()
+	}
+}
+
 func (a *Admission) verify(ctx context.Context) error {
 	if a.blocked.Load() {
 		return fault.New("OWNERSHIP_LOST", "source.host-blocked")

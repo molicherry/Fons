@@ -5,6 +5,8 @@ package workspace
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -21,6 +23,9 @@ func decode(raw json.RawMessage, value any) error {
 }
 func (h *Host) status(ctx context.Context) map[string]any {
 	result := map[string]any{"app_id": h.config.App, "primary": h.config.Driver, "storage_identity": h.config.StorageID, "host_epoch": h.raw.Ownership().HostEpoch, "web": h.webAddress(), "sources": h.config.Sources, "events": h.config.Events, "tasks": h.config.Tasks, "cache": h.config.Cache, "facts": h.config.Facts}
+	if _, e := os.Lstat(filepath.Join(h.root, diagnosticName)); !os.IsNotExist(e) {
+		result["shutdown_diagnostic"] = true
+	}
 	if e := h.primary.Check(ctx); e != nil {
 		result["primary_ready"] = false
 		result["error_code"] = fault.Public(e).Code
