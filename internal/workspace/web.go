@@ -30,18 +30,32 @@ type webServices struct {
 	listener net.Listener
 }
 
-func (h *Host) startWeb(ctx context.Context, address string, init bool) error {
+func webProfile() react.Profile {
 	version := headless.ContractVersion
-	profile := react.Profile{APIs: map[string]string{queryID: version, headless.CommandID: version}, Slots: map[string]react.Slot{
+	return react.Profile{APIs: map[string]string{queryID: version, headless.CommandID: version}, Slots: map[string]react.Slot{
 		"workspace.editor":    {Version: version, APIs: []string{queryID, headless.CommandID}},
 		"workspace.inspector": {Version: version, APIs: []string{queryID}},
 	}}
+}
+func (h *Host) startWeb(ctx context.Context, address string, init bool) error {
 	v := h.config
-	m, e := react.Open(ctx, h.gate, h.primary, profile, filepath.Join(h.root, "web"), v.RuntimeDir, v.RuntimePin)
+	version := headless.ContractVersion
+	m, e := react.Open(ctx, h.gate, h.primary, webProfile(), filepath.Join(h.root, "web"), v.RuntimeDir, v.RuntimePin)
 	if e != nil {
 		return e
 	}
 	h.web.manager = m
+	if v.RecoveryLineage != "" {
+		releases, err := m.Status(ctx)
+		if err != nil {
+			return err
+		}
+		for _, r := range releases {
+			if r.State == "blocked" {
+				return unavailable("recovery.artifact")
+			}
+		}
+	}
 	if init {
 		return nil
 	}

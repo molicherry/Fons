@@ -27,12 +27,26 @@ type Summary struct {
 var taskID = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 func (q Queue) List(ctx context.Context, after string) ([]Summary, error) {
+	return q.list(ctx, after, false)
+}
+
+// ListLocal is the restricted operator view. Filter before LIMIT so that
+// foreign histories cannot disclose their data or consume the page.
+func (q Queue) ListLocal(ctx context.Context, after string) ([]Summary, error) {
+	return q.list(ctx, after, true)
+}
+
+func (q Queue) list(ctx context.Context, after string, local bool) ([]Summary, error) {
 	if after != "" && !taskID.MatchString(after) {
 		return nil, fault.New("INVALID_ARGUMENT", "task.cursor")
 	}
 	page := make([]Summary, 0, ex.Batch)
 	err := q.Source.Read(ctx, func(c context.Context, tx storage.Tx) error {
-		rs, err := tx.Query(c, "SELECT "+fields+" FROM tasks WHERE app_id=? AND task_id>? ORDER BY task_id LIMIT 64", q.Source.AppID(), after)
+		stmt := "SELECT " + fields + " FROM tasks WHERE app_id=? AND task_id>?"
+		if local {
+			stmt += " AND recovery_policy='idempotent_retry'"
+		}
+		rs, err := tx.Query(c, stmt+" ORDER BY task_id LIMIT 64", q.Source.AppID(), after)
 		if err != nil {
 			return err
 		}

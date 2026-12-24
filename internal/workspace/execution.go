@@ -216,6 +216,7 @@ func (h *Host) executionCall(c context.Context, method string, raw json.RawMessa
 	case "event.retire":
 		var v struct {
 			ID        string `json:"source_id"`
+			Namespace string `json:"source_namespace,omitempty"`
 			Operation string `json:"operation_id"`
 			Floor     int64  `json:"new_floor,string"`
 		}
@@ -226,14 +227,18 @@ func (h *Host) executionCall(c context.Context, method string, raw json.RawMessa
 		if e != nil {
 			return nil, e
 		}
-		out := events.Outbox{Source: d}
-		if e = out.Retire(c, recordStream, v.Operation, v.Floor, map[string]events.Inbox{recordConsumer: h.inbox(d)}); e != nil {
+		ns, e := h.eventNamespace(d, v.Namespace)
+		if e != nil {
+			return nil, e
+		}
+		if e = h.retireEvents(c, d, ns, v.Operation, v.Floor, nil); e != nil {
 			return nil, e
 		}
 		return map[string]string{"confirmed_floor": decimal(v.Floor)}, nil
 	case "event.status":
 		var v struct {
-			ID string `json:"source_id"`
+			Namespace string `json:"source_namespace,omitempty"`
+			ID        string `json:"source_id"`
 		}
 		if e := decode(raw, &v); e != nil {
 			return nil, e
@@ -242,18 +247,22 @@ func (h *Host) executionCall(c context.Context, method string, raw json.RawMessa
 		if e != nil {
 			return nil, e
 		}
+		ns, e := h.eventNamespace(d, v.Namespace)
+		if e != nil {
+			return nil, e
+		}
 		var last, floor, ack, failed, attempt int64
 		var eventID, code string
 		e = d.Read(c, func(x context.Context, tx storage.Tx) error {
-			if e := tx.QueryRow(x, `SELECT e.last_sequence,e.retention_floor,s.acknowledged_sequence FROM event_streams e JOIN event_subscriptions s ON e.app_id=s.app_id AND e.source_namespace=s.source_namespace AND e.stream_id=s.stream_id WHERE e.app_id=? AND e.source_namespace=? AND e.stream_id=? AND s.consumer_id=?`, d.AppID(), d.Namespace(), recordStream, recordConsumer).Scan(&last, &floor, &ack); e != nil {
+			if e := tx.QueryRow(x, `SELECT e.last_sequence,e.retention_floor,s.acknowledged_sequence FROM event_streams e JOIN event_subscriptions s ON e.app_id=s.app_id AND e.source_namespace=s.source_namespace AND e.stream_id=s.stream_id WHERE e.app_id=? AND e.source_namespace=? AND e.stream_id=? AND s.consumer_id=?`, d.AppID(), ns, recordStream, recordConsumer).Scan(&last, &floor, &ack); e != nil {
 				return e
 			}
-			if e := tx.QueryRow(x, `SELECT COUNT(*) FROM outbox_deliveries WHERE app_id=? AND source_namespace=? AND consumer_id=? AND state='failed'`, d.AppID(), d.Namespace(), recordConsumer).Scan(&failed); e != nil || failed == 0 {
+			if e := tx.QueryRow(x, `SELECT COUNT(*) FROM outbox_deliveries WHERE app_id=? AND source_namespace=? AND consumer_id=? AND state='failed'`, d.AppID(), ns, recordConsumer).Scan(&failed); e != nil || failed == 0 {
 				return e
 			}
-			return tx.QueryRow(x, `SELECT event_id,attempt,last_error_code FROM outbox_deliveries WHERE app_id=? AND source_namespace=? AND consumer_id=? AND state='failed' ORDER BY event_id LIMIT 1`, d.AppID(), d.Namespace(), recordConsumer).Scan(&eventID, &attempt, &code)
+			return tx.QueryRow(x, `SELECT event_id,attempt,last_error_code FROM outbox_deliveries WHERE app_id=? AND source_namespace=? AND consumer_id=? AND state='failed' ORDER BY event_id LIMIT 1`, d.AppID(), ns, recordConsumer).Scan(&eventID, &attempt, &code)
 		})
-		result := map[string]string{"last_sequence": decimal(last), "retention_floor": decimal(floor), "acknowledged_sequence": decimal(ack), "failed": decimal(failed)}
+		result := map[string]string{"source_namespace": ns, "last_sequence": decimal(last), "retention_floor": decimal(floor), "acknowledged_sequence": decimal(ack), "failed": decimal(failed)}
 		if failed > 0 {
 			result["failed_event_id"] = eventID
 			result["failed_attempt"] = decimal(attempt)
@@ -263,4 +272,22 @@ func (h *Host) executionCall(c context.Context, method string, raw json.RawMessa
 	default:
 		return nil, fault.New("NOT_FOUND", "workspace.event")
 	}
+}
+
+func (h *Host) eventNamespace(d *core.Domain, ns string) (string, error) {
+	if ns == "" || ns == d.Namespace() {
+		return d.Namespace(), nil
+	}
+	lineage, ok := strings.CutPrefix(ns, d.Ownership().StorageIdentity+".")
+	if h.config.RecoveryLineage == "" || !ok || !storageID.MatchString(lineage) {
+		return "", invalid("event.namespace")
+	}
+	return ns, nil
+}
+
+func (h *Host) retireEvents(ctx context.Context, d *core.Domain, ns, op string, floor int64, clock ex.Clock) error {
+	out := events.Outbox{Source: d, Clock: clock}
+	in := h.inbox(d)
+	in.Namespace = ns
+	return out.RetireNamespace(ctx, ns, recordStream, op, floor, map[string]events.Inbox{recordConsumer: in})
 }

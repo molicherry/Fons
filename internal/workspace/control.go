@@ -58,6 +58,18 @@ func (h *Host) handle(parent context.Context, r controlwire.Request) (any, error
 			return nil, e
 		}
 		return h.invoke(ctx, a, v.ID, v.Input)
+	case "record.cleanup":
+		var v struct {
+			Storage string `json:"storage_identity"`
+		}
+		if e := decode(r.Params, &v); e != nil {
+			return nil, e
+		}
+		n, e := h.cleanupRecords(ctx, v.Storage, time.Now)
+		if e != nil {
+			return nil, e
+		}
+		return map[string]int64{"removed": n}, nil
 	case "record.result":
 		var v struct {
 			ID string `json:"operation_id"`

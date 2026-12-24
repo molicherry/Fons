@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strings"
 
 	"fons.dev/fons/internal/fault"
 	ex "fons.dev/fons/internal/modules/execution"
@@ -24,10 +25,17 @@ type retirement struct {
 // confirmation is retried under the same operation ID. No cross-store locks
 // or in-memory acknowledgements are required.
 func (o Outbox) Retire(ctx context.Context, stream, op string, next int64, targets map[string]Inbox) error {
-	if !ex.Names(stream, op) || next <= 1 {
+	return o.RetireNamespace(ctx, o.Source.Namespace(), stream, op, next, targets)
+}
+
+// RetireNamespace can reclaim acknowledged prefixes across a restore. The
+// original stream identity remains fixed throughout the confirmation cycle.
+func (o Outbox) RetireNamespace(ctx context.Context, ns, stream, op string, next int64, targets map[string]Inbox) error {
+	lineage, ok := strings.CutPrefix(ns, o.Source.Ownership().StorageIdentity+".")
+	if !ok || len(lineage) != 32 || strings.Trim(lineage, "0123456789abcdef") != "" || !ex.Names(stream, op) || next <= 1 {
 		return fault.New("INVALID_ARGUMENT", "event.retire")
 	}
-	r := retirement{op: op, app: o.Source.AppID(), ns: o.Source.Namespace(), stream: stream, next: next}
+	r := retirement{op: op, app: o.Source.AppID(), ns: ns, stream: stream, next: next}
 	if err := o.prepare(ctx, &r); err != nil || r.done {
 		return err
 	}
@@ -51,7 +59,7 @@ func (o Outbox) Retire(ctx context.Context, stream, op string, next int64, targe
 
 func (o Outbox) prepare(ctx context.Context, r *retirement) error {
 	return o.Source.Update(ctx, func(c context.Context, tx storage.Tx) error {
-		last, floor, err := o.lock(c, tx, r.stream)
+		last, floor, err := o.lockNamespace(c, tx, r.ns, r.stream)
 		if err != nil {
 			return err
 		}
@@ -139,7 +147,7 @@ func (i Inbox) confirm(ctx context.Context, r retirement) error {
 }
 func (o Outbox) finishRetirement(ctx context.Context, r retirement) error {
 	return o.Source.Update(ctx, func(c context.Context, tx storage.Tx) error {
-		_, floor, err := o.lock(c, tx, r.stream)
+		_, floor, err := o.lockNamespace(c, tx, r.ns, r.stream)
 		if err != nil {
 			return err
 		}

@@ -193,7 +193,14 @@ func (h *Host) result(ctx context.Context, a actor, op string) (out core.Result,
 		}
 		var store string
 		e := h.primary.Read(c, func(x context.Context, tx storage.Tx) error {
-			return tx.QueryRow(x, `SELECT storage_identity FROM workspace_window_routes WHERE app_id=? AND command_id=? AND window_epoch=?`, h.config.App, headless.CommandID, op[:32]).Scan(&store)
+			args := []any{h.config.App, headless.CommandID, op[:32]}
+			err := tx.QueryRow(x, `SELECT storage_identity FROM workspace_window_routes WHERE app_id=? AND command_id=? AND window_epoch=?`, args...).Scan(&store)
+			if errors.Is(err, sql.ErrNoRows) && h.config.RecoveryLineage != "" {
+				// Historical windows route receipt reads only. Eligibility for a
+				// new write is still checked against the current source window.
+				return tx.QueryRow(x, `SELECT storage_identity FROM workspace_window_history WHERE app_id=? AND command_id=? AND window_epoch=?`, args...).Scan(&store)
+			}
+			return err
 		})
 		if errors.Is(e, sql.ErrNoRows) {
 			return fault.New("CONFLICT", "window.unknown")
@@ -218,4 +225,22 @@ func (h *Host) result(ctx context.Context, a actor, op string) (out core.Result,
 		return e
 	})
 	return
+}
+
+// The caller selects a physical source, never a clock or retention cutoff.
+// Keep the same admission and fencing checks as a command on that source.
+func (h *Host) cleanupRecords(ctx context.Context, id string, clock func() time.Time) (int64, error) {
+	if !storageID.MatchString(id) {
+		return 0, invalid("identity")
+	}
+	var n int64
+	err := h.gate.Shared(ctx, func(c context.Context) error {
+		d, e := h.domainByIdentity(c, id)
+		if e != nil {
+			return e
+		}
+		n, e = sqlite.NewControl(d.Borrow()).CleanupReceipts(c, headless.CommandID, clock().UnixMilli())
+		return e
+	})
+	return n, err
 }

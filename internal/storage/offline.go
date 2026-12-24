@@ -1,0 +1,50 @@
+//go:build fons_recovery && fons_data && fons_web && (linux || windows)
+
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"time"
+)
+
+// OfflineSQL borrows one physical connection for the maintenance window.
+// It is deliberately absent from every regular application build.
+type OfflineSQL struct {
+	DB        *sql.DB
+	Conn      *sql.Conn
+	Service   string
+	Snapshot  func(context.Context) ([]byte, error)
+	Check     func(context.Context) error
+	committed bool
+}
+
+const MaxSnapshot = 128 << 20
+
+var ErrSnapshotLimit = errors.New("snapshot exceeds the offline limit")
+
+func (s *OfflineSQL) Close() {
+	if s.Conn != nil {
+		if !s.committed {
+			c, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			_, _ = s.Conn.ExecContext(c, "ROLLBACK")
+			cancel()
+		}
+		_ = s.Conn.Close()
+	}
+	if s.DB != nil {
+		_ = s.DB.Close()
+	}
+}
+
+func (s *OfflineSQL) Commit(ctx context.Context) error {
+	if err := s.Check(ctx); err != nil {
+		return err
+	}
+	if _, err := s.Conn.ExecContext(ctx, "COMMIT"); err != nil {
+		return errors.Join(ErrCommitUnknown, err)
+	}
+	s.committed = true
+	return nil
+}

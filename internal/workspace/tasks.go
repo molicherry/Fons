@@ -98,7 +98,7 @@ func (h *Host) taskCall(c context.Context, method string, raw json.RawMessage) (
 		if e := decode(raw, &v); e != nil {
 			return nil, e
 		}
-		entries, e := q.List(c, v.After)
+		entries, e := q.ListLocal(c, v.After)
 		if e != nil {
 			return nil, e
 		}

@@ -97,7 +97,11 @@ func (e Event) digest() (string, error) {
 
 // Take the same stream lock for fanout, subscription changes and retirement.
 func (o Outbox) lock(c context.Context, tx storage.Tx, stream string) (int64, int64, error) {
-	app, ns := o.Source.AppID(), o.Source.Namespace()
+	return o.lockNamespace(c, tx, o.Source.Namespace(), stream)
+}
+
+func (o Outbox) lockNamespace(c context.Context, tx storage.Tx, ns, stream string) (int64, int64, error) {
+	app := o.Source.AppID()
 	r, err := tx.Exec(c, `UPDATE event_streams SET last_sequence=last_sequence WHERE app_id=? AND source_namespace=? AND stream_id=?`, app, ns, stream)
 	if err = ex.Changed(r, err); err != nil {
 		return 0, 0, err

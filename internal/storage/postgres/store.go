@@ -59,15 +59,24 @@ func (s *Store) AppID() string                { return s.own.AppID }
 func (s *Store) Ownership() storage.Ownership { return s.own }
 
 func OpenPrimary(ctx context.Context, dsn, app, expected string, initialize bool) (*Store, error) {
-	return open(ctx, dsn, storage.Ownership{AppID: app}, expected, initialize, true)
+	return open(ctx, dsn, storage.Ownership{AppID: app}, expected, initialize, true, nil)
+}
+
+// OpenBoundPrimary fences an isolated restore from the original branch before
+// a takeover can change either database. Physical IDs survive restoration.
+func OpenBoundPrimary(ctx context.Context, dsn, app, expected, lineage string, initialize bool, marker storage.Migration) (*Store, error) {
+	if lineage != "" && (initialize || !validID(lineage)) || !initialize && !validID(expected) || marker.Owner == "" || marker.ID == "" {
+		return nil, ErrIdentity
+	}
+	return open(ctx, dsn, storage.Ownership{AppID: app, OwnerLineage: lineage}, expected, initialize, true, &marker)
 }
 func OpenSource(ctx context.Context, dsn string, owner storage.Ownership, expected string, initialize bool) (*Store, error) {
 	if !validID(owner.OwnerLineage) || !validID(owner.HostEpoch) || owner.OwnerTerm < 1 || (!initialize && !validID(expected)) {
 		return nil, ErrIdentity
 	}
-	return open(ctx, dsn, owner, expected, initialize, false)
+	return open(ctx, dsn, owner, expected, initialize, false, nil)
 }
-func open(ctx context.Context, dsn string, own storage.Ownership, expected string, initialize, primary bool) (*Store, error) {
+func open(ctx context.Context, dsn string, own storage.Ownership, expected string, initialize, primary bool, marker *storage.Migration) (*Store, error) {
 	if dsn == "" || own.AppID == "" || len(own.AppID) > 255 || expected != "" && !validID(expected) {
 		return nil, ErrIdentity
 	}
@@ -115,7 +124,7 @@ func open(ctx context.Context, dsn string, own storage.Ownership, expected strin
 			return nil, ErrOccupied
 		}
 	}
-	next, err := takeover(ctx, keeper, table, own, expected, initialize)
+	next, err := takeover(ctx, keeper, table, own, expected, initialize, marker)
 	if err != nil {
 		return nil, err
 	}
@@ -161,7 +170,7 @@ func scanOwner(row storage.Row) (o storage.Ownership, err error) {
 
 // Takeover runs on the session that acquired the instance lock. Killing just
 // that session before COMMIT cannot leave a detached pool transaction behind.
-func takeover(ctx context.Context, c *pgx.Conn, table string, owner storage.Ownership, expected string, init bool) (storage.Ownership, error) {
+func takeover(ctx context.Context, c *pgx.Conn, table string, owner storage.Ownership, expected string, init bool, marker *storage.Migration) (storage.Ownership, error) {
 	tx, err := c.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
 		return owner, err
@@ -221,6 +230,16 @@ func takeover(ctx context.Context, c *pgx.Conn, table string, owner storage.Owne
 		current, e := scanOwner(tx.QueryRow(ctx, "SELECT "+ownershipColumns+" FROM "+table+" WHERE slot=1 AND format_version=1 FOR UPDATE"))
 		if e != nil {
 			return owner, e
+		}
+		if marker != nil {
+			if init || owner.OwnerLineage != "" && owner.OwnerLineage != current.OwnerLineage {
+				return owner, ErrIdentity
+			}
+			stmt, args := storage.BranchCheck(owner.AppID, *marker, owner.OwnerLineage != "")
+			var ok bool
+			if e = tx.QueryRow(ctx, stmt, args...).Scan(&ok); e != nil || !ok {
+				return owner, ErrIdentity
+			}
 		}
 		if owner.AppID != current.AppID || (expected != "" && expected != current.StorageIdentity) || (table == targetTable && expected == "") {
 			return owner, ErrIdentity

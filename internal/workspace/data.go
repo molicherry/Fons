@@ -31,8 +31,9 @@ type dataServices struct {
 	execution executionServices
 }
 
-func openPG(c context.Context, v Config, init bool) (storage.Database, []storage.Migration, error) {
-	db, e := postgres.OpenPrimary(c, os.Getenv("FONS_PRIMARY"), v.App, v.StorageID, init)
+func pgMigrations() []storage.Migration { return postgres.ControlMigrations() }
+func openPG(c context.Context, v Config, init bool) (storage.Database, error) {
+	db, e := postgres.OpenBoundPrimary(c, os.Getenv("FONS_PRIMARY"), v.App, v.StorageID, v.RecoveryLineage, init, historyMigration())
 	if e != nil {
 		switch {
 		case errors.Is(e, postgres.ErrOccupied):
@@ -43,9 +44,9 @@ func openPG(c context.Context, v Config, init bool) (storage.Database, []storage
 		default:
 			e = unavailable("primary.connection")
 		}
-		return nil, nil, e
+		return nil, e
 	}
-	return db, postgres.ControlMigrations(), nil
+	return db, nil
 }
 func (h *Host) businessMigrations(pg, primary bool) []storage.Migration {
 	inventory := headless.Migrations()
@@ -103,6 +104,17 @@ func (h *Host) startData(c context.Context) error {
 			return e
 		}
 		h.data.registry = r
+		if h.config.RecoveryLineage != "" {
+			status, err := r.Status(c)
+			if err != nil {
+				return err
+			}
+			for _, s := range status.Sources {
+				if s.State != "ready" {
+					return unavailable("recovery.source")
+				}
+			}
+		}
 	}
 	return h.startRedis(c)
 }

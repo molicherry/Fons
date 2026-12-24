@@ -1,0 +1,59 @@
+# Coordinated workspace backup and rollback
+
+English | [简体中文](f3-recovery.zh-CN.md)
+
+Use this offline utility with a [workspace](f2-workspace.md). Keep a separate copy of the exact source executable and its service configuration. For the processor Host and its Wasm artifacts, follow [F2a recovery](f2a-recovery.md). The default `cmd/fons` has no new dependencies or management endpoints.
+
+## Prepare the maintenance window
+
+Build with Go 1.26.0. The new Host must include every feature in use. The recovery utility always includes both optional inventories. It runs locally, accepts no network requests and never executes the nominated source binary.
+
+```bash
+go build -trimpath -tags fons_web,fons_data -o fons-workspace ./cmd/fons-workspace
+go build -trimpath -tags fons_web,fons_data,fons_recovery -o fons-recovery ./cmd/fons-recovery
+```
+
+1. Use private local directories, separate service accounts or equivalent restrictions and a unique empty destination per attempt. Keep the old and new locations, recovery set and evidence separate. On Windows use a restricted ACL. Never copy an active SQLite main file by itself.
+2. Freeze traffic and external dispatch. Resolve ambiguous SQL commits. Drain deliveries and finish pending retirement and control operations. Verify each source is ready and the Redis fact store, if used, is initialized. Stop the Host and isolate all participating databases from other clients, including monitoring tools. Keep old writers fenced through cutover.
+3. Supply the original service references for backup. Use `FONS_PRIMARY` for PostgreSQL control, the registered `FONS_SOURCE_*` variables for additional stores and `FONS_FACTS` for facts. The discardable cache may be offline. Reserve a separate versioned 32-byte random secret with a key custodian. Make the 64 hex digits available as `FONS_RECOVERY_KEY` only to the offline command. Keep the version, digest and encrypted set in independently protected locations.
+
+The examples use Bash variables for absolute paths and a non-secret key identifier. Use distinct operation IDs. The directories named by `bundle` and `target` must not exist. The explicit stop flag attests to operator isolation. A lock check cannot exclude an unmanaged external system.
+
+## Create and verify the set
+
+```bash
+./fons-recovery backup -root "$source" -bundle "$bundle" -host "$old_host" \
+  -key-id "$key_id" -operation cut.001 -writers-stopped
+```
+
+Save `manifest_digest` from a successful result as `pin`, including its `sha256:` prefix. Do not obtain the trusted value from the later restore media. A usable set has a final [backup/v1 manifest](contracts/backup-v1.schema.json). Missing markers or unknown publication outcomes require investigation before use.
+
+```bash
+./fons-recovery verify -bundle "$bundle" -key-id "$key_id" -pin "$pin" -host "$old_host"
+```
+
+Verification needs no service connections. It checks the exact file set, declared releases and file integrity, key version, sealed inventory and source snapshots. Supplying `-host` also checks the source executable. The utility reserves the workspace and all SQL writers during capture, uses SQLite online backup with WAL, and exports PostgreSQL table data in a bounded COPY archive. It rechecks the Redis image after all snapshots. The public manifest and verified Web code remain readable. The inventory and data are sealed independently with AES-256-GCM. Limits are 128 MiB per plaintext source, 2 MiB each for inventory and manifest, and two minutes per invocation. These are tool limits. Recovery time depends on the deployment.
+
+## Restore in isolation
+
+Remap references in a separate environment to dedicated empty PostgreSQL databases and an empty standalone Redis fact service using the same versions and durability settings. Use a fresh cache. Never reuse the source endpoints. Keep the new instance private. PostgreSQL imports only table data under compiled migrations and checks the actual restored rows and control ledger. New stores must match the pinned ownership and history before rotation.
+
+```bash
+./fons-recovery restore -root "$target" -bundle "$bundle" -host "$old_host" \
+  -key-id "$key_id" -pin "$pin" -operation restore.001 -writers-stopped
+unset FONS_RECOVERY_KEY
+```
+
+If `pending_external` is positive, supply `-evidence FILE -evidence-pin sha256:…` only on restore. A trusted operator queries the independent target using the original sending key. The separately approved UTF-8 JSON file has `schema_version` equal to `effect-receipts/v1`, `manifest_digest` equal to the trusted backup digest, and `receipts` sorted by task ID. Every entry contains `applied: true`, a non-secret `reference`, and `request` with `task_id`, decimal string `attempt`, `policy`, `target_ref`, `idempotency_key` and the bare 64-hex `request_digest` from the durable send. The step key has the form `storage.lineage.task_id.effect`. Use the original lineage. The full file is bounded at 4 MiB. See the [durable target test](../internal/workspace/recovery_external_test.go).
+
+Every pending operation must have a matching confirmed positive receipt. The digest binds the evidence bytes. Its issuer remains a trust boundary. A missing response or an inconclusive lookup leaves the external outcome unknown and blocks restoration. Never retry a send with a new key or assume that SQL rollback reverses it. The standard workspace submits only its local counter task.
+
+The tool writes `recovery.intent` before staging, switches to a new lineage, epoch and command windows, installs `fons.workspace/0002` on the copy and invalidates the counter grant. It commits additional SQL stores, the primary, then facts. It reopens the targets, verifies ownership, data and artifacts and publishes `workspace.json` last. A staged `recovery.json` alone cannot authorize startup. These independent commits have no distributed rollback. Quarantine an interrupted set of targets and use fresh ones. If publication was uncertain, check the final configuration, ownership and report against the trusted digest before deciding whether it completed.
+
+## Cut over or roll back
+
+Start the new Host with `serve -root "$target"` without exposing it to traffic. Check `status`, `web.status`, `record.result`, `event.status` and `execution.status` where enabled. Review pending work. Use `task.grant` with the current revision and `task.resume` only for authorized blocked tasks. Inspect Redis with `facts.inspect` and `facts.review` and reconcile independently before `facts.open`. The previous Redis writer and old command windows cannot start new writes. Verify real client access and enable only one writer set.
+
+Before reopening traffic, stop the isolated copy and restore the previous executable, root and original service references together if a rollback is needed. The old Host rejects the upgraded copy. After accepting new business writes, put both deployments into maintenance and reconcile changes before selecting a new cut. Simply starting the old copy would lose new facts.
+
+Use local `record.cleanup` with `storage_identity` to release expired receipts under the Host clock. In a recovered workspace, `event.status` and `event.retire` accept an optional `source_namespace` from the verified report. Only the same physical source is eligible. The 24-hour window, batch limit and consumer confirmation still apply. Old stream floors and cumulative effect counts remain available. See the [decision](notes/implemented/architecture/2026-12-24-workspace-recovery.md) for boundaries.

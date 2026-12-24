@@ -26,16 +26,17 @@ import (
 )
 
 type Config struct {
-	App        string `json:"app_id"`
-	Driver     string `json:"primary"`
-	StorageID  string `json:"storage_identity,omitempty"`
-	Sources    bool   `json:"sources"`
-	Events     bool   `json:"events"`
-	Tasks      bool   `json:"tasks"`
-	Cache      bool   `json:"cache"`
-	Facts      bool   `json:"facts"`
-	RuntimeDir string `json:"runtime_dir,omitempty"`
-	RuntimePin string `json:"runtime_release,omitempty"`
+	App             string `json:"app_id"`
+	Driver          string `json:"primary"`
+	StorageID       string `json:"storage_identity,omitempty"`
+	RecoveryLineage string `json:"recovery_lineage,omitempty"`
+	Sources         bool   `json:"sources"`
+	Events          bool   `json:"events"`
+	Tasks           bool   `json:"tasks"`
+	Cache           bool   `json:"cache"`
+	Facts           bool   `json:"facts"`
+	RuntimeDir      string `json:"runtime_dir,omitempty"`
+	RuntimePin      string `json:"runtime_release,omitempty"`
 }
 type Host struct {
 	config  Config
@@ -70,15 +71,17 @@ func normalize(e error) error {
 }
 
 func Init(ctx context.Context, root string, v Config) (Config, error) {
-	if v.StorageID != "" || !filepath.IsAbs(root) {
+	if v.StorageID != "" || v.RecoveryLineage != "" || !filepath.IsAbs(root) {
 		return Config{}, invalid("init")
 	}
 	if e := os.MkdirAll(root, 0700); e != nil {
 		return Config{}, e
 	}
 	path := filepath.Join(root, "workspace.json")
-	if _, e := os.Lstat(path); !errors.Is(e, os.ErrNotExist) {
-		return Config{}, fault.New("CONFLICT", "workspace.exists")
+	for _, p := range []string{path, Location(root), filepath.Join(root, "recovery.json"), filepath.Join(root, "recovery.intent")} {
+		if _, e := os.Lstat(p); !errors.Is(e, os.ErrNotExist) {
+			return Config{}, fault.New("CONFLICT", "workspace.exists")
+		}
 	}
 	h, e := open(ctx, root, v, true, "")
 	if e != nil {
@@ -96,12 +99,22 @@ func Init(ctx context.Context, root string, v Config) (Config, error) {
 	}
 	return v, nil
 }
-func open(ctx context.Context, root string, v Config, init bool, listen string) (*Host, error) {
+func validateConfig(v Config, init bool) error {
+	if v.RecoveryLineage != "" && (init || !storageID.MatchString(v.RecoveryLineage)) {
+		return invalid("lineage")
+	}
 	if len(v.App) > 96 || !appID.MatchString(v.App) || v.Driver != "sqlite" && v.Driver != "postgres" || !init && (!storageID.MatchString(v.StorageID) || v.RuntimeDir != "") || v.RuntimePin == "" && v.RuntimeDir != "" {
-		return nil, invalid("config")
+		return invalid("config")
 	}
 	if !hasData && (v.Sources || v.Tasks || v.Events || v.Cache || v.Facts || v.Driver == "postgres") || !hasWeb && v.RuntimePin != "" {
-		return nil, disabled()
+		return disabled()
+	}
+	return nil
+}
+
+func open(ctx context.Context, root string, v Config, init bool, listen string) (*Host, error) {
+	if err := validateConfig(v, init); err != nil {
+		return nil, err
 	}
 	lock, e := local.Acquire(Location(root))
 	if e != nil {
@@ -114,28 +127,33 @@ func open(ctx context.Context, root string, v Config, init bool, listen string) 
 			h.close()
 		}
 	}()
-	var migrations []storage.Migration
+	if init {
+		// Repeat after acquiring the slot. Two initializers may both have passed the file preflight.
+		for _, p := range []string{filepath.Join(root, "workspace.json"), lock.Database(), filepath.Join(root, "recovery.json"), filepath.Join(root, "recovery.intent")} {
+			if _, err := os.Lstat(p); !errors.Is(err, os.ErrNotExist) {
+				return nil, fault.New("CONFLICT", "workspace.exists")
+			}
+		}
+	}
 	if v.Driver == "sqlite" {
+		if !init {
+			if e = checkLocalOwner(ctx, lock.Database(), v); e != nil {
+				return nil, e
+			}
+		}
 		h.raw, e = sqlite.Open(ctx, lock.Database(), v.App, init)
-		migrations = sqlite.ControlMigrations()
 	} else {
-		h.raw, migrations, e = openPG(ctx, v, init)
+		h.raw, e = openPG(ctx, v, init)
 	}
 	if e != nil {
 		return nil, e
 	}
 	own := h.raw.Ownership()
-	if !init && own.StorageIdentity != v.StorageID {
+	if !init && (own.StorageIdentity != v.StorageID || v.RecoveryLineage != "" && own.OwnerLineage != v.RecoveryLineage) {
 		return nil, storage.ErrOwnershipLost
 	}
 	h.config.StorageID = own.StorageIdentity
-	migrations = append(migrations, workspaceMigration())
-	migrations = append(migrations, h.businessMigrations(v.Driver == "postgres", true)...)
-	migrations = append(migrations, h.dataMigrations()...)
-	if v.RuntimePin != "" {
-		migrations = append(migrations, webMigrations()...)
-	}
-	if e = h.raw.Migrate(ctx, own.HostEpoch, migrations); e != nil {
+	if e = h.raw.Migrate(ctx, own.HostEpoch, h.primaryMigrations()); e != nil {
 		return nil, e
 	}
 	if e = sqlite.NewControl(h.raw).Seed(ctx, control.Seed{

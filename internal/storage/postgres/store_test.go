@@ -260,7 +260,7 @@ func TestLostHandoverCommit(t *testing.T) {
 	if _, err = c.Exec(ctx, `SELECT pg_advisory_lock($1,1)`, int32(lockClass)); err != nil {
 		t.Fatal(err)
 	}
-	_, err = takeover(ctx, c, primaryTable, storage.Ownership{AppID: app}, "", false)
+	_, err = takeover(ctx, c, primaryTable, storage.Ownership{AppID: app}, "", false, nil)
 	if !lost.Load() || !errors.Is(err, storage.ErrCommitUnknown) {
 		t.Fatal("hidden takeover ack", err)
 	}

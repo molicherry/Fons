@@ -4,6 +4,8 @@ English | [简体中文](f2-workspace.zh-CN.md)
 
 This example saves an uppercase record, shows changes in two independent React plugins, and can deliver an event to a primary-store consumer. The [Web SDK](web-v1.md) describes the extension contract. See [native acceptance](f2-acceptance.md) for reproducible results and limits.
 
+See [coordinated backup, isolated restore and rollback](f3-recovery.md) before moving a workspace or its services.
+
 ## Choose the executable
 
 | Build from the repository root with Go 1.26.0 | Scope |

@@ -14,8 +14,9 @@ const hasData = false
 
 type dataServices struct{}
 
-func openPG(context.Context, Config, bool) (storage.Database, []storage.Migration, error) {
-	return nil, nil, disabled()
+func pgMigrations() []storage.Migration { return nil }
+func openPG(context.Context, Config, bool) (storage.Database, error) {
+	return nil, disabled()
 }
 func (h *Host) businessMigrations(bool, bool) []storage.Migration { return headless.Migrations() }
 func (h *Host) dataMigrations() []storage.Migration               { return nil }
