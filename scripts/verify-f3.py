@@ -24,7 +24,7 @@ SCHEMA = ROOT / 'docs/contracts/backup-v1.schema.json'
 TAGS = 'fons_web,fons_data,fons_recovery'
 COMMON = {
     'TestSQLiteMigrationCut','TestPostgresMigrationCut','TestPostgresOwnerCheckpoint',
-    'TestRecoveryHostProfile','TestDeploymentCopy',
+    'TestRecoveryHostProfile','TestDeploymentCopy','TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn',
     'TestMaintenanceSQLite','TestMaintenancePostgres','TestRecoveryManifestFailures','TestRecoveryWebBindings',
     'TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
     'TestInterruptedRecovery','TestRecoveryReceiptHistory','TestOwnerPurge','TestPurgeDependencies','TestJointRecoverySQL','TestRecoveryHistoricalRetirement',
@@ -37,7 +37,8 @@ REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintena
 def cases(windows):
     tests = COMMON | ({'TestNativeSCM'} if windows else REDIS)
     required = tests.copy()
-    for name in ('TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
+    for name in ('TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn',
+                 'TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
                  'TestOwnerPurge','TestRecoveryReceiptHistory','TestJointRecoverySQL','TestRecoveryHistoricalRetirement','TestStopBarrier',
                  *([] if windows else ['TestJointRecoveryRedis'])):
         required.update(f'{name}/{driver}' for driver in ('sqlite','postgres'))
@@ -67,11 +68,11 @@ def maintenance_evidence(log, required, windows):
         if event['Action']!='output' or 'Test' not in event:
             continue
         body=event['Output'].strip().partition('.go:')[2].partition(': ')[2]
-        if body.startswith(('A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
+        if body.startswith(('A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
                             'PostgreSQL snapshot ','primary=')):
             messages.append(body)
             result['observations'].append(dict(test=event['Test'],time=event['Time'],result=body))
-    for prefix,count in [('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
+    for prefix,count in [('A10 handoff ',6),('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
                          ('WAL snapshot ',1),('PostgreSQL snapshot ',1),('primary=',2 if windows else 4)]:
         check(sum(m.startswith(prefix) for m in messages)==count, 'missing observations '+prefix)
     return result
@@ -329,7 +330,7 @@ def main():
                 run('vet',go,'vet','-tags',TAGS+',fons_service','./...')
                 regex,required=cases(windows)
                 native=run('maintenance',go,*flags,*([] if windows else ['-race']),'-run',regex,
-                           '-timeout=12m','./internal/core','./internal/workspace','./internal/storage/redis','./internal/storage/sqlite','./internal/storage/postgres')
+                           '-timeout=12m','./internal/core','./internal/modules/events','./internal/workspace','./internal/storage/redis','./internal/storage/sqlite','./internal/storage/postgres')
                 report['maintenance']=maintenance_evidence(native,required,windows)
                 report['pressure']=read(out/'pressure.json')
                 check_queue(report['pressure'],budget['queue'])

@@ -13,6 +13,7 @@ import (
 	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/fault"
 	"fons.dev/fons/internal/modules/events"
+	ex "fons.dev/fons/internal/modules/execution"
 	"fons.dev/fons/internal/storage"
 	"fons.dev/fons/internal/testdb"
 )
@@ -139,6 +140,41 @@ func TestOptionalDataDisabled(t *testing.T) {
 		o.reject(m, args{}, "UNSUPPORTED_VERSION")
 	}
 	o.save("independent", "0", "  standalone ")
+}
+
+func TestWorkerTurn(t *testing.T) {
+	for _, driver := range []string{"sqlite", "postgres"} {
+		t.Run(driver, func(t *testing.T) {
+			ctx := t.Context()
+			if driver == "postgres" {
+				t.Setenv("FONS_PRIMARY", testdb.Postgres(t))
+			}
+			root := t.TempDir()
+			cfg, e := Init(ctx, root, Config{App: "backlog", Driver: driver, Events: true})
+			if e != nil {
+				t.Fatal(e)
+			}
+			h, e := open(ctx, root, cfg, false, "")
+			if e != nil {
+				t.Fatal(e)
+			}
+			defer h.close()
+			o := operator{t, h}
+			for n := range ex.Batch + 1 {
+				o.save(fmt.Sprintf("item.%d", n), "0", "test")
+			}
+			for _, want := range []int{ex.Batch, ex.Batch + 1} {
+				if e = h.pumpEvents(ctx); e != nil {
+					t.Fatal(e)
+				}
+				testdb.Count(t, h.primary, `SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching'`, 0)
+				testdb.Count(t, h.primary, `SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0`, ex.Batch+1-want)
+				testdb.Count(t, h.primary, `SELECT acknowledged_sequence FROM event_subscriptions`, want)
+				testdb.Count(t, h.primary, `SELECT saved FROM example_event_counts`, want)
+			}
+			t.Logf("A10 handoff batch=%d next_turn=1 outstanding_claims=0", ex.Batch)
+		})
+	}
 }
 
 func TestRepairDelivery(t *testing.T) {

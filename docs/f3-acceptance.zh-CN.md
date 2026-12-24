@@ -45,3 +45,15 @@ npm run verify:f3 -- --extended --f2 "$out/f2" --out "$out/f3-extended"
 排空初始事件后，每两秒建立会话，写入八条记录、停用并重新激活编辑器、回收制品及提交任务。Linux 还核对 Redis 重复写入和缓存。仅清理保留窗口使用推进的测试时钟。受保护的写入、事件和任务必须各保留一个。随后进入等长空闲期，再独立核对离线快照。[原 F2 工作负载](../tests/f2/budget.json)单独测量独立 Host。
 
 [处理器测试](../tests/f3/processors.py)使用独立单帧客户端及[处理器预算](../tests/f3/processors.json)。每种组合离线预置 10,000 条记录，同步成批写入 1 KiB，核对 64 KiB 与 1 MiB 的拒绝行为。32 并发时只有首次成功计入吞吐量，明确限流单独计时。确认被拒请求没有回执和记录，以相同意图重试一次，再核对重启后的最终效果。三级流水线每 15 秒停用一个提供者、确认调用受阻、激活新一代并以 8 并发写入 64 条记录。资源样本覆盖 Host 与私有目录。激活、停机和空闲趋势分别检查。
+
+## 单独对比有序投递成本
+
+使用同一套 Linux 临时 PostgreSQL 集群，在其他计时测试之外运行投递基准。每个样本重建 PostgreSQL 发件箱，使用真实 SQLite 收件箱和业务效果。统计来源提交次数，核对全部已提交效果并按正反两种顺序比较。速率排除预置和工作线程轮询，不代表 Web 响应延迟。
+
+```bash
+for variant in separate combined combined separate; do
+  go test -tags fons_data -count=1 -run '^$' \
+    -bench "^BenchmarkEventDrain$/^${variant}$" -benchtime=2048x \
+    -timeout=5m ./internal/modules/events
+done
+```

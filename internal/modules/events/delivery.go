@@ -22,10 +22,30 @@ type Delivery struct {
 
 // An earlier unacknowledged sequence blocks only its own consumer and stream.
 // The old claim remains usable as evidence until a new CAS wins.
-func (o Outbox) Claim(ctx context.Context) (delivery *Delivery, err error) {
+func (o Outbox) Claim(ctx context.Context) (*Delivery, error) {
+	return o.advance(ctx, nil)
+}
+
+// AcknowledgeAndClaim is used only after the target has confirmed its
+// transaction. The next send still waits for a confirmed source commit.
+// A lost reply exposes no claim. On restart normal lease recovery applies.
+func (o Outbox) AcknowledgeAndClaim(ctx context.Context, confirmed Delivery) (*Delivery, error) {
+	if err := o.validateClaim(confirmed); err != nil {
+		return nil, err
+	}
+	return o.advance(ctx, &confirmed)
+}
+
+func (o Outbox) advance(ctx context.Context, confirmed *Delivery) (delivery *Delivery, err error) {
+	var envelopeErr error
 	own := o.Source.Ownership()
 	now := o.Clock.Millis()
 	err = o.Source.Update(ctx, func(c context.Context, tx storage.Tx) error {
+		if confirmed != nil {
+			if err := o.finish(c, tx, *confirmed, nil, now); err != nil {
+				return err
+			}
+		}
 		var d Delivery
 		e := &d.Event
 		var payload, oldID, state string
@@ -41,12 +61,15 @@ func (o Outbox) Claim(ctx context.Context) (delivery *Delivery, err error) {
 		if err != nil {
 			return err
 		}
-		e.Payload, err = ex.StoredField([]byte(payload), ex.MaxPayload)
-		if err != nil {
-			return err
+		// A malformed successor must remain unclaimed without rolling
+		// back the previous ACK. SQL errors still abort the whole unit.
+		e.Payload, envelopeErr = ex.StoredField([]byte(payload), ex.MaxPayload)
+		if envelopeErr != nil {
+			return nil
 		}
 		if sum, e2 := e.digest(); e2 != nil || sum != e.Digest {
-			return fault.New("CONFLICT", "event.digest")
+			envelopeErr = fault.New("CONFLICT", "event.digest")
+			return nil
 		}
 		// After exhausting the automatic budget only an explicit Resume
 		// can put this event back into pending, for one more claim.
@@ -70,19 +93,34 @@ func (o Outbox) Claim(ctx context.Context) (delivery *Delivery, err error) {
 	if err != nil {
 		return nil, err
 	}
-	return
+	return delivery, envelopeErr
 }
 
-// Finish may only acknowledge a confirmed target commit. A retry preserves
-// the original envelope, recipient and event ID.
-func (o Outbox) Finish(ctx context.Context, d Delivery, sendErr error) error {
-	own, e, now := o.Source.Ownership(), d.Event, o.Clock.Millis()
+func (o Outbox) validateClaim(d Delivery) error {
+	own, e := o.Source.Ownership(), d.Event
 	if e.App != own.AppID || e.Namespace != o.Source.Namespace() {
 		return fault.New("INVALID_ARGUMENT", "event.source")
 	}
 	if digest, err := e.digest(); err != nil || digest != e.Digest {
 		return fault.New("CONFLICT", "event.digest")
 	}
+	return nil
+}
+
+// Finish may only acknowledge a confirmed target commit. A retry preserves
+// the original envelope, recipient and event ID.
+func (o Outbox) Finish(ctx context.Context, d Delivery, sendErr error) error {
+	if err := o.validateClaim(d); err != nil {
+		return err
+	}
+	now := o.Clock.Millis()
+	return o.Source.Update(ctx, func(c context.Context, tx storage.Tx) error {
+		return o.finish(c, tx, d, sendErr, now)
+	})
+}
+
+func (o Outbox) finish(c context.Context, tx storage.Tx, d Delivery, sendErr error, now int64) error {
+	own, e := o.Source.Ownership(), d.Event
 	state := "acknowledged"
 	var ack, code any = now, nil
 	next := now
@@ -95,13 +133,11 @@ func (o Outbox) Finish(ctx context.Context, d Delivery, sendErr error) error {
 			state = "failed"
 		}
 	}
-	return o.Source.Update(ctx, func(c context.Context, tx storage.Tx) error {
-		err := ex.Changed(tx.Exec(c, `UPDATE outbox_deliveries SET state=?,acknowledged_at=?,last_error_code=?,next_attempt_at=? WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state='dispatching' AND attempt=? AND claim_id=? AND claim_lineage=? AND claim_term=? AND claim_epoch=? AND EXISTS (SELECT 1 FROM outbox_events WHERE app_id=? AND source_namespace=? AND event_id=? AND payload_digest=?)`, state, ack, code, next, e.App, e.Namespace, e.ID, d.Consumer, d.Attempt, d.ClaimID, own.OwnerLineage, own.OwnerTerm, own.HostEpoch, e.App, e.Namespace, e.ID, e.Digest))
-		if err != nil || sendErr != nil {
-			return err
-		}
-		return ex.Changed(tx.Exec(c, `UPDATE event_subscriptions SET acknowledged_sequence=? WHERE app_id=? AND source_namespace=? AND stream_id=? AND consumer_id=? AND acknowledged_sequence=?`, e.Sequence, e.App, e.Namespace, e.Stream, d.Consumer, e.Sequence-1))
-	})
+	err := ex.Changed(tx.Exec(c, `UPDATE outbox_deliveries SET state=?,acknowledged_at=?,last_error_code=?,next_attempt_at=? WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state='dispatching' AND attempt=? AND claim_id=? AND claim_lineage=? AND claim_term=? AND claim_epoch=? AND EXISTS (SELECT 1 FROM outbox_events WHERE app_id=? AND source_namespace=? AND event_id=? AND payload_digest=?)`, state, ack, code, next, e.App, e.Namespace, e.ID, d.Consumer, d.Attempt, d.ClaimID, own.OwnerLineage, own.OwnerTerm, own.HostEpoch, e.App, e.Namespace, e.ID, e.Digest))
+	if err != nil || sendErr != nil {
+		return err
+	}
+	return ex.Changed(tx.Exec(c, `UPDATE event_subscriptions SET acknowledged_sequence=? WHERE app_id=? AND source_namespace=? AND stream_id=? AND consumer_id=? AND acknowledged_sequence=?`, e.Sequence, e.App, e.Namespace, e.Stream, d.Consumer, e.Sequence-1))
 }
 
 // Resume is an operator action after repair, never a worker fallback.

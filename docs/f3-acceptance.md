@@ -45,3 +45,15 @@ The [workspace budget](../tests/f3/budget.json) covers two configurations. The f
 After draining the initial events, every two seconds the test opens a session, writes eight records, disables and reactivates the editor, runs artifact collection and submits a task. Linux also checks a duplicate Redis write and the cache. Only retention uses an advanced test clock. One protected write, event and task must survive cleanup. Equal idle time and an independently verified offline snapshot follow. The [original F2 workload](../tests/f2/budget.json) remains a separate test of a standalone Host.
 
 The [processor test](../tests/f3/processors.py) uses an independent one-frame client and the [processor budget](../tests/f3/processors.json). It seeds 10,000 records offline per profile, issues synchronized waves of 1 KiB writes and checks 64 KiB and 1 MiB rejections. At 32 clients, count only successful first attempts toward throughput. Explicit overload is timed separately. Check that rejected operation IDs and records are absent, retry once with the original intent, and compare final effects after restart. Every 15 seconds the three-stage lifecycle disables a provider, verifies a blocked call, activates a new generation and writes 64 records at concurrency 8. The samples cover the Host and its private directory. Review activation, shutdown and idle trends separately.
+
+## Isolate ordered delivery costs
+
+With the same disposable Linux PostgreSQL cluster, run the delivery benchmark separately from the timing suites. Each sample seeds a new PostgreSQL outbox and uses an actual SQLite inbox and effect. Count source commits, check all committed effects and compare the two orders. The rates exclude seeding and worker polling. They do not measure Web response latency.
+
+```bash
+for variant in separate combined combined separate; do
+  go test -tags fons_data -count=1 -run '^$' \
+    -bench "^BenchmarkEventDrain$/^${variant}$" -benchtime=2048x \
+    -timeout=5m ./internal/modules/events
+done
+```

@@ -131,21 +131,18 @@ func (h *Host) pumpEvents(ctx context.Context) error {
 			continue
 		}
 		out, in := events.Outbox{Source: d}, h.inbox(d)
-		for range ex.Batch {
-			claim, e := out.Claim(ctx)
-			if e != nil {
-				errs = append(errs, e)
-				break
-			}
-			if claim == nil {
-				break
-			}
+		claim, e := out.Claim(ctx)
+		for sent := 1; e == nil && claim != nil; sent++ {
 			deliveryErr := in.Consume(ctx, *claim)
-			ackErr := out.Finish(ctx, *claim, deliveryErr)
-			if deliveryErr != nil || ackErr != nil {
-				errs = append(errs, deliveryErr, ackErr)
+			if deliveryErr != nil || sent == ex.Batch {
+				// Do not take a lease we cannot send in this turn.
+				e = errors.Join(deliveryErr, out.Finish(ctx, *claim, deliveryErr))
 				break
 			}
+			claim, e = out.AcknowledgeAndClaim(ctx, *claim)
+		}
+		if e != nil {
+			errs = append(errs, e)
 		}
 	}
 	return errors.Join(errs...)
