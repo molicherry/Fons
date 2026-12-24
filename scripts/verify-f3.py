@@ -23,6 +23,7 @@ F3 = ROOT / 'tests/f3/budget.json'
 SCHEMA = ROOT / 'docs/contracts/backup-v1.schema.json'
 TAGS = 'fons_web,fons_data,fons_recovery'
 COMMON = {
+    'TestRecordPublication','TestInterruptedPublisher',
     'TestEventTurnFairness','TestPublisherSaturation','TestOrderedWriteAdmission','TestRecordPublisherBudget','TestConcurrentRecordReplay','TestOperationIsolation','TestIndependentBackupPin','TestRecoveryStorageErrors','TestRecoverySessionLoss','TestPublicationReadback',
     'TestFirstReceiptPlans','TestOptionalReceiptStatistics',
     'TestQueuedOwnershipChecks','TestCheckAfterInFlightProbe','TestTransactionsAndInventory',
@@ -43,7 +44,8 @@ REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintena
 def cases(windows):
     tests = COMMON | ({'TestNativeSCM','TestRecoveryFileSharing'} if windows else REDIS)
     required = tests.copy()
-    for name in ('TestConcurrentRecordReplay','TestOrderedDeliveryPlans','TestDeliverySequenceHole','TestRecoveryPublication',
+    required.update({'TestInterruptedPublisher/cancel', 'TestInterruptedPublisher/disconnect'})
+    for name in ('TestRecordPublication', 'TestConcurrentRecordReplay','TestOrderedDeliveryPlans','TestDeliverySequenceHole','TestRecoveryPublication',
                  'TestConcurrentInboxCreation','TestEventAllocation','TestTaskWorkerProbe','TestDeliveryWorkerProbe','TestWorkerTransactions',
                  'TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn','TestDeliveryConfirmation',
                  'TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
@@ -92,11 +94,11 @@ def maintenance_evidence(log, required, windows):
         if event['Action']!='output' or 'Test' not in event:
             continue
         body=event['Output'].strip().partition('.go:')[2].partition(': ')[2]
-        if body.startswith(('A11 publication ','A11 reply ','A11 session ','receipt force_','delivery force_','A12 clock ','A10 allocation ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
+        if body.startswith(('A11 publication ','A11 reply ','A11 session ','receipt force_','delivery force_','A12 clock ','A10 allocation ','A10 interrupted ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
                             'PostgreSQL snapshot ','primary=')):
             messages.append(body)
             result['observations'].append(dict(test=event['Test'],time=event['Time'],result=body))
-    for prefix,count in [('A11 publication ',2),('A11 reply ',2),('A11 session ',5),('receipt force_',2),('delivery force_',4),('A12 clock ',1),('A10 allocation ',2),('A12 idle ',2),('A10 handoff ',6),('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
+    for prefix,count in [('A11 publication ',2),('A11 reply ',2),('A11 session ',5),('receipt force_',2),('delivery force_',4),('A12 clock ',1),('A10 allocation ',2),('A10 interrupted ',2),('A12 idle ',2),('A10 handoff ',6),('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
                          ('WAL snapshot ',1),('PostgreSQL snapshot ',1),('primary=',2 if windows else 4)]:
         check(sum(m.startswith(prefix) for m in messages)==count, 'missing observations '+prefix)
     return result

@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fons.dev/fons/examples/headless"
+	"fons.dev/fons/internal/control"
 	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/storage"
 )
@@ -39,6 +40,6 @@ func (h *Host) domainByIdentity(c context.Context, id string) (*core.Domain, err
 	}
 	return h.primary, nil
 }
-func (h *Host) recordWriter(d *core.Domain) *core.Domain                   { return d }
-func (h *Host) repositories(*core.Domain) []core.RepositoryBinding         { return headless.Repositories() }
-func (h *Host) cacheCommit(context.Context, *core.Domain, json.RawMessage) {}
+func (h *Host) recordWriter(d *core.Domain) *core.Domain                              { return d }
+func (h *Host) recordControl(_ *core.Domain, repo businessControl) control.Repository { return repo }
+func (h *Host) cacheCommit(context.Context, *core.Domain, json.RawMessage)            {}

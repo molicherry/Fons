@@ -98,8 +98,8 @@ func (a actor) validate(action string) error {
 }
 func (h *Host) engine(d *core.Domain, revision int64, a actor, after func()) (*core.Engine, error) {
 	repo := businessControl{sqlite.NewControl(d.Borrow()), revision, d.Ownership().StorageIdentity}
-	e, err := d.Engine(repo, headless.NewCommand(), core.Options{
-		IdempotencyScope: scope, Queries: headless.Queries(), Repositories: h.repositories(d),
+	e, err := d.Engine(h.recordControl(d, repo), headless.NewCommand(), core.Options{
+		IdempotencyScope: scope, Queries: headless.Queries(), Repositories: headless.Repositories(),
 		Policy: func(c context.Context, action string, target json.RawMessage) error {
 			if err := a.validate(action); err != nil {
 				return err
