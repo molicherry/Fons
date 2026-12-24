@@ -79,6 +79,12 @@ func (h *Host) refreshProjection(c context.Context, d *core.Domain, cache *redis
 	if decode(raw, &current) != nil || current.Revision == 0 {
 		return
 	}
+	// This owner inserts at revision 1 and never recycles a key within a
+	// generation. Neither a cached value nor a pending authoritative read
+	// can yield a positive revision below 1. Keep all requested fills.
+	if !fill && current.Revision == 1 {
+		return
+	}
 	entry := redis.Entry{Source: d.ID(), Generation: d.Generation(), Key: recordKey(current.ID), Revision: current.Revision, Payload: raw}
 	if !fill {
 		_ = cache.UpdatePresent(c, entry)

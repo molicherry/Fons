@@ -3,10 +3,14 @@
 package workspace
 
 import (
+	"fmt"
 	"net"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	driver "github.com/redis/go-redis/v9"
 )
 
 func TestCacheOpening(t *testing.T) {
@@ -98,6 +102,81 @@ func TestDisplayWarmup(t *testing.T) {
 			check("last", 0)
 			o.save("next", "1", "fresh")
 			check("next", 2)
+		})
+	}
+}
+
+func TestFirstProjection(t *testing.T) {
+	for _, db := range []string{"sqlite", "postgres"} {
+		t.Run(db, func(t *testing.T) {
+			o, service := cacheFixture(t, db)
+			opts, err := driver.ParseURL(service.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			client := driver.NewClient(opts)
+			defer client.Close()
+			// Count real Redis scripts on the private fixture. INFO does
+			// not itself read the projection or consume a warm-up.
+			calls := func() int {
+				t.Helper()
+				stats, err := client.Info(t.Context(), "commandstats").Result()
+				if err != nil {
+					t.Fatal(err)
+				}
+				_, line, ok := strings.Cut(stats, "cmdstat_eval:calls=")
+				if !ok {
+					return 0
+				}
+				var n int
+				if _, err := fmt.Sscanf(line, "%d,", &n); err != nil {
+					t.Fatal(err)
+				}
+				return n
+			}
+			check := func(before, want int) {
+				t.Helper()
+				if n := calls() - before; n != want {
+					t.Fatalf("Redis calls %d, want %d", n, want)
+				}
+			}
+			start := calls()
+			hot := o.save("hot", "0", "one")
+			check(start, 2) // reserve, refill. save also replays the receipt.
+			before := calls()
+			o.save("cold", "0", "one")
+			check(before, 0)
+			o.save("hot", "1", "two")
+			check(before, 2)
+			before = calls()
+			if v := o.call("record.put", hot); v["value"].(args)["revision"] != "1" {
+				t.Fatal(v)
+			}
+			check(before, 0)
+			v := o.call("cache.get", args{"record_id": "hot"})
+			if v["cached"] != true || v["data"].(args)["revision"] != "2" {
+				t.Fatal(v)
+			}
+			before = calls()
+			func() {
+				other := operationKey{1}
+				if err := o.h.locks.acquire(t.Context(), other); err != nil {
+					t.Fatal(err)
+				}
+				defer o.h.locks.release(other)
+				o.save("busy", "0", "one")
+			}()
+			check(before, 0)
+			o.save("after", "0", "one")
+			check(before, 2)
+			before = calls()
+			for _, hit := range []bool{false, true} {
+				v := o.call("cache.get", args{"record_id": "busy"})
+				if v["cached"] != hit || v["data"].(args)["revision"] != "1" {
+					t.Fatal(v)
+				}
+			}
+			check(before, 4) // miss, reserve, refill and hit
 		})
 	}
 }
