@@ -165,6 +165,11 @@ func (w *webTrial) batch(prefix string, concurrency, count int) args {
 		}
 	}
 	slices.Sort(delays)
+	if strings.HasPrefix(prefix, "tick.") {
+		// Retain each group's actual readings, including an over-budget one.
+		// Serialize them once at exit, outside the measured request path.
+		w.cycleUS = append(w.cycleUS, delays)
+	}
 	ms := func(p int) float64 { return float64(delays[(p*count-1)/100]) / 1000 }
 	result := args{"name": prefix, "concurrency": concurrency, "requests": count, "seconds": elapsed.Seconds(), "throughput_rps": float64(count) / elapsed.Seconds(),
 		"p50_ms": ms(50), "p95_ms": ms(95), "p99_ms": ms(99), "errors": bad, "error_rate": float64(bad) / float64(count)}

@@ -219,6 +219,23 @@ func (q Queue) Get(ctx context.Context, id string) (t Task, err error) {
 	}
 	return
 }
+
+// MayHaveWork avoids entering write transactions just to poll empty
+// queues. All running and cancelling tasks are candidates for an attempt
+// check, including work from an earlier owner or generation. The worker
+// must still select, fence and authorize work in the normal transactions.
+func (q Queue) MayHaveWork(ctx context.Context) (bool, error) {
+	var ready bool
+	err := q.Source.Read(ctx, func(c context.Context, tx storage.Tx) error {
+		app, now := q.Source.AppID(), q.Clock.Millis()
+		return tx.QueryRow(c, `SELECT
+   EXISTS (SELECT 1 FROM tasks WHERE app_id=? AND state IN ('queued','retry-wait') AND next_run_at<=?)
+   OR EXISTS (SELECT 1 FROM tasks WHERE app_id=? AND state IN ('running','cancelling'))
+   OR EXISTS (SELECT 1 FROM task_schedules WHERE app_id=? AND enabled=TRUE AND next_run_at<=?)`, app, now, app, app, now).Scan(&ready)
+	})
+	return ready && err == nil, err
+}
+
 func (q Queue) Claim(ctx context.Context) (a *Attempt, err error) {
 	own := q.Source.Ownership()
 	err = q.Source.Update(ctx, func(c context.Context, tx storage.Tx) error {

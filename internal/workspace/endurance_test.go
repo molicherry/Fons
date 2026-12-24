@@ -55,6 +55,7 @@ func runLifecycle(t *testing.T, driver string) {
 		if t.Failed() {
 			s.result["passed"] = false
 		}
+		s.result["cycle_us"] = s.cycleUS
 		s.save()
 	}()
 	if extra {

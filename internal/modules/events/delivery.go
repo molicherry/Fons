@@ -20,6 +20,32 @@ type Delivery struct {
 	Attempt           int64
 }
 
+// Both the read-only worker probe and the transactional claim consider
+// only the next unacknowledged delivery for each stream and consumer.
+const eligibleDelivery = `FROM event_subscriptions s
+   JOIN outbox_events e ON e.app_id=s.app_id AND e.source_namespace=s.source_namespace
+    AND e.stream_id=s.stream_id AND e.stream_sequence=CASE
+      WHEN s.acknowledged_sequence<9223372036854775807 THEN s.acknowledged_sequence+1 END
+   JOIN outbox_deliveries d ON e.app_id=d.app_id AND e.source_namespace=d.source_namespace
+    AND e.event_id=d.event_id AND d.consumer_id=s.consumer_id
+   WHERE d.app_id=? AND d.source_namespace=? AND (
+        (d.state='pending' AND d.next_attempt_at<=?)
+     OR (d.state='dispatching' AND
+        (d.claim_deadline<=? OR d.claim_epoch<>? OR d.claim_term<>? OR d.claim_lineage<>?)))
+   AND s.state IN ('active','draining')`
+
+// MayHaveWork only decides whether to attempt the first claim of a turn.
+// The read snapshot neither reserves a delivery nor orders a later ACK.
+func (o Outbox) MayHaveWork(ctx context.Context) (bool, error) {
+	var ready bool
+	err := o.Source.Read(ctx, func(c context.Context, tx storage.Tx) error {
+		own, now := o.Source.Ownership(), o.Clock.Millis()
+		return tx.QueryRow(c, `SELECT EXISTS (SELECT 1 `+eligibleDelivery+`)`,
+			own.AppID, o.Source.Namespace(), now, now, own.HostEpoch, own.OwnerTerm, own.OwnerLineage).Scan(&ready)
+	})
+	return ready && err == nil, err
+}
+
 // An earlier unacknowledged sequence blocks only its own consumer and stream.
 // The old claim remains usable as evidence until a new CAS wins.
 func (o Outbox) Claim(ctx context.Context) (*Delivery, error) {
@@ -50,10 +76,7 @@ func (o Outbox) advance(ctx context.Context, confirmed *Delivery) (delivery *Del
 		e := &d.Event
 		var payload, oldID, state string
 		err := tx.QueryRow(c, `SELECT e.app_id,e.source_namespace,e.event_id,e.stream_id,e.stream_sequence,e.owner_id,e.event_contract,e.contract_version,COALESCE(e.aggregate_key,''),COALESCE(e.aggregate_revision,0),e.payload,e.payload_digest,e.created_at,d.consumer_id,d.attempt,COALESCE(d.claim_id,''),d.state
-   FROM event_subscriptions s JOIN outbox_events e ON e.app_id=s.app_id AND e.source_namespace=s.source_namespace AND e.stream_id=s.stream_id AND e.stream_sequence=CASE WHEN s.acknowledged_sequence<9223372036854775807 THEN s.acknowledged_sequence+1 END
-   JOIN outbox_deliveries d ON e.app_id=d.app_id AND e.source_namespace=d.source_namespace AND e.event_id=d.event_id AND d.consumer_id=s.consumer_id
-   WHERE d.app_id=? AND d.source_namespace=? AND ((d.state='pending' AND d.next_attempt_at<=?) OR (d.state='dispatching' AND (d.claim_deadline<=? OR d.claim_epoch<>? OR d.claim_term<>? OR d.claim_lineage<>?)))
-   AND s.state IN ('active','draining')
+   `+eligibleDelivery+`
    ORDER BY d.next_attempt_at,e.stream_id,e.stream_sequence,d.consumer_id LIMIT 1`, own.AppID, o.Source.Namespace(), now, now, own.HostEpoch, own.OwnerTerm, own.OwnerLineage).Scan(&e.App, &e.Namespace, &e.ID, &e.Stream, &e.Sequence, &e.Owner, &e.Contract, &e.Version, &e.Resource, &e.Revision, &payload, &e.Digest, &e.Created, &d.Consumer, &d.Attempt, &oldID, &state)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil

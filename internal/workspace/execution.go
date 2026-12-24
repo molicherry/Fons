@@ -62,6 +62,10 @@ func (h *Host) workers(ctx context.Context) <-chan struct{} {
 }
 func (h *Host) pumpTasks(ctx context.Context) error {
 	q := h.queue()
+	ready, err := q.MayHaveWork(ctx)
+	if err != nil || !ready {
+		return err
+	}
 	var errs []error
 	if _, e := q.RecoverOne(ctx); e != nil {
 		errs = append(errs, e)
@@ -131,6 +135,14 @@ func (h *Host) pumpEvents(ctx context.Context) error {
 			continue
 		}
 		out, in := events.Outbox{Source: d}, h.inbox(d)
+		ready, e := out.MayHaveWork(ctx)
+		if e != nil {
+			errs = append(errs, e)
+			continue
+		}
+		if !ready {
+			continue
+		}
 		claim, e := out.Claim(ctx)
 		for sent := 1; e == nil && claim != nil; sent++ {
 			deliveryErr := in.Consume(ctx, *claim)

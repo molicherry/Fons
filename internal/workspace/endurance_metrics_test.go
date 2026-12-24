@@ -82,6 +82,7 @@ type trial struct {
 	name     string
 	stream   string
 	active   *core.Domain
+	cycleUS  [][]int64
 }
 
 func profile(t *testing.T, driver string) *trial {

@@ -52,6 +52,15 @@ Every pending operation must have a matching confirmed positive receipt. The dig
 
 The tool writes `recovery.intent` before staging, switches to a new lineage, epoch and command windows, installs `fons.workspace/0002` on the copy and invalidates the counter grant. It commits additional SQL stores, the primary, then facts. It reopens the targets, verifies ownership, data and artifacts and publishes `workspace.json` last. A staged `recovery.json` alone cannot authorize startup. These independent commits have no distributed rollback. Quarantine an interrupted set of targets and use fresh ones. If publication was uncertain, check the final configuration, ownership and report against the trusted digest before deciding whether it completed.
 
+## Diagnose a failed file write
+
+The offline command redacts paths, system errors and service details. A file-size limit on a Linux child returned `INTERNAL` with reason `request.internal` during both backup and restore. The same public error can have other causes.
+
+1. Keep writers stopped and isolate every target used in that attempt. Record the operation ID, time, phase, public code and reason. Keep keys and connection strings out of diagnostic output.
+2. Check directory ownership and access, free space, quotas, the service account’s per-file limit and database availability. On Linux, check `ulimit -f` in the launching shell or the service manager's configured limit. Allow room for temporary files, journals and the complete set.
+3. A backup directory without `manifest.json` is incomplete. A target without `workspace.json` cannot start. Never fabricate a marker, copy it from another run or delete `recovery.intent` to bypass the guard. If publication or commit is uncertain, reconcile the trusted pin, the actual service state and the final files before proceeding.
+4. After correcting the condition, run `verify` on the intact bundle with its independently retained pin. Use fresh directories and empty target services for another attempt. Keep the original deployment isolated until the cutover decision.
+
 ## Cut over or roll back
 
 Start the new Host with `serve -root "$target"` without exposing it to traffic. Check `status`, `web.status`, `record.result`, `event.status` and `execution.status` where enabled. Review pending work. Use `task.grant` with the current revision and `task.resume` only for authorized blocked tasks. Inspect Redis with `facts.inspect` and `facts.review` and reconcile independently before `facts.open`. The previous Redis writer and old command windows cannot start new writes. Verify real client access and enable only one writer set.

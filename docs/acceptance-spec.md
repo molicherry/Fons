@@ -194,6 +194,8 @@ F3 reruns every promised combination; early single-database prototypes do not re
 
 A10-01/02/06 also cover the combined source transition. Fail an SQL statement after the pair of changes and verify rollback. Drop the reply after commit and assert that no new claim escapes. Kill the process between the source commit and the next send. A fresh owner must recover at the next attempt with one effect per identity. A stale claim cannot advance the watermark. A malformed successor must stay pending without erasing its predecessor's ACK. End a turn at 64 of 65 available events with no outstanding claim.
 
+On SQLite and PostgreSQL, verify atomic sequence allocation under concurrent publication and rollback. Exercise the last valid sequence, a missing stream, capacity exhaustion and a draining subscriber. Check that polling never substitutes for claim or authorization. Cover a delayed predecessor, expired claim, blocked task, cancellation, previous generation and schedule-only wakeup.
+
 ## 13. A11: Migration, Backup, and Recovery
 
 | Case | Prerequisites, steps, and fault points | Allowed results and required state checks |
@@ -217,6 +219,8 @@ For the [workspace profile](f3-recovery.md) use the exact foreground or Windows 
 The reproducible starting inputs are valid payloads of 1 KiB, 64 KiB, and 1 MiB; chain lengths 1 and 3; concurrency 1, 8, and 32; and 10,000 initial records. Run native Go, Wasm, headless/Web, and declared source combinations separately. Inputs exceeding the approved per-request limit are rejection tests and need not enter successful-throughput statistics. Warmup, measurement duration, repetition count, hardware, maximum RSS, latency percentiles, cancellation/reclamation time, disk growth, and cleanup thresholds must be recorded in a versioned budget configuration before formal runs. These loads are not unconfirmed product-performance promises.
 
 The [amd64 workspace budget](../tests/f3/budget.json) fixes queue limits, cancellation deadlines, 180 s active and idle phases and 1,800 s extended Linux phases. Test admission, cleanup and shutdown independently. The [processor workload](../tests/f3/processors.json) uses the original F1 latency bounds at 1 and 8 clients. At 32, count only explicitly allowed overload replies as expected rejections. Report them separately, require progress in every wave and verify no side effects before one same-intent retry. Inspect real process resources and reactivation under repeated disable and enable cycles. Recheck idle slopes from the recorded samples. A failed round fails the run. An independent repeat keeps the original limits and failed evidence.
+
+For the workspace record each cycle’s eight request times in ascending microseconds. The p95 and p99 of eight observations both use the maximum. Recheck every group against the original limits. Independently count transactions over 32 empty worker turns with one source and both workers. Require zero write entries before work arrives and after it drains. Verify that new work is still consumed.
 
 ## 15. F0 Risk-Experiment Deliverables
 

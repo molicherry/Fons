@@ -23,6 +23,7 @@ F3 = ROOT / 'tests/f3/budget.json'
 SCHEMA = ROOT / 'docs/contracts/backup-v1.schema.json'
 TAGS = 'fons_web,fons_data,fons_recovery'
 COMMON = {
+    'TestEventAllocation','TestTaskWorkerProbe','TestDeliveryWorkerProbe','TestWorkerTransactions',
     'TestSQLiteMigrationCut','TestPostgresMigrationCut','TestPostgresOwnerCheckpoint',
     'TestRecoveryHostProfile','TestDeploymentCopy','TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn',
     'TestMaintenanceSQLite','TestMaintenancePostgres','TestRecoveryManifestFailures','TestRecoveryWebBindings',
@@ -37,7 +38,8 @@ REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintena
 def cases(windows):
     tests = COMMON | ({'TestNativeSCM'} if windows else REDIS)
     required = tests.copy()
-    for name in ('TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn',
+    for name in ('TestEventAllocation','TestTaskWorkerProbe','TestDeliveryWorkerProbe','TestWorkerTransactions',
+                 'TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn',
                  'TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
                  'TestOwnerPurge','TestRecoveryReceiptHistory','TestJointRecoverySQL','TestRecoveryHistoricalRetirement','TestStopBarrier',
                  *([] if windows else ['TestJointRecoveryRedis'])):
@@ -68,11 +70,11 @@ def maintenance_evidence(log, required, windows):
         if event['Action']!='output' or 'Test' not in event:
             continue
         body=event['Output'].strip().partition('.go:')[2].partition(': ')[2]
-        if body.startswith(('A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
+        if body.startswith(('A10 allocation ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
                             'PostgreSQL snapshot ','primary=')):
             messages.append(body)
             result['observations'].append(dict(test=event['Test'],time=event['Time'],result=body))
-    for prefix,count in [('A10 handoff ',6),('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
+    for prefix,count in [('A10 allocation ',2),('A12 idle ',2),('A10 handoff ',6),('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
                          ('WAL snapshot ',1),('PostgreSQL snapshot ',1),('primary=',2 if windows else 4)]:
         check(sum(m.startswith(prefix) for m in messages)==count, 'missing observations '+prefix)
     return result
@@ -169,6 +171,16 @@ def check_life(r, name, budget, extended, windows):
           'lifecycle identity')
     check(r['cycles']>=duration*1000/l['cycle_ms']*l['minimum_cycles_fraction'] and
           r['initial_drain_ms']<=l['backlog_deadline_seconds']*1000,'lifecycle progress')
+    # Each row is one complete eight-client tick. Batch percentiles use
+    # nearest rank, including when p95 and p99 both select the maximum.
+    groups,writes=r['cycle_us'],l['writes_per_cycle']
+    check(type(r['cycles']) is int and type(groups) is list and
+          len(groups)==r['cycles']<=duration*1000//l['cycle_ms'], 'cycle count')
+    for k,row in enumerate(groups,1):
+        check(type(row) is list and len(row)==writes and
+              all(type(x) is int and x>0 for x in row) and row==sorted(row) and
+              all(row[(p*writes-1)//100]<=1000*load[f'p{p}_ms'] for p in (95,99)),
+              f'cycle {k} latency')
     check(r['seed']['requests']==load['initial_records'] and r['seed']['errors']==0 and
           r['rejected_bytes']==load['rejected_bytes'],'seed or rejection')
     expected=[(n,i) for n in load['concurrency'] for i in range(1,load['repetitions']+1)]
@@ -330,7 +342,7 @@ def main():
                 run('vet',go,'vet','-tags',TAGS+',fons_service','./...')
                 regex,required=cases(windows)
                 native=run('maintenance',go,*flags,*([] if windows else ['-race']),'-run',regex,
-                           '-timeout=12m','./internal/core','./internal/modules/events','./internal/workspace','./internal/storage/redis','./internal/storage/sqlite','./internal/storage/postgres')
+                           '-timeout=12m','./internal/core','./internal/modules/events','./internal/modules/tasks','./internal/workspace','./internal/storage/redis','./internal/storage/sqlite','./internal/storage/postgres')
                 report['maintenance']=maintenance_evidence(native,required,windows)
                 report['pressure']=read(out/'pressure.json')
                 check_queue(report['pressure'],budget['queue'])

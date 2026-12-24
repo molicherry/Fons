@@ -184,6 +184,30 @@ func capacity(err error) error {
 	return err
 }
 
+// An atomic increment holds the same stream lock as subscription changes
+// and retirement. All later failures, including capacity rejection, must
+// roll the allocation back with the owner's business transaction.
+func (o Outbox) allocate(c context.Context, tx storage.Tx, stream string) (int64, error) {
+	app, ns := o.Source.AppID(), o.Source.Namespace()
+	var seq int64
+	err := tx.QueryRow(c, `UPDATE event_streams SET last_sequence=last_sequence+1
+    WHERE app_id=? AND source_namespace=? AND stream_id=? AND last_sequence<9223372036854775807
+    RETURNING last_sequence`, app, ns, stream).Scan(&seq)
+	if !errors.Is(err, sql.ErrNoRows) {
+		return seq, err
+	}
+	// Distinguish an exhausted sequence from a missing stream without
+	// adding a separate round trip to a successful publication.
+	err = tx.QueryRow(c, `SELECT last_sequence FROM event_streams WHERE app_id=? AND source_namespace=? AND stream_id=?`, app, ns, stream).Scan(&seq)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, err
+	}
+	if seq == math.MaxInt64 {
+		return 0, fault.New("RESOURCE_EXHAUSTED", "event.sequence")
+	}
+	return 0, fault.New("CONFLICT", "execution.cas")
+}
+
 // Publish borrows the business transaction. The caller must propagate errors
 // so the original effect and the gap-free allocation roll back together.
 func (o Outbox) Publish(c context.Context, tx storage.Tx, v Message) (Event, error) {
@@ -191,23 +215,17 @@ func (o Outbox) Publish(c context.Context, tx storage.Tx, v Message) (Event, err
 	if tx.SourceIdentity() != o.Source.Ownership().StorageIdentity {
 		return e, fault.New("INVALID_ARGUMENT", "transaction.source-mismatch")
 	}
-	last, _, err := o.lock(c, tx, v.Stream)
+	sequence, err := o.allocate(c, tx, v.Stream)
 	if err != nil {
 		return e, err
 	}
-	if last == math.MaxInt64 {
-		return e, fault.New("RESOURCE_EXHAUSTED", "event.sequence")
-	}
-	e = Event{Message: v, App: o.Source.AppID(), Namespace: o.Source.Namespace(), Sequence: last + 1, Created: o.Clock.Millis(), ID: core.Identity()}
+	e = Event{Message: v, App: o.Source.AppID(), Namespace: o.Source.Namespace(), Sequence: sequence, Created: o.Clock.Millis(), ID: core.Identity()}
 	e.Digest, err = e.digest()
 	if err != nil {
 		return Event{}, err
 	}
 	if err = ex.Changed(tx.Exec(c, `UPDATE event_capacity SET events=events+1 WHERE slot=1 AND events<32768`)); err != nil {
 		return Event{}, capacity(err)
-	}
-	if _, err = tx.Exec(c, `UPDATE event_streams SET last_sequence=? WHERE app_id=? AND source_namespace=? AND stream_id=?`, e.Sequence, e.App, e.Namespace, v.Stream); err != nil {
-		return Event{}, err
 	}
 	var key, revision any
 	if v.Resource != "" {
