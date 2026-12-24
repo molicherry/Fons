@@ -3,9 +3,14 @@
 package workspace
 
 import (
+	"bufio"
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
+	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -57,14 +62,16 @@ func TestNativeSCM(t *testing.T) {
 		t.Fatal(e)
 	}
 	root := filepath.Join(dir, "state")
-	cfg, e := Init(ctx, root, Config{App: "service", Driver: "sqlite", Tasks: true, Events: true})
+	shell := readBuild(t, "web")
+	cfg, e := Init(ctx, root, Config{App: "service", Driver: "sqlite", Tasks: true, Events: true, RuntimeDir: shell.Path, RuntimePin: shell.Release})
 	if e != nil {
 		t.Fatal(e)
 	}
-	h, e := open(ctx, root, cfg, false, "")
+	h, e := open(ctx, root, cfg, false, "127.0.0.1:0")
 	if e != nil {
 		t.Fatal(e)
 	}
+	address := h.web.listener.Addr().String()
 	o := operator{t, h}
 	o.call("task.grant", args{"expected_revision": "1", "expires_at_ms": decimal(time.Now().Add(time.Hour).UnixMilli())})
 	task := o.call("task.submit", args{"idempotency_key": "one"})
@@ -80,7 +87,7 @@ func TestNativeSCM(t *testing.T) {
 	installed, e := m.CreateService(name, exe, mgr.Config{
 		StartType: mgr.StartManual, ErrorControl: mgr.ErrorNormal, ServiceStartName: `NT AUTHORITY\LocalService`,
 		SidType: windows.SERVICE_SID_TYPE_UNRESTRICTED,
-	}, "-name", name, "-root", root)
+	}, "-name", name, "-root", root, "-listen", address)
 	if e != nil {
 		t.Fatal("temporary service registration", e)
 	}
@@ -111,6 +118,8 @@ func TestNativeSCM(t *testing.T) {
 	acl(dir, "/grant", principal+":(OI)(CI)(RX)")
 	acl(exe, "/grant", principal+":(RX)")
 	acl(root, "/grant", principal+":(OI)(CI)(M)", "/T")
+	// The instance sidecar deliberately does not inherit the root DACL.
+	acl(Location(root)+".lock", "/grant", principal+":(M)")
 	wait := func(want svc.State, limit time.Duration) {
 		t.Helper()
 		end := time.Now().Add(limit)
@@ -160,6 +169,39 @@ func TestNativeSCM(t *testing.T) {
 			}
 			time.Sleep(50 * time.Millisecond)
 		}
+		// Prove this running service owns a live connection to the pinned
+		// shell before leaving the next header incomplete on the same socket.
+		browser, e := net.DialTimeout("tcp4", address, 3*time.Second)
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer browser.Close()
+		if e = browser.SetDeadline(time.Now().Add(3 * time.Second)); e != nil {
+			t.Fatal(e)
+		}
+		req, e := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+address+"/", nil)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = req.Write(browser); e != nil {
+			t.Fatal(e)
+		}
+		reader := bufio.NewReader(browser)
+		res, e := http.ReadResponse(reader, req)
+		if e != nil {
+			t.Fatal(e)
+		}
+		body, e := io.ReadAll(io.LimitReader(res.Body, 65536))
+		res.Body.Close()
+		if e != nil || res.StatusCode != http.StatusOK || res.Close || !bytes.Contains(body, []byte("/assets/plugins/"+shell.Release+"/shell.js")) {
+			t.Fatal("SCM shell not ready", e)
+		}
+		if _, e = browser.Write([]byte("GET / HTTP/1.1\r\nHost: " + address + "\r\n")); e != nil {
+			t.Fatal(e)
+		}
+		if e = browser.SetDeadline(time.Time{}); e != nil {
+			t.Fatal(e)
+		}
 		if i == 0 {
 			if _, e = db.ExecContext(ctx, "BEGIN IMMEDIATE"); e != nil {
 				t.Fatal(e)
@@ -181,6 +223,26 @@ func TestNativeSCM(t *testing.T) {
 		if elapsed > 5000 {
 			t.Fatal("SCM stop exceeded budget", elapsed)
 		}
+		if e = browser.SetReadDeadline(time.Now().Add(time.Second)); e != nil {
+			t.Fatal(e)
+		}
+		if _, e = reader.ReadByte(); !errors.Is(e, io.EOF) && !errors.Is(e, windows.WSAECONNRESET) {
+			t.Fatal("incomplete request was answered or remained open", e)
+		}
+		browser.Close()
+		if c, err := net.DialTimeout("tcp4", address, 4*time.Second); err == nil {
+			c.Close()
+			t.Fatal("service retained HTTP listener")
+		} else if !errors.Is(err, windows.WSAECONNREFUSED) {
+			t.Fatal("listener close not confirmed", err)
+		}
+		released, err := local.Acquire(Location(root))
+		if err != nil {
+			t.Fatal("service retained lock", err)
+		}
+		if e := released.Close(); e != nil {
+			t.Fatal(e)
+		}
 		durations = append(durations, elapsed)
 		missing(t, filepath.Join(root, diagnosticName))
 	}
@@ -192,7 +254,7 @@ func TestNativeSCM(t *testing.T) {
 		t.Fatal("state after SCM restart")
 	}
 	stop()
-	report, e := json.MarshalIndent(args{"passed": true, "controller": "SCM", "account": "LocalService", "stops_ms": durations, "busy_sqlite": true, "overlap": false, "task_effects": 1, "event_effects": 1}, "", "  ")
+	report, e := json.MarshalIndent(args{"passed": true, "controller": "SCM", "account": "LocalService", "stops_ms": durations, "busy_sqlite": true, "overlap": false, "pinned_shell": true, "incomplete_http_request": true, "listener_released": true, "lock_released": true, "task_effects": 1, "event_effects": 1}, "", "  ")
 	if e != nil {
 		t.Fatal(e)
 	}

@@ -17,8 +17,51 @@ import (
 
 	"golang.org/x/sys/windows/svc"
 
+	"fons.dev/fons/internal/fault"
 	"fons.dev/fons/internal/workspace"
 )
+
+// Keep diagnostics useful without forwarding paths, driver text or secrets
+// to the system event log. SCM returns these codes with Win32 error 1066.
+var errReadiness = errors.New("invalid service readiness")
+
+func exitCode(err error) uint32 {
+	switch {
+	case errors.Is(err, os.ErrPermission):
+		return 10
+	case errors.Is(err, os.ErrNotExist):
+		return 11
+	case errors.Is(err, errReadiness):
+		return 12
+	}
+	var public *fault.Error
+	if errors.As(err, &public) {
+		switch public.Reason {
+		case "workspace.bootstrap":
+			return 20
+		case "workspace.config", "workspace.init", "workspace.lineage", "workspace.disabled":
+			return 21
+		case "workspace.owner":
+			return 22
+		case "workspace.migrations":
+			return 23
+		case "workspace.listen", "workspace.loopback":
+			return 24
+		case "shutdown.timeout":
+			return 30
+		case "shutdown.unconfirmed":
+			return 31
+		case "shutdown.diagnostic":
+			return 32
+		}
+		return 29
+	}
+	var driver interface{ Code() int }
+	if errors.As(err, &driver) {
+		return 40
+	}
+	return 1
+}
 
 type service struct{ root, listen string }
 type readiness chan struct{}
@@ -28,13 +71,13 @@ func (r readiness) Write(b []byte) (int, error) {
 		Ready bool `json:"primary_ready"`
 	}
 	if json.Unmarshal(b, &v) != nil || !v.Ready {
-		return 0, errors.New("workspace not ready")
+		return 0, errReadiness
 	}
 	select {
 	case r <- struct{}{}:
 		return len(b), nil
 	default:
-		return 0, errors.New("duplicate readiness")
+		return 0, errReadiness
 	}
 }
 
@@ -52,7 +95,7 @@ func (s service) Execute(_ []string, requests <-chan svc.ChangeRequest, changes 
 		select {
 		case e := <-finished:
 			if e != nil {
-				return true, 1
+				return true, exitCode(e)
 			}
 			return false, 0
 		case <-ready:

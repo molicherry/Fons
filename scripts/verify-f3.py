@@ -261,7 +261,7 @@ def main():
                 ('full','HOST',ROOT,'fons_web,fons_data','fons-workspace'),
                 ('recovery','TOOL',ROOT,TAGS,'fons-recovery')]
             if windows:
-                products.append(('service','SERVICE',ROOT,'fons_data,fons_service','fons-service'))
+                products.append(('service','SERVICE',ROOT,'fons_web,fons_data,fons_service','fons-service'))
             for name,key,source,tags,command in products:
                 dest=temp/(name+('.exe' if windows else ''))
                 run('build-'+name,go,'build','-trimpath','-buildvcs=false','-ldflags=-s -w','-tags',tags,
@@ -289,6 +289,8 @@ def main():
                     stop=read(out/'scm.json')
                     check(stop['controller']=='SCM' and stop['passed'] and stop['account']=='LocalService'
                           and not stop['overlap'] and stop['busy_sqlite'] and
+                          stop['pinned_shell'] and stop['incomplete_http_request'] and
+                          stop['listener_released'] and stop['lock_released'] and
                           stop['event_effects']==stop['task_effects']==1 and
                           len(stop['stops_ms'])==2 and max(stop['stops_ms'])<=5000,'SCM stop')
                 else:
