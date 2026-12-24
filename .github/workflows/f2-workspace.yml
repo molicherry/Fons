@@ -1,4 +1,4 @@
-name: F2 workspace native Windows acceptance
+name: F2 and F3 workspace native Windows acceptance
 
 on:
   workflow_dispatch:
@@ -13,6 +13,8 @@ on:
       - 'web/**'
       - 'scripts/verify-f2.py'
       - 'tests/f2/**'
+      - 'scripts/verify-f3.py'
+      - 'tests/f3/**'
       - 'docs/contracts/**'
       - 'prototypes/f0/requirements.txt'
       - 'go.mod'
@@ -26,11 +28,13 @@ permissions:
 jobs:
   windows-amd64:
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          # Rebuild the exact F2 revision for the isolated upgrade drill.
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26.0'
@@ -85,6 +89,8 @@ jobs:
             $env:FONS_TEST_PG = "postgres://fons:$secret@127.0.0.1:$port/postgres?sslmode=disable"
             npm run verify:f2:windows -- --out "$env:RUNNER_TEMP/f2-native"
             if ($LASTEXITCODE -ne 0) { throw 'Native F2 verification failed' }
+            npm run verify:f3:windows -- --f2 "$env:RUNNER_TEMP/f2-native" --out "$env:RUNNER_TEMP/f3-native"
+            if ($LASTEXITCODE -ne 0) { throw 'Native F3 verification failed' }
           } finally {
             & "$bin\pg_ctl.exe" -D $directory -m fast -w stop
           }
@@ -98,3 +104,12 @@ jobs:
             ${{ runner.temp }}/f2-native/**/*.json
             ${{ runner.temp }}/f2-native/**/*.log
             ${{ runner.temp }}/f2-native/**/*.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f3-workspace-windows-amd64
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/f3-native/**/*.json
+            ${{ runner.temp }}/f3-native/**/*.log

@@ -273,6 +273,7 @@ func TestInterruptedRecovery(t *testing.T) {
 			cut(t, req, "backup", point)
 			missing(t, filepath.Join(req.Bundle, rec.ManifestName))
 			refuse(t, "backup", req)
+			t.Logf("A11-03 cut=%s exit=84 manifest=false reuse=false", point)
 		})
 	}
 	verify := verifyRequest(r, backup.Pin)
@@ -283,6 +284,7 @@ func TestInterruptedRecovery(t *testing.T) {
 			cut(t, dest, "restore", point)
 			missing(t, filepath.Join(dest.Root, "workspace.json"))
 			refuse(t, "restore", dest)
+			t.Logf("A11-04 cut=%s exit=84 bootstrap=false reuse=false", point)
 			if _, e := Init(t.Context(), dest.Root, Config{App: v.App, Driver: "sqlite"}); e == nil {
 				t.Fatal("partial restore adopted")
 			}

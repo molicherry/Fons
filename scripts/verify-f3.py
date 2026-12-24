@@ -1,0 +1,323 @@
+"""Native F3 workspace exercises. Requires the matching successful F2 run."""
+import argparse
+import json
+import os
+from pathlib import Path
+import platform
+import runpy
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+
+import jsonschema
+
+# Keep the F2 source inventory and Go test-event parser identical for both runs.
+f2 = runpy.run_path(str(Path(__file__).with_name('verify-f2.py')))
+ROOT = f2['ROOT']
+read, save, sha, check, output, utc = (f2[k] for k in ('read','save','sha','check','output','utc'))
+F3 = ROOT / 'tests/f3/budget.json'
+SCHEMA = ROOT / 'docs/contracts/backup-v1.schema.json'
+TAGS = 'fons_web,fons_data,fons_recovery'
+COMMON = {
+    'TestMaintenanceSQLite','TestMaintenancePostgres','TestRecoveryManifestFailures','TestRecoveryWebBindings',
+    'TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
+    'TestInterruptedRecovery','TestRecoveryReceiptHistory','TestOwnerPurge','TestPurgeDependencies','TestJointRecoverySQL','TestRecoveryHistoricalRetirement',
+    'TestStopBarrier','TestStopPrimaryLoss','TestStopLateReadDeadline','TestNativeAdmissionRecovery','TestBoundedApplicationPlans'
+}
+REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintenance',
+         'TestFactSnapshotEscapedBoundary'}
+
+
+def cases(windows):
+    tests = COMMON | ({'TestNativeSCM'} if windows else REDIS)
+    required = tests.copy()
+    for name in ('TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
+                 'TestOwnerPurge','TestRecoveryReceiptHistory','TestJointRecoverySQL','TestRecoveryHistoricalRetirement','TestStopBarrier',
+                 *([] if windows else ['TestJointRecoveryRedis'])):
+        required.update(f'{name}/{driver}' for driver in ('sqlite','postgres'))
+    required.update(f'TestRecoveryReceiptHistory/{db}/{kind}' for db in ('sqlite','postgres')
+                    for kind in ('target','result','duplicate','version','retention','generation','timestamp','digest'))
+    required.update(f'TestRecoveryWebBindings/{db}/{kind}' for db in ('sqlite','postgres')
+                    for kind in ('missing','extra','provider','disabled'))
+    required.update(f'TestPurgeDependencies/{db}/{kind}' for db in ('sqlite','postgres')
+                    for kind in ('control','reference','configuration','selection','task','schedule'))
+    required.update('TestBoundedApplicationPlans/'+n for n in ('512','4','0'))
+    for phase in ('snapshot/primary','snapshot/extra','before-manifest','stage/primary',
+                  'stage/extra','rotated','commit/extra','commit/primary','before-bootstrap'):
+        required.add('TestInterruptedRecovery/'+phase)
+    for layer in ('host','source'):
+        required.update(f'TestNativeAdmissionRecovery/{layer}-{i}' for i in range(1,4))
+    return '^('+'|'.join(sorted(tests))+')$', required
+
+
+def maintenance_evidence(log, required, windows):
+    result=f2['require_tests'](log,required)
+    messages=[]
+    for line in log.read_text(encoding='utf-8').splitlines():
+        event=json.loads(line)
+        if event['Action']!='output' or 'Test' not in event:
+            continue
+        body=event['Output'].strip().partition('.go:')[2].partition(': ')[2]
+        if body.startswith(('A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
+                            'PostgreSQL snapshot ','primary=')):
+            messages.append(body)
+            result['observations'].append(dict(test=event['Test'],time=event['Time'],result=body))
+    for prefix,count in [('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
+                         ('WAL snapshot ',1),('PostgreSQL snapshot ',1),('primary=',2 if windows else 4)]:
+        check(sum(m.startswith(prefix) for m in messages)==count, 'missing observations '+prefix)
+    return result
+
+
+def check_queue(samples, q):
+    check(len(samples) == 2*q['repetitions'], 'pressure repetitions')
+    for layer in ('source','host'):
+        active, queued = q[layer]
+        rows = [s for s in samples if s['layer']==layer]
+        check([s['run'] for s in rows]==list(range(1,q['repetitions']+1)),layer)
+        for r in rows:
+            check((r['peak_active'],r['peak_queued'])==(active,queued) and
+                  r['rejected']==2*q['excess'] and r['cancelled']==r['refilled']==queued//2 and
+                  r['remaining']==0 and 0<=r['reclaim_us']<=1000*q['reclaim_ms'] and
+                  r['elapsed_us']<=1000*q['finish_ms'], 'queue bounds')
+
+
+def check_upgrade(out, driver, windows, binaries, validator):
+    r=read(out/f'upgrade-{driver}.json')
+    check(r['passed'] and r['old_binary_blocked'] and r['old_command_blocked'] and
+          r['rollback_revision']==1 and r['isolated_revision']==2 and r['primary']==driver and
+          r['reauthorization_required'] and r['redis']==(not windows) and r['postgres_source'] and
+          r['releases']==len(r['stop_ms'])==3 and max(r['stop_ms'])<=5000, 'native rollback')
+    for op,key,binary,version in [('original','manifest_v1','previous','workspace/v1'),
+                                  ('updated','manifest_v2','full','workspace/v2')]:
+        path=out/f'manifest-{driver}-{op}.json'
+        m=read(path)
+        validator.validate(m)
+        check('sha256:'+sha(path)==r[key] and m['application_release']['version']==version and
+              m['application_release']['digest']=='sha256:'+binaries[binary]['sha256'] and
+              len(m['artifacts'])==3 and len(m['keys'])==1 and m['state']=='complete' and
+              [s['driver'] for s in m['sources']]==[driver,'postgres']+([] if windows else ['redis','redis']),
+              'manifest identity')
+        if op=='original':
+            old=m['ownership']
+        else:
+            check(m['ownership']['host_epoch']!=old['host_epoch'] and
+                  m['ownership']['owner_lineage']!=old['owner_lineage'],'ownership reused')
+    return r
+
+
+def check_life(out, name, budget, extended, windows):
+    l,load=budget['lifecycle'],budget['load']
+    r=read(out/f'lifecycle-{name}.json')
+    duration=l['extended_linux_phase_seconds'] if extended else l['active_seconds']
+    check(r['passed'] and r['profile']==name and r['budget_digest']=='sha256:'+sha(F3) and
+          r['active_seconds']==r['idle_seconds']==duration and r['redis']==(not windows),
+          'lifecycle identity')
+    check(r['cycles']>=duration*1000/l['cycle_ms']*l['minimum_cycles_fraction'] and
+          r['initial_drain_ms']<=l['backlog_deadline_seconds']*1000,'lifecycle progress')
+    check(r['seed']['requests']==load['initial_records'] and r['seed']['errors']==0 and
+          r['rejected_bytes']==load['rejected_bytes'],'seed or rejection')
+    expected=[(n,i) for n in load['concurrency'] for i in range(1,load['repetitions']+1)]
+    check(len(r['load'])==len(expected),'missing latency measurements')
+    for (n,i),row in zip(expected,r['load']):
+        check(row['name']==f'c{n}-r{i}' and row['concurrency']==n and
+              row['requests']==load['measured_per_level'] and row['errors']==0 and
+              row['error_rate']==0 and row['throughput_rps']>0 and
+              0<row['p50_ms']<=row['p95_ms']<=row['p99_ms']<=load['p99_ms'] and
+              row['p95_ms']<=load['p95_ms'], 'latency or correctness')
+    total=load['initial_records']+len(expected)*(load['warmup_per_level']+load['measured_per_level'])
+    total+=r['cycles']*l['writes_per_cycle']+1
+    before,after=r['before_cleanup'],r['after_cleanup']
+    check(before['events']==before['receipts']==before['records']==after['records']==total and
+          after['events']==after['receipts']==after['tasks']==1 and
+          before['tasks']==r['cycles']+1 and after['retired_events']==total-1 and
+          after['retired_tasks']==r['cycles'] and after['elapsed_ms']<=1000*l['max_reclaim_seconds'],
+          'cleanup')
+    check(r['verified']==dict(active=0,events=total,floor=total,receipts=1,records=total,
+          releases=3,retained_tasks=1,tasks=r['cycles']+1),'recovery totals')
+    check(r['shutdown']['ms']<=l['drain_ms'] and all(r['shutdown'][k]==0 for k in
+          ['workers','sessions','streams']), 'shutdown')
+    for phase in ['active','idle']:
+        samples=r[phase]
+        check(len(samples)>=duration//l['sample_seconds']+1 and samples[-1]['elapsed_ms']>=duration*1000,
+              'incomplete resource sampling')
+        for entry in samples:
+            check(0<entry['rss_bytes']<=entry['peak_rss_bytes']<=l['peak_rss_mib']<<20 and
+                  0<entry['handles']<=l['peak_handles'] and 0<entry['goroutines']<=l['peak_goroutines'] and
+                  entry['workers']==2 and 0<=entry['max_pg_connections']<=l['max_pg_connections_per_database'] and
+                  entry['disk_bytes']-r['initial']['disk_bytes']<=l['max_disk_growth_mib']<<20,
+                  'resource budget')
+    for counter in ('goroutines','handles'):
+        check(r['idle'][-1][counter]-r['idle'][0][counter]<=l[f'idle_extra_{counter}'],'idle endpoint')
+    for metric in ('rss_mib','disk_mib','handles','goroutines'):
+        check(r['idle_growth_per_minute'][metric]<=l[f'max_idle_{metric}_per_minute'],'idle growth')
+    return r
+
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--windows',action='store_true',help='Windows Server 2022, including a temporary SCM service')
+    parser.add_argument('--extended',action='store_true',help='extended Linux lifecycle, repeat both profiles')
+    parser.add_argument('--go',default=os.environ.get('FONS_GO','go'))
+    parser.add_argument('--f2',type=Path,required=True,help='successful F2 output on this checkout and machine')
+    parser.add_argument('--out',type=Path,required=True)
+    args=parser.parse_args()
+    go=shutil.which(args.go)
+    windows=args.windows
+    system='windows' if windows else 'linux'
+    if not go or not os.getenv('FONS_TEST_PG') or (not windows and not os.getenv('FONS_TEST_REDIS_SERVER')):
+        parser.error('Set Go and the same disposable service fixtures as F2')
+    out=args.out.resolve()
+    check(not out.is_relative_to(ROOT),'use a new report directory outside the checkout')
+    out.mkdir(parents=True,exist_ok=False)
+    env=os.environ.copy()
+    for k in list(env):
+        if k.startswith(('FONS_F3_', 'FONS_SOURCE_', 'FONS_RECOVERY_', 'FONS_TEST_RECOVERY_', 'FONS_TEST_P9_')) or k in ('FONS_PRIMARY','FONS_CACHE','FONS_FACTS'):
+            del env[k]
+    env.update(GOMAXPROCS='4',GOTOOLCHAIN='local',FONS_F3_REPORT=str(out),FONS_WEB_BUILDS='1',
+               FONS_F2_ACCEPT='1',PATH=str(Path(go).parent)+os.pathsep+env['PATH'])
+    budget=read(F3)
+    spec=budget['platform']
+    report=dict(schema='fons.f3-report/v1',verdict='failed',started_at=utc(),system=system,
+                mode='extended' if args.extended else 'standard',commit=output('git','rev-parse','HEAD'),
+                previous=budget['previous'],budget_sha256=sha(F3),backup_contract_sha256=sha(SCHEMA),
+                commands=[],binaries={},lifecycles={},gomaxprocs=4)
+    f2dir=args.f2.resolve()
+
+    def run(name,*cmd,cwd=ROOT,timeout=900):
+        print(f'Running {name}',flush=True)
+        log,errors=out/(name+'.log'),out/(name+'.stderr.log')
+        began=time.monotonic()
+        with log.open('wb') as stream,errors.open('wb') as stderr:
+            result=subprocess.run(cmd,cwd=cwd,env=env,stdout=stream,stderr=stderr,timeout=timeout)
+        args=[str(s) for s in cmd]
+        args[0]=Path(args[0]).name
+        if '-o' in args:
+            pos=args.index('-o')+1
+            args[pos]='<temporary>/'+Path(args[pos]).name
+        report['commands'].append(dict(name=name,argv=args,cwd='candidate' if cwd==ROOT else 'previous',
+            exit_code=result.returncode,seconds=round(time.monotonic()-began,3),
+            sha256=sha(log),stderr_sha256=sha(errors)))
+        if result.returncode:
+            for p in (log,errors):
+                print(p.read_text(encoding='utf-8',errors='replace')[-2800:],flush=True)
+            raise RuntimeError(f'{name} failed')
+        return log
+
+    try:
+        check(not output('git','status','--porcelain'),'clean committed checkout required')
+        check(sys.platform==('win32' if windows else 'linux') and
+              platform.machine().lower()==('amd64' if windows else 'x86_64'),'native amd64 required')
+        if windows:
+            check(not args.extended and sys.getwindowsversion().build==spec['windows']['build'],
+                  'Windows Server 2022 standard profile required')
+        go_version=subprocess.check_output([go,'version'],env=env,cwd=ROOT,text=True).strip()
+        check(go_version==f"go version go{spec['go']} {system}/amd64",'native Go version')
+        report['go']=go_version
+        parent=read(f2dir/'report.json')
+        sources=f2['source_index']()
+        check(parent['verdict']=='passed' and parent['commit']==report['commit'] and
+              parent['system']==system and parent['go']==go_version and parent['gomaxprocs']==4 and
+              parent['sources_sha256']==sha(f2dir/'sources.json') and read(f2dir/'sources.json')==sources,
+              'run F2 on the same checkout first')
+        services=parent['services']
+        check(services['postgres'].split()[0]==spec['postgres'] and
+              (windows or 'v='+spec['redis_linux']+' ' in services['redis']),'service versions')
+        report.update(services=services,arch=parent['arch'],os_release=parent['os_release'],
+                      specifications=parent['specifications'],fixtures=parent['fixtures'],
+                      dependency_locks={file:sources[file] for file in sources if
+                                        file.endswith('/package-lock.json') or file in ('go.mod','go.sum')})
+        report['f2_sha256']=sha(f2dir/'report.json')
+        report['sources_sha256']=parent['sources_sha256']
+        machine=json.loads(output('node','-e',
+            'const os=require("node:os");console.log(JSON.stringify({cpu:os.cpus()[0].model,'
+            'memory_bytes:os.totalmem(),parallelism:os.availableParallelism()}))'))
+        check(machine['cpu']==parent['machine']['cpu'] and machine['parallelism']>=spec[system]['logical_minimum']
+              and machine['memory_bytes']>=spec[system]['ram_minimum_mib']<<20,'machine requirements')
+        report['machine']=machine
+        for project,release in parent['artifacts'].items():
+            check(read(ROOT/project/'dist/pin.json')['release']==release,'rebuild F2 artifacts')
+        old=read(ROOT/'docs/evidence/f2/amd64-20261223'/f'{system}.json')
+        check(old['commit']==report['previous'] and old['binaries']['default']==parent['binaries']['default'],
+              'default binary or F2 baseline drift')
+        report['binaries']['default']=parent['binaries']['default']
+        check(output('git','rev-parse',report['previous']+'^{commit}')==report['previous'],'previous F2 commit missing')
+        with tempfile.TemporaryDirectory(prefix='fons-f3-') as folder:
+            temp=Path(folder)
+            previous=temp/'source'
+            archive=temp/'previous.tar'
+            with archive.open('wb') as stream:
+                subprocess.run(['git','archive','--format=tar',report['previous']],cwd=ROOT,
+                               env=env,stdout=stream,check=True)
+            with tarfile.open(archive) as data:
+                data.extractall(previous,filter='data')
+            for file in ('go.mod','go.sum'):
+                check(sha(previous/file)==sha(ROOT/file),'dependency lock changed')
+            products=[
+                ('previous','PREVIOUS',previous,'fons_web,fons_data','fons-workspace'),
+                ('full','HOST',ROOT,'fons_web,fons_data','fons-workspace'),
+                ('recovery','TOOL',ROOT,TAGS,'fons-recovery')]
+            if windows:
+                products.append(('service','SERVICE',ROOT,'fons_data,fons_service','fons-service'))
+            for name,key,source,tags,command in products:
+                dest=temp/(name+('.exe' if windows else ''))
+                run('build-'+name,go,'build','-trimpath','-buildvcs=false','-ldflags=-s -w','-tags',tags,
+                    '-o',dest,'./cmd/'+command,cwd=source)
+                report['binaries'][name]=dict(bytes=dest.stat().st_size,sha256=sha(dest))
+                env['FONS_F3_'+key]=str(dest)
+            check(report['binaries']['previous']['sha256']==old['binaries']['full']['sha256'],
+                  'previous native binary mismatch')
+            check(report['binaries']['full']['sha256']==parent['binaries']['full']['sha256'],
+                  'candidate binary mismatch')
+            flags=['test','-p','1','-json','-count=1','-tags',TAGS]
+            if not args.extended:
+                run('vet',go,'vet','-tags',TAGS+',fons_service','./...')
+                regex,required=cases(windows)
+                native=run('maintenance',go,*flags,*([] if windows else ['-race']),'-run',regex,
+                           '-timeout=12m','./internal/core','./internal/workspace','./internal/storage/redis','./internal/storage/postgres')
+                report['maintenance']=maintenance_evidence(native,required,windows)
+                report['pressure']=read(out/'pressure.json')
+                check_queue(report['pressure'],budget['queue'])
+                required={'TestNativeUpgrade/sqlite','TestNativeUpgrade/postgres'}
+                if not windows:
+                    required.add('TestNativeSignal')
+                report['cli']=f2['require_tests'](run('upgrade',go,*flags,'-timeout=8m','./tests/f3'),required)
+                if windows:
+                    stop=read(out/'scm.json')
+                    check(stop['controller']=='SCM' and stop['passed'] and stop['account']=='LocalService'
+                          and not stop['overlap'] and stop['busy_sqlite'] and
+                          stop['event_effects']==stop['task_effects']==1 and
+                          len(stop['stops_ms'])==2 and max(stop['stops_ms'])<=5000,'SCM stop')
+                else:
+                    stop=read(out/'signal.json')
+                    check(stop['signal']=='SIGTERM' and stop['elapsed_ms']<=5000 and
+                          stop['blocked_sessions']>=2 and stop['revision_on_restart']=='1' and
+                          stop['revision_after_replay']=='2' and stop['task_effects']=='1' and
+                          stop['incomplete_control_frame'] and stop['incomplete_http_request'],'signal stop')
+                report['shutdown']=stop
+                validator=jsonschema.Draft202012Validator(read(SCHEMA),format_checker=jsonschema.FormatChecker())
+                report['upgrade']={drv:check_upgrade(out,drv,windows,report['binaries'],validator)
+                                   for drv in ('sqlite','postgres')}
+            env['FONS_F3_LIFECYCLE']='1'
+            env['FONS_F3_EXTENDED']='1' if args.extended else '0'
+            for driver in ('sqlite','postgres'):
+                # One process per profile keeps heap and high-water counters independent.
+                name=driver+('-extended' if args.extended else '')
+                result=run('lifecycle-'+name,go,*flags,'-timeout=85m' if args.extended else '-timeout=22m',
+                           '-run',f'^TestNativeLifecycle$/^{driver}$','./internal/workspace',
+                           timeout=5400 if args.extended else 1380)
+                f2['require_tests'](result,{'TestNativeLifecycle/'+driver})
+                report['lifecycles'][name]=check_life(out,name,budget,args.extended,windows)
+            check(sources==f2['source_index']() and not output('git','status','--porcelain'),'source changes during run')
+        report['verdict']='passed'
+    finally:
+        report['finished_at']=utc()
+        save(out/'report.json',report)
+        print(f"F3 native {system} {report['verdict']} ({out})",flush=True)
+
+
+if __name__=='__main__':
+    main()
