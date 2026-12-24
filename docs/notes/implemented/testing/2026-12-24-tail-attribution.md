@@ -62,3 +62,19 @@ In the third process, eight-client round 3 reached 362.002 ms at p99. The same c
 ## Additional evidence checks
 
 Recompute the two standard comparisons and the longer samples, including the intermediate `1573e9a` runs. Check the 24 repetitions, percentile sample, measured rates, activation of the publishing limit, cache reload counts and the four Go inputs in the [cache experiment](../architecture/2026-12-24-projection-refresh.md). The Redis pause control has its own verdict for the expected pre-change failures. Require the corresponding Linux tests and reject edited copies in memory. Keep the native and diagnostic scopes separate.
+
+## Display trial and independent timing
+
+The eighth process in the display trial stopped on `c32-r19` at p95 1,186.530 ms. Preserve its failed report and log, bind the retry to it by digest, and verify the original p95 limit as well as p99 and errors. Rerun only that process from its unchanged input tree. Rates from completed runs alone do not describe all attempts.
+
+For a separate comparison of the first revision optimization, align a Linux observer with the Go process using two bracketed monotonic timestamps. Retain long permit holds and SQL, Redis and other stage intervals. Use a 10 ms floor except for aggregate invocation and queue waits, where the floor is 100 ms. A separate process observes scheduling gaps at a requested 2 ms interval and samples CPU throttling counters at 20 ms or longer. Keep only the workload window, event durations and stage names. Check the clocks, counts and maxima. Record overlaps as observations. A shared machine and a sleeping observer cannot prove the cause of a stall.
+
+## Interrupted comparisons
+
+If a Go workload exits unsuccessfully, preserve its exit code, completed runs and available measurements at the requested output path before disposing of the overlay. Use a separate interrupted schema, omit environment variables, input data and caller identities, and return a failure status. During a clock comparison an over-budget batch with zero request errors can also retain its in-process stage observations. Reject interrupted data as a successful comparison. Test this path using the saved display violation and a controlled exit.
+
+## Recorded stage timings
+
+All 8 first-revision trials and 8 [publication-order runs](../architecture/2026-12-24-late-publication.md) passed the workload checks. Each process checked 21,424 committed effects. In the latter comparison the earlier sequence increment always preceded receipt insertion. After the change all increments followed insertion in their own original transaction. Compare mean durations using the same counts and the [complete intervals](../../../f3-stability.md). At 32 clients the mean until commit start fell by about half in both profiles. The mean until commit reply also fell. In the second process a 156.799 ms hold overlapped long sequence and commit statements and elevated block-device times. A distinct 133.56 ms hold overlapped a late observer wake. Across the publication trials, 4 of 6 holds of at least 100 ms overlapped a late wake and the other 2 overlapped elevated block-device times. No CPU throttle interval appeared inside the measured windows.
+
+In a separate control, an exit with status 1 retained the 7 completed runs, the failed batch and the exit code. Review refused the interrupted result and a second write could not replace it. The stored display trial also binds its unchanged retry to the failed observation.

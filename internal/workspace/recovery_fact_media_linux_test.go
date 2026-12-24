@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"database/sql"
 	"fmt"
 	"net"
 	"os"
@@ -17,7 +18,9 @@ import (
 
 	"fons.dev/fons/internal/fault"
 	rec "fons.dev/fons/internal/recovery"
+	"fons.dev/fons/internal/storage"
 	"fons.dev/fons/internal/storage/redis"
+	"fons.dev/fons/internal/storage/sqlite"
 )
 
 // The only persistent files of this process are on the guest's private
@@ -97,6 +100,41 @@ func checkFact(t *testing.T, v args, revision, text string) {
 	if v["revision"] != revision || v["value"].(args)["text"] != text {
 		t.Fatal("fact or receipt changed")
 	}
+}
+
+// Inspect the staged Redis service even when there is no bootstrap file.
+// Use the committed SQL owner and a read-only receipt check. Do not start
+// the application or attach a writer just to inspect an incomplete target.
+func stagedFact(t *testing.T, root, kind, id, writer string) {
+	t.Helper()
+	ctx := t.Context()
+	dsn := os.Getenv("FONS_PRIMARY")
+	if kind == "sqlite" {
+		u := sqlite.FileURL(Location(root))
+		u.RawQuery = "mode=ro"
+		dsn = u.String()
+	}
+	db, err := sql.Open(kind, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var o storage.Ownership
+	err = db.QueryRowContext(ctx, `SELECT app_id, storage_identity, owner_lineage, owner_term, host_epoch
+ FROM fons_ownership WHERE slot=1 AND format_version=1`).Scan(&o.AppID, &o.StorageIdentity, &o.OwnerLineage, &o.OwnerTerm, &o.HostEpoch)
+	if err != nil || o.AppID != "joint" || o.OwnerTerm != 1 {
+		t.Fatal("restored SQL owner", err)
+	}
+	address := os.Getenv("FONS_FACTS")
+	image, err := redis.CaptureFacts(ctx, address, o, id)
+	if err != nil || rec.Ownership(image.Owner) != rec.Ownership(o) || image.Objects != 1 || image.Receipts != 1 || image.Service != "8.0.2" {
+		t.Fatal("incomplete staged facts", err)
+	}
+	item, err := redis.InspectReceipt(ctx, address, o, id, writer, "first")
+	if err != nil || item.Key != "one" || item.Revision != 1 || string(item.Value) != `{"text":"first"}` {
+		t.Fatal("staged receipt mismatch", err)
+	}
+	fmt.Println("F3_RECEIPT verified")
 }
 
 // Review before attaching, then check the original receipt and current value
@@ -221,6 +259,7 @@ func guestRedisCut(t *testing.T, mode, point string) {
 		if err != nil || writer == "" {
 			t.Fatal("missing target AOF", err)
 		}
+		stagedFact(t, dst.Root, "sqlite", verified.Facts.Storage, writer)
 		if published {
 			r := mustRecovery(t, "check-restore", dst)
 			checkPublished(t, dst, r)

@@ -5,11 +5,29 @@ import re
 PRIOR = "3c13bccdaf9a6fa00e0d6ad626894e5a69ee24fa"
 ORDER = ["previous", "candidate", "candidate", "previous"]
 INTERIM = "1478e693fab8f316e5a274c372c3f14065f42321"
+PG_TUNING = "1573e9a2e67382b22ab695912ee7b285ecc98aaf"
+PROJECTION = "13ab02cfba3ce998c00f27baa23d2ada64f8c2b5"
+DISPLAY = "e29e94539d6bfd9891d453557e0e2bf51fb08b0c"
+FIRST = "ca8c7b4d2ebace28c4d030c1f76f275ab8c35b06"
+PUBLICATION_SOURCES = ["internal/workspace/" + k + ".go" for k in ("events", "records", "without_data")]
+CACHE_SOURCES = ["internal/workspace/cache.go", "internal/workspace/redis.go"]
+CONCURRENT_SOURCES = CACHE_SOURCES + ["internal/workspace/operation_locks.go", "internal/storage/redis/cache.go"]
 
 
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def pending_windows(report, commit):
+    jobs = [j for j in report["attempts"] if j["commit"] == commit]
+    require(len(jobs) == 2 and {j["suite"] for j in jobs} == {"processors", "workspace"} and
+            len({j["id"] for j in jobs}) == len({j["job"] for j in jobs}) == 2 and
+            all(j["platform"] == "windows/amd64" and j["steps"] == [] and
+                j["status"] == "not started" and j["conclusion"] == "failure" and
+                j["id"] > 0 and j["job"] > 0 and
+                j["url"] == f"https://github.com/molicherry/Fons/actions/runs/{j['id']}" for j in jobs),
+            "pending native jobs")
 
 
 def media(r, native):
@@ -50,6 +68,7 @@ def media(r, native):
                 "reboot")
         if point.startswith("redis-"):
             require(reboot["redis"] == "8.0.2" and reboot["replay"] == 1 and reboot["detached"]
+                    and reboot.get("staged_receipt", False) == (point in ("redis-staged", "redis-published"))
                     and reboot.get("damaged_rejected", False) == (point == "redis-published"),
                     "fact recovery")
         else:
@@ -128,8 +147,9 @@ def paired_processors(r, old, current, budget):
 
 def http_rates(rows):
     for row in rows:
-        require(row["errors"] == 0 and 0 < row["p50_ms"] <= row["p95_ms"] <= row["p99_ms"]
-                <= 3000 and row["seconds"] > 0 and row["throughput_rps"] == row["requests"]/row["seconds"],
+        require(row["errors"] == row["error_rate"] == 0 and row["p95_ms"] <= 1000 and
+                0 < row["p50_ms"] <= row["p95_ms"] <= row["p99_ms"] <= 3000 and
+                0 < row["seconds"] < math.inf and row["throughput_rps"] == row["requests"]/row["seconds"],
                 "HTTP rates")
 
 
@@ -183,14 +203,15 @@ def check_timings(timings):
                 <= stat["total_ms"] < math.inf, "phase samples")
 
 
-def http_samples(run, candidate):
+def http_samples(run, candidate, sizes=None):
+    sizes = sizes or {1: 3, 8: 3, 32: 3}
     phases = run["phases"]
     require(set(phases) == {"seed", "c1", "c8", "c32", "drain"}, "paired phases")
     fields = {"operation", "admission", "verify", "begin", "receipt", "sequence", "commit"}
     if candidate:
         fields.add("publish_wait")
     loads = {s["name"]: s for s in [run["seed"], *run["load"]]}
-    names = [f"c{n}-r{r}" for n in (1, 8, 32) for r in (1, 2, 3)]
+    names = [f"c{n}-r{r}" for n in (1, 8, 32) for r in range(1, sizes[n] + 1)]
     require(list(loads) == ["seed", *names], "missing measured batch")
     for key, phase in phases.items():
         timings = phase["timings"]
@@ -200,7 +221,7 @@ def http_samples(run, candidate):
         if key == "drain":
             require(not tails, "unexpected client activity")
             continue
-        count = 10000 if key == "seed" else 672
+        count = 10000 if key == "seed" else 224 * sizes[int(key[1:])]
         require(timings["operation"]["count"] == timings["invoke"]["count"] ==
                 timings["sequence"]["count"] == timings["cache"]["count"] == count and
                 timings["receipt"]["count"] == 3*count, "timing coverage")
@@ -208,7 +229,8 @@ def http_samples(run, candidate):
         if candidate:
             require(timings["publish_wait"]["count"] == count, "publisher timing coverage")
         batches = ({"seed"} if key == "seed" else
-                   {f"{key}-r{n}{suffix}" for n in (1, 2, 3) for suffix in ("", "-warm")})
+                   {f"{key}-r{n}{suffix}" for n in range(1, sizes[int(key[1:])] + 1)
+                    for suffix in ("", "-warm")})
         require(set(tails) == batches, "missing client measurements")
         for batch, ranks in tails.items():
             size = loads[batch]["requests"] if batch in loads else 32
@@ -227,3 +249,216 @@ def http_samples(run, candidate):
                 if batch in loads and rank != "max":
                     require(row["http"] == loads[batch][rank + "_ms"], "HTTP sample mismatch")
                 last = row["http"]
+
+
+def pause(r, source_hash):
+    order = ORDER + ORDER[2:] + ORDER[:2]
+    require(r["schema"] == "fons.redis-pause/v1" and r["control"] == PG_TUNING and
+            r["test_sha256"] == source_hash and r["pause_ms"] == 2000 and r["threshold_ms"] == 150
+            and [x["build"] for x in r["runs"]] == order, "Redis pause control")
+    for row in r["runs"]:
+        failed = row["build"] == "previous"
+        require(0 < row["command_us"] < 2_000_000 and (row["command_us"] >= 150_000) == failed and
+                row["exit"] == int(failed) and row["observed_failure"] == ("cache wait" if failed else "")
+                and re.fullmatch("[a-f0-9]{64}", row["log_sha256"]), "optional cache response")
+
+
+def display_failure(r, native, patch, retry, digest):
+    require(r["schema"] == "fons.cache-failure/v1" and r["baseline"] == PROJECTION and
+            r["candidate_patch"] == patch and r["budget_sha256"] == native["budget_sha256"] and
+            r["index"] == 8 and r["attempt"] == 1 and r["build"] == "candidate" and
+            r["reason"] == "p95_ms" and r["profile"] == "sqlite", "failed display control")
+    report, batch = r["report"], r["batch"]
+    require(report["violation"] == batch and report["passed"] is False and report["redis"] and
+            report["profile"] == r["profile"] and report["budget_digest"] == "sha256:" + r["budget_sha256"]
+            and batch["name"] == "c32-r19" and batch["concurrency"] == 32 and batch["requests"] == 192
+            and batch["errors"] == batch["error_rate"] == 0 and
+            0 < batch["p50_ms"] < 1000 < batch["p95_ms"] <= batch["p99_ms"] <= 3000 and
+            batch["seconds"] > 0 and batch["throughput_rps"] == 192 / batch["seconds"],
+            "display trial violation")
+    http_rates([report["seed"]])
+    message = next((line for line in r["output"] if "load exceeded map[" in line), "")
+    require(any("--- FAIL: TestNativeLifecycle/sqlite" in x for x in r["output"]) and
+            message and all(f"{k}:{v}" in message for k, v in batch.items()) and
+            retry["retry"] == dict(index=8, attempt=2, failed_sha256=digest) and
+            retry["runs"][7]["started_at"] > report["started_at"], "display trial retry")
+
+
+def check_device(data, duration):
+    require(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", data["device"]) and
+            0 < data["samples"] <= duration // 10_000_000 + 2 and
+            len(data["totals"]) == 4 and 0 <= len(data["busy"]) <= data["samples"] and
+            all(type(v) is int and v >= 0 for v in data["totals"]) and data["totals"][0] > 0,
+            "block device sampling")
+    previous = None
+    sums = [0]*4
+    for start, end, *delta in data["busy"]:
+        require(type(start) is type(end) is int and start < duration and 0 <= end and
+                (previous is None or previous < start) and end - start >= 10_000_000 and
+                len(delta) == 4 and all(type(v) is int and v >= 0 for v in delta) and
+                (delta[1] >= 20 or delta[3] >= 10), "block device activity")
+        sums = [a + b for a, b in zip(sums, delta)]
+        previous = start
+    require(all(x <= y for x, y in zip(sums, data["totals"])), "block device totals")
+
+
+def wake_intervals(run, device=False):
+    clock = run["clock"]
+    duration = clock["duration_ns"]
+    measured = round(sum(v["seconds"] for v in run["phases"].values()) * 1e9)
+    fields = {"duration_ns", "bracket_ns", "drift_ns", "stages", "gaps", "throttles"}
+    if device:
+        fields.add("disk")
+    require(set(clock) == fields
+            and type(duration) is int and measured <= duration <= measured + 10_000_000
+            and 0 <= clock["bracket_ns"] <= 1_000_000 and 0 <= clock["drift_ns"] <= 1_000_000,
+            "clock scope or alignment")
+    if device:
+        check_device(clock["disk"], duration)
+    for key in ("gaps", "throttles"):
+        previous = None
+        for row in clock[key]:
+            start, end, *counts = row
+            require(all(type(v) is int for v in row) and start < end and start < duration and 0 <= end
+                    and (previous is None or previous <= start), "observer order")
+            if key == "gaps":
+                require(not counts and end - start >= 10_000_000, "observer gap")
+            else:
+                require(len(counts) == 2 and min(counts) >= 0 and max(counts) > 0 and
+                        end - start >= 20_000_000, "CPU counter interval")
+            previous = end if key == "gaps" else start
+
+    # Durations are checked against the separately aggregated phase rows.
+    observed = {}
+    phases = run["phases"]
+    require(0 < len(clock["stages"]) <= 32768, "no stage intervals")
+    high = {"invoke", "publish_wait"}
+    for phase, stage, start, elapsed in clock["stages"]:
+        require(phase in phases and stage in phases[phase]["timings"] and
+                type(start) is type(elapsed) is int and 0 <= start + elapsed <= duration and
+                elapsed >= (100_000_000 if stage in high else 10_000_000), "stage interval")
+        observed.setdefault((phase, stage), []).append(elapsed)
+    for phase, values in phases.items():
+        for stage, stats in values["timings"].items():
+            rows = observed.get((phase, stage), [])
+            floor = 100 if stage in high else 10
+            require(len(rows) <= stats["slow_10ms"] and
+                    (stage in high or len(rows) == stats["slow_10ms"]) and
+                    bool(rows) == (stats["max_ms"] >= floor) and
+                    (not rows or max(rows) == round(stats["max_ms"]*1e6)), "stage timing disagreement")
+
+
+def long_http(r, native, artifacts, control=None, patch=None):
+    publication = control == FIRST
+    clock = control == DISPLAY or publication
+    cache = control is not None
+    if cache:
+        schema = "fons.publication-trial/v1" if publication else "fons.cache-trial/v1"
+        require(r["schema"] == schema and r["baseline"] == control
+                and r["candidate_patch"] == patch, "trial sources")
+    else:
+        require(r["schema"] == "fons.http-repetitions/v1" and
+                r["builds"] == {"previous": PRIOR, "candidate": native["commit"]}, "HTTP series sources")
+    sizes = {1: 3, 8: 24, 32: 24}
+    runs = r["runs"]
+    order = [("postgres", b) for b in ORDER] + [("sqlite", b) for b in ORDER[2:] + ORDER[:2]]
+    require(r["artifacts"] == artifacts and r["repetitions"] == {str(k): v for k,v in sizes.items()}
+            and r["budget_sha256"] == native["budget_sha256"] and
+            [(s["profile"], s["build"]) for s in runs] == order, "HTTP series settings")
+    groups = [(n, f"c{n}-r{k+1}") for n, count in sizes.items() for k in range(count)]
+    for run in runs:
+        rows = run["load"]
+        require(run["effects"] == 21424 and run["rejected_bytes"] == [65536, 1048576] and
+                run["seed"]["requests"] == 10000 and all(x["requests"] == 192 for x in rows) and
+                [(x["concurrency"], x["name"]) for x in rows] == groups and
+                all(run["shutdown"][k] == 0 for k in ("workers", "sessions", "streams")), "HTTP series cases")
+        http_rates([run["seed"], *rows])
+        limited = cache or run["build"] == "candidate"
+        require(("clock" in run) == clock, "independent clock coverage")
+        if clock:
+            wake_intervals(run, publication)
+        require(set(run["phases"]) == {"seed", "c1", "c8", "c32", "drain"}, "HTTP series phases")
+        for key, phase in run["phases"].items():
+            stats = phase["timings"]
+            require(0 < phase["seconds"] < math.inf and stats, "HTTP series elapsed")
+            check_timings(stats)
+            if key == "drain":
+                require(phase["seconds"] <= 120, "late drain")
+                continue
+            seed = key == "seed"
+            total = 10000 if seed else sizes[int(key[1:])] * 224
+            for stage in ("invoke", "operation", "cache", "sequence"):
+                require(stats[stage]["count"] == total, "HTTP series command coverage")
+            require(stats["receipt"]["count"] == total * 3 and
+                    stats.get("publish_wait", {}).get("count", 0) == (total if limited else 0),
+                    "HTTP series publisher coverage")
+            if cache:
+                fills = stats.get("cache_fill", {}).get("count", 0)
+                responses = sum(v["count"] for name, v in stats.items() if name.startswith("redis_"))
+                skipped = stats.get("skip_first", {}).get("count", 0)
+                # A request may find a connection attempt already in progress.
+                # A confirmed load may be followed by one additional script.
+                require(fills == stats.get("redis_load", {}).get("count", 0) and
+                        0 <= fills <= total and responses >= fills and
+                        0 < responses - fills + skipped <= total, "cache response accounting")
+                require((skipped > 0) == (publication or clock and run["build"] == "candidate") and
+                        stats.get("publisher", {}).get("count", 0) == (total if clock else 0),
+                        "first revisions and publisher holds")
+            if publication:
+                order = "stream_after_receipt" if run["build"] == "candidate" else "stream_before_receipt"
+                require({n for n in stats if n.startswith("stream_")} == {order} and
+                        stats[order]["count"] == stats["through_commit"]["count"] == total and
+                        all(stats[order][k] <= stats["through_commit"][k] for k in
+                            ("p50_ms", "p95_ms", "p99_ms", "max_ms", "total_ms", "slow_10ms")),
+                        "ordered publication and commit interval")
+            level = [run["seed"]] if seed else [x for x in rows if x["concurrency"] == int(key[1:])]
+            slow = max(level, key=lambda x: x["p99_ms"])
+            tail = phase["slowest_p99"]
+            stages = ["admission", "begin", "commit", "operation", "receipt", "sequence", "verify"]
+            if limited:
+                stages.append("publish_wait")
+            require(tail["batch"] == slow["name"] and tail["http"] == slow["p99_ms"]
+                    and set(tail) == set(stages) | {"batch", "http", "cache", "invoke"}
+                    and 0 <= tail["cache"] <= tail["invoke"] <= tail["http"] + .001 and
+                    all(tail[k] >= 0 for k in stages) and 0 < sum(tail[k] for k in stages) <= tail["invoke"],
+                    "HTTP series percentile")
+
+
+def postgres_media(r, base, cluster):
+    # The second image must use the same guest, probe and Redis, plus the
+    # same server and initializer as the independent native crash test.
+    require(r["schema"] == "fons.media-postgres/v1" and r["complete"] and r["disk_mib"] == 384
+            and r["postgres"] == "17.12" and all(r[k]==base[k] for k in
+              ("sha256","redis_runtime","accel","filesystem","kernel","qemu")), "PostgreSQL guest inputs")
+    files, libs = r["postgres_files"], r["postgres_runtime"]
+    server = "usr/lib/postgresql/17/bin/postgres"
+    require(set(files) == {server, "initdb", "usr/share/zoneinfo/UTC",
+                           "usr/share/postgresql/17/timezonesets/Default"}
+            and files[server] == cluster["binaries"]["postgres"]
+            and files["initdb"] == cluster["binaries"]["initdb"]
+            and libs and not set(libs).intersection(r["redis_runtime"])
+            and all(re.fullmatch(r"[a-zA-Z0-9_+.-]+", k) for k in libs)
+            and all(re.fullmatch("[a-f0-9]{64}", v) for v in (files | libs).values()), "PostgreSQL runtime")
+    stops = ("ack", "stage/extra", "commit/extra", "commit/primary", "facts",
+             "before-bootstrap", "bootstrap-published")
+    expected = [("pg-" + p, "stop") for p in stops] + [("pg-rotated", "eio"),("pg-commit/extra", "eio")]
+    require([(c["point"], c["fault"]) for c in r["cases"]] == expected, "missing PostgreSQL cut")
+    seed = r["seed"]
+    require(seed["writes"] and seed["flushes"] and not seed["refused"], "PostgreSQL seed")
+    for case in r["cases"]:
+        point, fault = case["point"], case["fault"]
+        cut, boot = case["interrupt"], case["inspect"]
+        require(all(0 < b["writes"] and 0 < b["flushes"] and 0 <= b["refused"] <= b["writes"]
+                    for b in (cut, boot)) and not boot["refused"], "guest disk status")
+        if fault == "stop":
+            require(cut["volatile"] and not cut["refused"] and "result" not in cut, "uncut PostgreSQL guest")
+        else:
+            require(cut["refused"] and cut.get("result") == "COMMIT_UNKNOWN", "unconfirmed SQL write")
+        published = point == "pg-bootstrap-published"
+        facts = published or point in ("pg-facts","pg-before-bootstrap")
+        primary = facts or point == "pg-commit/primary"
+        extra = primary or point == "pg-commit/extra"
+        require(boot["wal"] and boot["retry"] and boot["later"] == (point == "pg-ack")
+                and boot.get("staged_receipt", False) == facts
+                and (boot["primary"], boot["extra"], boot["facts"], boot["published"])
+                == (primary, extra, facts, published), "durable SQL and fact state")

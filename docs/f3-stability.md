@@ -75,3 +75,55 @@ The event delivery trial applies the same 12,016-write HTTP probe to `1478e69` a
 ## Evidence scope
 
 The default [review](../scripts/review-f3.py) requires matching Linux and Windows native runs from the same candidate. Use `--linux-diagnostics` only with a separate `fons.f3-linux-diagnostics/v1` index marked `incomplete`. It checks the Linux short and extended results and the supporting diagnostics, then reports the outstanding Windows run. It rejects a combined index. The default review rejects a diagnostic index. Cross-compiled files and earlier native results are supplementary.
+
+## Reproduce the extended HTTP comparisons
+
+Start with the same inputs as the HTTP comparison. Run these commands one at a time. The last two need a Linux cgroup v2 CPU controller and a monotonic clock shared with the parent process. For the publication experiment select the kernel name of the whole block device backing the disposable PostgreSQL instance. The controller reads its counters from sysfs.
+
+```bash
+python3 -B tests/f3/compare_workspace.py --longer --out "$out/http-repetitions.json"
+python3 -B tests/f3/compare_workspace.py --cache concurrent --out "$out/cache-trial.json"
+python3 -B tests/f3/compare_workspace.py --cache display --out "$out/cache-demand.json"
+python3 -B tests/f3/compare_workspace.py --cache first --out "$out/cache-first.json"
+python3 -B tests/f3/compare_workspace.py --publication "$device" --out "$out/publication-trial.json"
+```
+
+Each process measures 3 batches at 1 client and 24 each at 8 and 32 clients. Every batch still has 32 warm-up and 192 measured writes. With the 10,000 initial writes, each process verifies 21,424 effects before shutdown. Run order for PostgreSQL control is previous, candidate, candidate, previous. SQLite control reverses the starting side. Both use PostgreSQL for business writes. Keep failed attempts as well as completed comparisons. Each long report keeps the measured rates and percentiles, stage summaries including warm-ups and the exact command at the largest measured p99 of each phase. Check all ranks before reducing the file.
+
+The first command compares complete revisions. The other commands start from one Git tree and replace only the indicated production files in the candidate. The [reviewer](../tests/f3/review_diagnostics.py) pins these files and the [driver](../tests/f3/compare_workspace.py) checks the budget, dependency locks and Web pins. A new run can produce different percentiles. The reviewer checks the stored comparison against its own build and inputs.
+
+The [clock overlay](../tests/f3/testdata/wake.go) records stage intervals of at least 10 ms. For the full command and publisher wait it records intervals of at least 100 ms. The [parent](../tests/f3/wake.py) requests a wake-up every 2 ms. It retains gaps of at least 10 ms, checks CPU throttle counters at intervals of at least 20 ms and aligns Linux monotonic timestamps against the start and end of the Go measurement. The clock bracket and drift must each stay within 1 ms. These intervals include warm-up and drain activity. A gap in one process does not show that every process stopped.
+
+The [publication probe](../tests/f3/testdata/order.go) records the order of a successful receipt insert and a successful stream increment. It measures from scanning the returned sequence to the start of commit and through the driver’s commit reply. The latter includes scheduling and driver work after a possible release by the server. The observer reads device statistics at intervals of at least 10 ms. It retains intervals where accumulated write time rose by at least 20 ms or flush time by at least 10 ms. These cumulative counters can include overlapping operations and unrelated traffic. They cannot identify which application issued a particular write.
+
+A nonzero Go exit produces a separate `fons.interrupted-http/v1` report at the requested path if writable. It includes completed runs and available failed measurements. Use a new path on retry. The review refuses interrupted data as a completed run.
+
+## Reproduce a joint PostgreSQL and Redis interruption
+
+Use the exact host, probe, Redis, kernel and QEMU files from the first guest test. Run as an unprivileged Linux user and point `FONS_TEST_POSTGRES_BIN` at the PostgreSQL 17.12 server directory used for the independent restart test. The [PostgreSQL fixture](../tests/f3/media_pg.py) uses Debian’s PostgreSQL 17 layout, `pg_config` in that directory and system UTC zone data. The server runs as the unprivileged owner of a new checksummed cluster inside the guest. Keep local trust confined to this private test server with network listeners disabled. Supply only trusted binaries and libraries.
+
+```bash
+fons_libraries() {
+  ldd "$1" | awk '$3 ~ /^\// {print $3} $1 ~ /^\// {print $1}' | LC_ALL=C sort -u
+}
+pg_args=(--postgres-bin "$FONS_TEST_POSTGRES_BIN")
+while IFS= read -r lib; do
+  pg_args+=(--postgres-lib "$lib")
+done < <(LC_ALL=C comm -23 <(fons_libraries "$FONS_TEST_POSTGRES_BIN/postgres") \
+  <(fons_libraries "$FONS_TEST_REDIS_SERVER"))
+python3 -B tests/f3/media.py --redis "$FONS_TEST_REDIS_SERVER" "${redis_args[@]}" \
+  "${pg_args[@]}" --host "$out/host" --probe "$out/probe" \
+  --qemu "$qemu" --firmware "$firmware" --bios "$bios" --kernel "$kernel" \
+  --module "$module" --busybox "$busybox" --mke2fs "$mke2fs" \
+  --out "$out/linux-postgres-media.json"
+```
+
+The [second guest](../internal/workspace/recovery_postgres_media_linux_test.go) uses a fresh 384 MiB ext4 test disk and 768 MiB of guest RAM. A separate WAL control commits before every interruption. Reboot must recover that row, replay WAL and confirm both the application records and their operation receipts. The source, partial target and fresh retry use separate database pairs and fact services. Facts require synchronous AOF. Every retry must restore into fresh stores and pass verification, with the new fact writer detached. The independent manifest pin stays with the controller.
+
+## Check Windows compilation from Linux
+
+For a pending Windows run use the [compile check](../tests/f3/windows_build.py) with the previous successful Windows `f2a.json`, `f2.json` and `f3.json` in one directory. Run outside any timed test. Use Go 1.26.0 on Linux amd64 and a clean checkout of the measured commit. The script targets Windows amd64 with `CGO_ENABLED=1` and verifies that no package needs a C compiler. It checks the PE headers and deletes the temporary executables. It never runs Windows code. The Server 2022 jobs are still required to verify the service, ACLs, recovery and latency.
+
+```sh
+python3 -B tests/f3/windows_build.py --reference "$PREVIOUS_WINDOWS" --out "$OUT/windows-cross.json"
+```

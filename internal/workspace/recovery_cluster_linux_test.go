@@ -30,6 +30,7 @@ import (
 type recoveryCluster struct {
 	bin, dir, socket string
 	process          *exec.Cmd
+	guest            *syscall.Credential
 	done             chan error
 	starts           int
 }
@@ -76,13 +77,22 @@ func (p *recoveryCluster) connect(t *testing.T, name string) *pgx.Conn {
 
 func (p *recoveryCluster) start(t *testing.T) {
 	t.Helper()
-	log := filepath.Join(p.dir, fmt.Sprintf("test-%02d.log", p.starts))
+	log := filepath.Join(p.socket, fmt.Sprintf("test-%02d.log", p.starts))
 	file, err := os.OpenFile(log, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0600)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer file.Close()
 	cmd := exec.Command(filepath.Join(p.bin, "postgres"), "-D", p.dir, "-h", "", "-k", p.socket, "-p", "5432", "-c", "fsync=on", "-c", "full_page_writes=on", "-c", "synchronous_commit=on")
+	if p.guest != nil {
+		// Run only the server under the owner of the private guest data.
+		// Its log and socket stay off the disk used for fault injection.
+		cmd.SysProcAttr = &syscall.SysProcAttr{Credential: p.guest}
+		cmd.Env = []string{"PATH=/bin", "LD_LIBRARY_PATH=/lib64", "LC_ALL=C", "TZ=UTC"}
+		cmd.Args = append(cmd.Args, "-c", "restart_after_crash=off", "-c", "jit=off",
+			"-c", "shared_buffers=16MB", "-c", "max_connections=32",
+			"-c", "dynamic_shared_memory_type=mmap", "-c", "autovacuum=off")
+	}
 	cmd.Stdout, cmd.Stderr = file, file
 	if err = cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -137,7 +147,7 @@ func (p *recoveryCluster) stop(t *testing.T, sig syscall.Signal) {
 		if sig == syscall.SIGQUIT {
 			// A handled immediate shutdown can exit successfully. Require the
 			// server's own diagnosis both here and on the subsequent boot.
-			log := filepath.Join(p.dir, fmt.Sprintf("test-%02d.log", p.starts-1))
+			log := filepath.Join(p.socket, fmt.Sprintf("test-%02d.log", p.starts-1))
 			if !bytes.Contains(fileBytes(t, log), []byte("received immediate shutdown request")) {
 				t.Fatal("missing immediate shutdown")
 			}
@@ -165,6 +175,11 @@ func (p *recoveryCluster) fresh(t *testing.T) {
 // Count actual business rows and their receipts, not just schema existence.
 func committedPair(t *testing.T, primary, extra bool, ops [2]string) {
 	t.Helper()
+	checkPair(t, primary, extra, ops, false)
+}
+
+func checkPair(t *testing.T, primary, extra bool, ops [2]string, live bool) {
+	t.Helper()
 	for i, entry := range []struct {
 		key       string
 		committed bool
@@ -185,11 +200,22 @@ WHERE relnamespace='public'::regnamespace AND relkind='r'`).Scan(&n); err != nil
 			continue
 		}
 		var ok bool
-		if err = c.QueryRow(t.Context(), `SELECT
-(SELECT count(*) FROM example_transform_records)=1 AND (SELECT count(*) FROM fons_command_receipts)=1 AND EXISTS(
+		expected := 1
+		if live && i == 1 {
+			expected++
+			if err = c.QueryRow(t.Context(), `SELECT EXISTS(
  SELECT 1 FROM example_transform_records r JOIN fons_command_receipts c
  ON c.operation_id=r.last_operation_id AND c.app_id=r.app_id
- WHERE r.revision=1 AND c.operation_id=$1 AND c.outcome='succeeded')`, ops[i]).Scan(&ok); err != nil || !ok {
+ WHERE r.record_id='live' AND r.text='CONFIRMED' AND r.revision=1
+ AND c.operation_id<>$1 AND c.outcome='succeeded')`, ops[i]).Scan(&ok); err != nil || !ok {
+				t.Fatal("lost live SQL effect or receipt", err)
+			}
+		}
+		if err = c.QueryRow(t.Context(), `SELECT
+(SELECT count(*) FROM example_transform_records)=$2 AND (SELECT count(*) FROM fons_command_receipts)=$2 AND EXISTS(
+ SELECT 1 FROM example_transform_records r JOIN fons_command_receipts c
+ ON c.operation_id=r.last_operation_id AND c.app_id=r.app_id
+ WHERE r.revision=1 AND c.operation_id=$1 AND c.outcome='succeeded')`, ops[i], expected).Scan(&ok); err != nil || !ok {
 			t.Fatal("wrong recovered effect or receipt", entry.key, err)
 		}
 	}

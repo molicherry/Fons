@@ -63,6 +63,14 @@ def workspace(r, windows):
               all(result[k] == r['artifacts']['examples/web/'+k] for k in ('editor','inspector')), key)
     if windows:
         return
+    cache = ['TestUpdatePresent', 'TestPausedRedisCommit', 'TestCacheOpening',
+             'TestDisplayWarmup/sqlite', 'TestDisplayWarmup/postgres',
+             'TestFirstProjection/sqlite', 'TestFirstProjection/postgres',
+             'TestConcurrentProjection/sqlite', 'TestConcurrentProjection/postgres']
+    passed(r['unit'], cache)
+    pause = [row['result'] for row in r['unit']['observations'] if row['test'] == 'TestPausedRedisCommit']
+    match = re.fullmatch(r'A09-05 pause_ms=2000 committed_us=(\d+) budget_ms=25 revision=2', pause[0]) if len(pause) == 1 else None
+    check(match and 0 < int(match[1]) < 150000, 'missing bounded cache response')
     budget = read(ROOT / 'tests/f2/budget.json')['smoke']
     plan = [(c,i+1) for c in budget['concurrency'] for i in range(budget['repetitions'])]
     check(set(r['smoke']) == {'web','sqlite-local','postgres-local','sqlite-web','postgres-web'},
@@ -132,6 +140,11 @@ def recovery(folder, r, p, windows, extended, inputs):
     if extended:
         return
     passed(r['maintenance'], F3['cases'](windows)[1])
+    waits = [(v['test'], v['result']) for v in r['maintenance']['observations']
+             if v['result'].startswith('A10 interrupted ')]
+    check(sorted(waits) == [(f'TestInterruptedPublisher/{mode}',
+                             f'A10 interrupted mode={mode} blocked=2 permits=0 prior=1 confirmed=3')
+                            for mode in ('cancel', 'disconnect')], 'interrupted publication')
     passed(r['cli'], ['TestNativeUpgrade/sqlite','TestNativeUpgrade/postgres'] +
            ([] if windows else ['TestNativeSignal']))
     F3['check_queue'](r['pressure'], BUDGET['queue'])
@@ -191,6 +204,7 @@ def negative_checks(folder, inputs):
         ('processors-extended.json', ('profiles','pipeline','lifecycle','idle',2,'peak_kib'), 0),
         ('processors-extended.json', ('profiles','pipeline','lifecycle','unique_generations'), 1),
         ('f2.json', ('browser','web','notification','p95_ms'), 0),
+        ('f2.json', ('unit','observations'), []),
         ('f2.json', ('smoke','sqlite-local','measured',0,'errors'), 1),
         ('f3.json', ('lifecycles','sqlite','request_clock','source'), 'unknown'),
         ('f3-extended.json', ('lifecycles','postgres-extended','request_clock','ticks_per_second'), 1000),
@@ -227,11 +241,20 @@ def negative_checks(folder, inputs):
     print('Rejected', len(cases), 'altered reports')
 
 
-def diagnostics(folder, test_rejections):
+def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
     tools = runpy.run_path(str(ROOT/'tests/f3/review_diagnostics.py'))
     native = read(folder/'linux/f3.json')
     processor = read(folder/'linux/f2a.json')
     old = read(ROOT/'docs/evidence/f3/amd64-20261224/linux/f2a.json')
+    projection = sources(tools['PROJECTION'])[1]
+    tuning = dict(native, commit=tools['PG_TUNING'])
+    pins = read(WEB)['artifacts']
+    concurrent = {p: projection[p] for p in tools['CONCURRENT_SOURCES']}
+    warmed = sources(tools['DISPLAY'])[1]
+    display = {p: warmed[p] for p in tools['CACHE_SOURCES']}
+    optimized = sources(tools['FIRST'])[1]
+    first = {'internal/workspace/cache.go': optimized['internal/workspace/cache.go']}
+    publication = {p: inputs[p] for p in tools['PUBLICATION_SOURCES']}
     reports = [
         ('linux-media.json', 'media', (native,), [
             (('cases', 0, 'interrupt', 'volatile'), False),
@@ -241,8 +264,23 @@ def diagnostics(folder, test_rejections):
             (('cases', -4, 'inspect', 'source'), 1),
             (('cases', -3, 'inspect', 'published'), True),
             (('cases', -2, 'inspect', 'damaged_rejected'), False),
+            (('cases', -3, 'inspect', 'staged_receipt'), False),
             (('cases', -1, 'interrupt', 'result'), 'NOT_READY'),
             (('complete',), False),
+        ]),
+        ('linux-postgres-media.json', 'postgres_media', (read(folder/'diagnostics/linux-media.json'),
+                                                         read(folder/'diagnostics/linux-cluster.json')), [
+            (('cases', 0, 'inspect', 'later'), False),
+            (('cases', 1, 'inspect', 'wal'), False),
+            (('cases', 2, 'inspect', 'primary'), True),
+            (('cases', 3, 'inspect', 'extra'), False),
+            (('cases', 4, 'inspect', 'facts'), False),
+            (('cases', 4, 'inspect', 'staged_receipt'), False),
+            (('cases', 5, 'inspect', 'published'), True),
+            (('cases', 6, 'inspect', 'retry'), False),
+            (('cases', -1, 'interrupt', 'refused'), 0),
+            (('cases', -2, 'interrupt', 'result'), 'INTERNAL'),
+            (('postgres_files', 'initdb'), '0'*64),
         ]),
         ('linux-cluster.json', 'restart', (native['commit'], native['binaries']['full']['sha256'],
                                             read(folder/'diagnostics/linux-media.json')['sha256']['redis']), [
@@ -272,7 +310,52 @@ def diagnostics(folder, test_rejections):
             (('runs', 1, 'effects'), 1),
             (('runs', 3, 'phases', 'drain', 'seconds'), 0),
         ]),
-        ('paired-http.json', 'paired_http', (native, read(WEB)['artifacts']), [
+        ('cache-pause.json', 'pause', (projection['internal/workspace/cache_linux_test.go'],), [
+            (('runs', 0, 'command_us'), 1),
+            (('runs', 1, 'exit'), 1),
+        ]),
+        ('cache-trial.json', 'long_http', (native, pins, tools['PG_TUNING'], concurrent), [
+            (('candidate_patch', 'internal/workspace/cache.go'), '0'*64),
+            (('runs', 1, 'phases', 'c1', 'timings', 'cache_fill', 'count'), 0),
+        ]),
+        ('cache-demand.json', 'long_http', (native, pins, tools['PROJECTION'], display), [
+            (('runs', 0, 'effects'), 12016),
+            (('runs', 1, 'phases', 'c8', 'slowest_p99', 'invoke'), 0),
+        ]),
+        ('cache-demand-failure.json', 'display_failure',
+         (native, display, read(folder/'diagnostics/cache-demand.json'),
+          sha(folder/'diagnostics/cache-demand-failure.json')), [
+            (('batch', 'p95_ms'), 1),
+            (('report', 'passed'), True),
+            (('output',), []),
+        ]),
+        ('cache-first.json', 'long_http', (native, pins, tools['DISPLAY'], first), [
+            (('runs', 0, 'clock', 'duration_ns'), 1),
+            (('runs', 0, 'clock', 'stages', 0, 3), 0),
+            (('runs', 1, 'clock', 'stages'), []),
+            (('runs', 1, 'clock', 'drift_ns'), 2_000_000),
+            (('runs', 1, 'clock', 'gaps'), [[1, 2]]),
+            (('runs', 2, 'clock', 'throttles'), [[1, 25_000_000, -1, 20]]),
+            (('runs', 2, 'phases', 'c32', 'timings', 'publisher', 'count'), 1),
+            (('runs', 2, 'phases', 'c8', 'timings', 'skip_first', 'count'), 99999),
+        ]),
+        ('publication-trial.json', 'long_http', (native, pins, tools['FIRST'], publication), [
+            (('runs', 0, 'clock', 'disk', 'totals'), [0, 0, 0, 0]),
+            (('runs', 1, 'clock', 'disk', 'busy'), [[1, 100, 0, 0, 0, 0]]),
+            (('runs', 2, 'phases', 'c8', 'timings', 'stream_after_receipt', 'count'), 1),
+            (('runs', 3, 'phases', 'c32', 'timings', 'through_commit', 'count'), 1),
+        ]),
+        ('1573e9a-http-repetitions.json', 'long_http', (tuning, pins), [
+            (('runs', 2, 'phases', 'c8', 'slowest_p99', 'cache'), 9999),
+        ]),
+        ('http-repetitions.json', 'long_http', (native, pins), [
+            (('repetitions', '32'), 3),
+            (('runs', 3, 'load', 50, 'name'), 'wrong'),
+        ]),
+        ('1573e9a-paired-http.json', 'paired_http', (tuning, pins), [(('runs', 0, 'effects'), 0)]),
+        ('1573e9a-paired-http-repeat.json', 'paired_http', (tuning, pins), [(('runs', 0, 'effects'), 0)]),
+        ('paired-http-repeat.json', 'paired_http', (native, pins), [(('runs', 0, 'effects'), 0)]),
+        ('paired-http.json', 'paired_http', (native, pins), [
             (('runs', 0, 'effects'), 1),
             (('runs', 1, 'phases', 'c32', 'timings', 'sequence', 'count'), 0),
             (('runs', 2, 'load', 1, 'throughput_rps'), 0),
@@ -281,6 +364,25 @@ def diagnostics(folder, test_rejections):
             (('runs', 3, 'phases', 'seed', 'tails_ms', 'seed', 'max', 'commit'), 1e9),
         ]),
     ]
+    if linux_diagnostics:
+        cross = runpy.run_path(str(ROOT/'tests/f3/windows_build.py'))
+        reference = cross['reference'](folder/'diagnostics/native-1478e69/windows', tools['INTERIM'])
+        previous = read(folder/'diagnostics/1573e9a-windows-cross.json')
+        check(previous['commit'] == tools['PG_TUNING'] and previous['reference'] == tools['INTERIM']
+              and previous['native_tests'] is False and len(previous['test_builds']) == 24,
+              'previous cross-build coverage')
+        tools['cross'] = cross['validate']
+        reports.append(('windows-cross.json', 'cross',
+                        (native['commit'], tools['INTERIM'], reference, previous['test_builds']), [
+            (('commit',), tools['INTERIM']),
+            (('native_tests',), True),
+            (('binaries', 'default', 'sha256'), '0' * 64),
+            (('binaries', 'full', 'tags'), ''),
+            (('binaries', 'web', 'packages_sha256'), '0' * 64),
+            (('test_builds', 'fons.dev/fons/tests/f3', 'machine'), 0),
+            (('test_builds',), {}),
+        ]))
+        tools['pending_windows'](read(folder/'diagnostics/windows-unstarted.json'), native['commit'])
     rejected = 0
     for filename, name, args, mutations in reports:
         path = folder/'diagnostics'/filename
@@ -331,7 +433,7 @@ def review(folder, test_rejections=False, linux_diagnostics=False):
     pins = [platform(folder/system, commit, original, inputs) for system in systems]
     if not linux_diagnostics:
         check(pins[0] == pins[1], 'guest pins differ')
-    diagnostics(folder, test_rejections)
+    diagnostics(folder, test_rejections, inputs, linux_diagnostics)
     if test_rejections:
         negative_checks(folder/'linux', inputs)
         try:

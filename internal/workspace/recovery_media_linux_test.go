@@ -21,12 +21,12 @@ import (
 // fresh, bounded guest filesystem. No real device path is opened here.
 const medium = "/mnt"
 
-func mediaDevice(t *testing.T) {
+func mediaDevice(t *testing.T, minBlocks, maxBlocks uint64) {
 	t.Helper()
 	var st unix.Statfs_t
 	if !strings.Contains(string(fileBytes(t, "/proc/cmdline")), "fons.media=1") ||
 		unix.Statfs(medium, &st) != nil || st.Type != unix.EXT4_SUPER_MAGIC || st.Bsize != 4096 ||
-		st.Blocks < 8192 || st.Blocks > 16384 || os.Getenv("FONS_F3_HOST") != "/host" {
+		st.Blocks < minBlocks || st.Blocks > maxBlocks || os.Getenv("FONS_F3_HOST") != "/host" {
 		t.Fatal("requires the disposable media guest")
 	}
 }
@@ -87,7 +87,7 @@ func mediaSignal(t *testing.T, what string) {
 }
 
 func TestRecoveryMediaGuest(t *testing.T) {
-	mediaDevice(t)
+	mediaDevice(t, 8192, 16384)
 	ctx := t.Context()
 	source := RecoveryRequest{PinOut: "/tmp/pin", Root: medium + "/source", Bundle: medium + "/backup", KeyID: "guest.1", Host: "/host", Operation: "source.1", Stopped: true}
 	mode, point, fault := os.Getenv("MEDIA_MODE"), os.Getenv("MEDIA_POINT"), os.Getenv("MEDIA_FAULT")

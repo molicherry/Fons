@@ -75,3 +75,55 @@ python3 -B tests/f3/restart.py --host "$out/host" --out "$out/linux-cluster.json
 ## 证据范围
 
 默认[复核](../scripts/review-f3.py)要求 Linux 和 Windows 原生结果来自同一候选提交。只有单独标记 `incomplete` 的 `fons.f3-linux-diagnostics/v1` 索引才适用 `--linux-diagnostics`。该模式会核对 Linux 短测、长测和专项诊断，明确列出 Windows 待执行项，并拒绝完整索引。默认复核拒绝诊断索引。交叉构建和历史原生结果仅作补充。
+
+## 复现加长 HTTP 对照
+
+沿用 HTTP 对照的输入。逐条执行以下命令。最后两项需要 Linux cgroup v2 CPU 控制器以及和父进程共享的单调时钟。发布试验要选择临时 PostgreSQL 实例所在整块设备的内核名称。控制器只读取 sysfs 中的设备计数器。
+
+```bash
+python3 -B tests/f3/compare_workspace.py --longer --out "$out/http-repetitions.json"
+python3 -B tests/f3/compare_workspace.py --cache concurrent --out "$out/cache-trial.json"
+python3 -B tests/f3/compare_workspace.py --cache display --out "$out/cache-demand.json"
+python3 -B tests/f3/compare_workspace.py --cache first --out "$out/cache-first.json"
+python3 -B tests/f3/compare_workspace.py --publication "$device" --out "$out/publication-trial.json"
+```
+
+每个进程用 1 个客户端测 3 批，用 8 个和 32 个客户端各测 24 批，每批仍预热 32 次、正式测量 192 次。加上初始的 10,000 次写入，每个进程在停止前核对 21,424 项效果。PostgreSQL 控制库按前版、候选、候选、前版执行。SQLite 控制库从另一侧开始。两者的业务写入都使用 PostgreSQL。保留失败及已完成的对照。每份加长报告保存实测速率和分位数，含预热的阶段汇总，以及各阶段最高实测 p99 对应的同一条命令。精简文件前核对所有排名样本。
+
+第一条命令比较两个完整版本。其余对照从同一个 Git 树导出，只在候选侧替换指定生产文件。[复核器](../tests/f3/review_diagnostics.py)锁定这些文件，[驱动](../tests/f3/compare_workspace.py)核对预算、依赖锁和 Web 摘要。复测的分位数可能不同。复核器按已存对照实际使用的版本和输入检查。
+
+[时钟插桩](../tests/f3/testdata/wake.go)记录至少 10 毫秒的阶段区间，整个命令和发布排队记录至少 100 毫秒的区间。[父进程](../tests/f3/wake.py)请求每 2 毫秒唤醒一次，记录至少 10 毫秒的空档，每隔至少 20 毫秒核对 CPU 限流计数，并在 Go 测量开始和结束时对齐 Linux 单调时钟。时钟夹测跨度和漂移都须在 1 毫秒以内。区间覆盖预热及排空。一个进程未唤醒不能证明所有进程都已停顿。
+
+[发布插桩](../tests/f3/testdata/order.go)记录回执插入成功和流序号递增成功的顺序。从读出所分配的序号起，分别测到开始提交和驱动收到提交回复。后者包含服务器可能已释放锁之后的调度和驱动开销。观察进程以至少 10 毫秒的间隔读取设备统计，保留写入累计耗时增加至少 20 毫秒或刷盘累计耗时增加至少 10 毫秒的区间。累计计数可能包括并行操作和无关流量，无法定位某次写入属于哪个应用。
+
+Go 返回非零退出码时，如果所选路径可写，生成独立的 `fons.interrupted-http/v1` 报告，含完成的轮次及可取得的失败测量。复测使用新路径。复核器会拒绝将中断数据计为通过。
+
+## 复现 PostgreSQL 与 Redis 同时中断
+
+使用首次虚拟机试验中相同的 Host、探针、Redis、内核和 QEMU 文件。以无特权 Linux 用户执行，`FONS_TEST_POSTGRES_BIN` 指向独立重启测试使用的 PostgreSQL 17.12 服务端目录。[PostgreSQL 测试环境](../tests/f3/media_pg.py)采用 Debian 的 PostgreSQL 17 布局、该目录中的 `pg_config` 及系统 UTC 时区数据。虚拟机中以新建的启用校验和的集群的无特权所有者运行服务端。本机信任仅限这个关闭网络监听的私有测试实例。使用可信的二进制和运行库。
+
+```bash
+fons_libraries() {
+  ldd "$1" | awk '$3 ~ /^\// {print $3} $1 ~ /^\// {print $1}' | LC_ALL=C sort -u
+}
+pg_args=(--postgres-bin "$FONS_TEST_POSTGRES_BIN")
+while IFS= read -r lib; do
+  pg_args+=(--postgres-lib "$lib")
+done < <(LC_ALL=C comm -23 <(fons_libraries "$FONS_TEST_POSTGRES_BIN/postgres") \
+  <(fons_libraries "$FONS_TEST_REDIS_SERVER"))
+python3 -B tests/f3/media.py --redis "$FONS_TEST_REDIS_SERVER" "${redis_args[@]}" \
+  "${pg_args[@]}" --host "$out/host" --probe "$out/probe" \
+  --qemu "$qemu" --firmware "$firmware" --bios "$bios" --kernel "$kernel" \
+  --module "$module" --busybox "$busybox" --mke2fs "$mke2fs" \
+  --out "$out/linux-postgres-media.json"
+```
+
+[第二组虚拟机](../internal/workspace/recovery_postgres_media_linux_test.go)使用新的 384 MiB ext4 测试盘与 768 MiB 客户机内存。每次中断前另行提交一条 WAL 对照记录，重启必须恢复该行、回放 WAL 并核对业务记录及其操作回执。源、部分完成的目标与全新重试分别使用独立数据库对和事实服务。事实使用同步 AOF。重试必须在全新存储上恢复并通过核验，新事实写入方仍未接管。由控制器独立保留清单摘要。
+
+## 在 Linux 检查 Windows 编译
+
+Windows 作业待执行时，将上一次成功的 Windows `f2a.json`、`f2.json` 和 `f3.json` 放在同一目录，单独运行[编译检查](../tests/f3/windows_build.py)，与计时测试错开。使用 Linux amd64 的 Go 1.26.0 和被测提交的干净检出。脚本面向 Windows amd64，设定 `CGO_ENABLED=1`，检查没有包需要 C 编译器。它检查 PE 文件头并清除临时可执行文件，不执行 Windows 代码。服务、ACL、恢复和延迟仍需要 Server 2022 作业验证。
+
+```sh
+python3 -B tests/f3/windows_build.py --reference "$PREVIOUS_WINDOWS" --out "$OUT/windows-cross.json"
+```

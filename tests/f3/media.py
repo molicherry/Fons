@@ -16,6 +16,7 @@ import time
 import json
 
 from media_disk import Disk
+import media_pg
 
 
 CUTS = ("snapshot/primary", "before-manifest", "manifest-published",
@@ -57,7 +58,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def initramfs(path, args):
+def initramfs(path, args, files=None):
     # Uncompressed newc. The private fixture key exists only for these boots.
     with path.open("xb") as out:
         def add(name, mode, data=b"", dev=(0, 0)):
@@ -75,14 +76,18 @@ def initramfs(path, args):
         for name, file in [("bin/busybox", args.busybox), ("host", args.host), ("probe", args.probe)]:
             add(name, stat.S_IFREG | 0o700, file.read_bytes())
         add("bin/redis-server", stat.S_IFREG | 0o700, args.redis.read_bytes())
-        for lib in args.redis_lib:
-            add("lib64/" + lib.name, stat.S_IFREG | 0o700, lib.read_bytes())
+        init = INIT
+        if files:
+            media_pg.runtime(add, files)
+            init = init.replace(b"TestRecoveryMediaGuest", b"TestRecoveryPostgresMediaGuest")
+        for lib in args.redis_lib + args.postgres_lib:
+            add("lib64/" + lib.name, stat.S_IFREG | 0o555, lib.read_bytes())
         module = args.module.read_bytes()
         if args.module.suffix == ".xz":
             module = lzma.decompress(module)
         add("virtio_blk.ko", stat.S_IFREG | 0o600, module)
         add("fixture", stat.S_IFREG | 0o600, secrets.token_hex(32).encode())
-        add("init", stat.S_IFREG | 0o700, INIT)
+        add("init", stat.S_IFREG | 0o700, init)
         add("TRAILER!!!", 0)
         out.write(bytes(-out.tell() % 512))
 
@@ -106,11 +111,14 @@ def console(proc):
 
 def boot(args, directory, stable, mode, point="-", fault="-", pin="-", second="-"):
     sock = directory / "disk"
+    kernel_flags = "console=ttyS0 quiet loglevel=0 panic=-1 fons.media=1"
+    if args.postgres_bin:
+        kernel_flags += " fons.pg-media=1"
     command = [
         args.qemu, "-accel", "tcg", "-cpu", "max", "-m", "768M", "-nodefaults", "-no-reboot",
         "-display", "none", "-nic", "none", "-serial", "stdio", "-monitor", "none",
         "-bios", args.bios, "-kernel", args.kernel, "-initrd", directory / "boot",
-        "-append", "console=ttyS0 quiet loglevel=0 panic=-1 fons.media=1",
+        "-append", kernel_flags,
         "-blockdev", f"driver=nbd,node-name=disk,server.type=unix,server.path={sock},cache.no-flush=off",
         "-device", "virtio-blk-pci,drive=disk,write-cache=on",
     ]
@@ -137,6 +145,9 @@ def boot(args, directory, stable, mode, point="-", fault="-", pin="-", second="-
                         evidence["allocated"] = int(line.split()[1])
                     elif line.startswith("F3_ERROR "):
                         evidence["result"] = line.split()[1]
+                    elif line == "F3_RECEIPT verified":
+                        check(mode == "inspect" and "staged_receipt" not in evidence, "unexpected fact receipt")
+                        evidence["staged_receipt"] = True
                     elif line == "F3_AOF rejected":
                         check(point == "redis-published" and mode == "inspect", "unexpected AOF check")
                         evidence["damaged_rejected"] = True
@@ -148,6 +159,9 @@ def boot(args, directory, stable, mode, point="-", fault="-", pin="-", second="-
                               "retry=1 replay=1 detached=true redis=8.0.2", "wrong fact recovery")
                         evidence.update(published=published, source=revision, retry=1, replay=1,
                                         detached=True, redis="8.0.2")
+                    elif line.startswith("F3_SQL "):
+                        check(args.postgres_bin and mode == "inspect", "unexpected PostgreSQL result")
+                        evidence.update(media_pg.inspect(point, line))
                     elif line.startswith("F3_CHECK "):
                         wanted = str(point in ("manifest-published", "bootstrap-published")).lower()
                         check(line == f"F3_CHECK published={wanted} source=1 retry=1 reuse=false",
@@ -177,7 +191,11 @@ def boot(args, directory, stable, mode, point="-", fault="-", pin="-", second="-
         if fault == "full":
             check(32 << 20 <= evidence["allocated"] < 64 << 20, "missing filesystem exhaustion")
     elif mode == "inspect":
-        check("published" in evidence, "missing recovery results")
+        has_receipt = point in ("redis-staged", "redis-published", "pg-facts", "pg-before-bootstrap",
+                                "pg-bootstrap-published")
+        check(evidence.get("staged_receipt", False) == has_receipt, "missing staged fact check")
+        check("published" in evidence and ("wal" in evidence) == bool(args.postgres_bin),
+              "missing recovery results")
         check(("redis" in evidence) == point.startswith("redis-") and
               ("damaged_rejected" in evidence) == (point == "redis-published"), "fact evidence")
     check((reported != "-") == (mode == "seed" or mode == "interrupt" and
@@ -192,14 +210,23 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--redis-lib", type=Path, action="append", default=[])
     parser.add_argument("--firmware", type=Path)
-    parser.add_argument("--case", choices=[p + ":" + f for p, f in CASES])
+    parser.add_argument("--postgres-bin", type=Path, help="select the separate PostgreSQL guest")
+    parser.add_argument("--postgres-lib", type=Path, action="append", default=[])
+    parser.add_argument("--case", choices=[p + ":" + f for p, f in CASES + media_pg.CASES])
     args = parser.parse_args()
     check(platform.system() == "Linux" and platform.machine() == "x86_64", "Linux amd64 required")
     check(not args.out.exists(), "use a fresh report path")
+    cases = media_pg.CASES if args.postgres_bin else CASES
+    if args.case and args.case not in {p + ":" + f for p, f in cases}:
+        parser.error("case outside selected guest")
+    check(args.postgres_bin or not args.postgres_lib, "supply --postgres-bin with PostgreSQL libraries")
+    disk_mib = media_pg.DISK_MIB if args.postgres_bin else 64
     libs = {lib.name: digest(lib) for lib in args.redis_lib}
-    check(len(libs) == len(args.redis_lib) and all(re.fullmatch(r"[a-zA-Z0-9_+.-]+", n) for n in libs),
-          "use unique Redis runtime library names")
-    result = dict(schema="fons.media/v1", redis_runtime=libs, disk_mib=64, filesystem="ext4",
+    pg_libs = {lib.name: digest(lib) for lib in args.postgres_lib}
+    check(len(libs | pg_libs) == len(args.redis_lib) + len(args.postgres_lib) and
+          all(re.fullmatch(r"[a-zA-Z0-9_+.-]+", n) for n in libs | pg_libs),
+          "use unique runtime library names across both servers")
+    result = dict(schema="fons.media/v1", redis_runtime=libs, disk_mib=disk_mib, filesystem="ext4",
                   kernel=args.kernel.name, accel="tcg",
                   qemu=subprocess.check_output([args.qemu, "--version"], text=True).splitlines()[0],
                   sha256={name: digest(getattr(args, name)) for name in inputs},
@@ -208,14 +235,20 @@ def main():
         root = Path(tmp)
         image = root / "scratch.ext4"
         with image.open("xb") as out:
-            out.truncate(64 << 20)
+            out.truncate(disk_mib << 20)
+        files, source = None, []
+        if args.postgres_bin:
+            payload, files, pins = media_pg.fixture(root, args.postgres_bin)
+            source = ["-d", payload]
+            result.update(schema="fons.media-postgres/v1", postgres="17.12",
+                          postgres_files=pins, postgres_runtime=pg_libs)
         subprocess.run([args.mke2fs, "-q", "-t", "ext4", "-F", "-m", "0", "-b", "4096",
-                        "-E", "lazy_itable_init=0,lazy_journal_init=0", image], check=True)
+                        "-E", "lazy_itable_init=0,lazy_journal_init=0", *source, image], check=True)
         initial = bytearray(image.read_bytes())
-        initramfs(root / "boot", args)
+        initramfs(root / "boot", args, files)
         pin, result["seed"] = boot(args, root, initial, "seed")
         print("Seed verified", flush=True)
-        for point, fault in CASES:
+        for point, fault in cases:
             if args.case and args.case != point + ":" + fault:
                 continue
             stable = initial.copy()
@@ -223,7 +256,7 @@ def main():
             _, after = boot(args, root, stable, "inspect", point, fault, pin, second)
             print(point, fault, "verified", flush=True)
             result["cases"].append(dict(point=point, fault=fault, interrupt=before, inspect=after))
-    result["complete"] = len(result["cases"]) == len(CASES)
+    result["complete"] = len(result["cases"]) == len(cases)
     with args.out.open("x") as out:
         json.dump(result, out, indent=2, sort_keys=True)
         out.write("\n")
