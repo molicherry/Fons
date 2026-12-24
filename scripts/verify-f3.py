@@ -22,6 +22,7 @@ F3 = ROOT / 'tests/f3/budget.json'
 SCHEMA = ROOT / 'docs/contracts/backup-v1.schema.json'
 TAGS = 'fons_web,fons_data,fons_recovery'
 COMMON = {
+    'TestSQLiteMigrationCut','TestPostgresMigrationCut','TestPostgresOwnerCheckpoint',
     'TestMaintenanceSQLite','TestMaintenancePostgres','TestRecoveryManifestFailures','TestRecoveryWebBindings',
     'TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
     'TestInterruptedRecovery','TestRecoveryReceiptHistory','TestOwnerPurge','TestPurgeDependencies','TestJointRecoverySQL','TestRecoveryHistoricalRetirement',
@@ -44,6 +45,7 @@ def cases(windows):
                     for kind in ('missing','extra','provider','disabled'))
     required.update(f'TestPurgeDependencies/{db}/{kind}' for db in ('sqlite','postgres')
                     for kind in ('control','reference','configuration','selection','task','schedule'))
+    required.update('TestPostgresOwnerCheckpoint/'+n for n in ('before','after','different','invalid'))
     required.update('TestBoundedApplicationPlans/'+n for n in ('512','4','0'))
     for phase in ('snapshot/primary','snapshot/extra','before-manifest','stage/primary',
                   'stage/extra','rotated','commit/extra','commit/primary','before-bootstrap'):
@@ -61,11 +63,11 @@ def maintenance_evidence(log, required, windows):
         if event['Action']!='output' or 'Test' not in event:
             continue
         body=event['Output'].strip().partition('.go:')[2].partition(': ')[2]
-        if body.startswith(('A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
+        if body.startswith(('A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
                             'PostgreSQL snapshot ','primary=')):
             messages.append(body)
             result['observations'].append(dict(test=event['Test'],time=event['Time'],result=body))
-    for prefix,count in [('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
+    for prefix,count in [('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
                          ('WAL snapshot ',1),('PostgreSQL snapshot ',1),('primary=',2 if windows else 4)]:
         check(sum(m.startswith(prefix) for m in messages)==count, 'missing observations '+prefix)
     return result
@@ -277,7 +279,7 @@ def main():
                 run('vet',go,'vet','-tags',TAGS+',fons_service','./...')
                 regex,required=cases(windows)
                 native=run('maintenance',go,*flags,*([] if windows else ['-race']),'-run',regex,
-                           '-timeout=12m','./internal/core','./internal/workspace','./internal/storage/redis','./internal/storage/postgres')
+                           '-timeout=12m','./internal/core','./internal/workspace','./internal/storage/redis','./internal/storage/sqlite','./internal/storage/postgres')
                 report['maintenance']=maintenance_evidence(native,required,windows)
                 report['pressure']=read(out/'pressure.json')
                 check_queue(report['pressure'],budget['queue'])
