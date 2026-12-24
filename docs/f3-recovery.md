@@ -57,3 +57,18 @@ Start the new Host with `serve -root "$target"` without exposing it to traffic. 
 Before reopening traffic, stop the isolated copy and restore the previous executable, root and original service references together if a rollback is needed. The old Host rejects the upgraded copy. After accepting new business writes, put both deployments into maintenance and reconcile changes before selecting a new cut. Simply starting the old copy would lose new facts.
 
 Use local `record.cleanup` with `storage_identity` to release expired receipts under the Host clock. In a recovered workspace, `event.status` and `event.retire` accept an optional `source_namespace` from the verified report. Only the same physical source is eligible. The 24-hour window, batch limit and consumer confirmation still apply. Old stream floors and cumulative effect counts remain available. See the [decision](notes/implemented/architecture/2026-12-24-workspace-recovery.md) for boundaries.
+
+## Remove example records from an isolated copy
+
+Use `purge-copy` only with explicit administrative authority to remove every `example.transform` record in a new copy. Disable and ordinary restore preserve the data. Check the source Host, trusted manifest digest, `verified_databases[0].ref.storage_identity` and positive `records` count from `verify`. The sole primary must have no remaining command receipts after ordinary retention and `record.cleanup`. The utility never advances a clock to achieve eligibility.
+
+Keep service isolation and all restore prerequisites. This action permits no additional stores, Web runtime, events, cache, facts, control operations, active tasks, schedules or external task steps. Only unrelated, successful local counter tasks may remain. Use a new root and, for PostgreSQL, a new empty database.
+
+```bash
+./fons-recovery purge-copy -root "$new_target" -bundle "$bundle" -host "$old_host" \
+  -key-id "$key_id" -pin "$pin" -operation purge.001 -writers-stopped \
+  -owner example.transform -storage "$storage_id" -expect-rows "$record_count"
+unset FONS_RECOVERY_KEY
+```
+
+The report's `verified_databases` describes the source cut. Check `purged.removed` and `purged.removed_revisions` against the approved scope. The utility validates zero remaining records on a fresh connection and preserves migrations and other owners. The old deployment and backup still contain the original data. Follow a separate retention policy for those copies. See the [owner decision](notes/implemented/architecture/2026-12-24-owner-copy.md).

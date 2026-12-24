@@ -16,6 +16,7 @@ import (
 	"fons.dev/fons/internal/control/sources"
 	"fons.dev/fons/internal/jsonwire"
 	"fons.dev/fons/internal/plugin/artifact"
+	"fons.dev/fons/internal/plugin/react"
 	rec "fons.dev/fons/internal/recovery"
 	"fons.dev/fons/internal/storage"
 )
@@ -239,6 +240,9 @@ func (h *Host) inspectDatabase(c context.Context, q *sql.Conn, r databaseRef, se
 	if err = latestReceipts(c, q, x); err != nil {
 		return x, err
 	}
+	if err = retainedReceipts(c, q, x); err != nil {
+		return x, err
+	}
 	if v.Events {
 		x.Streams, err = outboxInventory(c, q, x, app, v.RecoveryLineage != "" && x.Owner.Term == 1)
 	}
@@ -263,12 +267,13 @@ func latestReceipts(c context.Context, q *sql.Conn, x databaseState) error {
 		if e = rows.Scan(&id, &body, &rev, &op, &raw); e != nil {
 			return e
 		}
+		if !operationID.MatchString(op) || !validRecord(id, body, rev) {
+			return rec.Invalid("record")
+		}
 		if !raw.Valid {
-			if operationID.MatchString(op) {
-				issued, _ := strconv.ParseInt(op[33:46], 10, 64)
-				if issued < x.Cutoff {
-					continue
-				}
+			issued, _ := strconv.ParseInt(op[33:46], 10, 64)
+			if issued < x.Cutoff {
+				continue
 			}
 			return rec.Invalid("missing-receipt")
 		}
@@ -283,8 +288,10 @@ func latestReceipts(c context.Context, q *sql.Conn, x databaseState) error {
 func releases(c context.Context, q *sql.Conn, v Config) ([]webRelease, error) {
 	out := []webRelease{}
 	if v.RuntimePin == "" {
-		return out, nil
+		return out, checkTrue(c, q, "bindings", `SELECT count(*)=1 FROM extension_bindings`)
 	}
+	providers := map[string]string{}
+	profile := webProfile()
 	rows, err := q.QueryContext(c, `SELECT r.app_id,r.plugin_id,r.release,r.version,r.manifest_json,r.integrity_json,COALESCE(a.desired,'retained')
     FROM plugin_releases r LEFT JOIN plugin_activations a ON a.app_id=r.app_id AND a.plugin_id=r.plugin_id AND a.selected_release=r.release
     ORDER BY r.plugin_id,r.release LIMIT 33`)
@@ -301,18 +308,55 @@ func releases(c context.Context, q *sql.Conn, v Config) ([]webRelease, error) {
 		if app != v.App || !artifact.IsRelease(r.Pin) || rec.Digest([]byte(index)) != r.Pin || r.Pin == v.RuntimePin || len(out) >= 32 {
 			return nil, rec.Invalid("release")
 		}
+		if r.Selection == "enabled" {
+			if e := react.ExpectBindings(profile, providers, r.Plugin, []byte(meta)); e != nil {
+				return nil, e
+			}
+		}
 		r.Manifest = rec.Digest([]byte(meta))
 		out = append(out, r)
 	}
-	return out, rows.Err()
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	slots, err := q.QueryContext(c, `SELECT extension_id,contract_version,provider_id FROM extension_bindings
+		WHERE app_id=$1 AND extension_id<>$2`, v.App, headless.ExtensionID)
+	if err != nil {
+		return nil, err
+	}
+	defer slots.Close()
+	for slots.Next() {
+		var id, version, provider string
+		if err = slots.Scan(&id, &version, &provider); err != nil {
+			return nil, err
+		}
+		slot, ok := profile.Slots[id]
+		want, claimed := providers[id]
+		if !claimed {
+			want = "unbound"
+		}
+		if !ok || slot.Version != version || provider != want {
+			return nil, rec.Invalid("web-binding")
+		}
+		delete(providers, id)
+	}
+	if err = slots.Err(); err != nil {
+		return nil, err
+	}
+	if len(providers) != 0 {
+		return nil, rec.Invalid("web-binding")
+	}
+	return out, nil
 }
 
 func (x *applicationState) inspectPrimary(c context.Context, q *sql.Conn) error {
 	v := x.Config
 	if err := checkTrue(c, q, "control", `SELECT EXISTS(SELECT 1 FROM fons_meta WHERE app_id=$1 AND slot=1 AND framework_schema=1)
+    AND (SELECT count(*) FROM module_selections)=1 AND (SELECT count(*) FROM module_configs)=1
     AND EXISTS(SELECT 1 FROM module_selections WHERE app_id=$1 AND module_id=$2 AND release='workspace/v1' AND desired='enabled')
-    AND EXISTS(SELECT 1 FROM extension_bindings WHERE app_id=$1 AND extension_id=$3 AND provider_id=$4)
-    AND NOT EXISTS(SELECT 1 FROM runtime_operations WHERE state NOT IN ('succeeded','failed'))`, v.App, headless.ModuleID, headless.ExtensionID, headless.ProviderID); err != nil {
+    AND EXISTS(SELECT 1 FROM module_configs WHERE app_id=$1 AND module_id=$2 AND contract_version=$5 AND config_json='{}')
+    AND EXISTS(SELECT 1 FROM extension_bindings WHERE app_id=$1 AND extension_id=$3 AND provider_id=$4 AND contract_version=$5)
+    AND NOT EXISTS(SELECT 1 FROM runtime_operations WHERE state NOT IN ('succeeded','failed'))`, v.App, headless.ModuleID, headless.ExtensionID, headless.ProviderID, headless.ContractVersion); err != nil {
 		return err
 	}
 	refs, e := sourceInventory(c, q, v)

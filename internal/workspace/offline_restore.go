@@ -25,7 +25,7 @@ import (
 	"fons.dev/fons/internal/storage/redis"
 )
 
-func (j *recoveryJob) restore(ctx context.Context) (RecoveryReport, error) {
+func (j *recoveryJob) restore(ctx context.Context, action string) (RecoveryReport, error) {
 	var zero RecoveryReport
 	x := j.inventory.State
 	v := x.Config
@@ -94,6 +94,12 @@ func (j *recoveryJob) restore(ctx context.Context) (RecoveryReport, error) {
 	if !reflect.DeepEqual(staged, x) {
 		return zero, rec.Invalid("staged-state")
 	}
+	var purged *purgeResult
+	if action == "purge-copy" {
+		if purged, err = j.purgeStaged(ctx, staged); err != nil {
+			return zero, err
+		}
+	}
 	next := rec.Owner{Lineage: core.Identity(), Term: 1, Epoch: core.Identity()}
 	if err = j.rotate(ctx, x, next); err != nil {
 		return zero, err
@@ -130,10 +136,11 @@ func (j *recoveryJob) restore(ctx context.Context) (RecoveryReport, error) {
 		}
 	}
 	v.RecoveryLineage = next.Lineage
-	if err = j.readBack(ctx, v, next); err != nil {
+	if err = j.readBack(ctx, v, next, purged); err != nil {
 		return zero, err
 	}
-	report := j.report("restore")
+	report := j.report(action)
+	report.Purged = purged
 	report.Restored = &next
 	report.Active -= int64(len(proof))
 	report.Settled = len(proof)
@@ -183,7 +190,7 @@ func (j *recoveryJob) restore(ctx context.Context) (RecoveryReport, error) {
 
 // Reopen on new physical connections. Never infer that every service has
 // committed simply because the primary returned success.
-func (j *recoveryJob) readBack(c context.Context, v Config, next rec.Owner) error {
+func (j *recoveryJob) readBack(c context.Context, v Config, next rec.Owner, purged *purgeResult) error {
 	j.closeSlots()
 	expected := j.inventory.State
 	for _, d := range expected.Databases {
@@ -218,6 +225,11 @@ func (j *recoveryJob) readBack(c context.Context, v Config, next rec.Owner) erro
 		}
 		// The dedicated Redis readback is last, just before publication.
 		actual.Facts = expected.Facts
+	}
+	if purged != nil {
+		expected.Databases = slices.Clone(expected.Databases)
+		expected.Databases[0].Records = 0
+		expected.Databases[0].Revisions = 0
 	}
 	expected.Active -= int64(len(expected.Pending))
 	expected.Pending = nil

@@ -3,12 +3,14 @@
 package workspace
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
 
+	"fons.dev/fons/internal/storage"
 	"fons.dev/fons/internal/testdb"
 )
 
@@ -35,6 +37,52 @@ func changeRelease(o operator, p buildPin, name, action, rev string) args {
 		a["path"] = p.Path
 	}
 	return o.call("web.change", a)
+}
+
+func TestRecoveryWebBindings(t *testing.T) {
+	shell := readBuild(t, "web")
+	editor := readBuild(t, "examples/web/editor")
+	for _, driver := range []string{"sqlite", "postgres"} {
+		for _, kind := range []string{"missing", "extra", "provider", "disabled"} {
+			t.Run(driver+"/"+kind, func(t *testing.T) {
+				if driver == "postgres" {
+					t.Setenv("FONS_PRIMARY", testdb.Postgres(t))
+				}
+				root := t.TempDir()
+				cfg, e := Init(t.Context(), root, Config{App: "slots", Driver: driver, RuntimePin: shell.Release, RuntimeDir: shell.Path})
+				if e != nil {
+					t.Fatal(e)
+				}
+				o, stop := start(t, root, cfg)
+				changeRelease(o, editor, "editor", "install", "0")
+				changeRelease(o, editor, "editor", "activate", "0")
+				var stmt string
+				switch kind {
+				case "missing":
+					stmt = `DELETE FROM extension_bindings WHERE extension_id='workspace.editor'`
+				case "extra":
+					stmt = `INSERT INTO extension_bindings VALUES('slots','unknown.slot','1.0.0','unbound',1,1)`
+				case "provider":
+					stmt = `UPDATE extension_bindings SET provider_id='other' WHERE extension_id='workspace.editor'`
+				case "disabled":
+					changeRelease(o, editor, "editor", "disable", "1")
+					stmt = `UPDATE extension_bindings SET provider_id='fons-example.editor' WHERE extension_id='workspace.editor'`
+				}
+				if e = o.h.primary.Update(t.Context(), func(ctx context.Context, tx storage.Tx) error {
+					_, e := tx.Exec(ctx, stmt)
+					return e
+				}); e != nil {
+					t.Fatal(e)
+				}
+				stop()
+				backup := backupRequest(t, root)
+				if reason := refuse(t, "backup", backup); reason != "recovery.web-binding" {
+					t.Fatal(reason)
+				}
+				missing(t, filepath.Join(backup.Bundle, "manifest.json"))
+			})
+		}
+	}
 }
 
 func TestRecoveryWebInventory(t *testing.T) {
@@ -84,6 +132,12 @@ func TestRecoveryWebInventory(t *testing.T) {
 			missing(t, filepath.Join(r.Bundle, "web", "orphan"))
 			v := verifyRequest(r, b.Pin)
 			dst := newBranch(t, v)
+			blocked := dst
+			blocked.PurgeOwner, blocked.PurgeStorage, blocked.PurgeCount = "example.transform", cfg.StorageID, "1"
+			if reason := refuse(t, "purge-copy", blocked); reason != "recovery.purge-scope" {
+				t.Fatal(reason)
+			}
+			missing(t, dst.Root)
 			if driver == "postgres" {
 				t.Setenv("FONS_PRIMARY", testdb.Postgres(t))
 			}

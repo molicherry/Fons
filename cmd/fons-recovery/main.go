@@ -25,6 +25,9 @@ fons-recovery verify -bundle DIR -key-id ID -pin sha256:... [-host EXE]
 fons-recovery restore -root NEW -bundle DIR -key-id ID -pin sha256:... -operation ID -writers-stopped [-host EXE]
     [-evidence PRIVATE_RECEIPTS_FILE -evidence-pin sha256:...]
 
+fons-recovery purge-copy -root NEW -bundle DIR -host EXE -key-id ID -pin sha256:... -operation ID
+    -writers-stopped -owner example.transform -storage ID -expect-rows COUNT
+
 Supply the separate 32-byte recovery key as hex in FONS_RECOVERY_KEY.
 Restore uses fresh, isolated target services. Never reuse source endpoints.`)
 		return
@@ -46,6 +49,9 @@ func run(args []string) error {
 	f.StringVar(&req.KeyID, "key-id", "", "key version")
 	f.StringVar(&req.Evidence, "evidence", "", "external receipts")
 	f.StringVar(&req.EvidencePin, "evidence-pin", "", "trusted external receipt digest")
+	f.StringVar(&req.PurgeOwner, "owner", "", "purge-copy owner")
+	f.StringVar(&req.PurgeStorage, "storage", "", "purge-copy storage identity")
+	f.StringVar(&req.PurgeCount, "expect-rows", "", "purge-copy expected record count")
 	f.BoolVar(&req.Stopped, "writers-stopped", false, "all writers and external dispatch stopped")
 	if f.Parse(args[1:]) != nil || f.NArg() != 0 {
 		return fault.New("INVALID_ARGUMENT", "recovery.usage")

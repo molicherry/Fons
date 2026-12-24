@@ -57,3 +57,18 @@ unset FONS_RECOVERY_KEY
 恢复流量前若需回退，停止隔离副本，同时切回旧程序、原目录和原服务引用。旧 Host 会拒绝升级副本。接收新业务写入后若需回退，先将两组部署置于维护状态，核清差异，再选择新的恢复点。直接启动原副本会遗漏新事实。
 
 通过本地 `record.cleanup` 传入 `storage_identity`，按 Host 时钟释放到期回执。恢复后的工作区可在 `event.status` 和 `event.retire` 中传入验证报告里的 `source_namespace`，仅限同一物理源。仍执行 24 小时窗口、批次上限和消费者确认。保留历史流下限与累计效果计数。边界见[决策记录](notes/implemented/architecture/2026-12-24-workspace-recovery.zh-CN.md)。
+
+## 从隔离副本中移除示例记录
+
+只有管理员明确授权在全新副本移除 `example.transform` 的全部记录时，才使用 `purge-copy`。停用和普通恢复均保留数据。核对源 Host、可信清单摘要、`verify` 输出的 `verified_databases[0].ref.storage_identity` 和正数 `records`。单一主库的命令回执须已按正常保留期限通过 `record.cleanup` 清理。工具不会为满足条件推进时钟。
+
+保持服务隔离，满足全部恢复前提。该动作拒绝附加库、Web 运行时、事件、缓存、事实库、控制操作记录、活动任务、调度和外部任务步骤。只允许保留无关且已成功的本地计数任务。使用全新根目录，PostgreSQL 还须使用全新空库。
+
+```bash
+./fons-recovery purge-copy -root "$new_target" -bundle "$bundle" -host "$old_host" \
+  -key-id "$key_id" -pin "$pin" -operation purge.001 -writers-stopped \
+  -owner example.transform -storage "$storage_id" -expect-rows "$record_count"
+unset FONS_RECOVERY_KEY
+```
+
+报告的 `verified_databases` 描述备份源。对照批准范围检查 `purged.removed` 和 `purged.removed_revisions`。工具在新连接上验证记录数为零，并保留迁移和其他所有者数据。旧部署和备份仍包含原始数据，对这些副本另行执行保留策略。参见[所有者清除决策](notes/implemented/architecture/2026-12-24-owner-copy.zh-CN.md)。

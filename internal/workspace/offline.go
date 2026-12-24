@@ -31,6 +31,7 @@ import (
 type RecoveryRequest struct {
 	Root, Bundle, Host, KeyID, Pin, Operation string
 	Evidence, EvidencePin                     string
+	PurgeOwner, PurgeStorage, PurgeCount      string
 	Stopped                                   bool
 }
 type RecoveryReport struct {
@@ -55,6 +56,7 @@ type RecoveryReport struct {
 	Pending      int             `json:"pending_external"`
 	Settled      int             `json:"confirmed_external"`
 	EvidencePin  string          `json:"evidence_digest,omitempty"`
+	Purged       *purgeResult    `json:"purged,omitempty"`
 	Completed    string          `json:"completed_at"`
 }
 
@@ -106,8 +108,15 @@ func RunRecovery(ctx context.Context, action string, req RecoveryRequest) (Recov
 
 func (j *recoveryJob) run(ctx context.Context, action string) (RecoveryReport, error) {
 	var zero RecoveryReport
-	if action != "backup" && action != "restore" && action != "verify" || !filepath.IsAbs(j.Bundle) || filepath.Clean(j.Bundle) != j.Bundle {
+	if action != "backup" && action != "restore" && action != "purge-copy" && action != "verify" || !filepath.IsAbs(j.Bundle) || filepath.Clean(j.Bundle) != j.Bundle {
 		return zero, invalid("maintenance")
+	}
+	if action == "purge-copy" {
+		if !filepath.IsAbs(j.Host) || j.PurgeOwner == "" || j.PurgeStorage == "" || j.PurgeCount == "" {
+			return zero, invalid("purge")
+		}
+	} else if j.PurgeOwner != "" || j.PurgeStorage != "" || j.PurgeCount != "" {
+		return zero, invalid("purge")
 	}
 	if j.Evidence != "" || j.EvidencePin != "" {
 		if action != "restore" || !filepath.IsAbs(j.Evidence) || filepath.Clean(j.Evidence) != j.Evidence || !artifact.IsRelease(j.EvidencePin) || !separateTrees(j.Evidence, j.Bundle) || !separateTrees(j.Root, j.Evidence) {
@@ -161,7 +170,12 @@ func (j *recoveryJob) run(ctx context.Context, action string) (RecoveryReport, e
 		j.Operation = j.inventory.Operation
 		return j.report(action), nil
 	}
-	return j.restore(ctx)
+	if action == "purge-copy" {
+		if e := j.checkPurge(); e != nil {
+			return zero, e
+		}
+	}
+	return j.restore(ctx, action)
 }
 
 // A failed restore must never modify a verified bundle, even if the

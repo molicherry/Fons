@@ -19,6 +19,11 @@ import (
 	"fons.dev/fons/internal/storage"
 )
 
+// OfflineReceiptProjection has the same result columns as the SQLite
+// projection. Field names are bound values, never SQL identifiers.
+const OfflineReceiptProjection = `SELECT *, target_scope_json::json->>$1::text AS target_key,
+	result_json::json->>$2::text AS result_version FROM fons_command_receipts`
+
 // The archive only transports COPY text. All statements, table names and
 // dependency ordering come from the same private inventory as the live Host.
 type offlineLayout struct {

@@ -10,6 +10,11 @@ import (
 	modern "modernc.org/sqlite"
 )
 
+// OfflineReceiptProjection projects two fixed, caller-selected fields for
+// a read-only join to an owner's recovery inventory.
+const OfflineReceiptProjection = `SELECT *, json_extract(target_scope_json,'$.'||$1) AS target_key,
+	json_extract(result_json,'$.'||$2) AS result_version FROM fons_command_receipts`
+
 // Reserve the writer for the entire joint cut. A distinct read connection
 // performs the online backup, so it sees committed WAL pages but cannot
 // accidentally include an in-progress write from the guard.
