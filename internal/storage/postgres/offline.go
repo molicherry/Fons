@@ -7,6 +7,8 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"database/sql/driver"
+	"errors"
 	"io"
 	"regexp"
 	"slices"
@@ -53,7 +55,7 @@ func layout(primary bool, ms []storage.Migration) offlineLayout {
 // Offline holds both advisory slots and all managed tables until the entire
 // application cut is published or abandoned. Restore accepts only a new,
 // empty public schema. No source ever executes a statement from a snapshot.
-func Offline(ctx context.Context, dsn string, primary bool, ms []storage.Migration, restore []byte) (*storage.OfflineSQL, error) {
+func Offline(ctx context.Context, dsn string, primary bool, ms []storage.Migration, restore []byte) (_ *storage.OfflineSQL, failure error) {
 	if dsn == "" {
 		return nil, ErrIdentity
 	}
@@ -74,14 +76,22 @@ func Offline(ctx context.Context, dsn string, primary bool, ms []storage.Migrati
 	ok := false
 	defer func() {
 		if !ok {
-			s.Close()
+			s.End(&failure)
 		}
 	}()
 	s.DB.SetMaxOpenConns(1)
 	if s.Conn, err = s.DB.Conn(ctx); err != nil {
-		return nil, err
+		return nil, errors.Join(err, storage.ErrOfflineSession)
 	}
 	c := s.Conn
+	s.Disconnected = func() bool {
+		closed := false
+		err := c.Raw(func(raw any) error {
+			closed = raw.(*stdlib.Conn).Conn().IsClosed()
+			return nil
+		})
+		return closed || errors.Is(err, sql.ErrConnDone) || errors.Is(err, driver.ErrBadConn)
+	}
 	var version int
 	var encoding string
 	if err = c.QueryRowContext(ctx, `SELECT current_setting('server_version_num')::int,current_setting('server_encoding'),current_setting('server_version')`).Scan(&version, &encoding, &s.Service); err != nil {

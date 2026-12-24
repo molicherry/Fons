@@ -54,3 +54,20 @@ There are no shared mounts, physical devices or guest network interfaces. Each c
 The [fact tests](../internal/workspace/recovery_fact_media_linux_test.go) add database and Redis cuts after a live acknowledgement, a staged fact commit and final publication. Another case refuses device writes during the restore of a fact. Redis uses private Unix sockets, no eviction, synchronous AOF and no truncated log loading. One restart uses a deliberately shortened copy of the target log. The intact log stays offline during that check. Each service has its own directory. Check operation receipts before changing writers. A successful restore still represents the original backup time.
 
 The [guest](../internal/workspace/recovery_media_linux_test.go) also verifies actual space exhaustion and refused device writes during staging and final publication. Reboot checks include the original record, a verified fresh restore, rejection of occupied targets and reconciliation of complete copies. This is one virtual storage model. It leaves physical power interruption, device firmware, Windows device faults, deployment-specific external reconciliation and the deferred ARM64 targets open.
+
+## Reproduce PostgreSQL crash recovery
+
+Use a non-root Linux amd64 account with a C toolchain for the Go race detector. Set `FONS_TEST_POSTGRES_BIN` to the trusted PostgreSQL 17.12 directory containing `initdb` and `postgres`. Use the pinned Redis 8.0.2 executable and the workspace Host built above. Keep the temporary directory path short enough for a Unix socket.
+
+```bash
+export FONS_TEST_POSTGRES_BIN FONS_TEST_REDIS_SERVER
+python3 -B tests/f3/restart.py --host "$out/host" --out "$out/linux-cluster.json"
+```
+
+The [driver](../tests/f3/restart.py) runs the [isolated test](../internal/workspace/recovery_cluster_linux_test.go) twice. Each run starts a fresh PostgreSQL child. It has no TCP listener and accepts no external service URL or data directory. Each interruption targets that child by process handle. The test waits for a complete exit and checks both the server's immediate shutdown message and automatic WAL recovery on restart. It queries the two SQL databases independently before starting a workspace. A private Redis fact service remains available across PostgreSQL restarts. These process failures leave the kernel and filesystem running.
+
+## Reading the diagnostic trials
+
+The 32-client width trial uses the HTTP probe on `1478e69`. It leaves the seed, rejections and the 1- and 8-client groups unchanged. Only the 32-client group has 12 repetitions. Each process therefore checks 14,032 effects. With SQLite control, the publishing limit follows 2, 3, 3, 2. With PostgreSQL control it follows 3, 2, 2, 3. `reserved` measures time holding the publishing permit. `held` runs from receipt of the sequence query’s row handle through commit. Driver decoding and time waiting for the commit reply can both contribute.
+
+The event delivery trial applies the same 12,016-write HTTP probe to `1478e69` and a temporary build with three changes. A successful full turn can continue immediately, PostgreSQL can confirm delivery and advance the watermark together, and the inbox avoids a redundant query on the next contiguous delivery. SQLite also uses the existing writer reservation. Each trial visits every ready source before considering the next turn. It measures the combined change. This load never exercises the separate check for a duplicate with a conflicting stream or sequence. An independent recovery test covers that case.

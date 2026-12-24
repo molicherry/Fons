@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"fons.dev/fons/internal/fault"
 	rec "fons.dev/fons/internal/recovery"
 	"fons.dev/fons/internal/storage"
 	"fons.dev/fons/internal/testdb"
@@ -34,6 +35,14 @@ func disconnectRecovery(t *testing.T, slot *storage.OfflineSQL) {
   WHERE pid=$1 AND datname=$2 AND application_name='fons-recovery' AND datname LIKE 'fons\_test\_%'`, pid, db).Scan(&stopped)
 	if err != nil || !stopped {
 		t.Fatal("did not disconnect owned session", err)
+	}
+}
+
+func requireSessionLoss(t *testing.T, err error) {
+	t.Helper()
+	e := fault.Public(recoveryError(err))
+	if e.Code != "NOT_READY" || e.Reason != "recovery.sql-session" || e.Retry != "after-change" {
+		t.Fatalf("unexpected session error %T %s %s", err, e.Code, e.Reason)
 	}
 }
 
@@ -94,6 +103,9 @@ func TestRecoverySessionLoss(t *testing.T) {
 				return nil
 			}
 			r, e := j.run(t.Context(), action)
+			if e != nil {
+				requireSessionLoss(t, e)
+			}
 			if !hit || (e == nil) != tc.confirmed {
 				t.Fatal("unexpected outcome", hit, e)
 			}

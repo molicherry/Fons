@@ -19,12 +19,23 @@ type OfflineSQL struct {
 	// StableSnapshot orders the post-restore image for repeatable comparison.
 	StableSnapshot func(context.Context) ([]byte, error)
 	Check          func(context.Context) error
+	Disconnected   func() bool
 	committed      bool
 }
 
 const MaxSnapshot = 128 << 20
 
 var ErrSnapshotLimit = errors.New("snapshot exceeds the offline limit")
+var ErrOfflineSession = errors.New("offline SQL session unavailable")
+
+// End preserves errors from the original operation. Check the connection
+// before closing it, without issuing another statement or retrying a commit.
+func (s *OfflineSQL) End(failure *error) {
+	if failure != nil && *failure != nil && s.Disconnected != nil && s.Disconnected() {
+		*failure = errors.Join(*failure, ErrOfflineSession)
+	}
+	s.Close()
+}
 
 func (s *OfflineSQL) Close() {
 	if s.Conn != nil {

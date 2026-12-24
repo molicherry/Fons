@@ -54,3 +54,20 @@ python3 -B tests/f3/media.py --redis "$FONS_TEST_REDIS_SERVER" "${redis_args[@]}
 [事实测试](../internal/workspace/recovery_fact_media_linux_test.go)在在线确认、恢复事实提交和最终发布后中断 SQL 与 Redis。另一个场景在恢复事实时拒绝设备写入。Redis 使用私有 Unix 套接字、不淘汰、同步 AOF 和禁止载入截断日志的配置。一次重启特意使用截短的目标日志副本，原始日志在此期间保持离线。每个服务使用独立目录。切换写入者前先复核操作回执。成功恢复仍然只代表原备份时点。
 
 [虚拟机测试](../internal/workspace/recovery_media_linux_test.go)还验证暂存及最终发布时实际耗尽文件系统空间和设备拒绝写入。重启后核对原始记录、全新恢复结果、拒绝复用已有目标以及完整副本核验。实测只覆盖一种虚拟存储模型。物理掉电、设备固件、Windows 设备故障、部署环境的外部效果核对以及暂缓的 ARM64 目标仍需单独验证。
+
+## 复现 PostgreSQL 崩溃恢复
+
+以非 root 的 Linux amd64 账户运行，准备 Go 竞态检测所需的 C 工具链。将 `FONS_TEST_POSTGRES_BIN` 指向包含 `initdb` 和 `postgres` 的可信 PostgreSQL 17.12 目录。使用固定的 Redis 8.0.2 和上方构建的工作区 Host。临时目录路径应足够短，以便创建 Unix 套接字。
+
+```bash
+export FONS_TEST_POSTGRES_BIN FONS_TEST_REDIS_SERVER
+python3 -B tests/f3/restart.py --host "$out/host" --out "$out/linux-cluster.json"
+```
+
+[驱动](../tests/f3/restart.py)执行两轮[隔离测试](../internal/workspace/recovery_cluster_linux_test.go)。每轮创建一个全新的 PostgreSQL 子进程，关闭 TCP 监听，不接受外部服务地址或数据目录。每次中断只通过进程句柄操作该子进程。测试等待完全退出，并核实服务器的立即停机消息和重启时的自动 WAL 恢复。启动工作区前，分别查询两个 SQL 库。私有 Redis 事实服务在 PostgreSQL 重启期间保持运行。此处内核和文件系统仍在运行。
+
+## 如何解读专项试验
+
+32 并发名额试验在 `1478e69` 上使用 HTTP 探针。预填充、超限拒绝、1 和 8 并发组保持不变。只有 32 并发组重复 12 次，每个进程共核实 14,032 次效果。SQLite 控制库按 2、3、3、2 个名额依次测量，PostgreSQL 控制库按 3、2、2、3 个名额测量。`reserved` 为持有发布许可的耗时。`held` 从序号查询返回行句柄开始，计至提交结束，可能包含驱动解码和等待提交响应的时间。
+
+事件投递试验在 `1478e69` 和临时构建上使用同一组 12,016 次 HTTP 写入。临时构建同时改变三处行为。整轮成功且用满配额时可立即再跑一轮，PostgreSQL 可同时确认投递并推进水位，收件箱处理下一条连续事件时省去一次多余查询。SQLite 同时沿用现有写入占位。开始下一轮前须查看所有就绪来源。试验测量这些变更的合计效果。该负载不会触发重复事件的流或序号冲突，另以恢复测试验证此分支。

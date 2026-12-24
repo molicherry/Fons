@@ -164,8 +164,9 @@ func TestWorkerTurn(t *testing.T) {
 				o.save(fmt.Sprintf("item.%d", n), "0", "test")
 			}
 			for _, want := range []int{ex.Batch, ex.Batch + 1} {
-				if e = h.pumpEvents(ctx); e != nil {
-					t.Fatal(e)
+				more, err := h.pumpEvents(ctx)
+				if err != nil || more != (want == ex.Batch) {
+					t.Fatal("wrong turn", want, more, err)
 				}
 				testdb.Count(t, h.primary, `SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching'`, 0)
 				testdb.Count(t, h.primary, `SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0`, ex.Batch+1-want)
@@ -206,7 +207,7 @@ func TestRepairDelivery(t *testing.T) {
 	params := args{"source_id": "primary", "event_id": claim.Event.ID, "expected_attempt": "1"}
 	o.call("event.resume", params)
 	o.reject("event.resume", params, "CONFLICT")
-	if e = h.pumpEvents(ctx); e != nil {
+	if _, e = h.pumpEvents(ctx); e != nil {
 		t.Fatal(e)
 	}
 	status = o.call("event.status", args{"source_id": "primary"})

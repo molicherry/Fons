@@ -9,7 +9,6 @@ import (
 	"slices"
 
 	"fons.dev/fons/internal/jsonwire"
-	"fons.dev/fons/internal/local"
 	"fons.dev/fons/internal/plugin/artifact"
 	rec "fons.dev/fons/internal/recovery"
 	"fons.dev/fons/internal/storage/redis"
@@ -85,13 +84,13 @@ func (j *recoveryJob) publication() (rec.Publication, []byte, error) {
 
 // Reconcile a lost restore reply on the unused, isolated target. Never run
 // migrations, commit new ownership, replay effects or repair a partial copy.
-func (j *recoveryJob) checkRestore(ctx context.Context, action string) (RecoveryReport, error) {
+func (j *recoveryJob) checkRestore(ctx context.Context, action string) (_ RecoveryReport, failure error) {
 	var zero RecoveryReport
 	v := j.inventory.State.Config
 	if j.checkFiles(true) != nil {
 		return zero, rec.Invalid("publication")
 	}
-	guard, err := local.Acquire(Location(j.Root))
+	guard, err := j.acquire()
 	if err != nil {
 		return zero, err
 	}
@@ -118,7 +117,7 @@ func (j *recoveryJob) checkRestore(ctx context.Context, action string) (Recovery
 	if _, err = j.checkEvidence(); err != nil {
 		return zero, err
 	}
-	defer j.closeSlots()
+	defer j.closeSlots(&failure)
 	if err = j.readBack(ctx, v, next, report.Purged); err != nil {
 		return zero, err
 	}

@@ -23,15 +23,15 @@ F3 = ROOT / 'tests/f3/budget.json'
 SCHEMA = ROOT / 'docs/contracts/backup-v1.schema.json'
 TAGS = 'fons_web,fons_data,fons_recovery'
 COMMON = {
-    'TestPublisherSaturation','TestOrderedWriteAdmission','TestRecordPublisherBudget','TestConcurrentRecordReplay','TestOperationIsolation','TestIndependentBackupPin','TestRecoveryStorageErrors','TestRecoverySessionLoss','TestPublicationReadback',
+    'TestEventTurnFairness','TestPublisherSaturation','TestOrderedWriteAdmission','TestRecordPublisherBudget','TestConcurrentRecordReplay','TestOperationIsolation','TestIndependentBackupPin','TestRecoveryStorageErrors','TestRecoverySessionLoss','TestPublicationReadback',
     'TestFirstReceiptPlans','TestOptionalReceiptStatistics',
     'TestQueuedOwnershipChecks','TestCheckAfterInFlightProbe','TestTransactionsAndInventory',
     'TestConcurrentInboxCreation','TestPublishAfterSubscriptionWait','TestRepositoryDialectScope',
     'TestOrderedDeliveryPlans','TestDeliverySequenceHole','TestRecoveryPublication',
     'TestEventAllocation','TestTaskWorkerProbe','TestDeliveryWorkerProbe','TestWorkerTransactions',
     'TestSQLiteMigrationCut','TestPostgresMigrationCut','TestPostgresOwnerCheckpoint',
-    'TestRecoveryHostProfile','TestDeploymentCopy','TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn',
-    'TestMaintenanceSQLite','TestMaintenancePostgres','TestRecoveryManifestFailures','TestRecoveryWebBindings',
+    'TestRecoveryHostProfile','TestDeploymentCopy','TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn','TestDeliveryConfirmation',
+    'TestMaintenanceSQLite','TestMaintenancePostgres','TestRecoveryDatabasePath','TestRecoveryManifestFailures','TestRecoveryWebBindings',
     'TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
     'TestInterruptedRecovery','TestRecoveryReceiptHistory','TestOwnerPurge','TestPurgeDependencies','TestJointRecoverySQL','TestRecoveryHistoricalRetirement',
     'TestNativeRequestClock','TestStopBarrier','TestStopPrimaryLoss','TestStopLateReadDeadline','TestNativeAdmissionRecovery','TestBoundedApplicationPlans'
@@ -45,7 +45,7 @@ def cases(windows):
     required = tests.copy()
     for name in ('TestConcurrentRecordReplay','TestOrderedDeliveryPlans','TestDeliverySequenceHole','TestRecoveryPublication',
                  'TestConcurrentInboxCreation','TestEventAllocation','TestTaskWorkerProbe','TestDeliveryWorkerProbe','TestWorkerTransactions',
-                 'TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn',
+                 'TestEventHandoff','TestEventHandoffCrash','TestWorkerTurn','TestDeliveryConfirmation',
                  'TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
                  'TestOwnerPurge','TestRecoveryReceiptHistory','TestJointRecoverySQL','TestRecoveryHistoricalRetirement','TestStopBarrier',
                  *([] if windows else ['TestJointRecoveryRedis'])):
@@ -60,6 +60,10 @@ def cases(windows):
     required.update('TestOrderedWriteAdmission/'+n for n in ('cancel','rebind','pending','blocked','stopped','resume'))
     required.update('TestIndependentBackupPin/'+n for n in ('occupied','source','bundle','changed','extra'))
     required.update('TestRecoverySessionLoss/'+n for n in ('snapshot','staged','partial','committed','readback'))
+    required.update('TestRecoveryDatabasePath/'+n for n in ('identity','backup-links','check-restore-links'))
+    if not windows:
+        required.update('TestRecoveryDatabasePath/'+n for n in
+                        ('backup-alias','check-restore-alias','before-manifest','commit/primary','before-bootstrap'))
     required.update('TestPublicationReadback/'+n for n in
                     ('workspace.aes','recovery.intent','recovery.json','recovery.aes','unexpected'))
     required.update('TestOptionalReceiptStatistics/'+n for n in ('busy','lost'))

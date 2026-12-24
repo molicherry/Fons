@@ -33,15 +33,26 @@ func (h *Host) workers(ctx context.Context) <-chan struct{} {
 		return done
 	}
 	var wg sync.WaitGroup
-	launch := func(step func(context.Context) error) {
+	launch := func(step func(context.Context) (bool, error)) {
 		h.data.execution.running.Add(1)
 		wg.Go(func() {
 			defer h.data.execution.running.Add(-1)
-			timer := time.NewTicker(250 * time.Millisecond)
+			const poll = 250 * time.Millisecond
+			timer := time.NewTicker(poll)
 			defer timer.Stop()
 			for ctx.Err() == nil {
-				if err := step(ctx); err != nil && ctx.Err() == nil {
+				again, err := step(ctx)
+				if ctx.Err() != nil {
+					return
+				}
+				if err != nil {
 					h.data.execution.errors.Add(1)
+					timer.Reset(poll)
+				} else if again {
+					// A full successful turn is a hint, not a claim. Restart
+					// the cadence so an empty probe cannot spend a stale tick.
+					timer.Reset(poll)
+					continue
 				}
 				select {
 				case <-ctx.Done():
@@ -55,7 +66,7 @@ func (h *Host) workers(ctx context.Context) <-chan struct{} {
 		launch(h.pumpEvents)
 	}
 	if h.config.Tasks {
-		launch(h.pumpTasks)
+		launch(func(c context.Context) (bool, error) { return false, h.pumpTasks(c) })
 	}
 	go func() { wg.Wait(); close(done) }()
 	return done
@@ -119,15 +130,16 @@ func (h *Host) eventSource(ctx context.Context, id string) (*core.Domain, error)
 	return h.data.registry.Domain(ctx, id)
 }
 
-func (h *Host) pumpEvents(ctx context.Context) error {
+func (h *Host) pumpEvents(ctx context.Context) (bool, error) {
 	ids, e := h.sourceIDs(ctx)
 	if e != nil {
-		return e
+		return false, e
 	}
+	full := false
 	var errs []error
 	for _, id := range ids {
 		if ctx.Err() != nil {
-			return ctx.Err()
+			return false, ctx.Err()
 		}
 		d, e := h.eventSource(ctx, id)
 		if e != nil {
@@ -149,6 +161,9 @@ func (h *Host) pumpEvents(ctx context.Context) error {
 			if deliveryErr != nil || sent == ex.Batch {
 				// Do not take a lease we cannot send in this turn.
 				e = errors.Join(deliveryErr, out.Finish(ctx, *claim, deliveryErr))
+				if e == nil {
+					full = true
+				}
 				break
 			}
 			claim, e = out.AcknowledgeAndClaim(ctx, *claim)
@@ -157,7 +172,7 @@ func (h *Host) pumpEvents(ctx context.Context) error {
 			errs = append(errs, e)
 		}
 	}
-	return errors.Join(errs...)
+	return full && len(errs) == 0, errors.Join(errs...)
 }
 
 func (h *Host) executionStatus(c context.Context) (any, error) {

@@ -188,7 +188,18 @@ func (o Outbox) finish(c context.Context, tx storage.Tx, d Delivery, sendErr err
 			state = "failed"
 		}
 	}
-	err := ex.Changed(tx.Exec(c, `UPDATE outbox_deliveries SET state=?,acknowledged_at=?,last_error_code=?,next_attempt_at=? WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state='dispatching' AND attempt=? AND claim_id=? AND claim_lineage=? AND claim_term=? AND claim_epoch=? AND EXISTS (SELECT 1 FROM outbox_events WHERE app_id=? AND source_namespace=? AND event_id=? AND payload_digest=?)`, state, ack, code, next, e.App, e.Namespace, e.ID, d.Consumer, d.Attempt, d.ClaimID, own.OwnerLineage, own.OwnerTerm, own.HostEpoch, e.App, e.Namespace, e.ID, e.Digest))
+	const finishDelivery = `UPDATE outbox_deliveries SET state=?,acknowledged_at=?,last_error_code=?,next_attempt_at=? WHERE app_id=? AND source_namespace=? AND event_id=? AND consumer_id=? AND state='dispatching' AND attempt=? AND claim_id=? AND claim_lineage=? AND claim_term=? AND claim_epoch=? AND EXISTS (SELECT 1 FROM outbox_events WHERE app_id=? AND source_namespace=? AND event_id=? AND payload_digest=?)`
+	args := []any{state, ack, code, next, e.App, e.Namespace, e.ID, d.Consumer, d.Attempt, d.ClaimID, own.OwnerLineage, own.OwnerTerm, own.HostEpoch, e.App, e.Namespace, e.ID, e.Digest}
+	if sendErr == nil && storage.IsPostgres(tx) {
+		// A missing claim produces no row and cannot move the watermark.
+		// A stale watermark affects zero rows, rolling back the claim update.
+		const confirm = `WITH done AS (` + finishDelivery + ` RETURNING app_id,source_namespace,consumer_id)
+            UPDATE event_subscriptions AS s SET acknowledged_sequence=? FROM done d
+            WHERE s.app_id=d.app_id AND s.source_namespace=d.source_namespace AND s.consumer_id=d.consumer_id
+              AND s.stream_id=? AND s.acknowledged_sequence=?`
+		return ex.Changed(tx.Exec(c, confirm, append(args, e.Sequence, e.Stream, e.Sequence-1)...))
+	}
+	err := ex.Changed(tx.Exec(c, finishDelivery, args...))
 	if err != nil || sendErr != nil {
 		return err
 	}
@@ -221,10 +232,11 @@ type Inbox struct {
 func (i Inbox) lockOffset(c context.Context, tx storage.Tx, e Event) (last, floor int64, err error) {
 	args := []any{e.App, i.Consumer, e.Namespace, e.Stream}
 	const key = " WHERE app_id=? AND consumer_id=? AND source_namespace=? AND stream_id=?"
-	statement := "UPDATE consumer_offsets SET revision=revision" + key + " RETURNING last_sequence,retention_floor"
+	// SQLite has already reserved its sole writer using BEGIN IMMEDIATE.
+	// PostgreSQL needs the row lock, including for duplicate deliveries.
+	statement := "SELECT last_sequence,retention_floor FROM consumer_offsets" + key
 	if storage.IsPostgres(tx) {
-		// A no-op UPDATE would still create a new tuple on every duplicate.
-		statement = "SELECT last_sequence,retention_floor FROM consumer_offsets" + key + " FOR NO KEY UPDATE"
+		statement += " FOR NO KEY UPDATE"
 	}
 	lock := func() error { return tx.QueryRow(c, statement, args...).Scan(&last, &floor) }
 	if err = lock(); !errors.Is(err, sql.ErrNoRows) {
@@ -265,23 +277,37 @@ func (i Inbox) Consume(ctx context.Context, d Delivery) error {
 		if e.Sequence < floor {
 			return fault.New("CONFLICT", "event.retention-expired")
 		}
-		var digest string
-		err = tx.QueryRow(c, `SELECT payload_digest FROM inbox_receipts WHERE app_id=? AND consumer_id=? AND source_namespace=? AND event_id=?`, e.App, i.Consumer, e.Namespace, e.ID).Scan(&digest)
-		if err == nil {
-			if digest != e.Digest {
+		if e.Sequence <= last {
+			var digest, stream string
+			var sequence int64
+			err = tx.QueryRow(c, `SELECT payload_digest,stream_id,stream_sequence FROM inbox_receipts WHERE app_id=? AND consumer_id=? AND source_namespace=? AND event_id=?`, e.App, i.Consumer, e.Namespace, e.ID).Scan(&digest, &stream, &sequence)
+			if errors.Is(err, sql.ErrNoRows) {
+				return fault.New("CONFLICT", "event.sequence-gap")
+			}
+			if err != nil {
+				return err
+			}
+			if stream != e.Stream || sequence != e.Sequence || digest != e.Digest {
 				return fault.New("CONFLICT", "event.identity")
 			}
 			return nil
 		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
-		if last+1 != e.Sequence {
+		if e.Sequence-1 != last {
 			return fault.New("CONFLICT", "event.sequence-gap")
 		}
-		_, err = tx.Exec(c, `INSERT INTO inbox_receipts(app_id,consumer_id,source_namespace,stream_id,event_id,stream_sequence,event_contract,payload_digest,received_at) VALUES(?,?,?,?,?,?,?,?,?)`, e.App, i.Consumer, e.Namespace, e.Stream, e.ID, e.Sequence, e.Contract, e.Digest, i.Clock.Millis())
+		// A new contiguous event cannot have an existing receipt. Let both
+		// unique constraints arbitrate before the owner effect. A conflict
+		// also catches a reused event ID in another stream.
+		res, err := tx.Exec(c, `INSERT INTO inbox_receipts(app_id,consumer_id,source_namespace,stream_id,event_id,stream_sequence,event_contract,payload_digest,received_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`, e.App, i.Consumer, e.Namespace, e.Stream, e.ID, e.Sequence, e.Contract, e.Digest, i.Clock.Millis())
 		if err != nil {
 			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n != 1 {
+			return fault.New("CONFLICT", "event.identity")
 		}
 		if err = i.Effect(c, tx, e); err != nil {
 			return err

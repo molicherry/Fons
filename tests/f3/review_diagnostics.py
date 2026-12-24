@@ -4,6 +4,7 @@ import re
 
 PRIOR = "3c13bccdaf9a6fa00e0d6ad626894e5a69ee24fa"
 ORDER = ["previous", "candidate", "candidate", "previous"]
+INTERIM = "1478e693fab8f316e5a274c372c3f14065f42321"
 
 
 def require(condition, message):
@@ -55,6 +56,35 @@ def media(r, native):
             require(not reboot["reuse"], "reused joint target")
 
 
+def restart(r, commit, host, redis):
+    hashes = r["binaries"]
+    require(r["schema"] == "fons.postgres-restart/v1" and r["commit"] == commit and
+            r["postgres"].split()[2] == "17.12" and " v=8.0.2 " in r["redis"] and
+            hashes["host"] == host and hashes["redis"] == redis and
+            set(hashes) == {"host", "postgres", "initdb", "redis"} and
+            all(re.fullmatch("[a-f0-9]{64}", d) for d in [*hashes.values(), r["log_sha256"]]) and
+            r["command"] == ["go", "test", "-race", "-json", "-count=2", "-timeout=4m", "-tags",
+                             "fons_data,fons_web,fons_recovery,fons_media", "-run",
+                             "^TestRecoveryPostgresCrash$", "./internal/workspace"], "cluster inputs")
+    steps = [
+        "phase=before-manifest primary=true extra=true published=false lost=false",
+        "phase=manifest-published primary=true extra=true published=true lost=true",
+        "phase=stage/extra primary=false extra=false published=false lost=false",
+        "phase=commit/extra primary=false extra=true published=false lost=false",
+        "phase=commit/primary primary=true extra=true published=true lost=false",
+        "phase=facts primary=true extra=true published=true lost=false",
+        "phase=before-bootstrap primary=true extra=true published=false lost=false",
+        "phase=bootstrap-published primary=true extra=true published=true lost=true",
+        "restarts=8 verified_source=true fresh_restore=true",
+    ]
+    name = "TestRecoveryPostgresCrash"
+    subs = [name + "/" + s.split()[0].split("=")[1] for s in steps[2:-1]]
+    require(r["passed"] == (subs + [name]) * 2 and
+            [o["result"] for o in r["observations"]] == steps * 2 and
+            [o["test"] for o in r["observations"]] == ([name, name] + subs + [name]) * 2,
+            "PostgreSQL crash recovery")
+
+
 def limits(r, native):
     require(r["schema"] == "fons.manual-file-limit/v1" and r["commit"] == native["commit"]
             and r["platform"] == "linux/amd64" and r["primary"] == "sqlite"
@@ -96,22 +126,61 @@ def paired_processors(r, old, current, budget):
                     and 0 < t["p50_ms"] <= t["p95_ms"] <= t["p99_ms"] <= t["p100_ms"] < math.inf,
                     "invalid reactivation burst")
 
+def http_rates(rows):
+    for row in rows:
+        require(row["errors"] == 0 and 0 < row["p50_ms"] <= row["p95_ms"] <= row["p99_ms"]
+                <= 3000 and row["seconds"] > 0 and row["throughput_rps"] == row["requests"]/row["seconds"],
+                "HTTP rates")
+
+
+def width_trial(r):
+    order = [("sqlite", w) for w in (2, 3, 3, 2)] + [("postgres", w) for w in (3, 2, 2, 3)]
+    require(r["schema"] == "fons.publisher-width-trial/v1" and r["baseline"] == INTERIM and
+            [(s["profile"], s["width"]) for s in r["runs"]] == order, "width inputs")
+    for run in r["runs"]:
+        require(run["seed"]["requests"] == 10000 and run["effects"] == 14032 and
+                run["shutdown"]["workers"] == 0 and run["rejected_bytes"] == [65536, 1048576] and
+                [s["name"] for s in run["load"]] == [f"c32-r{k}" for k in range(1, 13)] and
+                all(s["requests"] == 192 and s["concurrency"] == 32 for s in run["load"]), "width batches")
+        http_rates([run["seed"], *run["load"]])
+        timings = run["timings"]
+        require(all(timings[k]["count"] == 12 * (32 + 192)
+                    for k in ("held", "reserved", "operation", "sequence", "invoke", "publish_wait")),
+                "width coverage")
+        check_timings(timings)
+
+
+def turn_trial(r):
+    order = [("postgres", "poll"), ("postgres", "continue"), ("sqlite", "continue"), ("sqlite", "poll")]
+    require(r["schema"] == "fons.event-turn-trial/v1" and r["baseline"] == INTERIM and
+            [(s["profile"], s["worker"]) for s in r["runs"]] == order + order[::-1], "turn inputs")
+    http_runs(r["runs"], both_limited=True)
+
+
 def paired_http(r, native, artifacts):
     require(r["schema"] == "fons.paired-http/v1" and r["budget_sha256"] == native["budget_sha256"]
             and r["builds"] == {"previous": PRIOR, "candidate": native["commit"]}
             and r["artifacts"] == artifacts, "paired HTTP inputs")
     order = [("postgres", b) for b in ORDER] + [("sqlite", b) for b in ORDER[2:]+ORDER[:2]]
     require([(s["profile"], s["build"]) for s in r["runs"]] == order, "paired HTTP order")
-    for run in r["runs"]:
+    http_runs(r["runs"], both_limited=False)
+
+
+def http_runs(runs, both_limited):
+    for run in runs:
         require(run["effects"] == 12016 and run["rejected_bytes"] == [65536, 1048576] and
                 run["shutdown"]["workers"] == 0 and run["seed"]["requests"] == 10000 and
                 [s["concurrency"] for s in run["load"]] == [1]*3+[8]*3+[32]*3 and
                 all(s["requests"] == 192 for s in run["load"]), "HTTP effects")
-        for row in [run["seed"], *run["load"]]:
-            require(row["errors"] == 0 and 0 < row["p50_ms"] <= row["p95_ms"] <= row["p99_ms"]
-                    <= 3000 and row["seconds"] > 0 and row["throughput_rps"] == row["requests"]/row["seconds"],
-                    "HTTP rates")
-        http_samples(run, run["build"] == "candidate")
+        http_rates([run["seed"], *run["load"]])
+        http_samples(run, both_limited or run["build"] == "candidate")
+
+
+def check_timings(timings):
+    for stat in timings.values():
+        require(0 <= stat["slow_10ms"] <= stat["count"] and
+                0 <= stat["p50_ms"] <= stat["p95_ms"] <= stat["p99_ms"] <= stat["max_ms"]
+                <= stat["total_ms"] < math.inf, "phase samples")
 
 
 def http_samples(run, candidate):
@@ -126,10 +195,7 @@ def http_samples(run, candidate):
     for key, phase in phases.items():
         timings = phase["timings"]
         require(0 < phase["seconds"] < math.inf and timings, "phase time")
-        for stat in timings.values():
-            require(0 <= stat["slow_10ms"] <= stat["count"] and
-                    0 <= stat["p50_ms"] <= stat["p95_ms"] <= stat["p99_ms"] <= stat["max_ms"]
-                    <= stat["total_ms"] < math.inf, "phase samples")
+        check_timings(timings)
         tails = phase["tails_ms"]
         if key == "drain":
             require(not tails, "unexpected client activity")

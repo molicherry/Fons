@@ -23,3 +23,9 @@ In eight Linux amd64 trials with identical 12,016-write workloads, the worst 32-
 ## Consequences
 
 The group wait now accounts for more of the caller's time. When the source queue is full, a further blocked publisher receives an explicit refusal before starting a transaction. The minimum 32-client rates were slightly lower in both profiles. The change protects independent work and does not guarantee a minimum throughput gain.
+
+## A12 / 32
+
+After moving the publisher wait ahead of regular execution, the first paired HTTP trial improved worst p99 but lowered the mixed profile's minimum 32-client rate. Compare two and three publishers with the same integrated code. For each temporary test overlay keep the 10,000 writes, oversize rejection and the 1 and 8 client inputs. Extend just the 32-client diagnostic to twelve repetitions of 32 warm and 192 measured writes. Check 14,032 effects after draining. Alternate order in each profile and compare the slowest and median rates, variability and upper tail, including time holding the permit and the stream row. Keep all native gates unchanged.
+
+Keep two publishing permits. Each width had 24 measured batches per profile. On PostgreSQL, raising the width to three improved median throughput from 456 to 486/s, lowered the minimum from 384 to 311/s and raised the population coefficient of variation from 7.96% to 13.83%. The worst batch p99 rose from 108.27 to 159.23 ms. With SQLite control the median fell from 583 to 558/s, the minimum fell from 481 to 478/s and variation rose from 7.51% to 8.28%, though worst p99 improved from 117.09 to 101.26 ms. In both profiles the worst run’s p99 for obtaining a stream sequence more than doubled. These measurements support the smaller limit under sustained contention. Rate variation includes differences between runs.

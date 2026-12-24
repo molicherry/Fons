@@ -68,7 +68,11 @@ A successful check returns the original `restore` or `purge-copy` report. It ver
 
 If the check fails, do not cut over. Verify that the correct isolated services are reachable and repeat the check only after correcting access. Quarantine partial, damaged, changed or previously used targets. Use fresh destinations for another restore. A copy created before this tool added the seal cannot be reconciled by this command. If any traffic may have reached the copy, reconcile those effects separately before choosing a rollback point.
 
-## Diagnose a failed file write
+## Diagnose a storage or session failure
+
+Keep `workspace.db` in its original private directory as a regular file with a single link. Stop file synchronizers and deployment jobs before the offline operation. Never point this name at another database. The utility checks the local path before taking the instance lock and checks the file identity again before completing publication. A changed file can invalidate the cut even if its current contents match.
+
+If a PostgreSQL connection cannot be established or the tool detects that a reserved session was lost, `NOT_READY` with `recovery.sql-session` requires a change before retry. Check the server, credentials, database identities and isolation. The tool never resumes an uncommitted transaction after reconnecting. An additional database may already have committed while the primary remains empty. Keep both isolated and use fresh target databases for the next restore. Once all SQL commits are confirmed, publishing still requires complete readback through new connections.
 
 The offline command hides paths, system errors and service details. Before final publication a recognized space, quota or file-size limit returns `RESOURCE_EXHAUSTED` with `recovery.storage-limit`. A device I/O failure or write protection can return `NOT_READY` with `recovery.io`. Correct the cause before a new attempt. Drivers can mask the cause, so `INTERNAL` remains possible. If a commit or final marker may already be visible, `COMMIT_UNKNOWN` takes precedence. Reconcile that outcome first.
 

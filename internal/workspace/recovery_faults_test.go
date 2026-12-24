@@ -195,7 +195,7 @@ func TestRecoveryRunningTask(t *testing.T) {
 			if e != nil {
 				t.Fatal(e)
 			}
-			if e = h.pumpEvents(ctx); e != nil {
+			if _, e = h.pumpEvents(ctx); e != nil {
 				t.Fatal(e)
 			}
 			h.close()

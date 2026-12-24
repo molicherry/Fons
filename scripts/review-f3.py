@@ -244,6 +244,12 @@ def diagnostics(folder, test_rejections):
             (('cases', -1, 'interrupt', 'result'), 'NOT_READY'),
             (('complete',), False),
         ]),
+        ('linux-cluster.json', 'restart', (native['commit'], native['binaries']['full']['sha256'],
+                                            read(folder/'diagnostics/linux-media.json')['sha256']['redis']), [
+            (('observations', 3, 'result'), 'primary committed'),
+            (('observations', 17, 'result'), 'restore not checked'),
+            (('passed', 1), 'omitted'),
+        ]),
         ('linux-file-limit.json', 'limits', (native,), [
             (('observations', 'limited_restore', 'reason'), 'request.internal'),
             (('verified_bundle_unchanged',), False),
@@ -251,6 +257,20 @@ def diagnostics(folder, test_rejections):
         ('paired-processors.json', 'paired_processors', (old, processor, sha(LOAD['SPEC'])), [
             (('runs', 0, 'effects', 'receipts'), 1),
             (('runs', 1, 'generations'), 1),
+        ]),
+        ('pair-second.json', 'paired_processors', (old, processor, sha(LOAD['SPEC'])), [
+            (('runs', 2, 'cycles', 1, 'accepted'), 1),
+        ]),
+        ('first-http.json', 'paired_http', (dict(native, commit=tools['INTERIM']), read(WEB)['artifacts']), [
+            (('runs', 1, 'effects'), 1),
+        ]),
+        ('width32-trial.json', 'width_trial', (), [
+            (('runs', 4, 'timings', 'held', 'count'), 0),
+            (('runs', 6, 'width'), 3),
+        ]),
+        ('turn-trial.json', 'turn_trial', (), [
+            (('runs', 1, 'effects'), 1),
+            (('runs', 3, 'phases', 'drain', 'seconds'), 0),
         ]),
         ('paired-http.json', 'paired_http', (native, read(WEB)['artifacts']), [
             (('runs', 0, 'effects'), 1),

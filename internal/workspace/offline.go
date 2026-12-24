@@ -67,6 +67,7 @@ type recoveryJob struct {
 	manifest   rec.Manifest
 	inventory  inventory
 	slots      []*storage.OfflineSQL
+	database   os.FileInfo
 	checkpoint func(string) error
 }
 
@@ -84,9 +85,9 @@ func (j *recoveryJob) report(action string) RecoveryReport {
 	return RecoveryReport{Action: action, Backup: j.inventory.ID, Operation: j.Operation, App: x.Config.App, Pin: j.Pin, Host: j.inventory.Release,
 		Pending: len(x.Pending), Original: j.manifest.Owner, Databases: x.Databases, Artifacts: len(j.manifest.Artifacts), Cache: x.Config.Cache, Facts: x.Facts, Tasks: x.Tasks, Active: x.Active, TaskEffects: x.Effects, EventEffects: x.EventEffects, Completed: timestamp()}
 }
-func (j *recoveryJob) closeSlots() {
+func (j *recoveryJob) closeSlots(failure *error) {
 	for k := len(j.slots) - 1; k >= 0; k-- {
-		j.slots[k].Close()
+		j.slots[k].End(failure)
 	}
 	j.slots = nil
 }
@@ -117,6 +118,13 @@ func recoveryError(err error) error {
 		return fault.New("CONFLICT", "recovery.occupied")
 	case errors.Is(err, postgres.ErrIdentity):
 		return rec.Invalid("identity")
+	case errors.Is(err, storage.ErrOfflineSession):
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return err
+		}
+		e := fault.New("NOT_READY", "recovery.sql-session")
+		e.Retry = "after-change"
+		return e
 	}
 	for _, kind := range mediaErrors {
 		for _, cause := range kind.causes {
@@ -245,6 +253,30 @@ func separateTrees(root, bundle string) bool {
 	return rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
+// Do not let the normal alias-resolving instance lock create a sidecar
+// elsewhere. PostgreSQL workspaces and fresh restores have no local DB.
+func (j *recoveryJob) acquire() (*local.Lock, error) {
+	path := Location(j.Root)
+	info, err := recoveryDatabaseInfo(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	j.database = info
+	return local.Acquire(path)
+}
+
+func (j *recoveryJob) checkDatabase() error {
+	info, err := recoveryDatabaseInfo(Location(j.Root))
+	if err != nil {
+		return err
+	}
+	if j.database != nil && !os.SameFile(j.database, info) {
+		return rec.Invalid("sqlite-path")
+	}
+	j.database = info
+	return nil
+}
+
 func (j *recoveryJob) reserve(ctx context.Context, root string, r databaseRef, v Config, data []byte) (*storage.OfflineSQL, error) {
 	h := Host{config: v}
 	ms := h.inventoryFor(r)
@@ -257,7 +289,19 @@ func (j *recoveryJob) reserve(ctx context.Context, root string, r databaseRef, v
 				return nil, e
 			}
 		}
+		if e = j.checkDatabase(); e != nil {
+			return nil, e
+		}
 		s, e = sqlite.Offline(ctx, path, ms, data != nil)
+		if e == nil {
+			check := s.Check
+			s.Check = func(c context.Context) error {
+				if err := j.checkDatabase(); err != nil {
+					return err
+				}
+				return check(c)
+			}
+		}
 	} else {
 		ref := "FONS_PRIMARY"
 		if r.ID != "primary" {
@@ -296,12 +340,12 @@ func (j *recoveryJob) inspect(ctx context.Context, v Config) (applicationState, 
 	return x, e
 }
 
-func (j *recoveryJob) create(ctx context.Context) (RecoveryReport, error) {
+func (j *recoveryJob) create(ctx context.Context) (_ RecoveryReport, failure error) {
 	var zero RecoveryReport
 	if e := artifact.CheckRoot(j.Root); e != nil {
 		return zero, e
 	}
-	lock, e := local.Acquire(Location(j.Root))
+	lock, e := j.acquire()
 	if e != nil {
 		return zero, e
 	}
@@ -311,10 +355,8 @@ func (j *recoveryJob) create(ctx context.Context) (RecoveryReport, error) {
 	if e != nil || jsonwire.StrictDecode(raw, &v) != nil || validateConfig(v, false) != nil {
 		return zero, invalid("bootstrap")
 	}
-	if v.Driver == "sqlite" {
-		if st, err := os.Lstat(Location(j.Root)); err != nil || !st.Mode().IsRegular() {
-			return zero, rec.Invalid("sqlite-path")
-		}
+	if v.Driver == "sqlite" && j.database == nil {
+		return zero, rec.Invalid("sqlite-path")
 	}
 	i := &j.inventory
 	i.ID = core.Identity()
@@ -325,7 +367,7 @@ func (j *recoveryJob) create(ctx context.Context) (RecoveryReport, error) {
 	if j.bundle, e = rec.Bind(j.Bundle, i.ID, j.KeyID, os.Getenv("FONS_RECOVERY_KEY")); e != nil {
 		return zero, e
 	}
-	defer j.closeSlots()
+	defer j.closeSlots(&failure)
 	first, e := j.reserve(ctx, j.Root, primaryRef(v), v, nil)
 	if e != nil {
 		return zero, e

@@ -23,3 +23,7 @@ The [platform tests](../../../../internal/workspace/recovery_errors_test.go) cov
 ## Consequences
 
 Drivers can translate or hide operating system errors. The tool should not infer media health from missing evidence.
+
+## A11 / PostgreSQL
+
+Session and server interruptions during staging, between database commits and before publication all stopped the operation. The initial implementation reported `INTERNAL` with no recovery guidance on a closed connection. Inspect the reserved pgx connection on the error path before releasing it. Report an unavailable SQL session with `NOT_READY`, `recovery.sql-session` and `after-change`. Do not reconnect a failed transaction or interpret arbitrary end-of-file errors as database failure. Preserve a known uncertain commit, cancellation, and specific integrity errors. Require independent verification or unused destinations before proceeding.

@@ -25,7 +25,7 @@ import (
 	"fons.dev/fons/internal/storage/redis"
 )
 
-func (j *recoveryJob) restore(ctx context.Context, action string) (RecoveryReport, error) {
+func (j *recoveryJob) restore(ctx context.Context, action string) (_ RecoveryReport, failure error) {
 	var zero RecoveryReport
 	x := j.inventory.State
 	v := x.Config
@@ -49,7 +49,7 @@ func (j *recoveryJob) restore(ctx context.Context, action string) (RecoveryRepor
 	if err = artifact.NewPrivateSet(j.Root); err != nil {
 		return zero, err
 	}
-	guard, err := local.Acquire(Location(j.Root))
+	guard, err := j.acquire()
 	if err != nil {
 		return zero, err
 	}
@@ -66,7 +66,7 @@ func (j *recoveryJob) restore(ctx context.Context, action string) (RecoveryRepor
 	if err = j.point(ctx, "artifacts"); err != nil {
 		return zero, err
 	}
-	defer j.closeSlots()
+	defer j.closeSlots(&failure)
 	for k, d := range x.Databases {
 		data, e := j.bundle.Load(snapshotName(d.Ref.Storage), j.inventory.Snapshots[k], storage.MaxSnapshot)
 		if e != nil {
@@ -193,7 +193,7 @@ func (j *recoveryJob) restore(ctx context.Context, action string) (RecoveryRepor
 // Reopen on new physical connections. Never infer that every service has
 // committed simply because the primary returned success.
 func (j *recoveryJob) readBack(c context.Context, v Config, next rec.Owner, purged *purgeResult) error {
-	j.closeSlots()
+	j.closeSlots(nil)
 	expected := j.inventory.State
 	for _, d := range expected.Databases {
 		if _, e := j.reserve(c, j.Root, d.Ref, v, nil); e != nil {

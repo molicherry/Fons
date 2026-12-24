@@ -31,3 +31,7 @@ Move the final backup integrity pass after the pre-publication fault point. Reop
 ## A11-03
 
 A process-cut test could copy the manifest digest from memory before exit, but a CLI user losing stdout had no equivalent. Add an optional `backup -pin-out NEW_DIRECTORY` for a separate, private and unoccupied location. Finish and sync a single `manifest.sha256` there before publishing the manifest. Reopen it and validate the set. A pin by itself has no validity without a complete verified set. An absent or failed export prevents publication when requested. The original no-export flow is unchanged. Trusting a different location, controlling access and storing a durable copy independently remain operator responsibilities. Exercise cuts on both sides, wrong and reused destinations, tampering, and actual CLI upgrades.
+
+## A11 / SQLite
+
+The normal instance lock resolves database aliases. Offline maintenance requires the named local copy. Check its last path component before taking a lock and retain its file identity from reservation through readback and publication. Refuse aliases, multiple links, or a replaced database, even when the replacement has identical bytes. On Linux use metadata without opening and closing another database handle while SQLite holds POSIX locks. On Windows read the file identity through a handle that does not follow reparse points. These checks assume a private directory and exclusive control during maintenance. They do not authorize concurrent external writers.

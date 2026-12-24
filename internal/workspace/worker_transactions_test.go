@@ -85,7 +85,14 @@ func TestWorkerTransactions(t *testing.T) {
 			if old != 3*turns || p.reads != turns {
 				t.Fatal("control paths", old, p.reads)
 			}
-			poll := func() { t.Helper(); must(h.pumpEvents(ctx)); must(h.pumpTasks(ctx)) }
+			oneTurn := func(c context.Context) error {
+				again, err := h.pumpEvents(c)
+				if again {
+					t.Fatal("empty or partial turn requested an immediate poll")
+				}
+				return err
+			}
+			poll := func() { t.Helper(); must(oneTurn(ctx)); must(h.pumpTasks(ctx)) }
 			checkIdle := func() {
 				t.Helper()
 				p.reads, p.writes = 0, 0
@@ -100,7 +107,7 @@ func TestWorkerTransactions(t *testing.T) {
 			t.Logf("A12 idle turns=%d control_writes=%d worker_writes=%d worker_reads=%d", turns, old, p.writes, p.reads)
 
 			p.failRead = errors.New("test read failure")
-			for _, step := range []func(context.Context) error{h.pumpEvents, h.pumpTasks} {
+			for _, step := range []func(context.Context) error{oneTurn, h.pumpTasks} {
 				if err := step(ctx); !errors.Is(err, p.failRead) || p.writes != 0 {
 					t.Fatal("probe failure", err, p.writes)
 				}

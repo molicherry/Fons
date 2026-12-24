@@ -103,7 +103,7 @@ Both submissions return the same result. The record is `ALPHA` at revision `1`. 
 
 ## Observe and repair execution
 
-Only the local operator can enable the example counter. Its grant starts at revision 1, disabled. Grant five minutes, submit an idempotent increment and inspect the queue. Repeat the same key to obtain the original task. The worker polls every 250 ms. The example checks the same task ID twice and waits up to 50 polls for success and event acknowledgement. If it times out, inspect the printed states before stopping. A queued task can finish after restart while the grant remains valid.
+Only the local operator can enable the example counter. Its grant starts at revision 1, disabled. Grant five minutes, submit an idempotent increment and inspect the queue. Repeat the same key to obtain the original task. The task worker polls every 250 ms. The example checks the same task ID twice and waits up to 50 polls for success and event acknowledgement. If it times out, inspect the printed states before stopping. A queued task can finish after restart while the grant remains valid.
 
 ```bash
 until_ms=$(node -p 'Date.now()+300000')
@@ -154,6 +154,8 @@ The workspace serializes requests with the same operation ID before planning. Di
 When events are enabled, up to two record commands at a time can borrow PostgreSQL connections for writes on the active stream. While waiting for a publishing permit, a command occupies one of the 32 source queue positions and leaves regular execution slots free. It must still obtain both source and Host admission before writing. Reads, planning, unrelated updates, delivery and SQLite writes bypass this limit. Cancellation, a stale binding or an unresolved prior commit can still stop the waiting command.
 
 When a PostgreSQL business store confirms its first 128 command receipts, one subsequent writer can take a separate statistics sample of the index columns in small, owned receipt and outbox tables with no positive row estimate. This one-time attempt per open store has a 200 ms context and a 20 ms lock timeout. It runs outside the business transaction and cannot substitute for the ownership check. It changes no server settings. Continue regular PostgreSQL maintenance.
+
+The event worker handles at most 64 deliveries per source in a turn. When at least one source reaches 64 and the entire turn succeeds, it checks all ready sources again immediately. Idle polling stays at 250 ms and errors delay the next attempt by 250 ms. No delivery is claimed in advance for a future turn.
 
 The record, receipt, stream sequence and outbox entry commit in the business store. The primary consumer commits its inbox and counter together, then acknowledges the original claim. Compare `last_sequence` with `acknowledged_sequence` in `event.status`. After five failed attempts fix the cause and send `source_id`, `event_id` and `expected_attempt` to `event.resume` using `failed_event_id` and `failed_attempt`. Each explicit request permits one more claim. Never skip a failed head event.
 
