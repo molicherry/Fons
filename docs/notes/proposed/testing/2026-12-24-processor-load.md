@@ -33,3 +33,7 @@ Run this verification after a complete F2a suite with three fresh processor sets
 ## Independent checks
 
 Save the first-attempt count for every synchronized wave. Check it against request, rejection and retry totals, including the minimum progress rule. Verify the exact oversize error reasons, activation deadlines, resource samples and idle slopes both during the run and on saved data. Allow only rounding differences when recalculating floating-point slopes across Python versions. Check malformed copies of a real report without rerunning the load.
+
+## Clock correction
+
+Run `51491665491` completed all three Windows profiles, but the final reader correctly rejected a zero first-round median at concurrency 1 on the default Host. The sample showed 0 and 16 ms steps. Windows Python 3.12 uses a coarse tick source for `time.monotonic`. Use the high-resolution monotonic `time.perf_counter` for every elapsed interval, including barriers and resource samples. Save the clock implementation and reported resolution. Require a non-adjustable monotonic source with sub-millisecond resolution. Preserve the failed measurement and the original positive latency and timing checks. Never round a zero sample up or substitute a nominal value.

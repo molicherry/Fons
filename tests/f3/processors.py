@@ -27,7 +27,9 @@ BUDGET = json.loads(SPEC.read_bytes())
 LOAD, LIFE = BUDGET['load'], BUDGET['lifecycle']
 CHAIN = json.loads((ROOT / 'tests/f2a/budgets.json').read_bytes())['chains']
 F1 = json.loads((ROOT / 'tests/f1/budgets.json').read_bytes())
-CLOCK = time.monotonic
+# Python 3.12 on Windows uses GetTickCount64 for monotonic(). Its tick
+# can exceed the entire request. perf_counter uses QueryPerformanceCounter.
+CLOCK = time.perf_counter
 WINDOWS = sys.platform == 'win32'
 PAYLOAD = 'a' * LOAD['payload_bytes']
 OVERSIZED = {'65536': 'example.input', '1048576': 'cli.input-size'}
@@ -337,6 +339,9 @@ def run_profile(root, binary, profile, packages, seconds, result):
 
 def validate(report):
     """Cross-check the recorded workload, including every rejected intent."""
+    clock = report['clock']
+    check(clock['name'] == 'perf_counter' and clock['monotonic'] and not clock['adjustable'] and
+          clock['implementation'] and 0 < clock['resolution_seconds'] < .001, 'clock resolution')
     check(report['schema'] == 'fons.processor-measurements/v1' and
           report['arch'] == 'amd64' and report['gomaxprocs'] == 4 and
           report['system'] in ('linux', 'windows') and
@@ -451,7 +456,10 @@ def main():
           LOAD['burst']['retry_repetitions'] == 1 and LOAD['unexpected_errors'] == 0 and
           LOAD['p95_ms'] == F1['thresholds']['p95_ms'] and LOAD['p99_ms'] == F1['thresholds']['p99_ms'],
           'budget mismatch')
-    report = dict(schema='fons.processor-measurements/v1', mode='extended' if args.extended else 'short',
+    timer = time.get_clock_info('perf_counter')
+    clock = dict(name='perf_counter', implementation=timer.implementation, monotonic=timer.monotonic,
+                 adjustable=timer.adjustable, resolution_seconds=timer.resolution)
+    report = dict(schema='fons.processor-measurements/v1', clock=clock, mode='extended' if args.extended else 'short',
                   commit=commit, budget_sha256=digest(SPEC), f2a_sha256=digest(source/'run.json'),
                   sources_sha256=parent['sources_sha256'], started_at=now(), machine=machine,
                   system=system, os_release=platform.version(), arch='amd64', gomaxprocs=4,

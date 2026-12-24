@@ -181,6 +181,7 @@ def negative_checks(folder, inputs):
     # Exercise inner validators as well as file hashes. Each test gets a fresh
     # document from disk. All mutations remain in memory.
     cases = [
+        ('processors.json', ('clock','resolution_seconds'), .016),
         ('processors.json', ('profiles','builtin','requests',0,'wave_accepted'), []),
         ('processors.json', ('profiles','single','requests',-1,'retried'), -1),
         ('processors.json', ('profiles','pipeline','oversized','65536'), 'other'),
