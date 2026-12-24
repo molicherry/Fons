@@ -8,6 +8,8 @@
 
 用 Go 1.26.0 构建。新 Host 必须包含使用中的全部能力。恢复工具始终带两类可选能力的清单，仅在本地运行，不接受网络请求，也不会执行指定的源程序。 Windows 上，初始化、发布、运行、备份和恢复对应 Web 根目录须使用同一专用账户。Linux 上使用同一所有者和私有目录。参见[账户与停机核对清单](f2-workspace.zh-CN.md#shutdown)。
 
+使用 Windows 服务时，停止已注册实例，把实际部署的 `fons-service.exe` 作为 `-host`。即使来自同一提交，单独构建的 `fons-workspace.exe` 摘要也不同。保留部署记录并与 SCM 配置核对路径。离线工具校验运维方指定文件的 Go 包路径、功能标签和内容，无法还原上一次实际执行的程序。校验与恢复时使用同一固定副本。恢复密钥只提供给离线工具。
+
 ```bash
 go build -trimpath -tags fons_web,fons_data -o fons-workspace ./cmd/fons-workspace
 go build -trimpath -tags fons_web,fons_data,fons_recovery -o fons-recovery ./cmd/fons-recovery

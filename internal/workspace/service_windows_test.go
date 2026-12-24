@@ -26,6 +26,7 @@ import (
 	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/local"
 	"fons.dev/fons/internal/plugin/artifact"
+	rec "fons.dev/fons/internal/recovery"
 	"fons.dev/fons/internal/storage/sqlite"
 )
 
@@ -86,7 +87,7 @@ func (f scmSetup) Execute(_ []string, requests <-chan svc.ChangeRequest, changes
 			if req.Cmd != svc.Stop && req.Cmd != svc.Shutdown {
 				continue
 			}
-			changes <- svc.Status{State: svc.StopPending, WaitHint: 10000, CheckPoint: 1}
+			changes <- svc.Status{State: svc.StopPending, WaitHint: 20000, CheckPoint: 1}
 			if !f.t.Run("readback", func(t *testing.T) {
 				h, e := open(t.Context(), root, cfg, false, "127.0.0.1:0")
 				if e != nil {
@@ -100,6 +101,14 @@ func (f scmSetup) Execute(_ []string, requests <-chan svc.ChangeRequest, changes
 				}
 			}) {
 				return true, 57
+			}
+			step := uint32(58)
+			if !f.t.Run("offline", func(t *testing.T) {
+				deploymentCopy(t, &step, filepath.Join(f.dir, "offline"), root,
+					filepath.Join(f.dir, "recovery.exe"), filepath.Join(f.dir, "service.exe"),
+					filepath.Join(f.dir, "workspace.exe"), f.pin, task)
+			}) {
+				return true, step
 			}
 			return false, 0
 		}
@@ -153,6 +162,19 @@ func TestNativeSCM(t *testing.T) {
 	acl(dir, "/inheritance:r", "/grant:r", "*"+user.User.Sid.String()+":(OI)(CI)(F)", "*S-1-5-18:(OI)(CI)(F)")
 	exe := filepath.Join(dir, "service.exe")
 	if e = os.WriteFile(exe, fileBytes(t, binary), 0700); e != nil {
+		t.Fatal(e)
+	}
+	for name, env := range map[string]string{"recovery.exe": "FONS_F3_TOOL", "workspace.exe": "FONS_F3_HOST"} {
+		path := os.Getenv(env)
+		if !filepath.IsAbs(path) {
+			t.Fatal("missing offline fixture", env)
+		}
+		if e = os.WriteFile(filepath.Join(dir, name), fileBytes(t, path), 0700); e != nil {
+			t.Fatal(e)
+		}
+	}
+	offline := filepath.Join(dir, "offline")
+	if e = os.Mkdir(offline, 0700); e != nil {
 		t.Fatal(e)
 	}
 	root := filepath.Join(dir, "state")
@@ -239,6 +261,9 @@ func TestNativeSCM(t *testing.T) {
 		acl(dir, "/grant", principal+":(OI)(CI)(RX)")
 		acl(root, "/grant", principal+":(OI)(CI)(M)")
 		acl(Location(root)+".lock", "/grant", principal+":(M)")
+		if id == setupName {
+			acl(offline, "/grant", principal+":(OI)(CI)(M)")
+		}
 	}
 	wait := func(installed *mgr.Service, want svc.State, limit time.Duration) {
 		t.Helper()
@@ -379,8 +404,21 @@ func TestNativeSCM(t *testing.T) {
 	if _, e = setup.Control(svc.Stop); e != nil {
 		t.Fatal(e)
 	}
-	wait(setup, svc.Stopped, 15*time.Second)
-	report, e := json.MarshalIndent(args{"passed": true, "controller": "SCM", "account": "LocalService", "stops_ms": durations, "busy_sqlite": true, "overlap": false, "pinned_shell": true, "service_owned": true, "other_account_denied": true, "incomplete_http_request": true, "listener_released": true, "lock_released": true, "task_effects": 1, "event_effects": 1}, "", "  ")
+	wait(setup, svc.Stopped, 20*time.Second)
+	missing(t, filepath.Join(offline, "set"))
+	missing(t, filepath.Join(offline, "branch"))
+	manifest := fileBytes(t, filepath.Join(offline, "manifest-service.json"))
+	if e = os.WriteFile(filepath.Join(os.Getenv("FONS_F3_REPORT"), "manifest-service.json"), manifest, 0600); e != nil {
+		t.Fatal(e)
+	}
+	report, e := json.MarshalIndent(args{
+		"passed": true, "controller": "SCM", "account": "LocalService", "stops_ms": durations,
+		"busy_sqlite": true, "overlap": false, "pinned_shell": true, "service_owned": true,
+		"other_account_denied": true, "incomplete_http_request": true, "listener_released": true,
+		"lock_released": true, "task_effects": 1, "event_effects": 1,
+		"service_manifest": rec.Digest(manifest), "foreground_mismatch_denied": true,
+		"recovered_revision": 1, "private_copies_removed": true,
+	}, "", "  ")
 	if e != nil {
 		t.Fatal(e)
 	}

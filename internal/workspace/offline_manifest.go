@@ -50,23 +50,47 @@ func hostDigest(path string, v Config) (string, error) {
 		return "", rec.Invalid("host")
 	}
 	info, e := buildinfo.Read(f)
-	if e != nil || info.Path != "fons.dev/fons/cmd/fons-workspace" {
+	if e != nil {
 		return "", rec.Invalid("host")
 	}
-	var tags []string
-	for _, s := range info.Settings {
-		if s.Key == "-tags" {
-			tags = strings.FieldsFunc(s.Value, func(r rune) bool { return r == ',' || r == ' ' })
-		}
-	}
-	if !slices.Contains(tags, "fons_web") && v.RuntimePin != "" || !slices.Contains(tags, "fons_data") && (v.Driver == "postgres" || v.Events || v.Tasks || v.Sources || v.Facts || v.Cache) {
-		return "", rec.Invalid("host-profile")
+	if e = checkHostProfile(info, v); e != nil {
+		return "", e
 	}
 	h := sha256.New()
 	if n, e := io.Copy(h, io.NewSectionReader(f, 0, stat.Size())); e != nil || n != stat.Size() {
 		return "", rec.Invalid("host")
 	}
 	return fmt.Sprintf("sha256:%x", h.Sum(nil)), nil
+}
+
+// A Windows service runs the same workspace under a distinct executable.
+// Pin the file actually deployed. The management CLI is not a substitute.
+func checkHostProfile(info *buildinfo.BuildInfo, v Config) error {
+	var tags []string
+	var platform string
+	for _, s := range info.Settings {
+		switch s.Key {
+		case "-tags":
+			tags = strings.FieldsFunc(s.Value, func(r rune) bool { return r == ',' || r == ' ' })
+		case "GOOS":
+			platform = s.Value
+		}
+	}
+	web := slices.Contains(tags, "fons_web")
+	data := slices.Contains(tags, "fons_data")
+	switch info.Path {
+	case "fons.dev/fons/cmd/fons-workspace":
+	case "fons.dev/fons/cmd/fons-service":
+		if platform != "windows" || !slices.Contains(tags, "fons_service") || !(web || data) {
+			return rec.Invalid("host-profile")
+		}
+	default:
+		return rec.Invalid("host")
+	}
+	if !web && v.RuntimePin != "" || !data && (v.Driver == "postgres" || v.Events || v.Tasks || v.Sources || v.Facts || v.Cache) {
+		return rec.Invalid("host-profile")
+	}
+	return nil
 }
 
 func snapshotName(id string) string { return "source-" + id + ".aes" }

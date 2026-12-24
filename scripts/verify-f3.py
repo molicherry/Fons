@@ -24,6 +24,7 @@ SCHEMA = ROOT / 'docs/contracts/backup-v1.schema.json'
 TAGS = 'fons_web,fons_data,fons_recovery'
 COMMON = {
     'TestSQLiteMigrationCut','TestPostgresMigrationCut','TestPostgresOwnerCheckpoint',
+    'TestRecoveryHostProfile','TestDeploymentCopy',
     'TestMaintenanceSQLite','TestMaintenancePostgres','TestRecoveryManifestFailures','TestRecoveryWebBindings',
     'TestRecoveryWebInventory','TestRecoveryRunningTask','TestRecoveryExternal',
     'TestInterruptedRecovery','TestRecoveryReceiptHistory','TestOwnerPurge','TestPurgeDependencies','TestJointRecoverySQL','TestRecoveryHistoricalRetirement',
@@ -48,6 +49,8 @@ def cases(windows):
                     for kind in ('control','reference','configuration','selection','task','schedule'))
     required.update('TestPostgresOwnerCheckpoint/'+n for n in ('before','after','different','invalid'))
     required.update('TestBoundedApplicationPlans/'+n for n in ('512','4','0'))
+    required.update('TestRecoveryHostProfile/'+n for n in ('web','data','both','missing-web',
+                    'missing-data','wrong-os','wrong-tag','missing-features','foreground','other-command'))
     for phase in ('snapshot/primary','snapshot/extra','before-manifest','stage/primary',
                   'stage/extra','rotated','commit/extra','commit/primary','before-bootstrap'):
         required.add('TestInterruptedRecovery/'+phase)
@@ -101,6 +104,21 @@ def check_stop(stop, windows):
               stop['blocked_sessions']>=2 and stop['revision_on_restart']=='1' and
               stop['revision_after_replay']=='2' and stop['task_effects']=='1' and
               stop['incomplete_control_frame'] and stop['incomplete_http_request'],'signal stop')
+
+
+def check_service(out, stop, binaries, shell, validator):
+    path = out / 'manifest-service.json'
+    manifest = read(path)
+    validator.validate(manifest)
+    pin = 'sha256:' + binaries['service']['sha256']
+    check(stop['service_manifest'] == 'sha256:' + sha(path) and
+          stop['foreground_mismatch_denied'] and stop['private_copies_removed'] and
+          stop['recovered_revision'] == 1 and manifest['state'] == 'complete' and
+          manifest['framework_release']['digest'] == manifest['application_release']['digest'] == pin and
+          binaries['service']['sha256'] != binaries['full']['sha256'] and
+          [r['driver'] for r in manifest['sources']] == ['sqlite'] and
+          [(a['plugin_id'],a['release_digest']) for a in manifest['artifacts']] == [('@runtime',shell)],
+          'service recovery identity')
 
 
 def check_upgrade(r, out, driver, windows, binaries, validator):
@@ -323,6 +341,8 @@ def main():
                 check_stop(stop,windows)
                 report['shutdown']=stop
                 validator=jsonschema.Draft202012Validator(read(SCHEMA),format_checker=jsonschema.FormatChecker())
+                if windows:
+                    check_service(out,stop,report['binaries'],parent['artifacts']['web'],validator)
                 report['upgrade']={drv:check_upgrade(read(out/f'upgrade-{drv}.json'),out,drv,windows,
                                                      report['binaries'],validator)
                                    for drv in ('sqlite','postgres')}

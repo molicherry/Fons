@@ -233,4 +233,6 @@ The SCM binary path can take this form. The registered name and `-name` must mat
 
 Use SCM to start and stop the registered service. Running status follows primary readiness. Inspect the service-specific exit code when Windows reports 1066. Codes 10–12 indicate access, missing files or invalid readiness. Codes 20–29 cover configuration, ownership, migrations, listener, artifacts and other workspace errors. Codes 30–32 identify a stop timeout, an unconfirmed outcome or a diagnostic write failure. Code 40 denotes a database driver error and 1 is unclassified. No error text or credentials are sent to SCM.
 
+After a clean stop, follow the [offline procedure](f3-recovery.md) under the deployment account. Pass the original service executable to `-host` and keep its exact bytes for rollback. The offline utility creates a separate root. It never registers, starts or reconfigures a service.
+
 Web publication verifies the current user SID and an exact protected directory ACL for that user and SYSTEM. A service SID added to a different account's artifact tree breaks the deployment contract. Do not recursively change that ACL. The [native test](../internal/workspace/service_windows_test.go) uses LocalService only on a disposable runner. On a shared machine other services under LocalService have the same user identity and would share the management trust boundary.

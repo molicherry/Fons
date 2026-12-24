@@ -137,6 +137,8 @@ def recovery(folder, r, p, windows, extended, inputs):
     F3['check_queue'](r['pressure'], BUDGET['queue'])
     F3['check_stop'](r['shutdown'], windows)
     validator = jsonschema.Draft202012Validator(read(F3['SCHEMA']), format_checker=jsonschema.FormatChecker())
+    if windows:
+        F3['check_service'](folder, r['shutdown'], r['binaries'], p['artifacts']['web'], validator)
     for driver in ('sqlite','postgres'):
         F3['check_upgrade'](r['upgrade'][driver], folder, driver, windows, r['binaries'], validator)
 
