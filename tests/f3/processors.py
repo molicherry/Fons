@@ -44,16 +44,88 @@ def seed(app):
             ((f'seed-{i}', 'X' * LOAD['seed_text_bytes'], f'seed-{i}') for i in range(LOAD['initial_records'])))
 
 
-def effects(app, total):
+def check_effects(db, expected, seeds):
+    # Count-only joins can match the same receipt twice. Match against the
+    # driver's in-memory intent, never against an ID inferred from the DB.
+    records = expected.copy()
+    pending = {op: key for key, op in expected.items()}
+    check(len(pending) == len(records), 'reused operation')
+    initial = {f'seed-{i}' for i in range(seeds)}
+    for app, key, text, revision, op in db.execute(
+            'SELECT app_id,record_id,text,revision,last_operation_id FROM example_transform_records'):
+        check(app == 'test-app' and revision == 1, 'record scope or revision')
+        if key in initial:
+            initial.remove(key)
+            check(op == key and text == 'X' * LOAD['seed_text_bytes'], 'changed seed')
+        else:
+            check(key in records and records.pop(key) == op and text == PAYLOAD.upper(), 'record identity')
+    check(not records and not initial, 'missing record')
+    command, version = (native.COMMAND[k] for k in ('command_id', 'contract_version'))
+    for app, cmd, scope, op, ver, target, outcome, contract, result in db.execute(
+            """SELECT app_id,command_id,idempotency_scope,operation_id,contract_version,
+               target_scope_json,outcome,result_contract,result_json FROM fons_command_receipts"""):
+        check(app == 'test-app' and cmd == command and scope == 'deployment:local' and
+              op in pending and ver == version and outcome == 'succeeded' and
+              contract == command + '@' + version, 'receipt identity')
+        key = pending.pop(op)
+        check(json.loads(target) == dict(record_id=key) and
+              json.loads(result) == dict(record_id=key, revision='1', text=PAYLOAD.upper()), 'stored effect')
+    check(not pending, 'missing receipt')
+    return dict(records=seeds + len(expected), receipts=len(expected), matching=len(expected),
+                checked_seeds=seeds, checked_intents=len(expected))
+
+
+def effects(app, expected):
     with closing(sqlite3.connect(app.db.as_uri() + '?mode=ro', uri=True)) as db:
-        counts = db.execute("""SELECT
-            (SELECT count(*) FROM example_transform_records),
-            (SELECT count(*) FROM fons_command_receipts),
-            (SELECT count(*) FROM example_transform_records t JOIN fons_command_receipts r
-              ON t.app_id=r.app_id AND t.last_operation_id=r.operation_id
-              WHERE t.revision=1 AND t.text=? AND r.outcome='succeeded')""", (PAYLOAD.upper(),)).fetchone()
-    check(counts == (total + LOAD['initial_records'], total, total), 'committed record or receipt mismatch')
-    return dict(records=counts[0], receipts=counts[1], matching=counts[2])
+        db.execute('BEGIN')
+        return check_effects(db, expected, LOAD['initial_records'])
+
+
+def receipt_controls():
+    # Exercise the verifier without changing the measured Host or database.
+    cases = {
+        'orphan': "UPDATE example_transform_records SET last_operation_id='A' WHERE record_id='b'",
+        'swap': """UPDATE example_transform_records
+                   SET last_operation_id=CASE record_id WHEN 'a' THEN 'B' ELSE 'A' END
+                   WHERE record_id IN ('a','b')""",
+        'scope': "UPDATE fons_command_receipts SET idempotency_scope='wrong'",
+        'target': "UPDATE fons_command_receipts SET target_scope_json='{}'",
+        'result': "UPDATE fons_command_receipts SET result_json='{}'",
+        'seed': "UPDATE example_transform_records SET text='changed' WHERE record_id='seed-0'",
+        'missing': "DELETE FROM fons_command_receipts WHERE operation_id='B'",
+        'extra': "INSERT INTO fons_command_receipts SELECT * FROM fons_command_receipts LIMIT 1",
+    }
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.executescript("""
+            CREATE TABLE example_transform_records(app_id,record_id,text,revision,last_operation_id);
+            CREATE TABLE fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,
+                contract_version,target_scope_json,outcome,result_contract,result_json);
+        """)
+        expected = {'a': 'A', 'b': 'B'}
+        db.execute("INSERT INTO example_transform_records VALUES('test-app','seed-0',?,1,'seed-0')",
+                   ('X' * LOAD['seed_text_bytes'],))
+        for key, op in expected.items():
+            db.execute("INSERT INTO example_transform_records VALUES('test-app',?,?,1,?)",
+                       (key, PAYLOAD.upper(), op))
+            db.execute("""INSERT INTO fons_command_receipts VALUES('test-app','example.transform.put',
+                          'deployment:local',?,'1.0.0',?,'succeeded','example.transform.put@1.0.0',?)""",
+                       (op, json.dumps(dict(record_id=key)),
+                        json.dumps(dict(record_id=key, revision='1', text=PAYLOAD.upper()))))
+        check_effects(db, expected, 1)
+        for name, sql in cases.items():
+            db.execute('SAVEPOINT sample')
+            db.execute(sql)
+            try:
+                check_effects(db, expected, 1)
+            except AssertionError:
+                pass
+            else:
+                raise AssertionError('accepted inconsistent control: ' + name)
+            finally:
+                db.execute('ROLLBACK TO sample')
+                db.execute('RELEASE sample')
+        check_effects(db, expected, 1)
+    return sorted(cases)
 
 
 def check_rejected(app, rejected):
@@ -96,7 +168,25 @@ def save(app, op, key):
     check(value == dict(record_id=key, revision='1', text=PAYLOAD.upper()), 'retry result')
 
 
-def burst(app, prefix, clients, count):
+def host_cpu(app):
+    """Cumulative user and kernel milliseconds, outside the barrier timer."""
+    if WINDOWS:
+        c = native.winclient.counters(app.process.pid)
+        return c['host_user'] / 10000, c['host_kernel'] / 10000
+    # /proc/pid/stat fields 14 and 15 follow the parenthesized process name.
+    fields = (Path('/proc')/str(app.process.pid)/'stat').read_text().rsplit(') ', 1)[1].split()
+    scale = 1000 / os.sysconf('SC_CLK_TCK')
+    return int(fields[11]) * scale, int(fields[12]) * scale
+
+
+def timing_details(before, after, release, completed):
+    index = max(range(len(completed)), key=lambda i: max(completed[i])-release[i])
+    arrivals = sorted((t-release[index])*1000 for t in completed[index])
+    return dict(user_ms=after[0]-before[0], kernel_ms=after[1]-before[1],
+                slowest_wave=index+1, reply_offsets_ms=arrivals)
+
+
+def burst(app, prefix, clients, count, expected):
     check(count % clients == 0, 'partial wave')
     window = app.window()
     accepted, rejected, intents = [], [], []
@@ -132,27 +222,34 @@ def burst(app, prefix, clients, count):
     # A barrier per wave gives all clients a worker before the stopwatch
     # starts. The elapsed time includes gaps between waves and excludes retry.
     barrier = Barrier(clients, action=lambda: release.append(CLOCK()), timeout=10)
+    completed, issued = [], []
+    before = host_cpu(app)
     with ThreadPoolExecutor(max_workers=clients) as pool:
         for first in range(0, count, clients):
             rows = list(pool.map(invoke, range(first, first + clients)))
             wave_accepted.append(sum(r[2] is None for r in rows))
             check(wave_accepted[-1] >= LOAD['burst']['minimum_accepted_per_wave'],
                   'wave made no progress')
-            finished = max(r[0] for r in rows)
+            completed.append([r[0] for r in rows])
             for _, ms, reason, op, key in rows:
+                issued.append((key, op))
                 if reason is None:
                     accepted.append(ms)
                 else:
                     rejected.append(ms)
                     reasons[reason] += 1
                     intents.append((op, key))
-    elapsed = finished - release[0]
+    after = host_cpu(app)
+    elapsed = max(completed[-1]) - release[0]
     check_rejected(app, intents)
     retries = []
     for op, key in intents:
         began = CLOCK()
         save(app, op, key)
         retries.append((CLOCK() - began) * 1000)
+    for key, op in issued:
+        check(key not in expected, 'repeated record')
+        expected[key] = op
     timings = percentiles(accepted)
     denied = percentiles(rejected)
     rate = len(accepted) / elapsed
@@ -160,6 +257,7 @@ def burst(app, prefix, clients, count):
           timings['p95_ms'] <= limit['p95_ms'] and timings['p99_ms'] <= limit['p99_ms'] and
           (not denied or denied['p95_ms'] <= limit['p95_ms'] and denied['p99_ms'] <= limit['p99_ms']))
     return dict(name=prefix, clients=clients, requests=count, seconds=elapsed, accepted=len(accepted),
+                timing=timing_details(before, after, release, completed),
                 accepted_per_second=rate, wave_accepted=wave_accepted, success_ms=timings,
                 denied_ms=denied, rejected=len(rejected),
                 reasons=dict(reasons), retried=len(retries), retry_ms=percentiles(retries), errors=0, passed=ok)
@@ -231,7 +329,7 @@ def check_resources(profile):
               for s in all_samples), 'Host resources')
 
 
-def lifecycle(app, ids, packages, seconds, counter, report):
+def lifecycle(app, ids, packages, seconds, expected_ops, report):
     duration = LIFE['cycle_seconds']
     loops = seconds // duration
     check(loops * duration == seconds and
@@ -255,8 +353,7 @@ def lifecycle(app, ids, packages, seconds, counter, report):
         gen = inspect_plugin(app, ids)
         check(gen and gen not in seen, 'reused generation')
         seen.add(gen)
-        row = burst(app, f'cycle-{i+1}', LIFE['concurrency'], LIFE['requests_per_cycle'])
-        counter += row['requests']
+        row = burst(app, f'cycle-{i+1}', LIFE['concurrency'], LIFE['requests_per_cycle'], expected_ops)
         row.update(disable_check_ms=(activate-off)*1000, activation_ms=(ready-activate)*1000)
         report['cycles'].append(row)
         check(row['activation_ms'] <= LIFE['activation_deadline_ms'] and row['passed'], 'cycle budget')
@@ -266,7 +363,7 @@ def lifecycle(app, ids, packages, seconds, counter, report):
         report['active'].append(process_sample(app, start))
     report['unique_generations'] = len(seen)
     report['active_growth_per_minute'] = growth(report['active'])
-    report['before_idle'] = effects(app, counter)
+    report['before_idle'] = effects(app, expected_ops)
     start = CLOCK()
     for offset in range(0, seconds + 1, LIFE['idle_sample_seconds']):
         time.sleep(max(0, start+offset-CLOCK()))
@@ -275,7 +372,6 @@ def lifecycle(app, ids, packages, seconds, counter, report):
     rates = growth(idle)
     report['idle_growth_per_minute'] = rates
     check_idle(idle, seconds, rates)
-    return counter
 
 
 def run_profile(root, binary, profile, packages, seconds, result):
@@ -288,7 +384,7 @@ def run_profile(root, binary, profile, packages, seconds, result):
     start = CLOCK()
     result.update(providers=ids, passed=False, requests=[], samples=[], shutdown_ms=[])
     samples = result['samples']
-    total = 0
+    expected = {}
     with app.running(*flags):
         samples.append(process_sample(app, start))
         if optional:
@@ -299,25 +395,24 @@ def run_profile(root, binary, profile, packages, seconds, result):
                       providers=ids, expected_revision='1')
             inspect_plugin(app, ids)
         result['oversized'] = oversized(app)
-        result['seed'] = effects(app, 0)
+        result['seed'] = effects(app, expected)
         first = app.window() + secrets.token_hex(16)
         save(app, first, 'replay')
-        total += 1
+        expected['replay'] = first
         for clients in LOAD['concurrency']:
             for repeat in range(1, LOAD['repetitions'] + 1):
                 label = f'c{clients}-r{repeat}'
                 for name, count in [(label+'-warm', LOAD['warmup_requests']), (label, LOAD['measured_requests'])]:
-                    row = burst(app, name, clients, count)
+                    row = burst(app, name, clients, count, expected)
                     result['requests'].append(row)
-                    total += count
                     samples.append(process_sample(app, start))
                     check(row['passed'], 'load budget ' + name)
-        result['after_load'] = effects(app, total)
+        result['after_load'] = effects(app, expected)
         if profile == 'pipeline':
             result['lifecycle'] = {}
-            total = lifecycle(app, ids, packages, seconds, total, result['lifecycle'])
+            lifecycle(app, ids, packages, seconds, expected, result['lifecycle'])
         save(app, first, 'replay')
-        check(effects(app, total)['receipts'] == total, 'same-epoch replay')
+        result['after_replay'] = effects(app, expected)
         samples.append(process_sample(app, start))
         stop = CLOCK()
     result['shutdown_ms'].append((CLOCK()-stop)*1000)
@@ -328,7 +423,7 @@ def run_profile(root, binary, profile, packages, seconds, result):
             check(not app.sql("SELECT name FROM sqlite_schema WHERE name LIKE 'plugin_%'") and
                   not Path(str(app.db) + '.plugins').exists(), 'default created processor state')
         save(app, first, 'replay')
-        result['after_restart'] = effects(app, total)
+        result['after_restart'] = effects(app, expected)
         samples.append(process_sample(app, start))
         stop = CLOCK()
     result['shutdown_ms'].append((CLOCK()-stop)*1000)
@@ -339,6 +434,7 @@ def run_profile(root, binary, profile, packages, seconds, result):
 
 def validate(report):
     """Cross-check the recorded workload, including every rejected intent."""
+    check(report['receipt_controls'] == receipt_controls(), 'receipt controls')
     clock = report['clock']
     check(clock['name'] == 'perf_counter' and clock['monotonic'] and not clock['adjustable'] and
           clock['implementation'] and 0 < clock['resolution_seconds'] < .001, 'clock resolution')
@@ -395,6 +491,14 @@ def validate(report):
                   (not r['rejected'] or clients == LOAD['burst']['concurrency'] and
                    set(r['reasons']) <= set(LOAD['burst']['allowed_reasons'])) and
                   r['errors'] == LOAD['unexpected_errors'] and r['passed'], name)
+            timing = r['timing']
+            offsets = timing['reply_offsets_ms']
+            check(all(0 <= timing[k] < math.inf for k in ('user_ms','kernel_ms')) and
+                  1 <= timing['slowest_wave'] <= len(r['wave_accepted']) and
+                  len(offsets) == clients and offsets == sorted(offsets) and
+                  0 < offsets[0] <= offsets[-1] <= r['seconds']*1000 and
+                  offsets[-1] >= max(r['success_ms']['p100_ms'], r['denied_ms'].get('p100_ms', 0)),
+                  'wave timing')
             limit = LOAD['burst'] if clients == LOAD['burst']['concurrency'] else LOAD
             check(0 < r['seconds'] <= LOAD['maximum_seconds'] and
                   r['accepted'] / r['seconds'] == r['accepted_per_second'] >= LOAD['throughput_accepted_per_second'],
@@ -409,8 +513,10 @@ def validate(report):
                     check(times['p95_ms'] <= limit['p95_ms'] and times['p99_ms'] <= limit['p99_ms'],
                           'latency')
         for phase, total in [('seed',0), ('after_load',1+sum(row[2] for row in plan)),
+                             ('after_replay',1+sum(row[2] for row in expected)),
                              ('after_restart',1+sum(row[2] for row in expected))]:
-            check(v[phase] == dict(records=LOAD['initial_records']+total, receipts=total, matching=total),
+            check(v[phase] == dict(records=LOAD['initial_records']+total, receipts=total, matching=total,
+                                   checked_seeds=LOAD['initial_records'], checked_intents=total),
                   'record counts')
 
 
@@ -466,6 +572,7 @@ def main():
                   go=parent['go'], binaries=parent['binaries'], profiles={}, verdict='failed')
     out.touch(exist_ok=False)
     try:
+        report['receipt_controls'] = receipt_controls()
         with tempfile.TemporaryDirectory(prefix='p3-') as directory:
             path = Path(directory).resolve()
             bins = {}

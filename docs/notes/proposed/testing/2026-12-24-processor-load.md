@@ -37,3 +37,9 @@ Save the first-attempt count for every synchronized wave. Check it against reque
 ## Clock correction
 
 Run `51491665491` completed all three Windows profiles, but the final reader correctly rejected a zero first-round median at concurrency 1 on the default Host. The sample showed 0 and 16 ms steps. Windows Python 3.12 uses a coarse tick source for `time.monotonic`. Use the high-resolution monotonic `time.perf_counter` for every elapsed interval, including barriers and resource samples. Save the clock implementation and reported resolution. Require a non-adjustable monotonic source with sub-millisecond resolution. Preserve the failed measurement and the original positive latency and timing checks. Never round a zero sample up or substitute a nominal value.
+
+## Receipt identity and timing follow-up
+
+In a two-row SQLite control, both records referenced the same operation and a second receipt was orphaned. The count-only join still returned two matches. It also searched by application alone for every receipt. Check every fixture row and every successful or retried operation against the driver’s own intent, using linear scans and exact IDs. Verify the stored command, scope, target, outcome and result and reject duplicates, swaps, missing rows, extra rows and changed seeds. Compare the same mapping after replay and restart. Keep individual operation IDs in memory only. Add negative controls outside the measurement interval.
+
+Linux `fed97d4` recorded a 307.49 ms p95 in the second eight-client reactivation cycle with all 64 writes committed and a 2.09 s activation. Preserve the failed sample. Record process counters before and after each request group and elapsed times of the slowest waves using timestamps already collected. Keep activation, request, rejection and retry timing separate. Counter deltas may include scheduler and driver overhead and cannot establish causation. Do not filter observations or change any deadline.
