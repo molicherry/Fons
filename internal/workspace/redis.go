@@ -12,6 +12,7 @@ import (
 	"fons.dev/fons/internal/storage/redis"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -19,6 +20,7 @@ type redisServices struct {
 	mu          sync.Mutex
 	cache       *redis.Cache
 	opening     bool
+	prefetched  atomic.Bool
 	generation  string
 	retry       time.Time
 	facts       *redis.Facts

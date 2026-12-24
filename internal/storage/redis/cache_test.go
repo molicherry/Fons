@@ -141,4 +141,15 @@ func TestUpdatePresent(t *testing.T) {
 	if !ok || !got.Deleted || got.Revision != 3 {
 		t.Fatal("lost deletion after delayed update", got)
 	}
+	// Expire the field synchronously. An old replay must not repopulate
+	// an expired tombstone without re-reading the current authority.
+	must(t, c.c.Do(ctx, "HPEXPIRE", c.key, 0, "FIELDS", 1, v.Key).Err())
+	must(t, c.UpdatePresent(ctx, v))
+	missing()
+	must(t, c.Refresh(ctx, v, func(context.Context, string) (Entry, error) { return deleted, nil }))
+	got, ok, err = c.Get(ctx, v.Key)
+	must(t, err)
+	if !ok || !got.Deleted || got.Revision != 3 {
+		t.Fatal("lost deletion on refill after expiry", got)
+	}
 }

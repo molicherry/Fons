@@ -22,7 +22,7 @@ The Linux amd64 race tests covered cold and hot fields, the delayed token, a del
 
 ## Consequences
 
-A display read may now need SQL after a burst. Cache failure still permits the declared 30 seconds of display staleness. A context budget cannot force a suspended process to run or interrupt an independent database ownership check. Rate changes on a shared machine need repeated measurements.
+A display read may now need SQL after a burst. Cache failure still permits the declared 30 seconds of display staleness. A context budget cannot force a suspended process to run or interrupt an independent database ownership check. Rate changes on a shared machine need repeated measurements. The [display follow-up](2026-12-24-display-warmup.md) limits the single-client fills.
 
 ## A09-05 / A12
 

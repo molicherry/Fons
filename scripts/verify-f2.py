@@ -305,6 +305,7 @@ def main():
                 required.update({'TestIndependentRedisProfiles/sqlite','TestIndependentRedisProfiles/postgres',
                                  'TestDelayedFillAndRebuild','TestUpdatePresent','TestPausedRedisCommit','TestCacheOpening',
                                  'TestConcurrentProjection/sqlite','TestConcurrentProjection/postgres',
+                                 'TestDisplayWarmup/sqlite','TestDisplayWarmup/postgres',
                                  'TestFactsLostReplyAndRestart',
                                  'TestInspectionBeforeTakeover','TestNoEvictionNoTTL'})
             tagged=['test','-count=1','-p','1','-json','-tags',PROFILES['full']]

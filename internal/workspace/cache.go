@@ -29,6 +29,7 @@ func (h *Host) cache(c context.Context, d *core.Domain) *redis.Cache {
 		}
 		r.cache = nil
 		r.generation = d.Generation()
+		r.prefetched.Store(false)
 		r.retry = time.Time{}
 	}
 	if r.cache != nil || r.opening || time.Now().Before(r.retry) {
@@ -66,7 +67,10 @@ func (h *Host) cacheCommit(ctx context.Context, d *core.Domain, raw json.RawMess
 	if cache := h.cache(c, d); cache != nil {
 		// This call still holds its operation guard. Leave cold fields to
 		// display reads while other commands are using the same SQL pool.
-		h.refreshProjection(c, d, cache, raw, !h.locks.contended())
+		// A stream with no display consumer gets at most one speculative
+		// fill attempt. Hot entries still receive every conditional update.
+		fill := !h.locks.contended() && !h.data.redis.prefetched.Swap(true)
+		h.refreshProjection(c, d, cache, raw, fill)
 	}
 }
 
@@ -117,6 +121,7 @@ func (h *Host) display(ctx context.Context, raw json.RawMessage) (out any, err e
 		key := recordKey(record.ID)
 		cache := h.cache(c, d)
 		if cache != nil {
+			defer h.data.redis.prefetched.Store(false)
 			v, found, e := cache.Get(c, key)
 			if e != nil {
 				cache = nil // No second Redis wait on the fallback path.

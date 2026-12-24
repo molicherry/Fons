@@ -61,3 +61,43 @@ func TestCacheOpening(t *testing.T) {
 		t.Fatal("cache did not open after the retry interval", got)
 	}
 }
+
+func TestDisplayWarmup(t *testing.T) {
+	for _, driver := range []string{"sqlite", "postgres"} {
+		t.Run(driver, func(t *testing.T) {
+			o, _ := cacheFixture(t, driver)
+			check := func(id string, want int64) {
+				t.Helper()
+				// Inspect the adapter directly so assertions do not grant
+				// additional speculative work to the next command.
+				cache := o.h.data.redis.cache
+				if cache == nil {
+					t.Fatal("missing cache")
+				}
+				entry, hit, err := cache.Get(t.Context(), recordKey(id))
+				if err != nil || hit != (want != 0) || entry.Revision != want {
+					t.Fatal("unexpected cached revision", id, hit, entry.Revision, err)
+				}
+			}
+			o.save("first", "0", "one")
+			check("first", 1)
+			o.save("other", "0", "two")
+			check("other", 0)
+			o.save("first", "1", "latest")
+			check("first", 2)
+			for _, hit := range []bool{false, true, true} {
+				v := o.call("cache.get", args{"record_id": "other"})
+				if v["cached"] != hit || v["data"].(args)["text"] != "TWO" {
+					t.Fatal(v)
+				}
+			}
+			check("other", 1)
+			o.save("next", "0", "three")
+			o.save("last", "0", "four")
+			check("next", 1)
+			check("last", 0)
+			o.save("next", "1", "fresh")
+			check("next", 2)
+		})
+	}
+}
