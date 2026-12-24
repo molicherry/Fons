@@ -5,9 +5,9 @@ English | [简体中文](data-execution.zh-CN.md)
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-DD-DATA |
-| Document version | 0.2 |
-| Updated | 2026-12-23 |
-| Status | F2c workspace profile implemented. Wider release requirements remain in DATA-12 |
+| Document version | 0.3 |
+| Updated | 2026-12-24 |
+| Status | F2c workspace and F3 offline recovery profiles implemented. See DATA-12 for wider release requirements |
 | Scope | F2c data sources/Redis/reliable events/tasks; F3 coordinated backup and recovery |
 | Governing constraints | [Overall design](../design.md) §4, §8, §9, §11; [architecture constraints](../architecture-constraints.md) AR02–AR08, AR11, AR12 |
 
@@ -253,9 +253,17 @@ Restore order is fixed:
 
 Backup/restore testing compares data counts, business invariants, consistency between receipts and effects, event duplicates/gaps, task results, and usability of recovered secrets. Merely starting a process is not recovery success.
 
+### Workspace maintenance profile
+
+The [offline CLI](../f3-recovery.md) requires a maintenance window and isolated targets. It reserves SQL writers, snapshots SQLite including WAL, exports PostgreSQL rows using compiled layouts and checks two Redis fact images around the SQL cut. Record a SHA-256 digest for the nominated foreground or service program. Pin all retained Web releases. A separate key seals each source and the inventory with AES-256-GCM and independent nonces. Keep the final manifest pin and key version outside the set. A lock alone cannot exclude unmanaged writers.
+
+A restored primary gains `fons.workspace/0002`, an exact recovery lineage and historical receipt routes. Original installations keep the previous format. An incompatible binary or mismatched branch must fail before taking ownership. Advance command windows and require fresh task authorization. Use the original task step identity for independent positive reconciliation. Commit additional SQL stores, primary and facts in order. Read them back, then publish configuration last. Quarantine partial targets. Reusing the original deployment after new writes requires independent reconciliation.
+
+Retire historical events only on the same physical store with the acknowledged namespace, floor and retention checks. `record.cleanup` uses the Host clock. `purge-copy` requires a new isolated copy, a single eligible owner, no remaining receipts or references and explicit matching storage and row count. It preserves the source and migration ledger.
+
 ## DATA-11: Development and Acceptance Handoff
 
-These requirements refine A09–A11 in the [acceptance specification](../acceptance-spec.md). See the [F2 results](../f2-acceptance.md) for the exercised A09 and A10 cases. [F2a recovery](../f2a-recovery.md) covers SQLite and its Wasm inventory. Complete multi-store recovery remains an F3 gate.
+These requirements refine A09–A11 in the [acceptance specification](../acceptance-spec.md). Compare the [F2 results](../f2-acceptance.md) with the [F3 checks](../f3-acceptance.md). [F2a recovery](../f2a-recovery.md) has its own SQLite and Wasm inventory.
 
 | Acceptance point | Trigger and observations | Required final outcome |
 | --- | --- | --- |
@@ -275,13 +283,13 @@ Each test records exact driver/service versions, OS/architecture, connection con
 
 Unresolved values are not cross-module compatibility contracts for implementers to fill independently. The responsible design owner updates this document and the acceptance specification when experiment or requirement evidence arrives. Determinate portions may be reviewed and implemented first; a local blocker does not halt unrelated project work.
 
-| ID | F2 decision | Evidence | Remaining scope |
+| ID | Current decision | Evidence | Remaining scope |
 | --- | --- | --- | --- |
 | DATA-U01 | pgx v5.12.0 with PostgreSQL 17.12 and modernc v1.61.0 with SQLite 3.54.1 | Native locks, blocked handover, process exit, delayed lower term, lost acknowledgement and recovery on both amd64 platforms | Other server and OS versions |
 | DATA-U02 | Standalone Redis 8.0.2 on Linux. AOF always, no eviction or TTL, fixed administrative configuration, manual takeover | Lost reply, SIGKILL, intact AOF recovery with zero lost confirmed writes, pressure, expiry and receipt inspection | Power loss, cluster, replicas, automatic failover and independent backups |
-| DATA-U03 | [Budgets](../../tests/f2/budget.json) bound connections, admission, transactions, batches and retention | 24 h command window. Retire acknowledged history after 24 h with confirmed floors. Explicit local task retirement. Redis fact receipts stop at capacity. | F3 endurance and deployment-specific sizing |
+| DATA-U03 | [F2 limits](../../tests/f2/budget.json) and [F3 resources](../../tests/f3/budget.json) | 24 h windows, acknowledged floor and explicit retirement. Redis fact receipts stop at capacity. | Deployment-specific sizing and long-term growth |
 | DATA-U04 | Built-in cron/v1 with embedded IANA 2025c from Go 1.26.0 | A10-07 exercises New York DST, skipped minutes, catch-up, rollback and schedule revisions | Additional grammars or tzdb versions |
 | DATA-U05 | Grouped, versioned migrations match the two DDL attachments | Both engines execute the attachments, reject five invalid task mutations and use `tasks_due` with one due row in 4,096. Workspace restarts use the actual group ledgers. | General on-disk format freeze, other workload shapes and historical database upgrades |
-| DATA-U06 | Per-source backup commands, snapshot formats, key custody, and recovery-time budgets | Deployment environment, responsible key custodian, and isolated restore-drill results | Release-level recovery commitments; a draft manifest does not replace a drill |
+| DATA-U06 | [Offline tool](../f3-recovery.md) with encrypted SQL and fact snapshots, versioned key reference and verified Web artifacts | Isolated restore, authority rotation, earlier release and rollback. Limit 128 MiB per plaintext source and 120 s per command. | Deployment key custody, recovery-time objectives and release matrix |
 
-Follow the [operator guide](../f2-workspace.md) and [F2 evidence](../f2-acceptance.md). DATA-U06 remains open for the [release matrix](README.md). A workspace with additional stores cannot be restored using the F2a single-database recovery command.
+Keep [workspace](../f2-workspace.md) and processor installations separate. A workspace with additional stores cannot use the F2a single-database recovery command. Review [remaining release gates](README.md) for every deployment.

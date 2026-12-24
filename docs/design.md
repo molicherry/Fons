@@ -5,9 +5,9 @@ English | [简体中文](design.zh-CN.md)
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-DESIGN |
-| Document version | 0.4 |
-| Updated | 2026-12-23 |
-| Status | F1 and F2 have scoped amd64 evidence. F3/F4 remain release targets. |
+| Document version | 0.5 |
+| Updated | 2026-12-24 |
+| Status | F1–F3 have scoped amd64 checks. Full platform and release qualification remain open. |
 | Scope | Initial framework release, public SDKs, plugin contracts, and release acceptance |
 
 Fons is a Go application and plugin framework with a database as the source of authoritative state. The default build is headless. The optional [workspace](f2-workspace.md) adds a TypeScript and React frontend, named stores and persistent execution independently. Fons is developed, accepted and released independently. Talus contributes representative scenarios and may adopt the framework later.
@@ -804,20 +804,20 @@ The initial direction is a Go Host, database-authoritative control state, defaul
 
 ### 16.2 Delivered scope and remaining gates
 
-As of 2026-12-23, the [F1](f1-acceptance.md), [F2a](f2a-acceptance.md) and [F2](f2-acceptance.md) records identify their commits, workloads and platform limits. The latest regression used `9b9991a`. Each result applies to its own build and service configuration.
+The [F1](f1-acceptance.md), [F2a](f2a-acceptance.md), [F2](f2-acceptance.md) and [F3](f3-acceptance.md) records apply to their own builds and service configurations. F3 uses `9b9991a` as the earlier workspace deployment. The default kernel remains independent of the Web, service and maintenance executables.
 
 | Item | Current scope | Remaining gate |
 | --- | --- | --- |
 | Naming and release identifiers | Working name Fons (源) | Verify repository, package scope, and naming use before F4 |
 | Dependencies and OS | Go 1.26.0, Node 24, locked modules and Web builds on Linux and Windows amd64 | Verify minimum OS versions and ARM64 targets with the release lock |
-| Core/SDK licensing | Distribution license undecided | F0 records licensing and dependency fit; do not copy reference code with unclear licensing |
-| Ownership and commit gate | SQLite and PostgreSQL handover, transaction barriers and stale writers exercised | Verify release recovery across all participating stores |
+| Core/SDK licensing | [Locked third-party notices](third-party.md) by build | Maintainers must choose the Fons distribution license and review release packaging |
+| Ownership and commit gate | SQLite and PostgreSQL handover, stale writer rejection and isolated recovery branches | Verify each deployment's writer isolation, service identity and key custody |
 | Invocation and authorization | Entry and nested calls, Wasm grant intersection, task identities and source boundaries exercised | Verify identities and revocations across the release upgrade matrix |
 | Wasm ABI and SDK | [processor/v1](processor-v1.md) frozen for the two tested amd64 targets | Check ABI and guest compatibility on additional targets |
 | Independent UI builds | [Web v1](web-v1.md) locks shared imports and contributions. Native browsers exercised hooks, context, subscriptions, stale pages and rollback | Repeat on the release browser matrix |
-| Sources and consumption | SQL source fencing, same-source effects and inbox, external reconciliation. Redis process tests on Linux | Verify multi-store restoration and expand the native service matrix |
-| Lightweight budgets | Default Go process with SQLite retains both binary digests. Processor and workspace loads measured separately | F3 checks sustained growth, overload and tail variability under controlled load |
-| Release recovery | F2a coordinates SQLite with Wasm artifacts. The workspace supports Web release rollback while preserving records | F3 verifies joint recovery, power interruption and version compatibility across stores |
+| Sources and consumption | SQL fencing, atomic inbox and effects, external reconciliation. Linux Redis process recovery and coordinated snapshots | Test physical failures and additional service configurations |
+| Lightweight budgets | Separate [processor](../tests/f3/processors.json) and [workspace](../tests/f3/budget.json) workloads, unchanged default executable checks | Qualify target hardware, support loads and tail variability |
+| Release recovery | F2a covers SQLite with Wasm artifacts. The [workspace tool](f3-recovery.md) seals a joint recovery set, stages empty targets and rotates authority before activation | Check the release upgrade matrix, cutover and post-cut reconciliation |
 | Formal Talus integration | Early interface validation; formal migration after F4 | Complete and rehearse Section 15 data, authorization, key, protocol, and cutover checklists |
 
 ### 16.3 Maintenance Rules
@@ -836,3 +836,4 @@ As of 2026-12-23, the [F1](f1-acceptance.md), [F2a](f2a-acceptance.md) and [F2](
 | 0.2 | 2026-10-30 | Independent baseline; removed missing references/temporary walkthroughs; refined epoch/commit gate, invocation authorization, cross-source dependencies, and inbox atomicity; split F2; moved risk prototypes earlier; added acceptance matrix and maintenance rules |
 | 0.3 | 2026-10-31 | Separated overall design, architecture constraints, subsystem detailed designs, and acceptance specification; established handoff states, public errors/retries, traceability, lineage/term protection from delayed old source transitions, and design/implementation team responsibilities |
 | 0.4 | 2026-12-23 | Recorded F1 and F2 delivery, independent builds, amd64 evidence and remaining release gates |
+| 0.5 | 2026-12-24 | Added scoped F3 recovery, resource checks and dependency review while retaining four-target release gates |

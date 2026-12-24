@@ -2,7 +2,7 @@
 
 [English](implementation-plan.md) | 简体中文
 
-更新于 2026-12-23，依据[项目设计方案 v0.4](design.zh-CN.md)、[架构约束](architecture-constraints.zh-CN.md)和[详细设计](detailed-design/README.zh-CN.md)。
+更新于 2026-12-24，依据[项目设计方案 v0.5](design.zh-CN.md)、[架构约束](architecture-constraints.zh-CN.md)和[详细设计](detailed-design/README.zh-CN.md)。
 
 默认 [F1 SQLite 业务流程](f1-acceptance.zh-CN.md)保持无界面。[F2a](f2a-processors.zh-CN.md) 提供限定范围的 [processor/v1](processor-v1.zh-CN.md) 执行和[本地协同恢复](f2a-recovery.zh-CN.md)。独立的 [F2 工作区](f2-workspace.zh-CN.md)提供 F2b [Web SDK v1](web-v1.zh-CN.md) 和 F2c 命名源与持久执行。[F2 原生验收](f2-acceptance.zh-CN.md)列出具体组合、失败轮次和验证边界。
 
@@ -68,6 +68,8 @@ F2c 已交付 PostgreSQL 适配与屏障、命名源切换、可重建 Redis 缓
 
 F3 运行 headless 与 Web 独立样例，以及 SQLite+PG+Redis、PG+Redis 组合。按主设计 A01～A12 故障注入，覆盖锁失效、进程中断、未知提交、旧实例回写、制品缺失、迁移失败与联合恢复；在四平台原生环境运行同一依赖锁，并验证稳定运行增长、清理和背压。
 
+当前 amd64 范围在对应 F1、F2 检查后运行 [F3 套件](f3-acceptance.zh-CN.md)。使用新旧真实版本、中断迁移、隔离删除指定所有者数据及外部结果对账验证[离线工具](f3-recovery.zh-CN.md)。原生执行 Linux SIGTERM 和 Windows SCM 用例。分别测量无界面、Wasm 与 Web 负载。保留原预算和失败轮次。Linux 另跑加长负载和等长空闲阶段。
+
 F4 交付 SDK、模板、二进制、可选镜像、升级工具、依赖锁、许可证说明及支持矩阵。全部四目标门槛满足后才能宣称完成既定首版支持；没有证据的能力保持待验证。Talus 的正式迁移在 F4 之后，另行完成数据、权限、密钥、Agent/终端协议与切换演练。
 
 ## 6. 代码边界与验证方式
@@ -76,4 +78,4 @@ F4 交付 SDK、模板、二进制、可选镜像、升级工具、依赖锁、�
 
 纯逻辑采用单元测试；锁、事务、迁移、回执和恢复使用真实数据库；宿主退出、双进程争锁和崩溃窗口使用子进程测试；Wasm 使用实际构建制品，UI 使用真实浏览器集成。每个开发批次只运行与改动相关的检查，阶段验收再运行完整组合。
 
-下一发布阶段为 F3。保留 [F2 验收记录](f2-acceptance.zh-CN.md)和原预算。在声明四平台支持前，完成组合恢复与升级、负载增长与空闲清理、更多故障窗口、依赖许可及暂缓的 ARM64 矩阵。
+后续发布工作包括暂缓结束后的 ARM64 原生验证、物理断电与介质故障演练、部署级兼容和容量验证，以及维护者决定发行许可。[依赖清单](third-party.zh-CN.md)覆盖已锁定组件。保留原四目标发行门槛与历史 [F2 结果](f2-acceptance.zh-CN.md)。

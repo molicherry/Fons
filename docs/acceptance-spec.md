@@ -2,13 +2,13 @@
 
 English | [简体中文](acceptance-spec.zh-CN.md)
 
-See [F1 SQLite](f1-acceptance.md), [F2a processors](f2a-acceptance.md) and [F2 workspace](f2-acceptance.md) for measured cases, failed trials and outstanding variants. This specification also covers the wider release matrix.
+See the [F1](f1-acceptance.md), [F2a](f2a-acceptance.md), [F2](f2-acceptance.md) and [F3](f3-acceptance.md) profiles for test entry points and the scope of each run. This specification retains the full release matrix.
 
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-ACCEPTANCE |
-| Version / date | 0.2 / 2026-12-23 |
-| Status | F1 and F2 have executable amd64 profiles. F3 and F4 require independent qualification. |
+| Version / date | 0.3 / 2026-12-24 |
+| Status | Executable amd64 profiles cover F1–F3. ARM64 and release acceptance require independent qualification. |
 | Responsibilities | The design team specifies experiments, expected results, and evidence; the implementation team provides test entry points; the acceptance team independently reproduces and judges the results |
 
 This document turns [A01–A12 in the main design](design.md#section-14) into test specifications that can be implemented. Requirements come from the [architecture constraints](architecture-constraints.md); field, interface, and state semantics are defined in the [detailed design index](detailed-design/README.md). This document provides neither test programs nor execution results. The existence of a case ID does not mean that its feature is complete. The existing notes-checking CI cannot prove that any framework case in this document passes.
@@ -201,6 +201,8 @@ F3 reruns every promised combination; early single-database prototypes do not re
 | A11-03 Consistent backup | Back up SQLite with uncheckpointed WAL data using a supported process; for multiple sources stop and drain all writers/tasks, freeze source/release/schema/key-id manifests, then back up each source; also test an external writer left running | Single-source restoration includes committed facts; copying only the active db main file must not lose WAL data. Joint backup includes a complete manifest and digests; one failed source leaves the entire set incomplete. An external writer without a compatible snapshot prevents a consistent-recovery-point claim |
 | A11-04 Recovery and mismatch | Restore a full combination in an isolated directory; separately omit an artifact, key version, or additional-source snapshot, or alter a digest; after correct restoration replay an old-epoch write and reconcile unknown external operations | Mismatched combinations stay unready without implicit reset or same-name replacement. A complete combination first validates read-only, then acquires ownership and creates an epoch different from the backup's; each source meets fencing/maintenance prerequisites before resumption. Pending external operations are checked against actual targets; restoring the primary cannot move external facts backward |
 
+For the [workspace profile](f3-recovery.md) use the exact foreground or Windows service executable, an independently supplied key version and pin, separate SQL targets and a new root. Validate the actual recovery CLI with the previous F2 binary. Require blocked startup at every incomplete stage, fresh authority and no inherited counter grant. Check old result lookup, rejection of new work with expired authority, historical event floors and external evidence under the original sending key. Purge is limited to an explicit owner on an isolated copy after checking dependencies. Reject mismatched programs and preserve the source for rollback before traffic reopens.
+
 ## 14. A12: Four Platforms and Resources
 
 | Case | Prerequisites, steps, and fault points | Allowed results and required state checks |
@@ -211,6 +213,8 @@ F3 reruns every promised combination; early single-database prototypes do not re
 | A12-04 Growth and cleanup | For a fixed duration, run create/invoke/disable cycles and task/event/receipt traffic; advance the controlled retention clock and trigger cleanup, then run an idle period of the same length | Configured capacity/retention bounds resource use. Pools/instances/listeners/file handles do not grow monotonically without bounds across cycles. Cleanup preserves valid idempotency and compatibility windows. Record totals before/after cleanup and growth slopes; unspecified long-run duration or allowed growth rate leaves the result blocked |
 
 The reproducible starting inputs are valid payloads of 1 KiB, 64 KiB, and 1 MiB; chain lengths 1 and 3; concurrency 1, 8, and 32; and 10,000 initial records. Run native Go, Wasm, headless/Web, and declared source combinations separately. Inputs exceeding the approved per-request limit are rejection tests and need not enter successful-throughput statistics. Warmup, measurement duration, repetition count, hardware, maximum RSS, latency percentiles, cancellation/reclamation time, disk growth, and cleanup thresholds must be recorded in a versioned budget configuration before formal runs. These loads are not unconfirmed product-performance promises.
+
+The [amd64 workspace budget](../tests/f3/budget.json) fixes queue limits, cancellation deadlines, 180 s active and idle phases and 1,800 s extended Linux phases. Test admission, cleanup and shutdown independently. The [processor workload](../tests/f3/processors.json) uses the original F1 latency bounds at 1 and 8 clients. At 32, count only explicitly allowed overload replies as expected rejections. Report them separately, require progress in every wave and verify no side effects before one same-intent retry. Inspect real process resources and reactivation under repeated disable and enable cycles. Recheck idle slopes from the recorded samples. A failed round fails the run. An independent repeat keeps the original limits and failed evidence.
 
 ## 15. F0 Risk-Experiment Deliverables
 
@@ -229,7 +233,7 @@ This version specifies behavioral assertions and fault ordering, but does not es
 
 | Open input | Effect and closure condition |
 | --- | --- |
-| Executable coverage | Follow the F1, F2a and F2 acceptance records at the top. Remaining F3 combinations require their own test entry points and reports. |
+| Executable coverage | Use the named amd64 profiles. Record independent native results for the remaining OS, CPU and service combinations. |
 | Exact dependencies, database/browser versions, and minimum OS | Blocks reproducible environments and final support claims. F0 supplies candidates; F3/F4 rerun locked combinations |
 | Extension compatibility | [processor/v1](processor-v1.md) and [Web SDK v1](web-v1.md) are frozen for the named profiles. Other runtimes and public SDK distribution remain open. |
 | Numeric budgets, retention/compatibility windows, and external-policy invalidation window | Blocks relevant performance, cleanup, over-limit, and revocation-window decisions. Set and version them against target workloads before execution |

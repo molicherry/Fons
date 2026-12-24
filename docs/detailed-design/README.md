@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Version 0.3, updated 2026-12-23. Evidence is split across [F1 SQLite](../f1-acceptance.md), [F2a processors](../f2a-acceptance.md) and the [F2 workspace](../f2-acceptance.md). Each profile records its support boundary.
+Version 0.4, updated 2026-12-24. See [F1 SQLite](../f1-acceptance.md), [F2a processors](../f2a-acceptance.md), the [F2 workspace](../f2-acceptance.md) and [F3 maintenance and resources](../f3-acceptance.md) for each profile's boundary.
 
 This index separates the design targets for the first release from the implementation and compatibility decisions below. It links the behavior expected at each module boundary to the corresponding acceptance cases.
 
@@ -10,7 +10,7 @@ This index separates the design targets for the first release from the implement
 
 The main design and engineering rules establish the direction. Use this directory, architecture constraints and acceptance specification for fields, timing, failure behavior and evaluation criteria.
 
-The amd64 reference applications verify selected core, Wasm, Web and data flows. The public Go SDK, complete coordinated recovery, licensing and the full platform matrix remain open. The acceptance specification defines test expectations independently of observed outcomes.
+The amd64 reference applications exercise selected core, Wasm, Web, data and recovery flows. The public Go SDK, distribution license and full platform matrix remain open. The acceptance specification defines expected outcomes independently of measurements.
 
 | Order | Document | Sole responsibility |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ The table lists the original inputs. The evidence below resolves only the named 
 | O08 | Auxiliary-source fencing, Redis fact durability, recovery-combination feasibility | Implementers return A09/A10/A11 evidence; sources without barriers use maintenance-window takeover | Automatic takeover, Redis fact storage, corresponding recovery claims |
 | O09 | Complete coordinated restore, four-target durable file publication, key recovery | Implementers/testers run A07/A11/A12; architecture owner reviews mismatch/rollback boundaries | F3/F4 completion and release/recovery support claims |
 
-For O03, O05, O06, O07 and O08, the [F2 workspace evidence](../f2-acceptance.md) covers PostgreSQL 17.12 fencing, a locked React 19.3.1 runtime, independent TS builds, indexed queue fixtures and real task/event recovery. [Web SDK v1](../web-v1.md) records the scoped freeze. Redis 8.0.2 standalone cache and maintenance-only facts have Linux process-level evidence. The [budget](../../tests/f2/budget.json) covers a bounded workload. Endurance, power loss, general data-format upgrades and cross-store restore still need F3.
+For O03, O05, O06, O07 and O08, the [F2 workspace](../f2-acceptance.md) covers PostgreSQL 17.12 fencing, the [Web SDK v1](../web-v1.md) lock, independent builds, real task and event recovery and Linux Redis 8.0.2 processes. The [F3 checks](../f3-acceptance.md) extend O06, O08 and O09 with [coordinated recovery](../f3-recovery.md), previous-version rollback, service stop, overload, retention and growth budgets. The [third-party inventory](../third-party.md) supplies the dependency portion of O02. Remaining gaps include the project license, native ARM64, physical power loss, deployment key custody and general data-format upgrades.
 
 F0 now has [executable prototype entries and case-level evidence collection](../f0-prototypes.md). The Go/PG/Wasm/browser results address selected Linux candidate combinations; the prototype record does not close these items wholesale. Native Windows arm64, minimum-version qualification, the distribution-license decision, and formal SDK/platform acceptance remain open.
 

@@ -8,6 +8,7 @@ Fons 是使用 Go 开发的应用与插件框架，数据库保存权威状态�
 
 - `fons_wasm` 增加有序 Go/WASI 处理器、限定范围的授权和本地协同备份回退。
 - 独立的 `cmd/fons-workspace` 通过 `fons_web` 提供独立 React 插件，通过 `fons_data` 提供 PostgreSQL、命名数据源、事件、持久任务和可选 Redis。两个标签可单选或合用。
+- `cmd/fons-recovery` 负责工作区离线协同恢复，`cmd/fons-service` 支持在 Windows SCM 下运行可选工作区，两者均独立于默认构建。
 - 分别管理持久配置与实际运行状态，明确事务、授权、生命周期和故障恢复边界。
 - 首版目标为单 Application、单 Host，面向 Linux/Windows 的 amd64 与 arm64。
 
@@ -21,11 +22,12 @@ Fons 是使用 Go 开发的应用与插件框架，数据库保存权威状态�
 - [F1 无界面应用](f1-headless.zh-CN.md)：当前 SQLite 应用的构建、初始化、调用、恢复和验证。
 - [F2a 可选处理器](f2a-processors.zh-CN.md)介绍版本固定、排序与授权。[备份和回退手册](f2a-recovery.zh-CN.md)介绍数据库与插件制品的协同恢复和升级。另见[原生验收结果](f2a-acceptance.zh-CN.md)。
 - 按 [F2 工作区指南](f2-workspace.zh-CN.md)运行 Web 和数据服务，安装两个插件并演练恢复。[F2 验收报告](f2-acceptance.zh-CN.md)收录 Linux 与 Windows 证据。
+- [工作区恢复](f3-recovery.zh-CN.md)涵盖联合备份、隔离升级和回退。[F3 验收](f3-acceptance.zh-CN.md)说明原生检查和资源预算。依赖锁定情况见[第三方清单](third-party.zh-CN.md)。
 - [F0 原型执行](f0-prototypes.zh-CN.md)：一次性实验、用例覆盖、复现命令与原生平台阻塞。
 - [工程开发与决策记录规范](development.zh-CN.md)：人类维护者与不同 coding harness 共用的开发规则、笔记状态及验证边界。
 - [贡献指南](CONTRIBUTING.zh-CN.md)：开发入口、提交要求和统一检查命令。
 
-[F1 验收记录](f1-acceptance.zh-CN.md)说明默认组合。可选工作区使用独立数据布局。Redis 8.0.2 在 Linux 上单独验证。多存储协同恢复、耐久测试与四平台发行矩阵仍属 F3。一次性 F0 实验保留在 `prototypes/f0`。Talus 正式迁移安排在框架发布后。
+[F1 记录](f1-acceptance.zh-CN.md)覆盖默认组合。处理器 Host 和可选工作区各有独立的数据布局及恢复工具。Redis 8.0.2 进程验收覆盖 Linux。ARM64、物理断电与正式发行验收仍待完成。一次性 F0 实验位于 `prototypes/f0`。正式 Talus 迁移在发行后进行。
 
 Fons、`fons` 和 `@fons/web` 是暂定名称。分发许可和正式支持矩阵尚未确定。
 

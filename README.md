@@ -8,6 +8,7 @@ Fons is a Go application and plugin framework. A database holds authoritative st
 
 - The `fons_wasm` tag adds ordered Go/WASI processors, scoped grants and coordinated local backup and rollback.
 - The separate `cmd/fons-workspace` accepts `fons_web` for independent React plugins and `fons_data` for PostgreSQL, named sources, events, durable tasks and optional Redis. Choose either tag or both.
+- `cmd/fons-recovery` coordinates offline workspace recovery. `cmd/fons-service` runs the optional workspace under Windows SCM. Neither is part of the default build.
 - Separate persistent configuration and observed runtime state, with explicit transaction, authorization, lifecycle, and recovery boundaries.
 - An initial target of one Application and one Host on Linux/Windows, amd64 and arm64.
 
@@ -21,11 +22,12 @@ Fons is a Go application and plugin framework. A database holds authoritative st
 - [F1 headless application](docs/f1-headless.md): build, initialize, invoke, recover and verify the current SQLite application.
 - The [F2a processor guide](docs/f2a-processors.md) covers release pinning, ordering and grants. The [recovery guide](docs/f2a-recovery.md) explains coordinated backups, upgrades and rollback. See the [native acceptance results](docs/f2a-acceptance.md).
 - Use the [F2 workspace guide](docs/f2-workspace.md) to run Web and data services, install two plugins and exercise recovery. The [F2 acceptance report](docs/f2-acceptance.md) includes Linux and Windows evidence.
+- [Workspace recovery](docs/f3-recovery.md) covers joint backups, isolated upgrades and rollback. [F3 acceptance](docs/f3-acceptance.md) explains native verification and resource budgets. See the [third-party inventory](docs/third-party.md) for locked dependencies.
 - [F0 prototype execution](docs/f0-prototypes.md): disposable experiments, case coverage, reproduction, and native-platform blockers.
 - [Engineering and decision-note rules](docs/development.md): common rules, note states, and verification boundaries for all contributors.
 - [Contributing](docs/CONTRIBUTING.md): entry points, submission requirements, and checks.
 
-The [F1 acceptance record](docs/f1-acceptance.md) describes the default profile. The optional workspace has its own data layout. Redis 8.0.2 was tested separately on Linux. Coordinated multi-store recovery, endurance testing and the four-target release matrix remain F3 work. The disposable F0 experiments remain under `prototypes/f0`. Formal Talus migration follows release.
+The [F1 record](docs/f1-acceptance.md) covers the default profile. The processor Host and the optional workspace use separate data layouts and recovery tools. Redis 8.0.2 process checks cover Linux. ARM64, physical power interruption and release qualification remain open. The disposable F0 experiments are under `prototypes/f0`. Formal Talus migration follows release.
 
 Fons, `fons` and `@fons/web` are working names. The distribution license and formal support matrix remain undecided.
 

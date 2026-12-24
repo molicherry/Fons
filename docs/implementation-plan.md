@@ -2,7 +2,7 @@
 
 English | [简体中文](implementation-plan.zh-CN.md)
 
-Updated 2026-12-23. Based on the [project design v0.4](design.md), [architecture constraints](architecture-constraints.md), and [detailed design](detailed-design/README.md).
+Updated 2026-12-24. Based on the [project design v0.5](design.md), [architecture constraints](architecture-constraints.md) and [detailed design](detailed-design/README.md).
 
 The default [F1 SQLite flow](f1-acceptance.md) stays headless. [F2a](f2a-processors.md) provides scoped [processor/v1](processor-v1.md) execution and [coordinated local recovery](f2a-recovery.md). The separate [F2 workspace](f2-workspace.md) provides F2b [Web SDK v1](web-v1.md) and F2c named sources and durable execution. See [native F2 acceptance](f2-acceptance.md) for exact combinations, failed trials and tested limits.
 
@@ -68,6 +68,8 @@ F2c delivers PostgreSQL adaptation and fencing, named source switching, disposab
 
 F3 runs independent headless/Web examples and the SQLite+PG+Redis and PG+Redis combinations. Inject faults from A01–A12, covering lock loss, process interruption, unknown commits, old-instance writes, missing artifacts, failed migrations, and coordinated recovery. Run one dependency lock in native environments on all four platforms and verify growth during stable operation, cleanup, and backpressure.
 
+For the current amd64 scope, run the [F3 suites](f3-acceptance.md) after the corresponding F1 and F2 checks. Verify the [offline tool](f3-recovery.md) with actual prior and current releases, interrupted migrations, isolated owner removal and external reconciliation. Run native Linux SIGTERM and Windows SCM cases. Measure headless, Wasm and Web loads separately. Preserve the original budgets and failed runs. Linux also runs extended workload and idle phases.
+
 F4 delivers SDKs, templates, binaries, optional images, upgrade tools, dependency locks, license information, and support matrices. Completion of first-release support may be claimed only after every gate for all four targets passes. Capabilities without evidence remain unverified. Formal Talus migration follows F4 and separately completes data, authorization, key, Agent/terminal-protocol, and cutover drills.
 
 ## 6. Code Boundaries and Verification Methods
@@ -76,4 +78,4 @@ Build code incrementally along the main design's `cmd/fons`, `core`, `control`, 
 
 Use unit tests for pure logic, real databases for locks/transactions/migrations/receipts/recovery, subprocess tests for Host exit/two-process lock contention/crash windows, actual built artifacts for Wasm, and real-browser integration for UI. Run checks relevant to each batch; run complete combinations at stage acceptance.
 
-The next release gate is F3. Preserve the [F2 acceptance records](f2-acceptance.md) and budgets. Exercise combined recovery and upgrades, workload growth and idle cleanup, additional fault windows, dependency licensing, and the deferred ARM64 matrix before any four-target support claim.
+Remaining release work includes native ARM64 after the current deferral, physical power and media fault drills, deployment-specific compatibility and sizing, and the maintainer's distribution license decision. The [dependency inventory](third-party.md) covers locked components. Keep the original four-target release gate and the historical [F2 results](f2-acceptance.md).
