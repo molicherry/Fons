@@ -47,6 +47,14 @@ func exitCode(err error) uint32 {
 			return 23
 		case "workspace.listen", "workspace.loopback":
 			return 24
+		case "plugin.private-directory", "plugin.integrity-failed", "plugin.artifact-missing":
+			return 25
+		case "module.inventory-mismatch", "module.release-mismatch", "control.schema", "binding.inventory-mismatch", "window.inventory", "window.retry-window-mismatch":
+			return 26
+		case "event.subscription", "event.replay-unavailable", "event.retiring":
+			return 27
+		case "workspace.route", "workspace.commit", "source.commit", "source.tuple", "source.epoch":
+			return 28
 		case "shutdown.timeout":
 			return 30
 		case "shutdown.unconfirmed":

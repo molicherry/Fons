@@ -289,6 +289,7 @@ def main():
                     stop=read(out/'scm.json')
                     check(stop['controller']=='SCM' and stop['passed'] and stop['account']=='LocalService'
                           and not stop['overlap'] and stop['busy_sqlite'] and
+                          stop['service_owned'] and stop['other_account_denied'] and
                           stop['pinned_shell'] and stop['incomplete_http_request'] and
                           stop['listener_released'] and stop['lock_released'] and
                           stop['event_effects']==stop['task_effects']==1 and

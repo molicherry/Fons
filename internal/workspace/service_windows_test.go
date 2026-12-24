@@ -8,12 +8,14 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"flag"
 	"io"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,10 +25,102 @@ import (
 
 	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/local"
+	"fons.dev/fons/internal/plugin/artifact"
 	"fons.dev/fons/internal/storage/sqlite"
 )
 
+// Test-only controller counterpart. SCM starts this copy of the test
+// binary as the actual deployment identity. Only it may publish or read
+// the protected artifact directory. It retains no open Host while idle.
+type scmSetup struct {
+	t        *testing.T
+	dir, pin string
+}
+
+func (f scmSetup) Execute(_ []string, requests <-chan svc.ChangeRequest, changes chan<- svc.Status) (bool, uint32) {
+	changes <- svc.Status{State: svc.StartPending, WaitHint: 15000, CheckPoint: 1}
+	user, e := windows.GetCurrentProcessToken().GetTokenUser()
+	if e != nil || !user.User.Sid.IsWellKnown(windows.WinLocalServiceSid) {
+		return true, 51
+	}
+	root := filepath.Join(f.dir, "state")
+	private := filepath.Join(root, "web")
+	if _, e = os.Lstat(private); !errors.Is(e, os.ErrNotExist) {
+		return true, 52
+	}
+	defer os.RemoveAll(private)
+	ctx := f.t.Context()
+	cfg, e := Init(ctx, root, Config{App: "service", Driver: "sqlite", Tasks: true, Events: true, RuntimeDir: filepath.Join(f.dir, "shell"), RuntimePin: f.pin})
+	if e != nil {
+		return true, 53
+	}
+	var task args
+	if !f.t.Run("seed", func(t *testing.T) {
+		h, e := open(t.Context(), root, cfg, false, "127.0.0.1:0")
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer h.close()
+		o := operator{t, h}
+		o.call("task.grant", args{"expected_revision": "1", "expires_at_ms": decimal(time.Now().Add(time.Hour).UnixMilli())})
+		task = o.call("task.submit", args{"idempotency_key": "one"})
+		o.save("doc", "0", "before")
+	}) {
+		return true, 54
+	}
+	running := svc.Status{State: svc.Running, Accepts: svc.AcceptStop | svc.AcceptShutdown}
+	changes <- running
+	timer := time.NewTimer(2 * time.Minute)
+	defer timer.Stop()
+	for {
+		select {
+		case <-timer.C:
+			return true, 55
+		case req, ok := <-requests:
+			if !ok {
+				return true, 56
+			}
+			if req.Cmd == svc.Interrogate {
+				changes <- running
+			}
+			if req.Cmd != svc.Stop && req.Cmd != svc.Shutdown {
+				continue
+			}
+			changes <- svc.Status{State: svc.StopPending, WaitHint: 10000, CheckPoint: 1}
+			if !f.t.Run("readback", func(t *testing.T) {
+				h, e := open(t.Context(), root, cfg, false, "127.0.0.1:0")
+				if e != nil {
+					t.Fatal(e)
+				}
+				defer h.close()
+				fresh := operator{t, h}
+				status := fresh.call("execution.status", args{})
+				if fresh.call("task.get", task)["state"] != "succeeded" || status["task_effects"] != "1" || status["event_effects"] != "1" {
+					t.Fatal("state after SCM restart")
+				}
+			}) {
+				return true, 57
+			}
+			return false, 0
+		}
+	}
+}
+
 func TestNativeSCM(t *testing.T) {
+	if params := flag.Args(); len(params) == 3 && params[0] == "fixture" {
+		exe, e := os.Executable()
+		if e != nil {
+			t.Fatal(e)
+		}
+		dir := filepath.Dir(exe)
+		if filepath.Base(exe) != "setup.exe" || !strings.HasPrefix(filepath.Base(dir), "FonsTest-") || !artifact.IsRelease(params[2]) {
+			t.Fatal("invalid test fixture")
+		}
+		if e = svc.Run(params[1], scmSetup{t, dir, params[2]}); e != nil {
+			t.Fatal(e)
+		}
+		return
+	}
 	binary := os.Getenv("FONS_F3_SERVICE")
 	if binary == "" {
 		t.Skip("requires opt-in temporary SCM service on an isolated Windows host")
@@ -63,38 +157,58 @@ func TestNativeSCM(t *testing.T) {
 	}
 	root := filepath.Join(dir, "state")
 	shell := readBuild(t, "web")
-	cfg, e := Init(ctx, root, Config{App: "service", Driver: "sqlite", Tasks: true, Events: true, RuntimeDir: shell.Path, RuntimePin: shell.Release})
+	setupExe := filepath.Join(dir, "setup.exe")
+	self, e := os.Executable()
 	if e != nil {
 		t.Fatal(e)
 	}
-	h, e := open(ctx, root, cfg, false, "127.0.0.1:0")
+	if e = os.WriteFile(setupExe, fileBytes(t, self), 0700); e != nil {
+		t.Fatal(e)
+	}
+	if e = os.CopyFS(filepath.Join(dir, "shell"), os.DirFS(shell.Path)); e != nil {
+		t.Fatal(e)
+	}
+	if e = os.Mkdir(root, 0700); e != nil {
+		t.Fatal(e)
+	}
+	// Pre-create only the sidecar to let the controller check the real
+	// instance lock independently. This does not create a database.
+	g, e := local.Acquire(Location(root))
 	if e != nil {
 		t.Fatal(e)
 	}
-	address := h.web.listener.Addr().String()
-	o := operator{t, h}
-	o.call("task.grant", args{"expected_revision": "1", "expires_at_ms": decimal(time.Now().Add(time.Hour).UnixMilli())})
-	task := o.call("task.submit", args{"idempotency_key": "one"})
-	o.save("doc", "0", "before")
-	h.close()
+	if e = g.Close(); e != nil {
+		t.Fatal(e)
+	}
+	listen, e := net.Listen("tcp4", "127.0.0.1:0")
+	if e != nil {
+		t.Fatal(e)
+	}
+	address := listen.Addr().String()
+	if e = listen.Close(); e != nil {
+		t.Fatal(e)
+	}
 	m, e := mgr.Connect()
 	if e != nil {
 		t.Fatal(e)
 	}
 	defer m.Disconnect()
-	name := "FonsTest-" + core.Identity()
-	// A private service SID gets access only to the throw-away state.
-	installed, e := m.CreateService(name, exe, mgr.Config{
-		StartType: mgr.StartManual, ErrorControl: mgr.ErrorNormal, ServiceStartName: `NT AUTHORITY\LocalService`,
-		SidType: windows.SERVICE_SID_TYPE_UNRESTRICTED,
-	}, "-name", name, "-root", root, "-listen", address)
-	if e != nil {
-		t.Fatal("temporary service registration", e)
+	register := func(name, path string, argv ...string) *mgr.Service {
+		t.Helper()
+		installed, e := m.CreateService(name, path, mgr.Config{
+			StartType: mgr.StartManual, ErrorControl: mgr.ErrorNormal, ServiceStartName: `NT AUTHORITY\LocalService`,
+			SidType: windows.SERVICE_SID_TYPE_UNRESTRICTED,
+		}, argv...)
+		if e != nil {
+			t.Fatal("temporary service registration", e)
+		}
+		return installed
 	}
-	defer func() {
+	removeService := func(installed *mgr.Service) {
+		t.Helper()
 		if st, e := installed.Query(); e == nil && st.State != svc.Stopped {
 			_, _ = installed.Control(svc.Stop)
-			deadline := time.Now().Add(10 * time.Second)
+			deadline := time.Now().Add(12 * time.Second)
 			for time.Now().Before(deadline) {
 				st, e = installed.Query()
 				if e != nil || st.State == svc.Stopped {
@@ -104,23 +218,29 @@ func TestNativeSCM(t *testing.T) {
 			}
 		}
 		if e := installed.Delete(); e != nil {
-			t.Error("temporary service removal", e)
+			t.Error("service removal", e)
 		}
 		if e := installed.Close(); e != nil {
 			t.Error(e)
 		}
-	}()
-	sid, _, _, e := windows.LookupSID("", `NT SERVICE\`+name)
-	if e != nil {
-		t.Fatal("service SID", e)
 	}
-	principal := "*" + sid.String()
-	acl(dir, "/grant", principal+":(OI)(CI)(RX)")
-	acl(exe, "/grant", principal+":(RX)")
-	acl(root, "/grant", principal+":(OI)(CI)(M)", "/T")
-	// The instance sidecar deliberately does not inherit the root DACL.
-	acl(Location(root)+".lock", "/grant", principal+":(M)")
-	wait := func(want svc.State, limit time.Duration) {
+	name := "FonsTest-" + core.Identity()
+	setupName := name + "-setup"
+	setup := register(setupName, setupExe, "-test.run=^TestNativeSCM$", "fixture", setupName, shell.Release)
+	defer removeService(setup)
+	installed := register(name, exe, "-name", name, "-root", root, "-listen", address)
+	defer removeService(installed)
+	for _, id := range []string{name, setupName} {
+		sid, _, _, e := windows.LookupSID("", `NT SERVICE\`+id)
+		if e != nil {
+			t.Fatal("service SID", e)
+		}
+		principal := "*" + sid.String()
+		acl(dir, "/grant", principal+":(OI)(CI)(RX)")
+		acl(root, "/grant", principal+":(OI)(CI)(M)")
+		acl(Location(root)+".lock", "/grant", principal+":(M)")
+	}
+	wait := func(installed *mgr.Service, want svc.State, limit time.Duration) {
 		t.Helper()
 		end := time.Now().Add(limit)
 		for time.Now().Before(end) {
@@ -138,6 +258,13 @@ func TestNativeSCM(t *testing.T) {
 		}
 		t.Fatal("SCM transition deadline", want)
 	}
+	if e = setup.Start(); e != nil {
+		t.Fatal(e)
+	}
+	wait(setup, svc.Running, 20*time.Second)
+	if _, e = artifact.LoadFlat(ctx, filepath.Join(root, "web"), shell.Release); e == nil {
+		t.Fatal("controller could load private service artifacts")
+	}
 	url := sqlite.FileURL(Location(root))
 	db, e := sql.Open("sqlite", url.String())
 	if e != nil {
@@ -150,7 +277,7 @@ func TestNativeSCM(t *testing.T) {
 		if e = installed.Start(); e != nil {
 			t.Fatal(e)
 		}
-		wait(svc.Running, 20*time.Second)
+		wait(installed, svc.Running, 20*time.Second)
 		if g, e := local.Acquire(Location(root)); !errors.Is(e, local.ErrLocked) {
 			if g != nil {
 				g.Close()
@@ -218,7 +345,7 @@ func TestNativeSCM(t *testing.T) {
 				t.Fatal(e)
 			}
 		}
-		wait(svc.Stopped, 5*time.Second)
+		wait(installed, svc.Stopped, 5*time.Second)
 		elapsed := time.Since(started).Milliseconds()
 		if elapsed > 5000 {
 			t.Fatal("SCM stop exceeded budget", elapsed)
@@ -249,12 +376,11 @@ func TestNativeSCM(t *testing.T) {
 	if e = db.Close(); e != nil {
 		t.Fatal(e)
 	}
-	fresh, stop := start(t, root, cfg)
-	if fresh.call("task.get", task)["state"] != "succeeded" || fresh.call("execution.status", args{})["task_effects"] != "1" || fresh.call("execution.status", args{})["event_effects"] != "1" {
-		t.Fatal("state after SCM restart")
+	if _, e = setup.Control(svc.Stop); e != nil {
+		t.Fatal(e)
 	}
-	stop()
-	report, e := json.MarshalIndent(args{"passed": true, "controller": "SCM", "account": "LocalService", "stops_ms": durations, "busy_sqlite": true, "overlap": false, "pinned_shell": true, "incomplete_http_request": true, "listener_released": true, "lock_released": true, "task_effects": 1, "event_effects": 1}, "", "  ")
+	wait(setup, svc.Stopped, 15*time.Second)
+	report, e := json.MarshalIndent(args{"passed": true, "controller": "SCM", "account": "LocalService", "stops_ms": durations, "busy_sqlite": true, "overlap": false, "pinned_shell": true, "service_owned": true, "other_account_denied": true, "incomplete_http_request": true, "listener_released": true, "lock_released": true, "task_effects": 1, "event_effects": 1}, "", "  ")
 	if e != nil {
 		t.Fatal(e)
 	}
