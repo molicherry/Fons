@@ -23,3 +23,5 @@ The Linux amd64 [cluster test](../../../../internal/workspace/recovery_cluster_l
 ## Consequences
 
 This covers server process failure on a local filesystem. It cannot verify hardware power loss, remote replication or promotion of a standby. The test must never accept an external data directory, process ID or database endpoint.
+
+The first standalone run on `601323e` stopped before reaching a checkpoint. On Debian the Redis 8.0.2 server entry is a symbolic link to a program whose mode depends on its invocation name. Resolving the last path component made the program request an RDB input file. Keep the configured absolute invocation path and hash its contents. Both the version check and the private test process must use this path. The corrected driver using the same binary completed two full runs, with no change to the server settings or crash assertions.

@@ -304,10 +304,22 @@ def diagnostics(folder, test_rejections):
         print('Rejected', rejected, 'altered diagnostics')
 
 
-def review(folder, test_rejections=False):
+def review_scope(index, linux_diagnostics):
+    if linux_diagnostics:
+        check(index['schema'] == 'fons.f3-linux-diagnostics/v1' and
+              index.get('verdict') == 'incomplete' and index.get('pending') == ['windows/amd64'] and
+              set(index['targets']) == {'linux'}, 'expected incomplete Linux diagnostics')
+        return ('linux',)
+    check(index['schema'] == 'fons.f3-evidence/v1' and not index.get('pending') and
+          set(index['targets']) == {'linux', 'windows'}, 'both native platforms required')
+    return ('linux', 'windows')
+
+
+def review(folder, test_rejections=False, linux_diagnostics=False):
     index = read(folder/'index.json')
-    check(index['schema'] == 'fons.f3-evidence/v1' and not any(
-          p.is_symlink() for p in folder.rglob('*')), 'invalid evidence directory')
+    systems = review_scope(index, linux_diagnostics)
+    check(not linux_diagnostics or not (folder/'windows').exists(), 'unexpected candidate Windows reports')
+    check(not any(p.is_symlink() for p in folder.rglob('*')), 'invalid evidence directory')
     files = {p.relative_to(folder).as_posix():sha(p) for p in folder.rglob('*') if
              p.is_file() and p != folder/'index.json'}
     check(files == index['sha256'], 'changed file inventory')
@@ -316,17 +328,28 @@ def review(folder, test_rejections=False):
     check(read(folder/'sources.json') == inputs == F2['source_index']() and
           read(folder/'processor-sources.json') == LOAD['F2A']['source_index'](),
           'use the measured code revision for review')
-    pins = [platform(folder/system, commit, original, inputs) for system in ('linux','windows')]
-    check(pins[0] == pins[1], 'guest pins differ')
+    pins = [platform(folder/system, commit, original, inputs) for system in systems]
+    if not linux_diagnostics:
+        check(pins[0] == pins[1], 'guest pins differ')
     diagnostics(folder, test_rejections)
     if test_rejections:
         negative_checks(folder/'linux', inputs)
-    print('Rechecked', len(files), 'files for', commit, 'on linux/amd64 and windows/amd64')
+        try:
+            review_scope(index, not linux_diagnostics)
+        except ValueError:
+            print('Rejected the wrong evidence scope')
+        else:
+            raise AssertionError('mixed native and diagnostic evidence')
+    status = ('on linux/amd64 only. INCOMPLETE. Windows amd64 native results missing.'
+              if linux_diagnostics else 'on linux/amd64 and windows/amd64')
+    print('Rechecked', len(files), 'files for', commit, status)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path, help='F3 evidence directory with index.json')
     parser.add_argument('--test-rejections', action='store_true', help='also reject altered copies in memory')
+    parser.add_argument('--linux-diagnostics', action='store_true',
+                        help='check a separate incomplete Linux index. Cannot certify both platforms.')
     args = parser.parse_args()
-    review(args.folder.resolve(), args.test_rejections)
+    review(args.folder.resolve(), args.test_rejections, args.linux_diagnostics)

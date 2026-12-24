@@ -28,9 +28,13 @@ def main():
     dest, host = args.out.resolve(), args.host.resolve(strict=True)
     require(platform.system() == "Linux" and platform.machine() == "x86_64" and os.geteuid() != 0
             and not dest.is_relative_to(ROOT) and not dest.exists(), "expected Linux amd64, a non-root account and a new external file")
-    os.chdir(ROOT)
     pg = Path(os.environ["FONS_TEST_POSTGRES_BIN"]).resolve(strict=True)
-    redis = Path(os.environ["FONS_TEST_REDIS_SERVER"]).resolve(strict=True)
+    # Debian can use a single executable for redis-server and redis-check-rdb.
+    # The executable selects its mode from argv[0]. Hash the bytes through
+    # the link but keep the server name for both --version and the fixture.
+    redis = Path(os.environ["FONS_TEST_REDIS_SERVER"]).absolute()
+    require(redis.is_file() and os.access(redis, os.X_OK), "expected an executable Redis server")
+    os.chdir(ROOT)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("FONS_", "PG"))}
     env.update(GOMAXPROCS="4", GOTOOLCHAIN="local", FONS_F2_ACCEPT="1", FONS_F3_HOST=str(host),
                FONS_TEST_POSTGRES_BIN=str(pg), FONS_TEST_REDIS_SERVER=str(redis))
@@ -53,6 +57,8 @@ def main():
     events = [json.loads(line) for line in run.stdout.splitlines()]
     if run.returncode:
         for event in events:
+            if "redis-server failed" in event.get("Output", ""):
+                print("Check that FONS_TEST_REDIS_SERVER invokes the server with its original name")
             if event["Action"] == "fail":
                 print("Failed", event.get("Test", event.get("Package")))
         raise SystemExit(run.returncode)
