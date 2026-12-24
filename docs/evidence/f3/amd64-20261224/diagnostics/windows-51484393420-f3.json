@@ -1,0 +1,190 @@
+{
+  "arch": "amd64",
+  "backup_contract_sha256": "104b4ab868ceffcf0768e334441eec72ca3ecebb53382de26d389351c2461275",
+  "binaries": {
+    "default": {
+      "bytes": 7785472,
+      "dependencies": 168,
+      "packages_sha256": "8388ecc6de01e20f74b4972635fb662989c4e29f127e9b611ed96b541e1e58c4",
+      "sha256": "3fc9af6c4888b55bf0a4b4a2bc66c19ff6f6b316a36dccefb3a22311e7135edc"
+    },
+    "full": {
+      "bytes": 18942464,
+      "sha256": "a350d182b64a082e1089e03f75617cbfaf07faf3da3ed2a26ecc339d7f611c55"
+    },
+    "previous": {
+      "bytes": 18901504,
+      "sha256": "f2006614b5512a6816bc70fb8ba807f4bfb1f7b6675397ab0382e563e1db6844"
+    },
+    "recovery": {
+      "bytes": 17584640,
+      "sha256": "523199510ac1f0e2e16e778f92d481f14f1c5fc2978e8213cd12600d15cddab3"
+    },
+    "service": {
+      "bytes": 17383424,
+      "sha256": "703d1995540d6ab4aaa3e20e3a12be3059fd5fb4872202d6263cbd8a8508b035"
+    }
+  },
+  "budget_sha256": "3212d57ffb4c0b14682f3a5d0902b08ae9203367a558bab0533e67a3d77cf552",
+  "commands": [
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data",
+        "-o",
+        "<temporary>/previous.exe",
+        "./cmd/fons-workspace"
+      ],
+      "cwd": "previous",
+      "exit_code": 0,
+      "name": "build-previous",
+      "seconds": 3.562,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data",
+        "-o",
+        "<temporary>/full.exe",
+        "./cmd/fons-workspace"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "build-full",
+      "seconds": 1.078,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data,fons_recovery",
+        "-o",
+        "<temporary>/recovery.exe",
+        "./cmd/fons-recovery"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "build-recovery",
+      "seconds": 4.828,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_data,fons_service",
+        "-o",
+        "<temporary>/service.exe",
+        "./cmd/fons-service"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "build-service",
+      "seconds": 1.078,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "vet",
+        "-tags",
+        "fons_web,fons_data,fons_recovery,fons_service",
+        "./..."
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "vet",
+      "seconds": 16.25,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "test",
+        "-p",
+        "1",
+        "-json",
+        "-count=1",
+        "-tags",
+        "fons_web,fons_data,fons_recovery",
+        "-run",
+        "^(TestBoundedApplicationPlans|TestInterruptedRecovery|TestJointRecoverySQL|TestMaintenancePostgres|TestMaintenanceSQLite|TestNativeAdmissionRecovery|TestNativeSCM|TestOwnerPurge|TestPurgeDependencies|TestRecoveryExternal|TestRecoveryHistoricalRetirement|TestRecoveryManifestFailures|TestRecoveryReceiptHistory|TestRecoveryRunningTask|TestRecoveryWebBindings|TestRecoveryWebInventory|TestStopBarrier|TestStopLateReadDeadline|TestStopPrimaryLoss)$",
+        "-timeout=12m",
+        "./internal/core",
+        "./internal/workspace",
+        "./internal/storage/redis",
+        "./internal/storage/postgres"
+      ],
+      "cwd": "candidate",
+      "exit_code": 1,
+      "name": "maintenance",
+      "seconds": 46.36,
+      "sha256": "80d2c5a73cdbd29756296f5853c43bf09b06407fdb345e6285fdf18e2e19b93e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "commit": "f05b91b2ad537ab19065cc3b861c44a80c8a5e00",
+  "dependency_locks": {
+    "examples/web/editor/package-lock.json": "a9db2211c13f7eee62ced2a7c1507d1b23e072715673a6d483d9198c71883ace",
+    "examples/web/inspector/package-lock.json": "1cfb96ac2a75f0b9349617d94f39d74a8a6a01a0a5764048de3d05da0f5a47ed",
+    "go.mod": "810c1a4b7475c78c17f17948f57a91a21f23a5ca50a8933e4e34b20bdd29afcf",
+    "go.sum": "507ef1826f14eecda74c8b844b56b6095a963fc9ee3d744d787200833a92f483",
+    "web/package-lock.json": "9b6f6f0476b97b980b9c8f775d1e6e4cc2ee64c9b8d0aa36145674e5d5bd1e55"
+  },
+  "f2_sha256": "b3fc907b3e6938d14c0c3a36c16bdfa85241f8cf52f79362a6e37e01a29872e8",
+  "finished_at": "2026-12-24T01:44:36.320967+00:00",
+  "fixtures": "Fixed inputs, isolated random identifiers. No generated workload seed.",
+  "go": "go version go1.26.0 windows/amd64",
+  "gomaxprocs": 4,
+  "lifecycles": {},
+  "machine": {
+    "cpu": "AMD EPYC 9V45 96-Core Processor                ",
+    "memory_bytes": 8584425472,
+    "parallelism": 2
+  },
+  "mode": "standard",
+  "os_release": "10.0.20348",
+  "previous": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+  "schema": "fons.f3-report/v1",
+  "services": {
+    "postgres": "17.12",
+    "sqlite": "3.54.1",
+    "sqlite_source_id": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76"
+  },
+  "sources_sha256": "df0914eee130e70c3035a1cdeb918aabad187ed99f51f6b8299dd11e55545ac2",
+  "specifications": {
+    "acceptance-spec.md": "e112bfe71f897e0230e66fa2757e5fda2006e9f36cfc8b02c59991b1bb78ff5b",
+    "architecture-constraints.md": "137a578c55f0c8428ea3f17f0f6c1f71d6a9c74d912ae895b467725f16dfec77",
+    "detailed-design/data-execution.md": "305559abb6eada6e306a33dbfee5e396d46a71b785ab3c4ef8bc73ff7322b027",
+    "detailed-design/web.md": "bec88437681bd579200d36c7e0ee14babd10148adad346c418de07da01d8d55e",
+    "implementation-plan.md": "bc1d3da7fa4ede00e33e7f8cdf1081de671f5b1c4b3715f90de3f748681c5b8b"
+  },
+  "started_at": "2026-12-24T01:43:22.370781+00:00",
+  "system": "windows",
+  "verdict": "failed"
+}

@@ -4,6 +4,10 @@
 
 [处理器验收](f2a-acceptance.zh-CN.md)界定了冻结的 Wasm 范围与[本地协同恢复](f2a-recovery.zh-CN.md)。[工作区](f2-workspace.zh-CN.md)可单独或同时运行 Web 和数据能力。各构建均有独立的可执行检查。修改运行时、共享导入或发布制品前请查阅 [Web v1 契约](web-v1.zh-CN.md)。
 
+[F3 结果](f3-acceptance.zh-CN.md#results)包含这组检查的新一轮实测和从 `9b9991a` 开始的隔离升级。具体操作及何时直接切回原部署会丢失数据，见[工作区恢复指南](f3-recovery.zh-CN.md)。
+
+<a id="native-setup"></a>
+
 ## 如何复现
 
 使用干净的已提交检出、Go 1.26.0、Node 24 和 Python 虚拟环境。安装[校验依赖](../prototypes/f0/requirements.txt)。在 Linux amd64 上提供 Chromium 154、Redis 8.0.2 和使用私有套接字的临时 PostgreSQL 17.12 UTF-8 集群。测试账户须能创建和删除自己的数据库。验收程序会启动临时 Redis 进程，并按各 Web 工程的锁文件分别构建。结果写入检出目录之外的新目录。

@@ -1,0 +1,591 @@
+{
+  "limitations": "This observer was external to the trial and adds load. Multirow JSON aggregate framing caused missing PostgreSQL snapshots and extra administrative reconnects. Missing samples are excluded from state counts. The separate reader uses a compact single-line aggregate. No missing samples have been inferred. Samples report state age, not individual wait duration. Host counters cover the test process. VM counters include all workload. Diagnostics do not identify the cause of earlier latency.",
+  "reader": "Initial sampler. Target period 100 ms. Linux system and cgroup counters plus PostgreSQL admin connection to pg_stat_activity, filtered to disposable test databases. Only non-idle clients counted.",
+  "schema": "fons.test-observations/v1",
+  "secondary_reader": "JSONB aggregate on a separate read-only administration connection. Target period 200 ms. Started during the first active phase.",
+  "secondary_sha256": "6e9381f85fb038adb6113ef3d947e4a4adbb704c733e83efef463f5b7f09d637",
+  "source_sha256": "0559c5b9425e3d81179b4f52d668832460bb389f60788012e93a9ab966880aaf",
+  "stages": {
+    "lifecycle-postgres-extended": {
+      "preceding_5s": {
+        "compact": {
+          "backend_samples": {
+            "active/IO/WalSync": 9,
+            "active/LWLock/WALWrite": 12,
+            "active/Lock/transactionid": 10,
+            "active/Lock/tuple": 16
+          },
+          "first_offset_ms": 3,
+          "highest_state_age_ms": {
+            "active/IO/WalSync": 565,
+            "active/LWLock/WALWrite": 563,
+            "active/Lock/transactionid": 746,
+            "active/Lock/tuple": 948
+          },
+          "interval_us": {
+            "max": 201835,
+            "median": 200006,
+            "p95": 201535
+          },
+          "last_offset_ms": 205,
+          "multiple_groups": 8,
+          "nonidle": 9,
+          "observer_us": {
+            "max": 5103,
+            "median": 1985,
+            "p95": 4612
+          },
+          "readable": 25,
+          "sample_span_ms": 4801,
+          "samples": 25,
+          "unreadable": 0
+        },
+        "first": {
+          "backend_samples": {
+            "active/IO/WalSync": 1,
+            "active/IO/WalWrite": 1
+          },
+          "cgroup_cpu_us": 1314750,
+          "cgroup_periods_throttled": 0,
+          "cgroup_throttled_us": 0,
+          "device_busy_ms": 1804,
+          "device_flush_total_ms": 1142,
+          "device_flushes": 106,
+          "device_writes": 292,
+          "first_offset_ms": 80,
+          "highest_state_age_ms": {
+            "active/IO/WalSync": 11,
+            "active/IO/WalWrite": 0
+          },
+          "host_samples": 50,
+          "interval_us": {
+            "max": 110703,
+            "median": 100001,
+            "p95": 100549
+          },
+          "last_offset_ms": 29,
+          "multiple_groups": 0,
+          "nonidle": 2,
+          "observer_us": {
+            "max": 56719,
+            "median": 3418,
+            "p95": 26272
+          },
+          "readable": 34,
+          "sample_span_ms": 4899,
+          "samples": 50,
+          "unreadable": 16,
+          "vm_cpu_ticks": 2512,
+          "vm_iowait_ticks": 169,
+          "vm_steal_ticks": 92
+        }
+      },
+      "run": {
+        "compact": {
+          "backend_samples": {
+            "active/Client/ClientRead": 62,
+            "active/IO/WalSync": 167,
+            "active/IO/WalWrite": 2,
+            "active/LWLock/BufferContent": 1,
+            "active/LWLock/LockManager": 11,
+            "active/LWLock/WALWrite": 48,
+            "active/Lock/transactionid": 629,
+            "active/Lock/tuple": 159,
+            "active/running/running": 324,
+            "idle in transaction/Client/ClientRead": 354,
+            "idle in transaction/IO/WalSync": 1,
+            "idle in transaction/IO/WalWrite": 3,
+            "idle in transaction/Lock/tuple": 1,
+            "idle in transaction/running/running": 70
+          },
+          "first_offset_ms": 142,
+          "highest_state_age_ms": {
+            "active/Client/ClientRead": 8,
+            "active/IO/WalSync": 565,
+            "active/IO/WalWrite": 1,
+            "active/LWLock/BufferContent": 0,
+            "active/LWLock/LockManager": 55,
+            "active/LWLock/WALWrite": 563,
+            "active/Lock/transactionid": 746,
+            "active/Lock/tuple": 948,
+            "active/running/running": 31,
+            "idle in transaction/Client/ClientRead": 14,
+            "idle in transaction/IO/WalSync": 0,
+            "idle in transaction/IO/WalWrite": 0,
+            "idle in transaction/Lock/tuple": 1,
+            "idle in transaction/running/running": 6
+          },
+          "interval_us": {
+            "max": 333295,
+            "median": 200000,
+            "p95": 200665
+          },
+          "last_offset_ms": 34,
+          "multiple_groups": 286,
+          "nonidle": 573,
+          "observer_us": {
+            "max": 80607,
+            "median": 1599,
+            "p95": 4048
+          },
+          "readable": 4260,
+          "sample_span_ms": 851800,
+          "samples": 4260,
+          "unreadable": 0
+        },
+        "first": {
+          "backend_samples": {
+            "active/Client/ClientRead": 42,
+            "active/IO/DataFileExtend": 1,
+            "active/IO/WalSync": 149,
+            "active/IO/WalWrite": 6,
+            "active/LWLock/WALWrite": 7,
+            "active/running/running": 190,
+            "idle in transaction/Client/ClientRead": 225,
+            "idle in transaction/IO/WalSync": 4,
+            "idle in transaction/IO/WalWrite": 2,
+            "idle in transaction/running/running": 57
+          },
+          "cgroup_cpu_us": 348001908,
+          "cgroup_periods_throttled": 0,
+          "cgroup_throttled_us": 0,
+          "device_busy_ms": 43676,
+          "device_flush_total_ms": 17749,
+          "device_flushes": 58458,
+          "device_writes": 153408,
+          "first_offset_ms": 77,
+          "highest_state_age_ms": {
+            "active/Client/ClientRead": 17,
+            "active/IO/DataFileExtend": 1,
+            "active/IO/WalSync": 136,
+            "active/IO/WalWrite": 3,
+            "active/LWLock/WALWrite": 2,
+            "active/running/running": 18,
+            "idle in transaction/Client/ClientRead": 11,
+            "idle in transaction/IO/WalSync": 0,
+            "idle in transaction/IO/WalWrite": 0,
+            "idle in transaction/running/running": 49
+          },
+          "host_samples": 8511,
+          "interval_us": {
+            "max": 197569,
+            "median": 100000,
+            "p95": 100395
+          },
+          "last_offset_ms": 57,
+          "multiple_groups": 0,
+          "nonidle": 614,
+          "observer_us": {
+            "max": 121668,
+            "median": 2292,
+            "p95": 18297
+          },
+          "readable": 7638,
+          "sample_span_ms": 851842,
+          "samples": 8519,
+          "unreadable": 881,
+          "vm_cpu_ticks": 432539,
+          "vm_iowait_ticks": 3294,
+          "vm_steal_ticks": 12961
+        }
+      },
+      "traffic": {
+        "compact": {
+          "backend_samples": {
+            "active/Client/ClientRead": 8,
+            "active/IO/WalSync": 58,
+            "active/IO/WalWrite": 1,
+            "active/LWLock/WALWrite": 28,
+            "active/Lock/transactionid": 30,
+            "active/Lock/tuple": 22,
+            "active/running/running": 81,
+            "idle in transaction/Client/ClientRead": 35,
+            "idle in transaction/running/running": 7
+          },
+          "first_offset_ms": 167,
+          "highest_state_age_ms": {
+            "active/Client/ClientRead": 6,
+            "active/IO/WalSync": 565,
+            "active/IO/WalWrite": 1,
+            "active/LWLock/WALWrite": 563,
+            "active/Lock/transactionid": 746,
+            "active/Lock/tuple": 948,
+            "active/running/running": 15,
+            "idle in transaction/Client/ClientRead": 8,
+            "idle in transaction/running/running": 6
+          },
+          "interval_us": {
+            "max": 224863,
+            "median": 200001,
+            "p95": 200659
+          },
+          "last_offset_ms": 34,
+          "multiple_groups": 39,
+          "nonidle": 178,
+          "observer_us": {
+            "max": 80607,
+            "median": 1595,
+            "p95": 4102
+          },
+          "readable": 3827,
+          "sample_span_ms": 765200,
+          "samples": 3827,
+          "unreadable": 0
+        },
+        "first": {
+          "backend_samples": {
+            "active/Client/ClientRead": 17,
+            "active/IO/DataFileExtend": 1,
+            "active/IO/WalSync": 89,
+            "active/IO/WalWrite": 5,
+            "active/LWLock/WALWrite": 3,
+            "active/running/running": 113,
+            "idle in transaction/Client/ClientRead": 140,
+            "idle in transaction/IO/WalSync": 1,
+            "idle in transaction/IO/WalWrite": 1,
+            "idle in transaction/running/running": 24
+          },
+          "cgroup_cpu_us": 173708271,
+          "cgroup_periods_throttled": 0,
+          "cgroup_throttled_us": 0,
+          "device_busy_ms": 23740,
+          "device_flush_total_ms": 9177,
+          "device_flushes": 21475,
+          "device_writes": 59354,
+          "first_offset_ms": 3,
+          "highest_state_age_ms": {
+            "active/Client/ClientRead": 17,
+            "active/IO/DataFileExtend": 1,
+            "active/IO/WalSync": 136,
+            "active/IO/WalWrite": 3,
+            "active/LWLock/WALWrite": 2,
+            "active/running/running": 18,
+            "idle in transaction/Client/ClientRead": 11,
+            "idle in transaction/IO/WalSync": 0,
+            "idle in transaction/IO/WalWrite": 0,
+            "idle in transaction/running/running": 49
+          },
+          "host_samples": 7654,
+          "interval_us": {
+            "max": 135561,
+            "median": 100000,
+            "p95": 100365
+          },
+          "last_offset_ms": 57,
+          "multiple_groups": 0,
+          "nonidle": 346,
+          "observer_us": {
+            "max": 121668,
+            "median": 2246,
+            "p95": 12642
+          },
+          "readable": 7278,
+          "sample_span_ms": 765340,
+          "samples": 7654,
+          "unreadable": 376,
+          "vm_cpu_ticks": 389034,
+          "vm_iowait_ticks": 1904,
+          "vm_steal_ticks": 10132
+        }
+      }
+    },
+    "lifecycle-sqlite-extended": {
+      "idle": {
+        "compact": {
+          "backend_samples": {
+            "active/Client/ClientRead": 2,
+            "active/IO/WalSync": 16,
+            "active/IO/WalWrite": 2,
+            "active/running/running": 10,
+            "idle in transaction/Client/ClientRead": 21,
+            "idle in transaction/IO/WalSync": 1,
+            "idle in transaction/running/running": 7
+          },
+          "first_offset_ms": 138,
+          "highest_state_age_ms": {
+            "active/Client/ClientRead": 1,
+            "active/IO/WalSync": 146,
+            "active/IO/WalWrite": 1,
+            "active/running/running": 43,
+            "idle in transaction/Client/ClientRead": 4,
+            "idle in transaction/IO/WalSync": 0,
+            "idle in transaction/running/running": 3
+          },
+          "interval_us": {
+            "max": 230279,
+            "median": 199999,
+            "p95": 200743
+          },
+          "last_offset_ms": 61,
+          "multiple_groups": 0,
+          "nonidle": 59,
+          "observer_us": {
+            "max": 118365,
+            "median": 1705,
+            "p95": 4464
+          },
+          "readable": 9000,
+          "sample_span_ms": 1799799,
+          "samples": 9000,
+          "unreadable": 0
+        },
+        "first": {
+          "backend_samples": {
+            "active/IO/WalSync": 25,
+            "active/IO/WalWrite": 1,
+            "active/running/running": 5,
+            "idle in transaction/Client/ClientRead": 7,
+            "idle in transaction/running/running": 1
+          },
+          "cgroup_cpu_us": 151988076,
+          "cgroup_periods_throttled": 0,
+          "cgroup_throttled_us": 0,
+          "device_busy_ms": 11652,
+          "device_flush_total_ms": 3925,
+          "device_flushes": 7444,
+          "device_writes": 22755,
+          "first_offset_ms": 52,
+          "highest_state_age_ms": {
+            "active/IO/WalSync": 282,
+            "active/IO/WalWrite": 0,
+            "active/running/running": 6,
+            "idle in transaction/Client/ClientRead": 12,
+            "idle in transaction/running/running": 4
+          },
+          "host_samples": 18000,
+          "interval_us": {
+            "max": 143323,
+            "median": 100000,
+            "p95": 100496
+          },
+          "last_offset_ms": 27,
+          "multiple_groups": 0,
+          "nonidle": 39,
+          "observer_us": {
+            "max": 118063,
+            "median": 2231,
+            "p95": 5598
+          },
+          "readable": 18000,
+          "sample_span_ms": 1799920,
+          "samples": 18000,
+          "unreadable": 0,
+          "vm_cpu_ticks": 907548,
+          "vm_iowait_ticks": 940,
+          "vm_steal_ticks": 12800
+        }
+      },
+      "run": {
+        "compact": {
+          "backend_samples": {
+            "active/Client/ClientRead": 23,
+            "active/IO/DataFileExtend": 1,
+            "active/IO/WalSync": 141,
+            "active/IO/WalWrite": 6,
+            "active/LWLock/LockManager": 6,
+            "active/Lock/transactionid": 319,
+            "active/Lock/tuple": 74,
+            "active/running/running": 122,
+            "idle in transaction/Client/ClientRead": 289,
+            "idle in transaction/IO/WalSync": 2,
+            "idle in transaction/IO/WalWrite": 2,
+            "idle in transaction/Lock/transactionid": 1,
+            "idle in transaction/running/running": 59
+          },
+          "first_offset_ms": 79287,
+          "highest_state_age_ms": {
+            "active/Client/ClientRead": 33,
+            "active/IO/DataFileExtend": 0,
+            "active/IO/WalSync": 147,
+            "active/IO/WalWrite": 1,
+            "active/LWLock/LockManager": 33,
+            "active/Lock/transactionid": 107,
+            "active/Lock/tuple": 60,
+            "active/running/running": 104,
+            "idle in transaction/Client/ClientRead": 226,
+            "idle in transaction/IO/WalSync": 2,
+            "idle in transaction/IO/WalWrite": 0,
+            "idle in transaction/Lock/transactionid": 7,
+            "idle in transaction/running/running": 6
+          },
+          "interval_us": {
+            "max": 261767,
+            "median": 200000,
+            "p95": 200795
+          },
+          "last_offset_ms": 107,
+          "multiple_groups": 146,
+          "nonidle": 564,
+          "observer_us": {
+            "max": 118365,
+            "median": 1669,
+            "p95": 4527
+          },
+          "readable": 18008,
+          "sample_span_ms": 3601399,
+          "samples": 18008,
+          "unreadable": 0
+        },
+        "first": {
+          "backend_samples": {
+            "active/Client/ClientRead": 18,
+            "active/Client/ClientWrite": 4,
+            "active/IO/WalSync": 193,
+            "active/IO/WalWrite": 7,
+            "active/LWLock/WALWrite": 1,
+            "active/Lock/transactionid": 1,
+            "active/running/running": 179,
+            "idle in transaction/Client/ClientRead": 469,
+            "idle in transaction/IO/WalSync": 1,
+            "idle in transaction/running/running": 35
+          },
+          "cgroup_cpu_us": 616647179,
+          "cgroup_periods_throttled": 0,
+          "cgroup_throttled_us": 0,
+          "device_busy_ms": 79148,
+          "device_flush_total_ms": 27398,
+          "device_flushes": 80768,
+          "device_writes": 262046,
+          "first_offset_ms": 29,
+          "highest_state_age_ms": {
+            "active/Client/ClientRead": 30,
+            "active/Client/ClientWrite": 227,
+            "active/IO/WalSync": 282,
+            "active/IO/WalWrite": 19,
+            "active/LWLock/WALWrite": 1,
+            "active/Lock/transactionid": 30,
+            "active/running/running": 22,
+            "idle in transaction/Client/ClientRead": 260,
+            "idle in transaction/IO/WalSync": 1,
+            "idle in transaction/running/running": 4
+          },
+          "host_samples": 36800,
+          "interval_us": {
+            "max": 189926,
+            "median": 100000,
+            "p95": 100501
+          },
+          "last_offset_ms": 73,
+          "multiple_groups": 0,
+          "nonidle": 761,
+          "observer_us": {
+            "max": 188775,
+            "median": 2232,
+            "p95": 7392
+          },
+          "readable": 35997,
+          "sample_span_ms": 3680692,
+          "samples": 36805,
+          "unreadable": 808,
+          "vm_cpu_ticks": 1860039,
+          "vm_iowait_ticks": 6064,
+          "vm_steal_ticks": 36963
+        }
+      },
+      "traffic": {
+        "compact": {
+          "backend_samples": {
+            "active/Client/ClientRead": 20,
+            "active/IO/DataFileExtend": 1,
+            "active/IO/WalSync": 125,
+            "active/IO/WalWrite": 4,
+            "active/LWLock/LockManager": 6,
+            "active/Lock/transactionid": 319,
+            "active/Lock/tuple": 74,
+            "active/running/running": 92,
+            "idle in transaction/Client/ClientRead": 257,
+            "idle in transaction/IO/WalSync": 1,
+            "idle in transaction/IO/WalWrite": 2,
+            "idle in transaction/Lock/transactionid": 1,
+            "idle in transaction/running/running": 51
+          },
+          "first_offset_ms": 7669,
+          "highest_state_age_ms": {
+            "active/Client/ClientRead": 33,
+            "active/IO/DataFileExtend": 0,
+            "active/IO/WalSync": 147,
+            "active/IO/WalWrite": 1,
+            "active/LWLock/LockManager": 33,
+            "active/Lock/transactionid": 107,
+            "active/Lock/tuple": 60,
+            "active/running/running": 35,
+            "idle in transaction/Client/ClientRead": 45,
+            "idle in transaction/IO/WalSync": 2,
+            "idle in transaction/IO/WalWrite": 0,
+            "idle in transaction/Lock/transactionid": 7,
+            "idle in transaction/running/running": 6
+          },
+          "interval_us": {
+            "max": 261767,
+            "median": 200000,
+            "p95": 200888
+          },
+          "last_offset_ms": 130,
+          "multiple_groups": 146,
+          "nonidle": 472,
+          "observer_us": {
+            "max": 112424,
+            "median": 1632,
+            "p95": 4629
+          },
+          "readable": 8962,
+          "sample_span_ms": 1792199,
+          "samples": 8962,
+          "unreadable": 0
+        },
+        "first": {
+          "backend_samples": {
+            "active/Client/ClientRead": 15,
+            "active/IO/WalSync": 131,
+            "active/IO/WalWrite": 5,
+            "active/Lock/transactionid": 1,
+            "active/running/running": 114,
+            "idle in transaction/Client/ClientRead": 385,
+            "idle in transaction/IO/WalSync": 1,
+            "idle in transaction/running/running": 23
+          },
+          "cgroup_cpu_us": 307407393,
+          "cgroup_periods_throttled": 0,
+          "cgroup_throttled_us": 0,
+          "device_busy_ms": 41592,
+          "device_flush_total_ms": 13776,
+          "device_flushes": 35366,
+          "device_writes": 117342,
+          "first_offset_ms": 11,
+          "highest_state_age_ms": {
+            "active/Client/ClientRead": 30,
+            "active/IO/WalSync": 230,
+            "active/IO/WalWrite": 0,
+            "active/Lock/transactionid": 30,
+            "active/running/running": 22,
+            "idle in transaction/Client/ClientRead": 92,
+            "idle in transaction/IO/WalSync": 1,
+            "idle in transaction/running/running": 1
+          },
+          "host_samples": 17998,
+          "interval_us": {
+            "max": 189926,
+            "median": 100000,
+            "p95": 100501
+          },
+          "last_offset_ms": 16,
+          "multiple_groups": 0,
+          "nonidle": 533,
+          "observer_us": {
+            "max": 188775,
+            "median": 2209,
+            "p95": 7154
+          },
+          "readable": 17700,
+          "sample_span_ms": 1799972,
+          "samples": 17998,
+          "unreadable": 298,
+          "vm_cpu_ticks": 911604,
+          "vm_iowait_ticks": 3255,
+          "vm_steal_ticks": 20913
+        }
+      }
+    }
+  },
+  "trial": "c88ae3d-repeat"
+}

@@ -1,14 +1,14 @@
 # Agent Note: Reduce ordered delivery commits while draining a backlog
 
-Status: proposed
+Status: implemented
 
 English | [简体中文](2026-12-24-event-handoff.zh-CN.md)
 
 ## Problem
 
-[Windows run 51491665342](https://github.com/molicherry/Fons/actions/runs/51491665342) on `3b08a97` missed the 120 s A12 drain deadline for PostgreSQL business data and a SQLite control store. At timeout 11,980 of 12,016 deliveries were acknowledged. The target had 11,980 effects, zero failed deliveries and no worker errors. [Prepared statements](../../implemented/architecture/2026-12-24-event-drain.md) help planning, but dispatch still commits one claim, one inbox with its effect, and one ACK per event.
+[Windows run 51491665342](https://github.com/molicherry/Fons/actions/runs/51491665342) on `3b08a97` missed the 120 s A12 drain deadline for PostgreSQL business data and a SQLite control store. At timeout 11,980 of 12,016 deliveries were acknowledged. The target had 11,980 effects, zero failed deliveries and no worker errors. [Prepared statements](../architecture/2026-12-24-event-drain.md) help planning, but dispatch still commits one claim, one inbox with its effect, and one ACK per event.
 
-## Proposal
+## Decision
 
 Keep [ordered subscription rules](../../../detailed-design/data-execution.md) and the limit of 64 sends per source and turn. After a confirmed target commit, use one bounded source transaction to CAS the original attempt, advance its ACK watermark and claim at most one eligible event. Keep the existing selection order and subscription filters. Send only after confirming this transaction. On the last slot or target failure, finish without taking another claim. Retain independent source and target ownership checks.
 
@@ -18,11 +18,11 @@ Treat an invalid next envelope as a separate application error so it cannot eras
 
 Concurrent sends or claiming a prefix could amortize work but would violate single-event ordering and lease rules. Decreasing synchronous durability or increasing timeouts would invalidate the recorded workload. A multi-event target transaction changes visibility and rollback of effects.
 
-## Acceptance criteria
+## Verification
 
-Use both real database engines to test stale claims, digest failures, mixed commit uncertainty, process death before the next send, exact final effects and the worker batch boundary. Compare committed source transaction counts and throughput on the same fixed-load fixture with and without the optimization. Repeat the full native workspaces against the unchanged [F3 budget](../../../../tests/f3/budget.json). Keep the default build and dependencies unchanged.
+On `b9aefc4` the SQLite and PostgreSQL [handoff and crash tests](../../../../internal/modules/events/handoff_test.go) and the 64+1 [worker turn](../../../../internal/workspace/data_test.go) passed on Linux and Windows amd64. The [native suite](../../../f3-acceptance.md) drained the initial 12,016 events with zero measured request errors. SQLite control and PostgreSQL business data took 14,762 ms on Linux and 89,790 ms on Windows. The PostgreSQL profile took 49,044 and 63,642 ms respectively. Each run completed 90 cycles, recovered 12,737 effects and stayed within the original 120-second drain deadline. The default binaries retained the F2 hashes. The [paired measurements](../../../evidence/f3/amd64-20261224/diagnostics/event-drain.json) record the comparison below.
 
-## Risks
+## Consequences
 
 Each combined source transaction holds locks for slightly longer. A failed source commit may leave the previous target effect for deduplication. A crash after commit may require reclaiming the single new lease. Timing gains depend on storage and scheduling.
 

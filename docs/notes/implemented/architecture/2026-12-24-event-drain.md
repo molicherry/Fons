@@ -6,7 +6,7 @@ English | [简体中文](2026-12-24-event-drain.zh-CN.md)
 
 ## Problem
 
-The initial [native lifecycle trial](../../proposed/testing/2026-12-24-f3-native.md) left the PostgreSQL primary little headroom against the predeclared 120-second drain budget after 12,016 journaled writes. An EXPLAIN ANALYZE sample on its disposable database used outbox_history and the delivery primary key. In an empty poll it spent 0.822 ms planning and 0.155 ms executing. The driver uses a fresh plan for every parameterized call.
+The initial [native lifecycle trial](../testing/2026-12-24-f3-native.md) left the PostgreSQL primary little headroom against the predeclared 120-second drain budget after 12,016 journaled writes. An EXPLAIN ANALYZE sample on its disposable database used outbox_history and the delivery primary key. In an empty poll it spent 0.822 ms planning and 0.155 ms executing. The driver uses a fresh plan for every parameterized call.
 
 ## Decision
 

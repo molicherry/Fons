@@ -1,0 +1,1361 @@
+{
+  "arch": "amd64",
+  "backup_contract_sha256": "104b4ab868ceffcf0768e334441eec72ca3ecebb53382de26d389351c2461275",
+  "binaries": {
+    "default": {
+      "bytes": 7785472,
+      "dependencies": 168,
+      "packages_sha256": "8388ecc6de01e20f74b4972635fb662989c4e29f127e9b611ed96b541e1e58c4",
+      "sha256": "3fc9af6c4888b55bf0a4b4a2bc66c19ff6f6b316a36dccefb3a22311e7135edc"
+    },
+    "full": {
+      "bytes": 18952192,
+      "sha256": "98e015884333c1f1abee0affd3e7e388f7cd9c9a1a6b42ef1d11ae87b1accc72"
+    },
+    "previous": {
+      "bytes": 18901504,
+      "sha256": "f2006614b5512a6816bc70fb8ba807f4bfb1f7b6675397ab0382e563e1db6844"
+    },
+    "recovery": {
+      "bytes": 17586688,
+      "sha256": "bec9705517d16566ddd50457133e463d803092f17d490677b396c94b57617ac7"
+    },
+    "service": {
+      "bytes": 18929664,
+      "sha256": "8bf5b2c1887d7b851ed28670d9984f4486be1dc380b90dff20933ea624eeb055"
+    }
+  },
+  "budget_sha256": "3212d57ffb4c0b14682f3a5d0902b08ae9203367a558bab0533e67a3d77cf552",
+  "cli": {
+    "observations": [],
+    "passed": [
+      "TestNativeUpgrade",
+      "TestNativeUpgrade/postgres",
+      "TestNativeUpgrade/sqlite"
+    ],
+    "passed_including_subtests": 3,
+    "required": [
+      "TestNativeUpgrade/postgres",
+      "TestNativeUpgrade/sqlite"
+    ],
+    "skipped": []
+  },
+  "commands": [
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data",
+        "-o",
+        "<temporary>/previous.exe",
+        "./cmd/fons-workspace"
+      ],
+      "cwd": "previous",
+      "exit_code": 0,
+      "name": "build-previous",
+      "seconds": 4.359,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data",
+        "-o",
+        "<temporary>/full.exe",
+        "./cmd/fons-workspace"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "build-full",
+      "seconds": 1.094,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data,fons_recovery",
+        "-o",
+        "<temporary>/recovery.exe",
+        "./cmd/fons-recovery"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "build-recovery",
+      "seconds": 5.609,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data,fons_service",
+        "-o",
+        "<temporary>/service.exe",
+        "./cmd/fons-service"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "build-service",
+      "seconds": 1.172,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "vet",
+        "-tags",
+        "fons_web,fons_data,fons_recovery,fons_service",
+        "./..."
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "vet",
+      "seconds": 20.891,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "test",
+        "-p",
+        "1",
+        "-json",
+        "-count=1",
+        "-tags",
+        "fons_web,fons_data,fons_recovery",
+        "-run",
+        "^(TestBoundedApplicationPlans|TestDeliveryWorkerProbe|TestDeploymentCopy|TestEventAllocation|TestEventHandoff|TestEventHandoffCrash|TestInterruptedRecovery|TestJointRecoverySQL|TestMaintenancePostgres|TestMaintenanceSQLite|TestNativeAdmissionRecovery|TestNativeSCM|TestOwnerPurge|TestPostgresMigrationCut|TestPostgresOwnerCheckpoint|TestPurgeDependencies|TestRecoveryExternal|TestRecoveryHistoricalRetirement|TestRecoveryHostProfile|TestRecoveryManifestFailures|TestRecoveryReceiptHistory|TestRecoveryRunningTask|TestRecoveryWebBindings|TestRecoveryWebInventory|TestSQLiteMigrationCut|TestStopBarrier|TestStopLateReadDeadline|TestStopPrimaryLoss|TestTaskWorkerProbe|TestWorkerTransactions|TestWorkerTurn)$",
+        "-timeout=12m",
+        "./internal/core",
+        "./internal/modules/events",
+        "./internal/modules/tasks",
+        "./internal/workspace",
+        "./internal/storage/redis",
+        "./internal/storage/sqlite",
+        "./internal/storage/postgres"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "maintenance",
+      "seconds": 69.328,
+      "sha256": "75d4775b0ec4f1c6facf1a32879ec718f40205a54d7d59fb95694caa1e480db7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "test",
+        "-p",
+        "1",
+        "-json",
+        "-count=1",
+        "-tags",
+        "fons_web,fons_data,fons_recovery",
+        "-timeout=8m",
+        "./tests/f3"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "upgrade",
+      "seconds": 10.094,
+      "sha256": "6fd838cfdc85a7d83657578ed21680e8662b8ee9ca5a89b90a8d2a6a36b9a08a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "test",
+        "-p",
+        "1",
+        "-json",
+        "-count=1",
+        "-tags",
+        "fons_web,fons_data,fons_recovery",
+        "-timeout=22m",
+        "-run",
+        "^TestNativeLifecycle$/^sqlite$",
+        "./internal/workspace"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "lifecycle-sqlite",
+      "seconds": 481.687,
+      "sha256": "1f639ea07c1bc3b3e0fa50ec52e936bde1c0bebc6bd7e68c6700be7c5d80b738",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "commit": "3bd56ed7c052c7c485ebbaf27387109be9fa88fa",
+  "dependency_locks": {
+    "examples/web/editor/package-lock.json": "a9db2211c13f7eee62ced2a7c1507d1b23e072715673a6d483d9198c71883ace",
+    "examples/web/inspector/package-lock.json": "1cfb96ac2a75f0b9349617d94f39d74a8a6a01a0a5764048de3d05da0f5a47ed",
+    "go.mod": "810c1a4b7475c78c17f17948f57a91a21f23a5ca50a8933e4e34b20bdd29afcf",
+    "go.sum": "507ef1826f14eecda74c8b844b56b6095a963fc9ee3d744d787200833a92f483",
+    "web/package-lock.json": "9b6f6f0476b97b980b9c8f775d1e6e4cc2ee64c9b8d0aa36145674e5d5bd1e55"
+  },
+  "f2_sha256": "025a874a0da7fba9222273141567604ab696d5364eb38a03634cb9189e5f6ce9",
+  "finished_at": "2026-12-24T09:09:55.391476+00:00",
+  "fixtures": "Fixed inputs, isolated random identifiers. No generated workload seed.",
+  "go": "go version go1.26.0 windows/amd64",
+  "gomaxprocs": 4,
+  "lifecycles": {},
+  "machine": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+    "memory_bytes": 8584425472,
+    "parallelism": 2
+  },
+  "maintenance": {
+    "observations": [
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=8 expected=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-24T09:00:36.8203502Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=8 expected=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-24T09:00:36.8203502Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(DISTINCT stream_sequence) FROM outbox_events WHERE stream_sequence BETWEEN 1 AND ? | observed=8 expected=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-24T09:00:36.8203502Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE consumer_id='a' | observed=8 expected=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-24T09:00:36.8203502Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE consumer_id='b' | observed=1 expected=1",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-24T09:00:36.8203502Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=8 expected=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-24T09:00:36.8235523Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM event_streams WHERE last_sequence=9223372036854775807 | observed=1 expected=1",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-24T09:00:36.8289251Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=9 expected=9",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-24T09:00:36.8294747Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=8 expected=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-24T09:00:37.073475Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=8 expected=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-24T09:00:37.073475Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(DISTINCT stream_sequence) FROM outbox_events WHERE stream_sequence BETWEEN 1 AND ? | observed=8 expected=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-24T09:00:37.073475Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE consumer_id='a' | observed=8 expected=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-24T09:00:37.073475Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE consumer_id='b' | observed=1 expected=1",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-24T09:00:37.073475Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=8 expected=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-24T09:00:37.073475Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM event_streams WHERE last_sequence=9223372036854775807 | observed=1 expected=1",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-24T09:00:37.073475Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=9 expected=9",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-24T09:00:37.073475Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=0 expected=0",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-24T09:00:37.3473681Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=2 expected=2",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-24T09:00:37.3473681Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-24T09:00:37.3485329Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-24T09:00:37.3722186Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-24T09:00:37.3844167Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=1 expected=1",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-24T09:00:37.3844167Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=3 expected=3",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-24T09:00:37.3983853Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=3 expected=3",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-24T09:00:37.3995637Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=3 expected=3",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-24T09:00:37.4005659Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=0 expected=0",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-24T09:00:37.6339028Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=2 expected=2",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-24T09:00:37.6351856Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-24T09:00:37.6351856Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-24T09:00:37.6847609Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-24T09:00:37.6975152Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=1 expected=1",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-24T09:00:37.6988189Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=3 expected=3",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-24T09:00:37.7123074Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=3 expected=3",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-24T09:00:37.7123074Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=3 expected=3",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-24T09:00:37.7129329Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-24T09:00:37.8415829Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-24T09:00:37.8415829Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-24T09:00:37.8521111Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-24T09:00:37.852677Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-24T09:00:37.852677Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-24T09:00:38.1371686Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-24T09:00:38.1384284Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-24T09:00:38.1494021Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-24T09:00:38.1506366Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-24T09:00:38.1512094Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=2 expected=2",
+        "test": "TestDeliveryWorkerProbe/sqlite",
+        "time": "2026-12-24T09:00:38.281392Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=2 expected=2",
+        "test": "TestDeliveryWorkerProbe/postgres",
+        "time": "2026-12-24T09:00:38.637055Z"
+      },
+      {
+        "result": "task state=blocked expected=blocked last_error=FORBIDDEN",
+        "test": "TestTaskWorkerProbe/sqlite",
+        "time": "2026-12-24T09:00:39.6634894Z"
+      },
+      {
+        "result": "task state=retry-wait expected=retry-wait last_error=attempt.interrupted",
+        "test": "TestTaskWorkerProbe/sqlite",
+        "time": "2026-12-24T09:00:39.6725208Z"
+      },
+      {
+        "result": "SQL SELECT n FROM counter | observed=2 expected=2",
+        "test": "TestTaskWorkerProbe/sqlite",
+        "time": "2026-12-24T09:00:39.7013475Z"
+      },
+      {
+        "result": "task state=retry-wait expected=retry-wait last_error=attempt.interrupted",
+        "test": "TestTaskWorkerProbe/sqlite",
+        "time": "2026-12-24T09:00:39.7627369Z"
+      },
+      {
+        "result": "SQL SELECT n FROM counter | observed=2 expected=2",
+        "test": "TestTaskWorkerProbe/sqlite",
+        "time": "2026-12-24T09:00:39.7632829Z"
+      },
+      {
+        "result": "task state=blocked expected=blocked last_error=FORBIDDEN",
+        "test": "TestTaskWorkerProbe/postgres",
+        "time": "2026-12-24T09:00:39.9276597Z"
+      },
+      {
+        "result": "task state=retry-wait expected=retry-wait last_error=attempt.interrupted",
+        "test": "TestTaskWorkerProbe/postgres",
+        "time": "2026-12-24T09:00:39.9393543Z"
+      },
+      {
+        "result": "SQL SELECT n FROM counter | observed=2 expected=2",
+        "test": "TestTaskWorkerProbe/postgres",
+        "time": "2026-12-24T09:00:39.9647791Z"
+      },
+      {
+        "result": "task state=retry-wait expected=retry-wait last_error=attempt.interrupted",
+        "test": "TestTaskWorkerProbe/postgres",
+        "time": "2026-12-24T09:00:39.9742541Z"
+      },
+      {
+        "result": "SQL SELECT n FROM counter | observed=2 expected=2",
+        "test": "TestTaskWorkerProbe/postgres",
+        "time": "2026-12-24T09:00:39.9762114Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching' | observed=0 expected=0",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-24T09:00:45.3095537Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=1 expected=1",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-24T09:00:45.3095537Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=64 expected=64",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-24T09:00:45.3095537Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=64 expected=64",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-24T09:00:45.3095537Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching' | observed=0 expected=0",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-24T09:00:45.3207876Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=0 expected=0",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-24T09:00:45.3207876Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=65 expected=65",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-24T09:00:45.3213525Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=65 expected=65",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-24T09:00:45.3213525Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching' | observed=0 expected=0",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-24T09:00:46.243995Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=1 expected=1",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-24T09:00:46.2451726Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=64 expected=64",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-24T09:00:46.2457887Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=64 expected=64",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-24T09:00:46.2470981Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching' | observed=0 expected=0",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-24T09:00:46.2550685Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=0 expected=0",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-24T09:00:46.2557089Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=65 expected=65",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-24T09:00:46.2570267Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=65 expected=65",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-24T09:00:46.257621Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-24T09:01:01.8601255Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=0 expected=0",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-24T09:01:01.8601255Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-24T09:01:01.8826135Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-24T09:01:01.8826135Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-24T09:01:02.0692444Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-24T09:01:02.0692444Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-24T09:01:03.9601939Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=0 expected=0",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-24T09:01:03.9608335Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-24T09:01:04.0414891Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-24T09:01:04.0421415Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-24T09:01:04.4294081Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-24T09:01:04.4300248Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestWorkerTransactions/sqlite",
+        "time": "2026-12-24T09:01:37.2651715Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=1 expected=1",
+        "test": "TestWorkerTransactions/sqlite",
+        "time": "2026-12-24T09:01:37.2651715Z"
+      },
+      {
+        "result": "SQL SELECT increments FROM example_counter | observed=1 expected=1",
+        "test": "TestWorkerTransactions/sqlite",
+        "time": "2026-12-24T09:01:37.2651715Z"
+      },
+      {
+        "result": "SQL SELECT increments FROM example_counter | observed=1 expected=1",
+        "test": "TestWorkerTransactions/sqlite",
+        "time": "2026-12-24T09:01:37.2928666Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestWorkerTransactions/postgres",
+        "time": "2026-12-24T09:01:37.8271485Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=1 expected=1",
+        "test": "TestWorkerTransactions/postgres",
+        "time": "2026-12-24T09:01:37.8278219Z"
+      },
+      {
+        "result": "SQL SELECT increments FROM example_counter | observed=1 expected=1",
+        "test": "TestWorkerTransactions/postgres",
+        "time": "2026-12-24T09:01:37.8285799Z"
+      },
+      {
+        "result": "SQL SELECT increments FROM example_counter | observed=1 expected=1",
+        "test": "TestWorkerTransactions/postgres",
+        "time": "2026-12-24T09:01:37.904526Z"
+      },
+      {
+        "result": "A10 allocation statements=4 writers=8 concurrent_rollbacks=1 committed_sequences=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-24T09:00:36.8203502Z"
+      },
+      {
+        "result": "A10 allocation statements=4 writers=8 concurrent_rollbacks=1 committed_sequences=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-24T09:00:37.073475Z"
+      },
+      {
+        "result": "A10 handoff sql_rollback=1 lost_commit=1 claims_exposed=0 malformed_next_blocked=1 effects=3",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-24T09:00:37.4005659Z"
+      },
+      {
+        "result": "A10 handoff sql_rollback=1 lost_commit=1 claims_exposed=0 malformed_next_blocked=1 effects=3",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-24T09:00:37.7129329Z"
+      },
+      {
+        "result": "A10 handoff child_exit=88 reclaimed_attempt=2 effects=2",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-24T09:00:37.852677Z"
+      },
+      {
+        "result": "A10 handoff child_exit=88 reclaimed_attempt=2 effects=2",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-24T09:00:38.1512094Z"
+      },
+      {
+        "result": "A10 handoff batch=64 next_turn=1 outstanding_claims=0",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-24T09:00:45.3213525Z"
+      },
+      {
+        "result": "A10 handoff batch=64 next_turn=1 outstanding_claims=0",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-24T09:00:46.257621Z"
+      },
+      {
+        "result": "WAL snapshot 372736 bytes, reservation held",
+        "test": "TestMaintenanceSQLite",
+        "time": "2026-12-24T09:00:46.6454983Z"
+      },
+      {
+        "result": "PostgreSQL snapshot 7942 bytes, verified occupied-target rejection",
+        "test": "TestMaintenancePostgres",
+        "time": "2026-12-24T09:00:47.3857283Z"
+      },
+      {
+        "result": "A11-03 cut=snapshot/primary exit=84 manifest=false reuse=false",
+        "test": "TestInterruptedRecovery/snapshot/primary",
+        "time": "2026-12-24T09:00:57.8629157Z"
+      },
+      {
+        "result": "A11-03 cut=snapshot/extra exit=84 manifest=false reuse=false",
+        "test": "TestInterruptedRecovery/snapshot/extra",
+        "time": "2026-12-24T09:00:58.0386788Z"
+      },
+      {
+        "result": "A11-03 cut=before-manifest exit=84 manifest=false reuse=false",
+        "test": "TestInterruptedRecovery/before-manifest",
+        "time": "2026-12-24T09:00:58.224884Z"
+      },
+      {
+        "result": "A11-04 cut=stage/primary exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/stage/primary",
+        "time": "2026-12-24T09:00:58.4255392Z"
+      },
+      {
+        "result": "A11-04 cut=stage/extra exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/stage/extra",
+        "time": "2026-12-24T09:00:58.7856989Z"
+      },
+      {
+        "result": "A11-04 cut=rotated exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/rotated",
+        "time": "2026-12-24T09:00:59.117507Z"
+      },
+      {
+        "result": "A11-04 cut=commit/extra exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/commit/extra",
+        "time": "2026-12-24T09:00:59.492792Z"
+      },
+      {
+        "result": "A11-04 cut=commit/primary exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/commit/primary",
+        "time": "2026-12-24T09:00:59.7997654Z"
+      },
+      {
+        "result": "A11-04 cut=before-bootstrap exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/before-bootstrap",
+        "time": "2026-12-24T09:01:00.1921053Z"
+      },
+      {
+        "result": "A11-02 sqlite removed=2 revisions=3 remaining=0 source=2 normal=2 counter=1",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-24T09:01:02.0692444Z"
+      },
+      {
+        "result": "A11-02 postgres removed=2 revisions=3 remaining=0 source=2 normal=2 counter=1",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-24T09:01:04.4300248Z"
+      },
+      {
+        "result": "primary=sqlite redis=false independent restores=2 original=2 branch=3 events=4 tasks=2",
+        "test": "TestJointRecoverySQL/sqlite",
+        "time": "2026-12-24T09:01:21.2628905Z"
+      },
+      {
+        "result": "primary=postgres redis=false independent restores=2 original=2 branch=3 events=4 tasks=2",
+        "test": "TestJointRecoverySQL/postgres",
+        "time": "2026-12-24T09:01:25.1513634Z"
+      },
+      {
+        "result": "A12-02 sqlite budget_ms=50 diagnostic_ms=58.03 overlapping_owner=false final_effect=1",
+        "test": "TestStopBarrier/sqlite",
+        "time": "2026-12-24T09:01:36.1829961Z"
+      },
+      {
+        "result": "A12-02 postgres budget_ms=50 diagnostic_ms=59.90 overlapping_owner=false final_effect=1",
+        "test": "TestStopBarrier/postgres",
+        "time": "2026-12-24T09:01:36.5600996Z"
+      },
+      {
+        "result": "A12-02 primary_disconnected=true diagnostic=shutdown.unconfirmed reopened=true",
+        "test": "TestStopPrimaryLoss",
+        "time": "2026-12-24T09:01:37.0420105Z"
+      },
+      {
+        "result": "A12 idle turns=32 control_writes=96 worker_writes=0 worker_reads=64",
+        "test": "TestWorkerTransactions/sqlite",
+        "time": "2026-12-24T09:01:37.2188288Z"
+      },
+      {
+        "result": "A12 idle turns=32 control_writes=96 worker_writes=0 worker_reads=64",
+        "test": "TestWorkerTransactions/postgres",
+        "time": "2026-12-24T09:01:37.7922902Z"
+      },
+      {
+        "result": "A11-01 sqlite: writer busy, exit after DDL, no partial schema or ledger, verified one retry effect and failed-dialect diagnostic",
+        "test": "TestSQLiteMigrationCut",
+        "time": "2026-12-24T09:01:40.3855015Z"
+      },
+      {
+        "result": "A11-01 postgres: blocked mid-batch, second migrator refused, cancellation rolled back, one retry effect, rejected dialect and transaction-mode errors",
+        "test": "TestPostgresMigrationCut",
+        "time": "2026-12-24T09:01:41.405782Z"
+      },
+      {
+        "result": "A11-01 concurrent index before: persisted running, new epoch, reconciled applied, ready=true",
+        "test": "TestPostgresOwnerCheckpoint/before",
+        "time": "2026-12-24T09:01:41.7600681Z"
+      },
+      {
+        "result": "A11-01 concurrent index after: persisted running, new epoch, reconciled applied, ready=true",
+        "test": "TestPostgresOwnerCheckpoint/after",
+        "time": "2026-12-24T09:01:42.0854325Z"
+      },
+      {
+        "result": "A11-01 concurrent index different: persisted running, new epoch, reconciled failed, ready=false",
+        "test": "TestPostgresOwnerCheckpoint/different",
+        "time": "2026-12-24T09:01:42.427596Z"
+      },
+      {
+        "result": "A11-01 concurrent index invalid: persisted running, new epoch, reconciled failed, ready=false",
+        "test": "TestPostgresOwnerCheckpoint/invalid",
+        "time": "2026-12-24T09:01:42.7593338Z"
+      }
+    ],
+    "passed": [
+      "TestBoundedApplicationPlans",
+      "TestBoundedApplicationPlans/0",
+      "TestBoundedApplicationPlans/4",
+      "TestBoundedApplicationPlans/512",
+      "TestDeliveryWorkerProbe",
+      "TestDeliveryWorkerProbe/postgres",
+      "TestDeliveryWorkerProbe/sqlite",
+      "TestDeploymentCopy",
+      "TestEventAllocation",
+      "TestEventAllocation/postgres",
+      "TestEventAllocation/sqlite",
+      "TestEventHandoff",
+      "TestEventHandoff/postgres",
+      "TestEventHandoff/sqlite",
+      "TestEventHandoffCrash",
+      "TestEventHandoffCrash/postgres",
+      "TestEventHandoffCrash/sqlite",
+      "TestInterruptedRecovery",
+      "TestInterruptedRecovery/before-bootstrap",
+      "TestInterruptedRecovery/before-manifest",
+      "TestInterruptedRecovery/commit/extra",
+      "TestInterruptedRecovery/commit/primary",
+      "TestInterruptedRecovery/rotated",
+      "TestInterruptedRecovery/snapshot/extra",
+      "TestInterruptedRecovery/snapshot/primary",
+      "TestInterruptedRecovery/stage/extra",
+      "TestInterruptedRecovery/stage/primary",
+      "TestJointRecoverySQL",
+      "TestJointRecoverySQL/postgres",
+      "TestJointRecoverySQL/sqlite",
+      "TestMaintenancePostgres",
+      "TestMaintenanceSQLite",
+      "TestNativeAdmissionRecovery",
+      "TestNativeAdmissionRecovery/host-1",
+      "TestNativeAdmissionRecovery/host-2",
+      "TestNativeAdmissionRecovery/host-3",
+      "TestNativeAdmissionRecovery/source-1",
+      "TestNativeAdmissionRecovery/source-2",
+      "TestNativeAdmissionRecovery/source-3",
+      "TestNativeSCM",
+      "TestOwnerPurge",
+      "TestOwnerPurge/postgres",
+      "TestOwnerPurge/postgres/evidence",
+      "TestOwnerPurge/postgres/host",
+      "TestOwnerPurge/postgres/occupied",
+      "TestOwnerPurge/postgres/ordinary",
+      "TestOwnerPurge/postgres/owner",
+      "TestOwnerPurge/postgres/rows",
+      "TestOwnerPurge/postgres/stopped",
+      "TestOwnerPurge/postgres/storage",
+      "TestOwnerPurge/sqlite",
+      "TestOwnerPurge/sqlite/evidence",
+      "TestOwnerPurge/sqlite/host",
+      "TestOwnerPurge/sqlite/occupied",
+      "TestOwnerPurge/sqlite/ordinary",
+      "TestOwnerPurge/sqlite/owner",
+      "TestOwnerPurge/sqlite/rows",
+      "TestOwnerPurge/sqlite/stopped",
+      "TestOwnerPurge/sqlite/storage",
+      "TestPostgresMigrationCut",
+      "TestPostgresOwnerCheckpoint",
+      "TestPostgresOwnerCheckpoint/after",
+      "TestPostgresOwnerCheckpoint/before",
+      "TestPostgresOwnerCheckpoint/different",
+      "TestPostgresOwnerCheckpoint/invalid",
+      "TestPurgeDependencies",
+      "TestPurgeDependencies/postgres/configuration",
+      "TestPurgeDependencies/postgres/control",
+      "TestPurgeDependencies/postgres/reference",
+      "TestPurgeDependencies/postgres/schedule",
+      "TestPurgeDependencies/postgres/selection",
+      "TestPurgeDependencies/postgres/task",
+      "TestPurgeDependencies/sqlite/configuration",
+      "TestPurgeDependencies/sqlite/control",
+      "TestPurgeDependencies/sqlite/reference",
+      "TestPurgeDependencies/sqlite/schedule",
+      "TestPurgeDependencies/sqlite/selection",
+      "TestPurgeDependencies/sqlite/task",
+      "TestRecoveryExternal",
+      "TestRecoveryExternal/postgres",
+      "TestRecoveryExternal/postgres/attempt",
+      "TestRecoveryExternal/postgres/backup",
+      "TestRecoveryExternal/postgres/digest",
+      "TestRecoveryExternal/postgres/duplicate",
+      "TestRecoveryExternal/postgres/key",
+      "TestRecoveryExternal/postgres/negative",
+      "TestRecoveryExternal/postgres/partial",
+      "TestRecoveryExternal/postgres/pin",
+      "TestRecoveryExternal/postgres/reference",
+      "TestRecoveryExternal/postgres/target",
+      "TestRecoveryExternal/sqlite",
+      "TestRecoveryExternal/sqlite/attempt",
+      "TestRecoveryExternal/sqlite/backup",
+      "TestRecoveryExternal/sqlite/digest",
+      "TestRecoveryExternal/sqlite/duplicate",
+      "TestRecoveryExternal/sqlite/key",
+      "TestRecoveryExternal/sqlite/negative",
+      "TestRecoveryExternal/sqlite/partial",
+      "TestRecoveryExternal/sqlite/pin",
+      "TestRecoveryExternal/sqlite/reference",
+      "TestRecoveryExternal/sqlite/target",
+      "TestRecoveryHistoricalRetirement",
+      "TestRecoveryHistoricalRetirement/postgres",
+      "TestRecoveryHistoricalRetirement/sqlite",
+      "TestRecoveryHostProfile",
+      "TestRecoveryHostProfile/both",
+      "TestRecoveryHostProfile/data",
+      "TestRecoveryHostProfile/foreground",
+      "TestRecoveryHostProfile/missing-data",
+      "TestRecoveryHostProfile/missing-features",
+      "TestRecoveryHostProfile/missing-web",
+      "TestRecoveryHostProfile/other-command",
+      "TestRecoveryHostProfile/web",
+      "TestRecoveryHostProfile/wrong-os",
+      "TestRecoveryHostProfile/wrong-tag",
+      "TestRecoveryManifestFailures",
+      "TestRecoveryManifestFailures/bad-host",
+      "TestRecoveryManifestFailures/bad-pin",
+      "TestRecoveryManifestFailures/extra-file",
+      "TestRecoveryManifestFailures/file",
+      "TestRecoveryManifestFailures/hardlink",
+      "TestRecoveryManifestFailures/key-version",
+      "TestRecoveryManifestFailures/mismatch-owner",
+      "TestRecoveryManifestFailures/missing-keys",
+      "TestRecoveryManifestFailures/missing-secret",
+      "TestRecoveryManifestFailures/missing-snapshot",
+      "TestRecoveryManifestFailures/nested-target",
+      "TestRecoveryManifestFailures/path",
+      "TestRecoveryManifestFailures/release",
+      "TestRecoveryManifestFailures/snapshot-bit",
+      "TestRecoveryManifestFailures/source",
+      "TestRecoveryManifestFailures/source-alias",
+      "TestRecoveryManifestFailures/state",
+      "TestRecoveryManifestFailures/term",
+      "TestRecoveryManifestFailures/window",
+      "TestRecoveryManifestFailures/writers",
+      "TestRecoveryManifestFailures/wrong-key-id",
+      "TestRecoveryManifestFailures/wrong-ledger",
+      "TestRecoveryManifestFailures/wrong-secret",
+      "TestRecoveryReceiptHistory",
+      "TestRecoveryReceiptHistory/postgres",
+      "TestRecoveryReceiptHistory/postgres/digest",
+      "TestRecoveryReceiptHistory/postgres/duplicate",
+      "TestRecoveryReceiptHistory/postgres/generation",
+      "TestRecoveryReceiptHistory/postgres/result",
+      "TestRecoveryReceiptHistory/postgres/retention",
+      "TestRecoveryReceiptHistory/postgres/target",
+      "TestRecoveryReceiptHistory/postgres/timestamp",
+      "TestRecoveryReceiptHistory/postgres/version",
+      "TestRecoveryReceiptHistory/sqlite",
+      "TestRecoveryReceiptHistory/sqlite/digest",
+      "TestRecoveryReceiptHistory/sqlite/duplicate",
+      "TestRecoveryReceiptHistory/sqlite/generation",
+      "TestRecoveryReceiptHistory/sqlite/result",
+      "TestRecoveryReceiptHistory/sqlite/retention",
+      "TestRecoveryReceiptHistory/sqlite/target",
+      "TestRecoveryReceiptHistory/sqlite/timestamp",
+      "TestRecoveryReceiptHistory/sqlite/version",
+      "TestRecoveryRunningTask",
+      "TestRecoveryRunningTask/postgres",
+      "TestRecoveryRunningTask/sqlite",
+      "TestRecoveryWebBindings",
+      "TestRecoveryWebBindings/postgres/disabled",
+      "TestRecoveryWebBindings/postgres/extra",
+      "TestRecoveryWebBindings/postgres/missing",
+      "TestRecoveryWebBindings/postgres/provider",
+      "TestRecoveryWebBindings/sqlite/disabled",
+      "TestRecoveryWebBindings/sqlite/extra",
+      "TestRecoveryWebBindings/sqlite/missing",
+      "TestRecoveryWebBindings/sqlite/provider",
+      "TestRecoveryWebInventory",
+      "TestRecoveryWebInventory/postgres",
+      "TestRecoveryWebInventory/sqlite",
+      "TestSQLiteMigrationCut",
+      "TestStopBarrier",
+      "TestStopBarrier/postgres",
+      "TestStopBarrier/sqlite",
+      "TestStopLateReadDeadline",
+      "TestStopPrimaryLoss",
+      "TestTaskWorkerProbe",
+      "TestTaskWorkerProbe/postgres",
+      "TestTaskWorkerProbe/sqlite",
+      "TestWorkerTransactions",
+      "TestWorkerTransactions/postgres",
+      "TestWorkerTransactions/sqlite",
+      "TestWorkerTurn",
+      "TestWorkerTurn/postgres",
+      "TestWorkerTurn/sqlite"
+    ],
+    "passed_including_subtests": 188,
+    "required": [
+      "TestBoundedApplicationPlans",
+      "TestBoundedApplicationPlans/0",
+      "TestBoundedApplicationPlans/4",
+      "TestBoundedApplicationPlans/512",
+      "TestDeliveryWorkerProbe",
+      "TestDeliveryWorkerProbe/postgres",
+      "TestDeliveryWorkerProbe/sqlite",
+      "TestDeploymentCopy",
+      "TestEventAllocation",
+      "TestEventAllocation/postgres",
+      "TestEventAllocation/sqlite",
+      "TestEventHandoff",
+      "TestEventHandoff/postgres",
+      "TestEventHandoff/sqlite",
+      "TestEventHandoffCrash",
+      "TestEventHandoffCrash/postgres",
+      "TestEventHandoffCrash/sqlite",
+      "TestInterruptedRecovery",
+      "TestInterruptedRecovery/before-bootstrap",
+      "TestInterruptedRecovery/before-manifest",
+      "TestInterruptedRecovery/commit/extra",
+      "TestInterruptedRecovery/commit/primary",
+      "TestInterruptedRecovery/rotated",
+      "TestInterruptedRecovery/snapshot/extra",
+      "TestInterruptedRecovery/snapshot/primary",
+      "TestInterruptedRecovery/stage/extra",
+      "TestInterruptedRecovery/stage/primary",
+      "TestJointRecoverySQL",
+      "TestJointRecoverySQL/postgres",
+      "TestJointRecoverySQL/sqlite",
+      "TestMaintenancePostgres",
+      "TestMaintenanceSQLite",
+      "TestNativeAdmissionRecovery",
+      "TestNativeAdmissionRecovery/host-1",
+      "TestNativeAdmissionRecovery/host-2",
+      "TestNativeAdmissionRecovery/host-3",
+      "TestNativeAdmissionRecovery/source-1",
+      "TestNativeAdmissionRecovery/source-2",
+      "TestNativeAdmissionRecovery/source-3",
+      "TestNativeSCM",
+      "TestOwnerPurge",
+      "TestOwnerPurge/postgres",
+      "TestOwnerPurge/sqlite",
+      "TestPostgresMigrationCut",
+      "TestPostgresOwnerCheckpoint",
+      "TestPostgresOwnerCheckpoint/after",
+      "TestPostgresOwnerCheckpoint/before",
+      "TestPostgresOwnerCheckpoint/different",
+      "TestPostgresOwnerCheckpoint/invalid",
+      "TestPurgeDependencies",
+      "TestPurgeDependencies/postgres/configuration",
+      "TestPurgeDependencies/postgres/control",
+      "TestPurgeDependencies/postgres/reference",
+      "TestPurgeDependencies/postgres/schedule",
+      "TestPurgeDependencies/postgres/selection",
+      "TestPurgeDependencies/postgres/task",
+      "TestPurgeDependencies/sqlite/configuration",
+      "TestPurgeDependencies/sqlite/control",
+      "TestPurgeDependencies/sqlite/reference",
+      "TestPurgeDependencies/sqlite/schedule",
+      "TestPurgeDependencies/sqlite/selection",
+      "TestPurgeDependencies/sqlite/task",
+      "TestRecoveryExternal",
+      "TestRecoveryExternal/postgres",
+      "TestRecoveryExternal/sqlite",
+      "TestRecoveryHistoricalRetirement",
+      "TestRecoveryHistoricalRetirement/postgres",
+      "TestRecoveryHistoricalRetirement/sqlite",
+      "TestRecoveryHostProfile",
+      "TestRecoveryHostProfile/both",
+      "TestRecoveryHostProfile/data",
+      "TestRecoveryHostProfile/foreground",
+      "TestRecoveryHostProfile/missing-data",
+      "TestRecoveryHostProfile/missing-features",
+      "TestRecoveryHostProfile/missing-web",
+      "TestRecoveryHostProfile/other-command",
+      "TestRecoveryHostProfile/web",
+      "TestRecoveryHostProfile/wrong-os",
+      "TestRecoveryHostProfile/wrong-tag",
+      "TestRecoveryManifestFailures",
+      "TestRecoveryReceiptHistory",
+      "TestRecoveryReceiptHistory/postgres",
+      "TestRecoveryReceiptHistory/postgres/digest",
+      "TestRecoveryReceiptHistory/postgres/duplicate",
+      "TestRecoveryReceiptHistory/postgres/generation",
+      "TestRecoveryReceiptHistory/postgres/result",
+      "TestRecoveryReceiptHistory/postgres/retention",
+      "TestRecoveryReceiptHistory/postgres/target",
+      "TestRecoveryReceiptHistory/postgres/timestamp",
+      "TestRecoveryReceiptHistory/postgres/version",
+      "TestRecoveryReceiptHistory/sqlite",
+      "TestRecoveryReceiptHistory/sqlite/digest",
+      "TestRecoveryReceiptHistory/sqlite/duplicate",
+      "TestRecoveryReceiptHistory/sqlite/generation",
+      "TestRecoveryReceiptHistory/sqlite/result",
+      "TestRecoveryReceiptHistory/sqlite/retention",
+      "TestRecoveryReceiptHistory/sqlite/target",
+      "TestRecoveryReceiptHistory/sqlite/timestamp",
+      "TestRecoveryReceiptHistory/sqlite/version",
+      "TestRecoveryRunningTask",
+      "TestRecoveryRunningTask/postgres",
+      "TestRecoveryRunningTask/sqlite",
+      "TestRecoveryWebBindings",
+      "TestRecoveryWebBindings/postgres/disabled",
+      "TestRecoveryWebBindings/postgres/extra",
+      "TestRecoveryWebBindings/postgres/missing",
+      "TestRecoveryWebBindings/postgres/provider",
+      "TestRecoveryWebBindings/sqlite/disabled",
+      "TestRecoveryWebBindings/sqlite/extra",
+      "TestRecoveryWebBindings/sqlite/missing",
+      "TestRecoveryWebBindings/sqlite/provider",
+      "TestRecoveryWebInventory",
+      "TestRecoveryWebInventory/postgres",
+      "TestRecoveryWebInventory/sqlite",
+      "TestSQLiteMigrationCut",
+      "TestStopBarrier",
+      "TestStopBarrier/postgres",
+      "TestStopBarrier/sqlite",
+      "TestStopLateReadDeadline",
+      "TestStopPrimaryLoss",
+      "TestTaskWorkerProbe",
+      "TestTaskWorkerProbe/postgres",
+      "TestTaskWorkerProbe/sqlite",
+      "TestWorkerTransactions",
+      "TestWorkerTransactions/postgres",
+      "TestWorkerTransactions/sqlite",
+      "TestWorkerTurn",
+      "TestWorkerTurn/postgres",
+      "TestWorkerTurn/sqlite"
+    ],
+    "skipped": []
+  },
+  "mode": "standard",
+  "os_release": "10.0.20348",
+  "pressure": [
+    {
+      "cancelled": 16,
+      "elapsed_us": 584,
+      "layer": "source",
+      "p50_wait_us": 0,
+      "p95_wait_us": 62,
+      "p99_wait_us": 62,
+      "peak_active": 16,
+      "peak_queued": 32,
+      "reclaim_us": 0,
+      "refilled": 16,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 1
+    },
+    {
+      "cancelled": 16,
+      "elapsed_us": 158,
+      "layer": "source",
+      "p50_wait_us": 0,
+      "p95_wait_us": 0,
+      "p99_wait_us": 47,
+      "peak_active": 16,
+      "peak_queued": 32,
+      "reclaim_us": 0,
+      "refilled": 16,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 2
+    },
+    {
+      "cancelled": 16,
+      "elapsed_us": 0,
+      "layer": "source",
+      "p50_wait_us": 0,
+      "p95_wait_us": 0,
+      "p99_wait_us": 0,
+      "peak_active": 16,
+      "peak_queued": 32,
+      "reclaim_us": 0,
+      "refilled": 16,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 3
+    },
+    {
+      "cancelled": 32,
+      "elapsed_us": 106,
+      "layer": "host",
+      "p50_wait_us": 0,
+      "p95_wait_us": 106,
+      "p99_wait_us": 106,
+      "peak_active": 64,
+      "peak_queued": 64,
+      "reclaim_us": 0,
+      "refilled": 32,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 1
+    },
+    {
+      "cancelled": 32,
+      "elapsed_us": 636,
+      "layer": "host",
+      "p50_wait_us": 0,
+      "p95_wait_us": 0,
+      "p99_wait_us": 0,
+      "peak_active": 64,
+      "peak_queued": 64,
+      "reclaim_us": 0,
+      "refilled": 32,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 2
+    },
+    {
+      "cancelled": 32,
+      "elapsed_us": 558,
+      "layer": "host",
+      "p50_wait_us": 0,
+      "p95_wait_us": 0,
+      "p99_wait_us": 0,
+      "peak_active": 64,
+      "peak_queued": 64,
+      "reclaim_us": 0,
+      "refilled": 32,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 3
+    }
+  ],
+  "previous": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+  "schema": "fons.f3-report/v1",
+  "services": {
+    "postgres": "17.12",
+    "sqlite": "3.54.1",
+    "sqlite_source_id": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76"
+  },
+  "shutdown": {
+    "account": "LocalService",
+    "busy_sqlite": true,
+    "controller": "SCM",
+    "event_effects": 1,
+    "foreground_mismatch_denied": true,
+    "incomplete_http_request": true,
+    "listener_released": true,
+    "lock_released": true,
+    "other_account_denied": true,
+    "overlap": false,
+    "passed": true,
+    "pinned_shell": true,
+    "private_copies_removed": true,
+    "recovered_revision": 1,
+    "service_manifest": "sha256:2c2f3860032b59a292001ba7dd50475de8deafc060b0a4e50e45e4572b78873c",
+    "service_owned": true,
+    "stops_ms": [
+      150,
+      25
+    ],
+    "task_effects": 1
+  },
+  "sources_sha256": "5d4a8c916024651f9ea45d55a3ce53d5fd4af4561652541b894d504f90ae93dc",
+  "specifications": {
+    "acceptance-spec.md": "8411e3de9e4f4ac59c3cc0fdeeb9bff5de6e27fcc18c05a3d813a9c80b7bdef4",
+    "architecture-constraints.md": "137a578c55f0c8428ea3f17f0f6c1f71d6a9c74d912ae895b467725f16dfec77",
+    "detailed-design/data-execution.md": "3ba27bb39b54fc17a707dacdf2b4b57d2964538833d4434c854ca35b7e85d4b5",
+    "detailed-design/web.md": "bec88437681bd579200d36c7e0ee14babd10148adad346c418de07da01d8d55e",
+    "implementation-plan.md": "13ce3e79f53ab02364aa0fc396fd48bbd44edfc3a9f5c9e56100f79056c1ad98"
+  },
+  "started_at": "2026-12-24T08:59:59.977670+00:00",
+  "system": "windows",
+  "upgrade": {
+    "postgres": {
+      "isolated_revision": 2,
+      "manifest_v1": "sha256:b89c7094317e21578fecf8ba93f86edcd07f2c0f7c2b5855707f8e59ae8d9d77",
+      "manifest_v2": "sha256:99da714f5cd39adc9524b81aa3d2f5abb13c7029fa68bf17d9dc5d60f303915f",
+      "old_binary_blocked": true,
+      "old_command_blocked": true,
+      "passed": true,
+      "postgres_source": true,
+      "primary": "postgres",
+      "reauthorization_required": true,
+      "redis": false,
+      "releases": 3,
+      "rollback_revision": 1,
+      "stop_ms": [
+        14,
+        13,
+        10
+      ]
+    },
+    "sqlite": {
+      "isolated_revision": 2,
+      "manifest_v1": "sha256:d61b58ddb830b8447db725d26ed801d637b3b67f057b5479029fac1e54b58a8f",
+      "manifest_v2": "sha256:3e37e77dc3e3ec229185d9cba4ffb8e3d9e1c7426d35cf4f419d01b9383dbf03",
+      "old_binary_blocked": true,
+      "old_command_blocked": true,
+      "passed": true,
+      "postgres_source": true,
+      "primary": "sqlite",
+      "reauthorization_required": true,
+      "redis": false,
+      "releases": 3,
+      "rollback_revision": 1,
+      "stop_ms": [
+        26,
+        19,
+        9
+      ]
+    }
+  },
+  "verdict": "failed"
+}

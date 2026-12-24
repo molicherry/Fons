@@ -4,6 +4,8 @@ English | [简体中文](f2a-acceptance.zh-CN.md)
 
 The [evidence index](evidence/f2a/amd64-20261223/index.json) identifies the tested revision `71cac1e`, [source hashes](evidence/f2a/amd64-20261223/sources.json) and reports. For the two historical reports with normalized line endings, the index also records the original SHA-256 digests. Linux amd64 and Windows Server 2022 amd64 passed the [local processor profile](f2a-processors.md) with Go 1.26.0 and wazero v1.12.0. The [processor/v1 wire profile](processor-v1.md) is frozen for these two targets.
 
+See [the later F3 measurements](f3-acceptance.md#results) for the same ABI under load with 10,000 existing records, repeated activation and explicit limits at 32 clients. This page retains the original compatibility baseline.
+
 ## Native checks
 
 | Target | Default F1 | Optional F2a | Execution |

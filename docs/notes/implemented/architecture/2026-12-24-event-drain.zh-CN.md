@@ -6,7 +6,7 @@ Status: implemented
 
 ## Problem
 
-首轮[原生生命周期试跑](../../proposed/testing/2026-12-24-f3-native.zh-CN.md)写入 12,016 条带回执的记录，PostgreSQL 主库距离预设 120 秒排空上限余量较小。临时库的 EXPLAIN ANALYZE 样本使用了 outbox_history 和投递主键。一次空轮询的规划耗时为 0.822 毫秒，执行为 0.155 毫秒。当前驱动会为每次参数化调用重新规划。
+首轮[原生生命周期试跑](../testing/2026-12-24-f3-native.zh-CN.md)写入 12,016 条带回执的记录，PostgreSQL 主库距离预设 120 秒排空上限余量较小。临时库的 EXPLAIN ANALYZE 样本使用了 outbox_history 和投递主键。一次空轮询的规划耗时为 0.822 毫秒，执行为 0.155 毫秒。当前驱动会为每次参数化调用重新规划。
 
 ## Decision
 

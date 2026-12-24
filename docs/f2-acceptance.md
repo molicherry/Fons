@@ -4,6 +4,10 @@ English | [简体中文](f2-acceptance.zh-CN.md)
 
 The [processor acceptance](f2a-acceptance.md) defines the frozen Wasm profile and [coordinated local recovery](f2a-recovery.md). The [workspace](f2-workspace.md) runs Web and data profiles independently or together. Each build has its own executable checks. Read the [Web v1 contract](web-v1.md) before changing the runtime, a shared import or a release.
 
+[F3 results](f3-acceptance.md#results) include a fresh run of these checks and an isolated upgrade from `9b9991a`. For the operating steps and the point at which switching back to the original deployment may lose data, read [workspace recovery](f3-recovery.md).
+
+<a id="native-setup"></a>
+
 ## Reproduction
 
 Use a clean committed checkout, Go 1.26.0, Node 24 and a Python virtual environment. Install the [validators](../prototypes/f0/requirements.txt). On Linux amd64 provide Chromium 154, Redis 8.0.2 and a disposable PostgreSQL 17.12 UTF-8 cluster on a private socket. The test identity must be able to create and drop its own databases. The verifier launches temporary Redis processes and builds each Web project from its lockfile. Write results to a new directory outside the checkout.

@@ -1,14 +1,14 @@
 # Agent Note: 减少排空积压时有序投递的提交次数
 
-Status: proposed
+Status: implemented
 
 [English](2026-12-24-event-handoff.md) | 简体中文
 
 ## Problem
 
-[Windows 第 51491665342 次运行](https://github.com/molicherry/Fons/actions/runs/51491665342)在 `3b08a97` 的 PostgreSQL 业务库与 SQLite 控制库组合超出 A12 的 120 秒排空上限。超时时共 12,016 条投递，已确认 11,980 条，目标效果 11,980 次，失败投递与工作线程错误均为零。[预处理语句](../../implemented/architecture/2026-12-24-event-drain.zh-CN.md)减少规划成本，但每个事件仍分别提交领取、收件箱和效果、来源确认三个事务。
+[Windows 第 51491665342 次运行](https://github.com/molicherry/Fons/actions/runs/51491665342)在 `3b08a97` 的 PostgreSQL 业务库与 SQLite 控制库组合超出 A12 的 120 秒排空上限。超时时共 12,016 条投递，已确认 11,980 条，目标效果 11,980 次，失败投递与工作线程错误均为零。[预处理语句](../architecture/2026-12-24-event-drain.zh-CN.md)减少规划成本，但每个事件仍分别提交领取、收件箱和效果、来源确认三个事务。
 
-## Proposal
+## Decision
 
 保持[有序订阅规则](../../../detailed-design/data-execution.zh-CN.md)，每个来源每轮最多发送 64 次。目标提交确认后，在单个有界来源事务内按原领取尝试执行 CAS，推进确认水位，再领取至多一个满足条件的事件。维持原选择顺序与订阅过滤。只在来源事务确认后才发送。最后一个配额或目标失败时只完成当前项，不再领取。保留来源与目标的独立所有权检查。
 
@@ -18,11 +18,11 @@ Status: proposed
 
 并发发送或预先领取一批可以摊薄开销，但会违反逐项有序领取与租约规则。降低同步持久性或放宽期限会改变已登记的验收条件。多个事件共用目标事务会改变效果的可见性与回滚边界。
 
-## Acceptance criteria
+## Verification
 
-在两种真实数据库上验证旧领取、摘要错误、合并提交不确定、下一项发送前进程退出、最终效果和工作线程的批次边界。在相同固定负载下对比优化前后的来源提交次数与吞吐量。按原 [F3 预算](../../../../tests/f3/budget.json)复测完整原生工作区。保持默认构建与依赖不变。
+在 `b9aefc4` 上，SQLite 和 PostgreSQL 的[确认、领取与中断测试](../../../../internal/modules/events/handoff_test.go)及 [64+1 工作线程用例](../../../../internal/workspace/data_test.go)均通过 Linux 和 Windows amd64 验收。[原生套件](../../../f3-acceptance.zh-CN.md)排空初始 12,016 条事件，测量请求错误为零。SQLite 控制库配 PostgreSQL 业务库时，Linux 耗时 14,762 毫秒，Windows 耗时 89,790 毫秒。PostgreSQL 组合分别为 49,044 和 63,642 毫秒。各次均完成 90 轮，恢复后核对 12,737 次效果，排空耗时符合原 120 秒上限。默认程序保持 F2 摘要。下方比较见[成对测量](../../../evidence/f3/amd64-20261224/diagnostics/event-drain.json)。
 
-## Risks
+## Consequences
 
 合并后的来源事务持锁稍长。来源提交失败可能留下需要去重的前一条目标效果。提交后崩溃可能需要重新领取唯一的新租约。实际耗时收益取决于存储与调度。
 

@@ -4,6 +4,8 @@
 
 [证据索引](evidence/f2a/amd64-20261223/index.json)记录了实测提交 `71cac1e`、[源码摘要](evidence/f2a/amd64-20261223/sources.json)和各项报告。两份历史报告统一了换行符，索引同时记录它们的原始 SHA-256 摘要。Linux amd64 与 Windows Server 2022 amd64 使用 Go 1.26.0 和 wazero v1.12.0 通过[本地处理器](f2a-processors.zh-CN.md)验收。[processor/v1 线协议](processor-v1.zh-CN.md)在这两个目标上冻结。
 
+沿用同一 ABI 的[后续 F3 测量](f3-acceptance.zh-CN.md#results)覆盖 10,000 条存量记录、反复激活和 32 并发下的明确限流。本页保留最初的兼容基线。
+
 ## 原生检查
 
 | 目标 | 默认 F1 | 可选 F2a | 执行方式 |
