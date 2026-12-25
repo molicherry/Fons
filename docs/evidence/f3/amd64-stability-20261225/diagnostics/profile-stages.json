@@ -1,0 +1,240 @@
+{
+  "schema": "fons.pipeline-stages/v1",
+  "profile": "Linux amd64 diagnostic overlay on the previous three-guest Host. Stages can overlap. SQLite writes include shutdown. CPU columns are flat samples from Go pprof.",
+  "commit": "3c13bccdaf9a6fa00e0d6ad626894e5a69ee24fa",
+  "binary_sha256": "4b11797b065b7b18096a098c9f4c6c73443e7ce5a1f18d4d40c87f9781315294",
+  "warmup_requests": 32,
+  "seed": 10000,
+  "concurrency": [
+    {
+      "clients": 1,
+      "requests": 768,
+      "raw_measurements_sha256": "8058252e547309d90dd59a81fa4ea0c890a5a08ffa061747b005bc06cb0a8a76",
+      "profile_sha256": "5a90a2554826d8c5ad294fb2a84daec1990732d8f7fe3aa6a7dc2f5eeb533e1d",
+      "total_cpu_samples_ms": 11500,
+      "flat_cpu_ms": {
+        "runtime._ExternalCode": 5760,
+        "github.com/tetratelabs/wazero/internal/engine/wazevo.(*callEngine).callWithStack": 1760,
+        "runtime.memmove": 370,
+        "fons.dev/fons/internal/plugin/wasm.(*invocationMemory).release": 340,
+        "github.com/tetratelabs/wazero/internal/engine/wazevo/backend/isa/amd64.afterGoFunctionCallEntrypoint": 310
+      },
+      "stages": {
+        "body": {
+          "count": 770,
+          "total_ms": 782.875644,
+          "min_ms": 0.341523,
+          "max_ms": 7.291323,
+          "p50_ms": 0.974435,
+          "p95_ms": 1.466965,
+          "p99_ms": 2.914732
+        },
+        "clear": {
+          "count": 2304,
+          "total_ms": 347.811421,
+          "min_ms": 0.084174,
+          "max_ms": 14.100905,
+          "p50_ms": 0.114168,
+          "p95_ms": 0.217725,
+          "p99_ms": 0.454704
+        },
+        "command": {
+          "count": 768,
+          "total_ms": 10942.485129,
+          "min_ms": 10.485814,
+          "max_ms": 50.818232,
+          "p50_ms": 13.379683,
+          "p95_ms": 19.274471,
+          "p99_ms": 31.827108
+        },
+        "commit": {
+          "count": 770,
+          "total_ms": 637.909828,
+          "min_ms": 0.352399,
+          "max_ms": 4.634626,
+          "p50_ms": 0.71973,
+          "p95_ms": 1.439078,
+          "p99_ms": 2.924054
+        },
+        "instantiate": {
+          "count": 2304,
+          "total_ms": 798.32522,
+          "min_ms": 0.240283,
+          "max_ms": 3.189858,
+          "p50_ms": 0.300232,
+          "p95_ms": 0.556469,
+          "p99_ms": 0.902174
+        },
+        "invoke": {
+          "count": 2304,
+          "total_ms": 8998.9118,
+          "min_ms": 2.770651,
+          "max_ms": 28.615413,
+          "p50_ms": 3.606641,
+          "p95_ms": 5.469045,
+          "p99_ms": 9.082965
+        },
+        "plan": {
+          "count": 768,
+          "total_ms": 9224.517331,
+          "min_ms": 8.938585,
+          "max_ms": 45.308643,
+          "p50_ms": 11.21668,
+          "p95_ms": 16.226204,
+          "p99_ms": 25.512679
+        },
+        "preplan": {
+          "count": 768,
+          "total_ms": 290.464408,
+          "min_ms": 0.239102,
+          "max_ms": 12.903585,
+          "p50_ms": 0.333912,
+          "p95_ms": 0.549559,
+          "p99_ms": 0.999903
+        },
+        "queue": {
+          "count": 2304,
+          "total_ms": 1.742113,
+          "min_ms": 0.00015,
+          "max_ms": 0.078446,
+          "p50_ms": 0.000681,
+          "p95_ms": 0.001232,
+          "p99_ms": 0.001543
+        },
+        "start": {
+          "count": 2304,
+          "total_ms": 7481.923405,
+          "min_ms": 2.337683,
+          "max_ms": 27.944135,
+          "p50_ms": 3.003653,
+          "p95_ms": 4.502972,
+          "p99_ms": 7.075575
+        },
+        "writer": {
+          "count": 770,
+          "total_ms": 0.380151,
+          "min_ms": 9e-05,
+          "max_ms": 0.078726,
+          "p50_ms": 0.00036,
+          "p95_ms": 0.000561,
+          "p99_ms": 0.000681
+        }
+      }
+    },
+    {
+      "clients": 8,
+      "requests": 2048,
+      "raw_measurements_sha256": "fee89b4ac6f4053a4ba2e75822818b1d54e07cbe51915b1a62d0058ca46d4ac4",
+      "profile_sha256": "d2d402cc24b4d88139221760829273732b0ea15301384d9353506de55007f003",
+      "total_cpu_samples_ms": 27460,
+      "flat_cpu_ms": {
+        "runtime._ExternalCode": 13650,
+        "github.com/tetratelabs/wazero/internal/engine/wazevo.(*callEngine).callWithStack": 3970,
+        "fons.dev/fons/internal/plugin/wasm.(*invocationMemory).release": 1120,
+        "runtime.memmove": 950,
+        "github.com/tetratelabs/wazero/internal/engine/wazevo/backend/isa/amd64.afterGoFunctionCallEntrypoint": 820
+      },
+      "stages": {
+        "body": {
+          "count": 2050,
+          "total_ms": 1690.676245,
+          "min_ms": 0.257489,
+          "max_ms": 5.991203,
+          "p50_ms": 0.781751,
+          "p95_ms": 1.195581,
+          "p99_ms": 2.444134
+        },
+        "clear": {
+          "count": 6144,
+          "total_ms": 1055.202509,
+          "min_ms": 0.09484,
+          "max_ms": 4.231322,
+          "p50_ms": 0.150892,
+          "p95_ms": 0.275856,
+          "p99_ms": 0.410675
+        },
+        "command": {
+          "count": 2048,
+          "total_ms": 47836.456558,
+          "min_ms": 10.941554,
+          "max_ms": 57.21636,
+          "p50_ms": 23.662844,
+          "p95_ms": 33.601895,
+          "p99_ms": 37.917107
+        },
+        "commit": {
+          "count": 2050,
+          "total_ms": 1603.595463,
+          "min_ms": 0.219733,
+          "max_ms": 9.498223,
+          "p50_ms": 0.584761,
+          "p95_ms": 2.163557,
+          "p99_ms": 4.499706
+        },
+        "instantiate": {
+          "count": 6144,
+          "total_ms": 2583.496193,
+          "min_ms": 0.220105,
+          "max_ms": 11.347246,
+          "p50_ms": 0.380089,
+          "p95_ms": 0.597099,
+          "p99_ms": 1.604874
+        },
+        "invoke": {
+          "count": 6144,
+          "total_ms": 41696.091324,
+          "min_ms": 2.508734,
+          "max_ms": 35.749265,
+          "p50_ms": 5.036828,
+          "p95_ms": 15.306919,
+          "p99_ms": 20.618631
+        },
+        "plan": {
+          "count": 2048,
+          "total_ms": 42430.029637,
+          "min_ms": 9.303932,
+          "max_ms": 55.563657,
+          "p50_ms": 20.903911,
+          "p95_ms": 31.129133,
+          "p99_ms": 35.643263
+        },
+        "preplan": {
+          "count": 2048,
+          "total_ms": 918.304327,
+          "min_ms": 0.165594,
+          "max_ms": 8.524299,
+          "p50_ms": 0.330167,
+          "p95_ms": 1.019446,
+          "p99_ms": 2.32879
+        },
+        "queue": {
+          "count": 6144,
+          "total_ms": 17526.047498,
+          "min_ms": 0.00014,
+          "max_ms": 28.580266,
+          "p50_ms": 0.001122,
+          "p95_ms": 11.122915,
+          "p99_ms": 16.466199
+        },
+        "start": {
+          "count": 6144,
+          "total_ms": 19563.159854,
+          "min_ms": 2.002249,
+          "max_ms": 24.240079,
+          "p50_ms": 3.037964,
+          "p95_ms": 4.288185,
+          "p99_ms": 7.019963
+        },
+        "writer": {
+          "count": 2050,
+          "total_ms": 1171.049901,
+          "min_ms": 5e-05,
+          "max_ms": 10.044063,
+          "p50_ms": 0.000251,
+          "p95_ms": 2.463838,
+          "p99_ms": 5.37817
+        }
+      }
+    }
+  ]
+}

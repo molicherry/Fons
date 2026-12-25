@@ -2,7 +2,7 @@
 
 [English](f3-acceptance.md) | 简体中文
 
-[延迟与恢复专项核验](f3-stability.zh-CN.md)包括配对对照、隔离虚拟机故障和发布检查。复核历史数据时使用各证据集记录的源码版本。
+[2026 年 12 月 25 日实测](f3-stability.zh-CN.md#results)涵盖 `86c8014` 在 Linux amd64 上的验收与[延迟对照](f3-latency.zh-CN.md)。该版 Windows 作业未能启动。下文双平台数据对应较早版本。复核时使用各证据集记录的源码版本。
 
 [实测结果](#results)包括 Linux 和 Windows Server 2022 amd64 上的默认 Host、处理器和工作区。Linux 还对三级流水线和两种工作区配置分别进行了 30 分钟活动和 30 分钟空闲测试。前期超时与带采样的诊断复测在下文单独列出。
 

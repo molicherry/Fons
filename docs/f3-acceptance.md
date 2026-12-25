@@ -2,7 +2,7 @@
 
 English | [简体中文](f3-acceptance.zh-CN.md)
 
-The [latency and recovery follow-up](f3-stability.md) covers paired comparisons, isolated guest failures and publication checks. Use the source revision recorded by each evidence set when reviewing historical data.
+The [2026-12-25 results](f3-stability.md#results) cover `86c8014` on Linux amd64 and [paired latency measurements](f3-latency.md). Its Windows jobs did not start. The dual-platform results below apply to the earlier build. Use each evidence set’s own source revision for review.
 
 [The measured results](#results) cover the default Host, processors and workspaces on Linux and Windows Server 2022 amd64. The Linux results include 30 minutes of activity followed by 30 minutes of idle time for the pipeline and each workspace configuration. Earlier deadline misses and instrumented repeats are listed separately below.
 

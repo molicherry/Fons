@@ -72,6 +72,8 @@ For the current amd64 scope, run the [F3 suites](f3-acceptance.md) after the cor
 
 Keep [the latency and recovery comparisons](f3-stability.md) separate from the native gates. Include failure before and after the offline publication markers, interrupted SQL sessions, full guest filesystems and refused device writes. Check a lost restore reply before activating a copy. Retain failed observations, the previous release and an independent backup pin.
 
+The [Linux amd64 results for `86c8014`](f3-stability.md#results) cover the short and extended gates. They also include PostgreSQL restarts, joint PostgreSQL and Redis failure, and [per-workload latency comparisons](f3-latency.md). The Windows Server 2022 jobs could not start for this candidate. Rerun both jobs for that commit when the account restriction is lifted. ARM64 is deferred. Physical power loss and device behavior remain outside the virtual disk results.
+
 F4 delivers SDKs, templates, binaries, optional images, upgrade tools, dependency locks, license information, and support matrices. Completion of first-release support may be claimed only after every gate for all four targets passes. Capabilities without evidence remain unverified. Formal Talus migration follows F4 and separately completes data, authorization, key, Agent/terminal-protocol, and cutover drills.
 
 ## 6. Code Boundaries and Verification Methods

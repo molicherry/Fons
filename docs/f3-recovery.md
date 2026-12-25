@@ -4,6 +4,17 @@ English | [简体中文](f3-recovery.zh-CN.md)
 
 Use this offline utility with a [workspace](f2-workspace.md). Keep a separate copy of the exact source executable and its service configuration. For the processor Host and its Wasm artifacts, follow [F2a recovery](f2a-recovery.md). The default `cmd/fons` has no new dependencies or management endpoints.
 
+## After an interruption
+
+Keep writers and external dispatch stopped. A missing response or a nonzero exit can follow a completed publication. Use this table before deciding to retry. The [Linux recovery results](f3-stability.md#recovery) describe the faults exercised.
+
+| Incident | First check | When to stop |
+| --- | --- | --- |
+| Backup output lost | [Verify](#verify) with the pin from independent storage. | If the pin is missing or verification fails, quarantine the set and take a fresh backup of the stopped source. |
+| Restore or purge output lost | Before first use, run [`check-restore`](#check) with the original targets and operation ID. | If publication cannot be verified, keep all targets isolated. [Restore](#restore) again only to fresh ones. |
+| Session lost or commit uncertain | [Check each service](#storage), including additional databases and Redis facts. A primary error can follow another service’s successful commit. | Do not resume a partial restore or edit publication files. Reconcile external effects against the original dispatch keys. |
+| Rollback requested | [Determine whether real writes reached the copy](#rollback). | If that is possible, reconcile both sides before choosing a cut. Never open both writer sets. |
+
 ## Prepare the maintenance window
 
 Build with Go 1.26.0. The new Host must include every feature in use. The recovery utility always includes both optional inventories. It runs locally, accepts no network requests and never executes the nominated source binary. On Windows use the same dedicated account to initialize, publish, serve, back up and restore the corresponding Web root. On Linux use the same owner and private directories. See the [account and shutdown checklist](f2-workspace.md#shutdown).
@@ -20,6 +31,8 @@ go build -trimpath -tags fons_web,fons_data,fons_recovery -o fons-recovery ./cmd
 3. Supply the original service references for backup. Use `FONS_PRIMARY` for PostgreSQL control, the registered `FONS_SOURCE_*` variables for additional stores and `FONS_FACTS` for facts. The discardable cache may be offline. Reserve a separate versioned 32-byte random secret with a key custodian. Make the 64 hex digits available as `FONS_RECOVERY_KEY` only to the offline command. Keep the version, digest and encrypted set in independently protected locations.
 
 The examples use Bash variables for absolute paths and a non-secret key identifier. Use distinct operation IDs. The directories named by `bundle` and `target` must not exist. The explicit stop flag attests to operator isolation. A lock check cannot exclude an unmanaged external system.
+
+<a id="verify"></a>
 
 ## Create and verify the set
 
@@ -38,6 +51,8 @@ The export is optional. Without it, record the digest from a successful response
 
 Verification needs no service connections. It checks the exact file set, declared releases and file integrity, key version, sealed inventory and source snapshots. Supplying `-host` also checks the source executable. The utility reserves the workspace and all SQL writers during capture, uses SQLite online backup with WAL, and exports PostgreSQL table data in a bounded COPY archive. It rechecks the Redis image after all snapshots. The public manifest and verified Web code remain readable. The inventory and data are sealed independently with AES-256-GCM. Limits are 128 MiB per plaintext source, 2 MiB each for inventory and manifest, and two minutes per invocation. These are tool limits. Recovery time depends on the deployment.
 
+<a id="restore"></a>
+
 ## Restore in isolation
 
 Remap references in a separate environment to dedicated empty PostgreSQL databases and an empty standalone Redis fact service using the same versions and durability settings. Use a fresh cache. Never reuse the source endpoints. Keep the new instance private. PostgreSQL imports only table data under compiled migrations and checks the actual restored rows and control ledger. New stores must match the pinned ownership and history before rotation.
@@ -54,6 +69,8 @@ Every pending operation must have a matching confirmed positive receipt. The dig
 
 The tool writes `recovery.intent` before staging, switches to a new lineage, epoch and command windows, installs `fons.workspace/0002` on the copy and invalidates the counter grant. It commits additional SQL stores, the primary, then facts. It reopens the targets, verifies ownership, data and artifacts and publishes `workspace.json` last. A staged `recovery.json` alone cannot authorize startup. These independent commits have no distributed rollback. Keep an interrupted set isolated.
 
+<a id="check"></a>
+
 ## Resolve a lost restore response
 
 Keep all writers stopped. Before starting the copy even once, supply the same recovery key securely and use the **same** target service references, source Host, pin, operation ID and any evidence or purge parameters. Change only the subcommand.
@@ -67,6 +84,8 @@ unset FONS_RECOVERY_KEY
 A successful check returns the original `restore` or `purge-copy` report. It verifies the backup first. It then checks the sealed `recovery.aes`, intent, report, bootstrap, restored ownership, complete SQL images, Web files and durable facts where present. It does not activate the Host, publish missing files, replay effects or grant permissions. An identical durable Redis restart is allowed during this check. A restart within the original restore stops publication.
 
 If the check fails, do not cut over. Verify that the correct isolated services are reachable and repeat the check only after correcting access. Quarantine partial, damaged, changed or previously used targets. Use fresh destinations for another restore. A copy created before this tool added the seal cannot be reconciled by this command. If any traffic may have reached the copy, reconcile those effects separately before choosing a rollback point.
+
+<a id="storage"></a>
 
 ## Diagnose a storage or session failure
 
@@ -82,6 +101,8 @@ The offline command hides paths, system errors and service details. Before final
 2. Check directory ownership and access, free space, quotas, the service account’s per-file limit and database availability. On Linux, check `ulimit -f` in the launching shell or the service manager's configured limit. Allow room for temporary files, journals and the complete set.
 3. A backup directory without `manifest.json` is incomplete. A target without `workspace.json` cannot start. Never fabricate a marker, copy it from another run or delete `recovery.intent` to bypass the guard. If publication or commit is uncertain, reconcile the trusted pin, the actual service state and the final files before proceeding.
 4. After correcting the condition, run `verify` on the intact bundle with its independently retained pin. Use fresh directories and empty target services for another attempt. Keep the original deployment isolated until the cutover decision.
+
+<a id="rollback"></a>
 
 ## Cut over or roll back
 

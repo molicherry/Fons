@@ -1,0 +1,49 @@
+{
+ "schema": "fons.backend-exit-control/v1",
+ "commit": "86c8014b23c6a724250dd47fe3d8431b5db99bc4",
+ "expected_exit": 1,
+ "observed_exit": 1,
+ "incomplete": false,
+ "plan_sha256": "2c48c620762aaa9dab8e48d04dcfc3163d4531d24195bdffea046a6333e79b63",
+ "binary_sha256": "ec7644b5788d9e945ce1403bfb5f48fdc6367dddce48f931c1735dc282d53b75",
+ "scope": "Deliberate test-only failure after the second burst. This control checks error propagation and capture only.",
+ "edits": [
+  [
+   "\treturn result\n}\n\nfunc (s *trial) load()",
+   "\tif prefix==\"tick.2\" {t.Fatal(\"deliberate probe stop\")}\n\treturn result\n}\n\nfunc (s *trial) load()"
+  ]
+ ],
+ "client_passed": false,
+ "published_success": false,
+ "client_us": [
+  [
+   7277,
+   8375,
+   9508,
+   10474,
+   11426,
+   13049,
+   14141,
+   16118
+  ],
+  [
+   7179,
+   8556,
+   10205,
+   12790,
+   13804,
+   17287,
+   18657,
+   27175
+  ]
+ ],
+ "driver_counts": [
+  8,
+  8
+ ],
+ "observer_counts": [
+  7,
+  14
+ ],
+ "duration_ns": 2031364985
+}

@@ -1,0 +1,153 @@
+{
+ "commit": "1478e693fab8f316e5a274c372c3f14065f42321",
+ "reports": {
+  "f1": {
+   "verdict": "passed",
+   "sha256": "d5f65ba3c09a1b44a57a68631af53789a7a471e40268717f3c67cd51e25fbc10",
+   "started_at": "2026-12-24T19:44:56.386Z",
+   "finished_at": "2026-12-24T19:45:14.762Z",
+   "metrics": {
+    "budgets_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+    "environment": {
+     "arch": "amd64",
+     "database": "sqlite",
+     "foreign_keys": true,
+     "go": "go1.26.0",
+     "host_pid": "505494",
+     "journal_mode": "wal",
+     "logical_cpus": 5,
+     "now": "2026-12-24T19:45:08.156066861Z",
+     "os": "linux",
+     "sqlite_driver": "modernc.org/sqlite v1.61.0",
+     "sqlite_version": "3.54.1",
+     "state": "ready",
+     "synchronous": "FULL",
+     "transport": "unix socket; one connection per request"
+    },
+    "error_details": [],
+    "errors": 0,
+    "generated_at": "2026-12-24T19:45:08.164217526Z",
+    "max_rss_kib": 18852,
+    "measured_seconds": 0.139063083,
+    "p50_ms": 5.215545,
+    "p95_ms": 8.918081,
+    "p99_ms": 10.492631,
+    "passed": true,
+    "rss_source": "/proc/<Host-pid>/status VmHWM",
+    "scope": "F1 local SQLite regression budget; not a release service-level promise",
+    "thresholds": {
+     "p95_ms": 250,
+     "p99_ms": 1000,
+     "throughput_per_second": 20,
+     "max_rss_kib": 262144,
+     "errors": 0
+    },
+    "throughput_per_second": 1438.196217755362,
+    "version": 1,
+    "workload": {
+     "text_bytes": 1024,
+     "warmup_commands": 10,
+     "measured_commands": 200,
+     "concurrency": 8
+    }
+   }
+  },
+  "f2a": {
+   "verdict": "passed",
+   "sha256": "fb3508b364ffa961c5f098d7e3a977ed222900c531d412573e76ed192ceb36c8",
+   "started_at": "2026-12-24T19:45:14.991788+00:00",
+   "finished_at": "2026-12-24T19:52:53.281147+00:00",
+   "binaries": {
+    "default": {
+     "bytes": 8122633,
+     "sha256": "dc90f4729e632f45e421aeaa328da3bb80480eb7797e3cec66daa2456014000f",
+     "packages": 151,
+     "packages_sha256": "286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b"
+    },
+    "processors": {
+     "bytes": 11129097,
+     "sha256": "4bde396dbbd0625a96f4575793002c95c355491c3c8c36289c1180a913437179",
+     "packages": 191,
+     "packages_sha256": "2cdeb357b448b43ac7c0fb71192fbd055699af71dc1baeb3442b9306158ff4d1"
+    }
+   },
+   "tests_passed_including_subtests": 443,
+   "budget_sha256": "3631a7345a4ea007df159016625bc0d1b5eff17167beaad09c09eed9c4597ddd",
+   "default_go_client": {
+    "budgets_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+    "workload": {
+     "text_bytes": 1024,
+     "warmup_commands": 10,
+     "measured_commands": 200,
+     "concurrency": 8
+    },
+    "medians": {
+     "p50_ms": 4.818046,
+     "p95_ms": 8.986115,
+     "p99_ms": 11.70382,
+     "throughput_per_second": 1488.3971257860785,
+     "max_rss_kib": 18192,
+     "errors": 0
+    },
+    "runs": [
+     {
+      "p50_ms": 4.966796,
+      "p95_ms": 8.986115,
+      "p99_ms": 11.70382,
+      "throughput_per_second": 1475.9541207631714,
+      "max_rss_kib": 18192,
+      "errors": 0
+     },
+     {
+      "p50_ms": 4.21577,
+      "p95_ms": 6.457471,
+      "p99_ms": 8.948732,
+      "throughput_per_second": 1800.5554605562488,
+      "max_rss_kib": 18476,
+      "errors": 0
+     },
+     {
+      "p50_ms": 4.198649,
+      "p95_ms": 5.712644,
+      "p99_ms": 7.239053,
+      "throughput_per_second": 1865.717780017116,
+      "max_rss_kib": 17964,
+      "errors": 0
+     },
+     {
+      "p50_ms": 5.972858,
+      "p95_ms": 40.704056,
+      "p99_ms": 153.580346,
+      "throughput_per_second": 567.5758777221113,
+      "max_rss_kib": 18300,
+      "errors": 0
+     },
+     {
+      "p50_ms": 4.936861,
+      "p95_ms": 11.309798,
+      "p99_ms": 14.144354,
+      "throughput_per_second": 1380.361332906995,
+      "max_rss_kib": 18600,
+      "errors": 0
+     },
+     {
+      "p50_ms": 4.110224,
+      "p95_ms": 5.96791,
+      "p99_ms": 6.687141,
+      "throughput_per_second": 1842.7277220345477,
+      "max_rss_kib": 17912,
+      "errors": 0
+     },
+     {
+      "p50_ms": 4.818046,
+      "p95_ms": 9.669089,
+      "p99_ms": 12.089754,
+      "throughput_per_second": 1488.3971257860785,
+      "max_rss_kib": 18124,
+      "errors": 0
+     }
+    ]
+   }
+  }
+ }
+}

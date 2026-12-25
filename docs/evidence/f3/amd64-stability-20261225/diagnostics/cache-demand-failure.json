@@ -1,0 +1,90 @@
+{
+  "schema": "fons.cache-failure/v1",
+  "baseline": "13ab02cfba3ce998c00f27baa23d2ada64f8c2b5",
+  "candidate_patch": {
+    "internal/workspace/cache.go": "27e0fad8cc8f5125377878c0b6c9f15f5455d057d853d26523e96b3f4578dfb7",
+    "internal/workspace/redis.go": "d2dbab1b4b838f972e193b1ea7fb7bf199fa5cb4caa88a0aa84067abd6fa4df3"
+  },
+  "budget_sha256": "3212d57ffb4c0b14682f3a5d0902b08ae9203367a558bab0533e67a3d77cf552",
+  "index": 8,
+  "build": "candidate",
+  "profile": "sqlite",
+  "attempt": 1,
+  "batch": {
+    "concurrency": 32,
+    "error_rate": 0,
+    "errors": 0,
+    "name": "c32-r19",
+    "p50_ms": 60.633,
+    "p95_ms": 1186.53,
+    "p99_ms": 1187.898,
+    "requests": 192,
+    "seconds": 1.4787556130000001,
+    "throughput_rps": 129.8388985388081
+  },
+  "reason": "p95_ms",
+  "report": {
+    "active_seconds": 180,
+    "budget_digest": "sha256:3212d57ffb4c0b14682f3a5d0902b08ae9203367a558bab0533e67a3d77cf552",
+    "cycle_us": null,
+    "idle_seconds": 180,
+    "initial": {
+      "elapsed_ms": 0,
+      "rss_bytes": 27176960,
+      "peak_rss_bytes": 27176960,
+      "handles": 18,
+      "goroutines": 9,
+      "disk_bytes": 9489330,
+      "max_pg_connections": 1,
+      "workers": 2,
+      "sessions": 0,
+      "streams": 0
+    },
+    "measurement": "Host and HTTP driver in one native Go test process",
+    "passed": false,
+    "profile": "sqlite",
+    "redis": true,
+    "rejected_bytes": [
+      65536,
+      1048576
+    ],
+    "request_clock": {
+      "source": "time.Since",
+      "ticks_per_second": 1000000000
+    },
+    "seed": {
+      "concurrency": 8,
+      "error_rate": 0,
+      "errors": 0,
+      "name": "seed",
+      "p50_ms": 17.242,
+      "p95_ms": 30.287,
+      "p99_ms": 60.608,
+      "requests": 10000,
+      "seconds": 24.23268254,
+      "throughput_rps": 412.66582779241907
+    },
+    "started_at": "2026-12-24T22:20:17.335010609Z",
+    "violation": {
+      "concurrency": 32,
+      "error_rate": 0,
+      "errors": 0,
+      "name": "c32-r19",
+      "p50_ms": 60.633,
+      "p95_ms": 1186.53,
+      "p99_ms": 1187.898,
+      "requests": 192,
+      "seconds": 1.4787556130000001,
+      "throughput_rps": 129.8388985388081
+    }
+  },
+  "output": [
+    "--- FAIL: TestNativeLifecycle (52.68s)",
+    "    --- FAIL: TestNativeLifecycle/sqlite (52.68s)",
+    "        endurance_test.go:87: seeding 10000 journaled HTTP writes",
+    "        endurance_load_test.go:212: load exceeded map[concurrency:32 error_rate:0 errors:0 name:c32-r19 p50_ms:60.633 p95_ms:1186.53 p99_ms:1187.898 requests:192 seconds:1.4787556130000001 throughput_rps:129.8388985388081] <nil>",
+    "FAIL",
+    "FAIL\tfons.dev/fons/internal/workspace\t52.690s",
+    "FAIL"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "commit": "601323e87ae9a5dbb3250ebf8ab191cb5154fd5e",
+  "platform": "linux/amd64",
+  "failure": "The stand-alone harness resolved the server alias and started the Redis RDB checker. Both repetitions stopped during setup before any fault point.",
+  "verdict": "failed",
+  "trial_reproduction": {
+    "started_at": "2026-12-24T20:30:35.979314864Z",
+    "finished_at": "2026-12-24T20:30:49.54238321Z",
+    "failed": [
+      "TestRecoveryPostgresCrash",
+      "TestRecoveryPostgresCrash"
+    ],
+    "saw_rdb_usage": true,
+    "log_sha256": "864f1829e3ef90182540505cd0c2447e5274685a193e88a230bf185b8a2bf48d"
+  },
+  "correction": "Preserve the server invocation path. Verify contents through the link."
+}

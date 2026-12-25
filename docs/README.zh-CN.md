@@ -22,7 +22,7 @@ Fons 是使用 Go 开发的应用与插件框架，数据库保存权威状态�
 - [F1 无界面应用](f1-headless.zh-CN.md)：当前 SQLite 应用的构建、初始化、调用、恢复和验证。
 - [F2a 可选处理器](f2a-processors.zh-CN.md)介绍版本固定、排序与授权。[备份和回退手册](f2a-recovery.zh-CN.md)介绍数据库与插件制品的协同恢复和升级。另见[原生验收结果](f2a-acceptance.zh-CN.md)。
 - 按 [F2 工作区指南](f2-workspace.zh-CN.md)运行 Web 和数据服务，安装两个插件并演练恢复。[F2 验收报告](f2-acceptance.zh-CN.md)收录 Linux 与 Windows 证据。
-- [工作区恢复](f3-recovery.zh-CN.md)涵盖联合备份、隔离升级和回退。[F3 验收](f3-acceptance.zh-CN.md)说明原生检查和资源预算。依赖锁定情况见[第三方清单](third-party.zh-CN.md)。
+- [工作区恢复](f3-recovery.zh-CN.md)涵盖联合备份、隔离升级和回退。[F3 验收](f3-acceptance.zh-CN.md)说明原生检查和资源预算。[本轮 Linux amd64 实测](f3-stability.zh-CN.md#results)列出延迟、崩溃恢复与 Windows 待验项。依赖锁定情况见[第三方清单](third-party.zh-CN.md)。
 - [F0 原型执行](f0-prototypes.zh-CN.md)：一次性实验、用例覆盖、复现命令与原生平台阻塞。
 - [工程开发与决策记录规范](development.zh-CN.md)：人类维护者与不同 coding harness 共用的开发规则、笔记状态及验证边界。
 - [贡献指南](CONTRIBUTING.zh-CN.md)：开发入口、提交要求和统一检查命令。
@@ -31,4 +31,4 @@ Fons 是使用 Go 开发的应用与插件框架，数据库保存权威状态�
 
 Fons、`fons` 和 `@fons/web` 是暂定名称。分发许可和正式支持矩阵尚未确定。
 
-开发要求统一写在工程规范中，`docs/CONTRIBUTING.md` 和根目录 `AGENTS.md` 提供通用入口。项目不维护具体开发工具的专属配置或 skill 包装。使用 Node.js 22+ 可运行 `npm run verify-notes` 和 `npm run test:notes`，无需安装 npm 依赖；这些工具不属于后端运行依赖。
+开发要求统一写在工程规范中，`docs/CONTRIBUTING.md` 和根目录 [AGENTS.md](../AGENTS.md) 提供通用入口。项目不维护具体开发工具的专属配置或 skill 包装。使用 Node.js 22+ 可运行 `npm run verify-notes` 和 `npm run test:notes`，无需安装 npm 依赖；这些工具不属于后端运行依赖。

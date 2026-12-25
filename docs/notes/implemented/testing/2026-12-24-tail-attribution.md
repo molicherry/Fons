@@ -94,3 +94,103 @@ The 24 independent client runs on `b9aefc4` and `7bfc51f` verified 96,768 writes
 Use the [probe comparison](../architecture/2026-12-24-ownership-probe.md) and [Web-only experiment](../architecture/2026-12-24-publisher-admission.md) as separate trials. The earlier application binaries must continue to match the actual intermediate commit that ran them. Bind the new ownership statement to the new candidate, retain the source hashes and verify the bounds of the client and server timing intervals. Recheck the earlier and later HTTP controls against their own commits. Validate negative controls and never execute a command or overlay from an evidence file.
 
 Rechecking the intermediate and experimental reports rejected all 19 individual alterations across 7 files, including a fabricated timing overlap, missing queries and changed observation code. In the [default client](../../../f3-stability.md) repeat, 128 batches with the release Host had median p99 of 8.900 ms and maximum of 35.467 ms. The same 128 batches with the observed Host reached 8.797 and 56.791 ms. In the latter slow sample 35.973 ms went to the writer queue, 0.149 ms to its own commit. No large spike recurred on the release binary.
+
+## F2 client order / 2026-12-25
+
+At 8 clients the first PostgreSQL local batch had the highest p99 of its group on `210a388`, `7bfc51f` and `86c8014`, reaching 141.52, 192.54 and 255.29 ms. The last 2 batches on `86c8014` measured 21.31 and 40.88 ms. The concurrent client comparison did not reproduce these peaks consistently. Check all 5 real F2 profiles again with the original test command and no overlay. Use the exact executables on `b9aefc4`, `7bfc51f` and `86c8014`. The last 2 have identical Web-only binaries. Run each of the 6 possible orders twice with fresh fixtures. Keep the 3 repetitions per concurrency in their original positions. Compare p99 by batch position, minimum and median throughput, relative variation and the highest p99. Do not pool ranks across builds. Check the data, effects, budgets and shutdown under the same constraints.
+
+## F2 preparation sequence / 2026-12-25
+
+In the first 6 alternating runs per build the `86c8014` PostgreSQL local first batch with 8 clients peaked at 27.54 ms. The highest of the first 6 corresponding Web batches was 75.45 ms. Native reports also include compilation, unit tests under the race detector and Chromium before the workload. Repeat the full F2 suite on this candidate, interleaved with separate runs of only its unmodified load command. Check the same executable, Web, budget and workload hashes. Repeat both orders twice. Keep the results of all 8 processes separately from native acceptance and the three-build sample. This tests the preparation sequence as a whole.
+
+An external reader samples cgroup major faults, CPU throttling, disk counters and its own wake-up gaps during the load command. Bound each measured batch with timestamps from the preceding warm-up and the result in the Go test log. Keep the actual client elapsed time and the difference between the two durations. Discard any causal interpretation for a batch with imprecise clocks. A counter change can belong to another task or to a different request in the group. Treat overlapping activity as context. Retain the same gate, fresh fixtures and still-unknown delays.
+
+## Three-build results
+
+The [three-build comparison](../../../f3-latency.md#three) confirmed 362,880 writes in 180 profile runs. We checked original logs and profile files and rejected 12 altered reports. At 32 clients all 4 data profiles had higher median rates, lower rate variation and lower worst batch p99 on `86c8014` than `b9aefc4`. Out of 144 batches per build, p99 reached 100 ms in 144, 11 and 10 batches on `b9aefc4`, `7bfc51f` and `86c8014`. The last 2 Web-only programs have identical bytes, yet 32-client throughput medians were 907.29 and 972.56/s. System variation matters.
+
+At 8 clients on PostgreSQL local writes the candidate's first batch peaked at 92.16 ms and the following positions at 53.66 and 41.73 ms. All 36 p99 values were below 100 ms. With PostgreSQL Web, the second batch in process 30 reached 204.41 ms, between 34.56 and 21.28 ms. No CPU throttling occurred in the three-build series. These uninstrumented processes cannot identify the cause of the delays.
+
+## Preparation results
+
+The [controller](../../../f3-latency.md#preparation) initially stopped before the first workload because an import hid the time module. After correcting the test controller we checked 80,640 writes, 360 batch intervals and the original counter samples. All 11 altered summaries were rejected. PostgreSQL local first-batch p99 with 8 clients peaked at 22.55 ms in 4 full runs and 34.29 ms in 4 load-only runs. The earlier 255.29 ms value was not reproduced. All 10 rate CVs at 8 and 32 clients were higher under the full sequence. Across those concurrency levels 8 of 10 batches at p99 of at least 100 ms included an observer gap of 20 ms or more. Only 6 of the remaining 230 batches included such a gap. Sampled counters showed neither CPU throttling nor major faults in these 240 windows. Gaps include time to read the counters. This does not identify a root cause for the sporadic delays.
+
+## A12 / 8 clients
+
+The [longer HTTP comparison](../../../f3-latency.md#series) found lower median p99 and higher lower-decile rates at 8 clients in both profiles, but throughput CV rose from 8.06% to 9.05% on PostgreSQL and from 6.52% to 9.67% on SQLite control. The worst 8-client p99 samples spent 54.05 and 73.18 ms waiting for publication. An independent reader can show delays in the environment but cannot show whether Go paused inside the process.
+
+Use separate diagnostic processes on `86c8014` with the original extended HTTP client, 21,424 effects, fixed Web pins and strict shutdown. Add phase-boundary Go memory counters only through a temporary overlay. Check stop-the-world times, allocations and CPU and heap profiles for both control stores. Include the client and background workers. Test a smaller change only if the profile shows repeated work on the critical path. Keep the 2 publication slots, current ownership checks, single-command receipts, synchronous commits and default Host unchanged. Do not use profiled timings for native certification.
+
+## A12 / allocation profile
+
+Both [Go processes](../../../f3-latency.md#alloc) completed the 21,424 writes. During 8-client load the longest total pause in one collection was 3.25 ms with PostgreSQL and 1.25 ms with SQLite control. Neither explains a 50 ms delay alone. Concurrent GC, contention and scheduling remain possible. The first summary reader expected every CPU sample to have a stack. We reconciled the raw samples and report the unassigned time separately. The profile includes the driver, probes and workers.
+
+The optional PostgreSQL binder accounts for 6.38% and 5.51% of sampled allocation bytes. It splits the entire statement to inspect the first word, then grows a builder in stages. Compare first-word iteration and a builder capacity estimate in a private copy. Check SQL output and errors against the original for closed, read-only and writable transactions, Unicode spaces, quoted markers and malformed statements. Preserve the dialect, prepared statements and all gates. Keep JSON validation, the default Host and public code unchanged during the trial.
+
+Use the same counters without CPU profiling in both arms. Alternate the two executables in opposite orders for each control store. Compare 48 batches per arm per store at 8 and 32 clients. Seek smaller 8-client p99 tails and rate variation in both stores without a clear loss at 32. Allocation savings alone do not establish a response time improvement.
+
+## A12 / concurrent lifecycle writes
+
+In the [extended SQLite control run](../../../f3-stability.md#cycles), all 8 requests that exceeded 100 ms occurred in cycle 757. Even the first response took 196.674 ms. Previous and following maxima were 17.012 and 15.520 ms. Raw per-cycle ranks alone cannot separate command work from time spent outside the handler or time when multiple processes made no progress.
+
+In a separate diagnostic, repeat the 30-minute active phase in both modes. Use the existing 2-second cadence and fresh sessions. Observe HTTP and command intervals through a private Go overlay, and record process CPU, context switches, major faults and total GC pause changes around each group. Compare with the wake intervals of an independent observer using the Linux monotonic clock. Record the clock alignment error. A delay in the observer may overlap a slow operation and does not establish the cause.
+
+Use the normal seed, load, workers, task, retention, Redis and final backup checks. This diagnostic skips the idle observation that follows cleanup. Validate every recorded group against the original client and retain the new observations separately from native results. Instrumentation can perturb these low-rate samples. Make no changes to the runtime or its budgets.
+
+## SQL trial results
+
+All 800,080 SQL and error comparisons agreed. The [trial](../../../f3-latency.md#alloc) verified 171,392 writes across 8 processes. Allocation fell by 3.31% to 3.45% across 8 and 32 clients, but throughput variation increased in all 4 comparisons. With SQLite control and 32 clients the minimum rate fell from 576.01 to 443.16 per second and the peak p99 rose from 87.18 to 154.47 ms. Leave the existing implementation intact. Checking the phase counters, profile accounting, HTTP samples and transaction effects across the 2 profiles and 8 trial processes rejected 16 altered inputs.
+
+## Within and between processes
+
+The [three-build comparison](../../../f3-latency.md#three) combines 3 measured batches from each of 12 processes per build. To tell changes within runs from shifts across runs, decompose the population variance of throughput into mean within-run variance and variance of the run means. Preserve the original rates, all outliers, and the 12 consecutive triplets of builds. Compare the previous and current builds within each triplet at 8 and 32 clients. This is a descriptive check using the same observations. It adds no pass criterion.
+
+## Matched throughput results
+
+At 32 clients the 4 data profiles had lower within-process and between-process variation. In all 48 comparisons of `86c8014` to `b9aefc4`, the mean throughput rose and the highest batch p99 fell. At 8 clients all 48 means rose and 44 peaks fell. Within-process variability increased on SQLite Web and PostgreSQL Web. The [decomposition](../../../f3-latency.md#variance) retains every run and treats the pure Web profile separately. Process comparisons on a shared host cannot isolate the effect of a single edit.
+
+## Locating the slow cycle inside PostgreSQL
+
+In the SQLite control database run the earlier cycle 757 did not repeat. Seven of eight writes in cycle 85 took at least 100 ms. One COMMIT path took 375.878 ms and another writer took 375.863 ms to obtain a sequence result. Neither timing identifies what the server was waiting for. Earlier aggregate samples of WAL waits also cannot identify these requests.
+
+Repeat this 30-minute active phase against a separate private PostgreSQL 17.12 cluster with WAL I/O timing. Keep fsync, full page writes and synchronous commits on. In a temporary overlay identify the driver connection and monotonic intervals for sequence and commit. Signal group boundaries to a separate, read-only process. During each burst sample active backends, wait events and blockers of sequence updates. Retain only anonymous connection numbers, query classes and timing. Match a sample only if its entire time bracket, expanded for clock error, fits inside the same connection's corresponding call. Keep all ranks. Do not infer the duration of a wait between samples.
+
+Observation can affect timing and missed snapshots are possible. A separate run can demonstrate a mechanism in that run. It cannot assign an earlier outlier to a specific device or server operation. Keep this outside the Host, native verdict and deployed database configuration.
+
+## Recorded bursts on both control stores
+
+The [two probes](../../../f3-latency.md#overlap) each measured 7,200 requests. SQLite + PG reached p99 of 32.796 ms and a maximum of 526.137 ms. PG reached 39.979 and 509.190 ms. On each profile all 7 writes above 100 ms belonged to a single burst with long commits. Each burst also had comparable sequence delays on other writers. Neither overlapped a long observer gap or CPU throttling. The native peak was smaller on both profiles. All 40 modified inputs were rejected during review of controller, service and timing data. Preserve the raw outliers and avoid treating a good p99 as an upper bound.
+
+## Saving a rejected burst
+
+The first observer run stopped at cycle 80 after 8 successful responses. Their p50 was 755.176 ms and p95 and p99 were 1,430.270 ms, above the 1,000 ms p95 budget. The test's fatal exit skipped the end notification. The observer then exited with status 2 before saving any server snapshots. Preserve the failed report and all 640 timings. Do not infer the cause from the teardown checkpoint.
+
+Defer the end notification and save the clocks even on a failed rank check. Persist server observations before propagating failure. Verify the capture path with a deliberately failing test-only control after the second burst. Remeasure with the same workload, service settings and thresholds. Treat a truncated profile only as a failed diagnostic.
+
+## Timing durable WAL writes
+
+The observer control reached a WAL sync during commit. A write and a separate flush can have different costs on different filesystems. Use the ongoing `fdatasync` observation as the first reference, then run `open_datasync` twice and `fdatasync` again. Each attempt uses a fresh private PostgreSQL instance on the same filesystem, the same instrumented binaries and SQLite control store, and a 30 minute active phase. Keep the first interrupted observation separately. Preserve a failed attempt at its actual length, including its last burst, without changing the gate.
+
+Compare the raw p99, p99.9, worst request, groups reaching 100 ms, and the 8 and 32 client rates and dispersion. Link slow requests to matching waits under the existing clock rule. For synchronous writes, include WAL write time in the comparison since it can incorporate the flush. No change to fsync, synchronous commit, page images, the Host or the deployment. Repeated results on one machine cannot justify a portable database default.
+
+## Linked PostgreSQL and command observations
+
+A [complete diagnostic rerun](../../../f3-latency.md#wal) on `86c8014` matched 426 observations to 360 distinct pairs of committing and waiting requests. In burst 123 the same pair spanned WAL segment initialization writes and syncs. The slowest request of the run took 100.584 ms in burst 40 and spent 79.100 ms waiting for admission to publication. That burst also overlapped delayed observer wakes. Preserve all 9,736 snapshots. The checks rejected 32 changed settings and timings. The original failed burst 80 still has no matching snapshots.
+
+## Checking WAL segment boundaries
+
+The first two full runs above both sampled `WalInitWrite` and `WalInitSync` during burst 123. The affected commits took 65.115 and 97.343 ms. That is a repeatable location in the workload. It cannot explain the 406.134 ms commit waiting for `WalWrite` in burst 405 of the second run. Check whether writing zeros when creating a PostgreSQL WAL segment adds to the first delay. The second sync trial and final reference are still running as this follow-up is planned.
+
+Use 4 new, isolated PostgreSQL 17.12 clusters on the same Linux overlay filesystem. Set `wal_init_zero` to on, off, off and on, in that order. Use `fdatasync`, 16 MiB segments, recycling, fsync, full page writes, synchronous commit and the unchanged instrumented client on `86c8014`. Give each run the original 30 minutes of active work. Add the same two read-only samples to all 4 runs, at the start and end of each burst. Retain relative WAL insert positions, the number of future segments visible to the observer, timings and all bursts reaching 50 ms or crossing a segment boundary. Use the same clock uncertainty and failure rules. Keep partial runs separate.
+
+Compare all crossings, distinguish those with no visible segment ahead of the current one, and retain any interval skipped between bursts. Include matched initialization waits, p99 and maximum HTTP latency, groups at or above 100 ms, 8 and 32 client throughput and variability. There may be other activity between samples. Filesystem behavior, provisioning, space exhaustion and storage failover require independent validation. This changes only disposable clusters. Never apply an observed timing difference to a deployment automatically.
+
+## Results with synchronous WAL writes
+
+All 4 runs finished the active phase. The [28,800 writes](../../../f3-latency.md#sync) include 6 requests at or above 100 ms on `fdatasync` and 75 on `open_datasync`. B1 burst 405 connected a 406.134 ms commit to a 406.814 ms sequence call in 203 matching samples. B2 burst 128 included a 431.177 ms commit. The lower CV on the 3 initial batches in each B run accompanied worse upper-tail latency. Keep the deployment unchanged. Verification rejected 37 altered reports.
+
+## WAL segment and ordinary sync results
+
+All 4 isolated trials completed 900 bursts of 8 writes. The [segment measurements](../../../f3-latency.md#segments) captured 20 changes within bursts and 1 between bursts. With zero filling enabled, first segment initialization was visible on 2 commits of 87.919 and 62.492 ms. Of 109 HTTP writes that took at least 100 ms, only 1 occurred in a burst that crossed a segment boundary. The other delays included ordinary WAL waits. In 22 of the 23 slow bursts the observer linked a sequence waiter to a blocking commit waiting on WAL.
+
+Turning off `wal_init_zero` reduced the rate CV of both 32-client samples. It also left 65 of 14,400 HTTP writes at or above 100 ms, compared with 44 of 14,400 at the default. Keep the server defaults. A missing regular-expression import initially stopped the offline collector. After adding the import, it rebuilt the report from unchanged raw observations and rejected 51 modified versions. The driver clock and native budgets were unchanged.
