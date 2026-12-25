@@ -3,9 +3,54 @@
 package workspace
 
 import (
-	"fons.dev/fons/internal/testdb"
+	"bytes"
 	"testing"
+	"time"
+
+	"fons.dev/fons/internal/testdb"
 )
+
+func (o operator) expectRebuild(id string) args {
+	o.t.Helper()
+	read := args{"record_id": id}
+	current := o.call("record.get", read)
+	for _, hit := range []bool{false, true} {
+		v := o.call("cache.get", read)
+		if v["cached"] != hit || !bytes.Equal(encoded(v["data"]), encoded(current)) {
+			o.t.Fatal("display differs from SQL or did not refill", hit, v)
+		}
+	}
+	return current
+}
+
+// A speculative fill must consume the opportunity. Its second script can
+// be interrupted. In that case confirm the actual command interval and
+// require a real display miss, SQL refill and subsequent hit.
+func (o operator) expectWarmup(began time.Time, op args) {
+	o.t.Helper()
+	elapsed := time.Since(began)
+	if !o.h.data.redis.prefetched.Load() {
+		o.t.Fatal("uncontended write did not consume a warm-up")
+	}
+	id := op["input"].(args)["record_id"].(string)
+	_, found, err := o.h.data.redis.cache.Get(o.t.Context(), recordKey(id))
+	if err != nil {
+		o.t.Fatal(err)
+	}
+	if !found {
+		if elapsed < cacheWriteBudget {
+			o.t.Fatal("missing projection before the deadline", id, elapsed)
+		}
+		o.t.Log("speculative projection missing after", elapsed)
+		o.expectRebuild(id)
+		// Display grants a new opportunity. Consume it through ordinary
+		// replay so the next cold command still tests the same state.
+		receipt := o.call("record.result", args{"operation_id": op["operation_id"]})
+		if replay := o.call("record.put", op); !bytes.Equal(encoded(replay), encoded(receipt)) || !o.h.data.redis.prefetched.Load() {
+			o.t.Fatal("replay after display changed the receipt or missed its warm-up")
+		}
+	}
+}
 
 func TestIndependentRedisProfiles(t *testing.T) {
 	for _, driver := range []string{"sqlite", "postgres"} {
@@ -28,7 +73,10 @@ func TestIndependentRedisProfiles(t *testing.T) {
 			o.bind(records.Owner, records.ID, "records", "1")
 			sampleTask(t, o)
 			read := args{"record_id": "doc"}
-			o.save("doc", "0", "from pg")
+			if v := o.call("cache.get", read); v["cached"] != false || v["data"].(args)["revision"] != "0" {
+				t.Fatal(v)
+			}
+			o.expectWarmup(time.Now(), o.save("doc", "0", "from pg"))
 			if v := o.call("cache.get", read); v["cached"] != true || v["data"].(args)["text"] != "FROM PG" {
 				t.Fatal(v)
 			}

@@ -307,6 +307,7 @@ def main():
                                  'TestConcurrentProjection/sqlite','TestConcurrentProjection/postgres',
                                  'TestDisplayWarmup/sqlite','TestDisplayWarmup/postgres',
                                  'TestFirstProjection/sqlite','TestFirstProjection/postgres',
+                                 'TestInterruptedProjection/sqlite','TestInterruptedProjection/postgres',
                                  'TestFactsLostReplyAndRestart',
                                  'TestInspectionBeforeTakeover','TestNoEvictionNoTTL'})
             tagged=['test','-count=1','-p','1','-json','-tags',PROFILES['full']]

@@ -3,6 +3,8 @@
 package workspace
 
 import (
+	"bytes"
+	"context"
 	"fmt"
 	"net"
 	"path/filepath"
@@ -11,6 +13,9 @@ import (
 	"time"
 
 	driver "github.com/redis/go-redis/v9"
+
+	"fons.dev/fons/internal/core"
+	"fons.dev/fons/internal/testdb"
 )
 
 func TestCacheOpening(t *testing.T) {
@@ -66,10 +71,39 @@ func TestCacheOpening(t *testing.T) {
 	}
 }
 
+// Keep the first network handshake outside assertions about an already
+// available cache. TestCacheOpening covers the concurrent handshake itself.
+func readyCache(t *testing.T, db string) (operator, *testdb.Redis) {
+	t.Helper()
+	o, service := cacheFixture(t, db)
+	v := o.call("cache.get", args{"record_id": "absent"})
+	if v["cached"] != false || v["data"].(args)["revision"] != "0" || o.h.data.redis.cache == nil {
+		t.Fatal("cache did not open for a cold display", v)
+	}
+	return o, service
+}
+
+// Use a real committed receipt under its binding lease, with no command
+// deadline. This tests the projection policy, not the time taken by SQL.
+func (o operator) projectReceipt(op args, fill bool) {
+	o.t.Helper()
+	result := o.call("record.result", args{"operation_id": op["operation_id"]})
+	if err := o.h.active(o.t.Context(), func(c context.Context, d *core.Domain, _ int64) error {
+		cache := o.h.cache(c, d)
+		if cache == nil {
+			o.t.Fatal("missing cache")
+		}
+		o.h.refreshProjection(c, d, cache, encoded(result["value"]), fill)
+		return c.Err()
+	}); err != nil {
+		o.t.Fatal(err)
+	}
+}
+
 func TestDisplayWarmup(t *testing.T) {
 	for _, driver := range []string{"sqlite", "postgres"} {
 		t.Run(driver, func(t *testing.T) {
-			o, _ := cacheFixture(t, driver)
+			o, _ := readyCache(t, driver)
 			check := func(id string, want int64) {
 				t.Helper()
 				// Inspect the adapter directly so assertions do not grant
@@ -83,7 +117,8 @@ func TestDisplayWarmup(t *testing.T) {
 					t.Fatal("unexpected cached revision", id, hit, entry.Revision, err)
 				}
 			}
-			o.save("first", "0", "one")
+			began := time.Now()
+			o.expectWarmup(began, o.save("first", "0", "one"))
 			check("first", 1)
 			o.save("other", "0", "two")
 			check("other", 0)
@@ -96,7 +131,8 @@ func TestDisplayWarmup(t *testing.T) {
 				}
 			}
 			check("other", 1)
-			o.save("next", "0", "three")
+			began = time.Now()
+			o.expectWarmup(began, o.save("next", "0", "three"))
 			o.save("last", "0", "four")
 			check("next", 1)
 			check("last", 0)
@@ -109,7 +145,7 @@ func TestDisplayWarmup(t *testing.T) {
 func TestFirstProjection(t *testing.T) {
 	for _, db := range []string{"sqlite", "postgres"} {
 		t.Run(db, func(t *testing.T) {
-			o, service := cacheFixture(t, db)
+			o, service := readyCache(t, db)
 			opts, err := driver.ParseURL(service.URL)
 			if err != nil {
 				t.Fatal(err)
@@ -140,14 +176,24 @@ func TestFirstProjection(t *testing.T) {
 					t.Fatalf("Redis calls %d, want %d", n, want)
 				}
 			}
-			start := calls()
-			hot := o.save("hot", "0", "one")
-			check(start, 2) // reserve, refill. save also replays the receipt.
+			// Measure the actual scripts on completed projections separately
+			// from the optional 25 ms post-commit deadline. A client deadline
+			// may expire after reserving a key but before its SQL reread.
+			o.save("seed", "0", "start")
+			if !o.h.data.redis.prefetched.Load() {
+				t.Fatal("first write did not consume warm-up")
+			}
 			before := calls()
+			hot := o.save("hot", "0", "one")
 			o.save("cold", "0", "one")
-			check(before, 0)
-			o.save("hot", "1", "two")
-			check(before, 2)
+			check(before, 0) // Both first revisions and both replays.
+			o.projectReceipt(hot, true)
+			check(before, 2) // Reservation and authoritative refill.
+			update := o.save("hot", "1", "two")
+			before = calls()
+			o.projectReceipt(update, false)
+			o.projectReceipt(update, false)
+			check(before, 2) // Two projections of the same hot receipt.
 			before = calls()
 			if v := o.call("record.put", hot); v["value"].(args)["revision"] != "1" {
 				t.Fatal(v)
@@ -167,8 +213,16 @@ func TestFirstProjection(t *testing.T) {
 				o.save("busy", "0", "one")
 			}()
 			check(before, 0)
+			if o.h.data.redis.prefetched.Load() {
+				t.Fatal("busy command consumed the next warm-up")
+			}
 			o.save("after", "0", "one")
-			check(before, 2)
+			if !o.h.data.redis.prefetched.Load() {
+				t.Fatal("next unopposed command missed its warm-up")
+			}
+			before = calls()
+			o.save("following", "0", "one")
+			check(before, 0)
 			before = calls()
 			for _, hit := range []bool{false, true} {
 				v := o.call("cache.get", args{"record_id": "busy"})
@@ -177,6 +231,73 @@ func TestFirstProjection(t *testing.T) {
 				}
 			}
 			check(before, 4) // miss, reserve, refill and hit
+		})
+	}
+}
+
+func TestInterruptedProjection(t *testing.T) {
+	for _, db := range []string{"sqlite", "postgres"} {
+		t.Run(db, func(t *testing.T) {
+			o, service := readyCache(t, db)
+			// Keep the key cold through both commits. Use the earlier
+			// receipt to prove that a retry must read the current value.
+			var original args
+			func() {
+				other := operationKey{1}
+				if err := o.h.locks.acquire(t.Context(), other); err != nil {
+					t.Fatal(err)
+				}
+				defer o.h.locks.release(other)
+				original = o.save("cold", "0", "first")
+				o.save("cold", "1", "current")
+			}()
+			op := args{"operation_id": original["operation_id"]}
+			result := o.call("record.result", op)
+			if result["value"].(args)["revision"] != "1" {
+				t.Fatal(result)
+			}
+			opts, err := driver.ParseURL(service.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			client := driver.NewClient(opts)
+			defer client.Close()
+			err = o.h.active(t.Context(), func(c context.Context, d *core.Domain, _ int64) error {
+				cache := o.h.cache(c, d)
+				if cache == nil {
+					t.Fatal("cache unavailable")
+				}
+				// The lease check runs inside the SQL loader, after Redis
+				// confirmed the reservation and before a second script.
+				load, cancel := context.WithCancel(c)
+				defer cancel()
+				interrupted := d.Lease(func() error {
+					cancel()
+					return load.Err()
+				})
+				o.h.refreshProjection(load, interrupted, cache, encoded(result["value"]), true)
+				if load.Err() != context.Canceled {
+					t.Fatal("did not interrupt the reserved load")
+				}
+				key := "fons:cache:v1:" + d.ID() + ":" + d.Generation()
+				raw, err := client.HGet(c, key, recordKey("cold")).Result()
+				if err != nil || !strings.HasPrefix(raw, "!") {
+					t.Fatal("missing pending reservation", err)
+				}
+				if _, hit, err := cache.Get(c, recordKey("cold")); err != nil || hit {
+					t.Fatal("reservation was visible", hit, err)
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if v := o.expectRebuild("cold"); v["revision"] != "2" || v["text"] != "CURRENT" {
+				t.Fatal(v)
+			}
+			if v := o.call("record.result", op); !bytes.Equal(encoded(v), encoded(result)) {
+				t.Fatal("changed receipt")
+			}
 		})
 	}
 }

@@ -32,7 +32,7 @@ func cacheFixture(t *testing.T, driver string) (operator, *testdb.Redis) {
 func TestConcurrentProjection(t *testing.T) {
 	for _, driver := range []string{"sqlite", "postgres"} {
 		t.Run(driver, func(t *testing.T) {
-			o, _ := cacheFixture(t, driver)
+			o, _ := readyCache(t, driver)
 			display := func(id, rev, text string, hit bool) {
 				t.Helper()
 				v := o.call("cache.get", args{"record_id": id})
@@ -40,7 +40,8 @@ func TestConcurrentProjection(t *testing.T) {
 					t.Fatal(v)
 				}
 			}
-			o.save("hot", "0", "one")
+			began := time.Now()
+			o.expectWarmup(began, o.save("hot", "0", "one"))
 			display("hot", "1", "ONE", true)
 			var receipt args
 			func() {
@@ -60,17 +61,19 @@ func TestConcurrentProjection(t *testing.T) {
 				receipt = o.save("replay", "0", "one")
 				o.save("replay", "1", "two")
 			}()
+			began = time.Now()
 			if v := o.call("record.put", receipt); v["value"].(args)["revision"] != "1" {
 				t.Fatal("replay did not return the original receipt", v)
 			}
+			o.expectWarmup(began, receipt)
 			display("replay", "2", "TWO", true)
 		})
 	}
 }
 
 func TestPausedRedisCommit(t *testing.T) {
-	o, cache := cacheFixture(t, "sqlite")
-	o.save("hot", "0", "first")
+	o, cache := readyCache(t, "sqlite")
+	o.expectWarmup(time.Now(), o.save("hot", "0", "first"))
 	if got := o.call("cache.get", args{"record_id": "hot"}); got["cached"] != true || got["data"].(args)["revision"] != "1" {
 		t.Fatal("cache not ready", got)
 	}

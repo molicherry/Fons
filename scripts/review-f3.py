@@ -66,17 +66,22 @@ def workspace(r, windows):
     cache = ['TestUpdatePresent', 'TestPausedRedisCommit', 'TestCacheOpening',
              'TestDisplayWarmup/sqlite', 'TestDisplayWarmup/postgres',
              'TestFirstProjection/sqlite', 'TestFirstProjection/postgres',
+             'TestInterruptedProjection/sqlite', 'TestInterruptedProjection/postgres',
              'TestConcurrentProjection/sqlite', 'TestConcurrentProjection/postgres']
     passed(r['unit'], cache)
     pause = [row['result'] for row in r['unit']['observations'] if row['test'] == 'TestPausedRedisCommit']
     match = re.fullmatch(r'A09-05 pause_ms=2000 committed_us=(\d+) budget_ms=25 revision=2', pause[0]) if len(pause) == 1 else None
     check(match and 0 < int(match[1]) < 150000, 'missing bounded cache response')
+    smoke(r['smoke'], r['budget_sha256'])
+
+
+def smoke(profiles, digest):
     budget = read(ROOT / 'tests/f2/budget.json')['smoke']
     plan = [(c,i+1) for c in budget['concurrency'] for i in range(budget['repetitions'])]
-    check(set(r['smoke']) == {'web','sqlite-local','postgres-local','sqlite-web','postgres-web'},
+    check(set(profiles) == {'web','sqlite-local','postgres-local','sqlite-web','postgres-web'},
           'incomplete load profiles')
-    for name, s in r['smoke'].items():
-        check(s['budget_sha256'] == r['budget_sha256'] and s['profile'] == name and s['passed']
+    for name, s in profiles.items():
+        check(s['budget_sha256'] == digest and s['profile'] == name and s['passed']
               and s['initial_records'] == budget['initial_records']
               and s['committed'] == len(plan)*(budget['warmup_requests']+budget['measured_requests'])
               and s['remaining_workers'] == 0 and s['shutdown_ms'] <= budget['shutdown_ms']
@@ -85,12 +90,38 @@ def workspace(r, windows):
         for (c,i), row in zip(plan, s['measured'], strict=True):
             check((row['concurrency'], row['repetition']) == (c,i) and row['ops_per_second'] > 0
                   and row['count'] == budget['measured_requests']
-                  and 0 < row['elapsed_s'] <= budget['max_run_seconds'], name)
+                  and 0 < row['elapsed_s'] <= budget['max_run_seconds']
+                  and row['ops_per_second'] == row['count'] / row['elapsed_s'], name)
             latency(row, budget)
         if name != 'web':
             e = s['execution']
             check(e['event_effects'] == str(s['committed']) and e['task_effects'] == '1'
                   and e['worker_errors'] == e['active_tasks'] == '0', 'missing effects')
+
+
+def standalone(r, previous, measured, candidate):
+    # The post-measurement fix changes the projection tests. The deployed
+    # binaries and the standalone load driver must be identical.
+    order = ['previous', 'candidate', 'candidate', 'previous']
+    order += order[2:] + order[:2]
+    check(r['schema'] == 'fons.workspace-standalone/v1' and r['complete'] is True
+          and r['platform'] == 'linux/amd64' and r['go'] == '1.26.0' and r['tags'] == 'fons_web,fons_data'
+          and r['go_test_sha256'] == sha(ROOT/'tests/f2/smoke_test.go')
+          and measured['commit'] == '210a388d5aeba1227a1e167a626811c24e928ee4'
+          and measured['binaries'] == candidate['binaries']
+          and r['order'] == [row['build'] for row in r['runs']] == order,
+          'standalone inputs')
+    for name, native in [('previous', previous), ('candidate', measured)]:
+        check(native['verdict'] == 'passed' and native['system'] == 'linux'
+              and r['commits'][name] == native['commit'] and r['artifacts'] == native['artifacts']
+              and r['command'] == native['commands'][-1]['argv']
+              and r['budget_sha256'] == native['budget_sha256'] == candidate['budget_sha256']
+              and r['binaries'][name] == {k: native['binaries'][k]['sha256'] for k in ('web','data','full')},
+              'standalone binary or budget')
+    for row in r['runs']:
+        check(row['exit'] == 0 and row['seconds'] > 0 and row['started_at'] < row['finished_at']
+              and re.fullmatch('[0-9a-f]{64}', row['log_sha256']), 'standalone process')
+        smoke(row['profiles'], r['budget_sha256'])
 
 
 def processors(folder, base, p, windows):
@@ -314,6 +345,13 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
             (('runs', 0, 'command_us'), 1),
             (('runs', 1, 'exit'), 1),
         ]),
+        ('projection-checks.json', 'projection_checks',
+         (inputs, sha(folder/'diagnostics/210a388-race-failure.json')), [
+            (('suites', 'forced', 'cuts'), 0),
+            (('suites', 'stress', 'passed', 'TestInterruptedProjection/sqlite'), 0),
+            (('suites', 'extra_scripts', 'failed', 'TestFirstProjection/postgres'), 0),
+            (('suites', 'forced', 'rebuild_ms', 0), 0),
+        ]),
         ('cache-trial.json', 'long_http', (native, pins, tools['PG_TUNING'], concurrent), [
             (('candidate_patch', 'internal/workspace/cache.go'), '0'*64),
             (('runs', 1, 'phases', 'c1', 'timings', 'cache_fill', 'count'), 0),
@@ -364,6 +402,16 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
             (('runs', 3, 'phases', 'seed', 'tails_ms', 'seed', 'max', 'commit'), 1e9),
         ]),
     ]
+    tools['standalone'] = standalone
+    reports.append(('standalone.json', 'standalone', (
+        read(ROOT/'docs/evidence/f3/amd64-20261224/linux/f2.json'),
+        read(folder/'diagnostics/210a388-f2.json'), read(folder/'linux/f2.json')), [
+            (('binaries', 'candidate', 'data'), '0' * 64),
+            (('runs', 2, 'build'), 'previous'),
+            (('runs', 0, 'profiles', 'postgres-local', 'measured', 5, 'ops_per_second'), 1),
+            (('runs', -1, 'profiles', 'sqlite-web', 'execution', 'event_effects'), '0'),
+            (('runs', -1, 'profiles', 'web', 'remaining_workers'), 1),
+    ]))
     if linux_diagnostics:
         cross = runpy.run_path(str(ROOT/'tests/f3/windows_build.py'))
         reference = cross['reference'](folder/'diagnostics/native-1478e69/windows', tools['INTERIM'])

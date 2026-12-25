@@ -19,6 +19,33 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def projection_checks(r, inputs, failure_digest):
+    paths = {f"internal/workspace/{name}.go" for name in (
+        "cache", "redis", "cache_linux_test", "redis_test", "cache_startup_linux_test")}
+    require(r["schema"] == "fons.projection-checks/v1" and r["platform"] == "linux/amd64"
+            and r["race"] is True and r["budget_ms"] == 25 and r["original_sha256"] == failure_digest
+            and r["inputs"] == {p: inputs[p] for p in paths}, "projection check inputs")
+    suites = r["suites"]
+    for run in suites.values():
+        require(re.fullmatch("[a-f0-9]{64}", run["log_sha256"]) and
+                all(25 <= t < math.inf for t in run["rebuild_ms"]), "unexplained cache miss")
+    for name, count in (("prepared", 10), ("stress", 100), ("forced", 4)):
+        run = suites[name]
+        require(not run["failed"] and all(run["passed"][f"Test{test}/{owner}"] == count
+                for owner in ("sqlite", "postgres") for test in (
+                    "FirstProjection", "ConcurrentProjection", "DisplayWarmup", "InterruptedProjection")),
+                "cache owner coverage")
+        if name != "stress":
+            require(len(run["pause_us"]) == count and all(0 < t < 150000 for t in run["pause_us"]),
+                    "paused Redis write")
+    forced = suites["forced"]
+    require(forced["cuts"] == 68 and len(forced["rebuild_ms"]) == 44 and
+            all(forced["passed"][f"TestIndependentRedisProfiles/{owner}"] == 4
+                and suites["extra_scripts"]["failed"][f"TestFirstProjection/{owner}"] == 1
+                and suites["no_warmup"]["failed"][f"TestDisplayWarmup/{owner}"] == 1
+                for owner in ("sqlite", "postgres")), "cache timeout and negative controls")
+
+
 def pending_windows(report, commit):
     jobs = [j for j in report["attempts"] if j["commit"] == commit]
     require(len(jobs) == 2 and {j["suite"] for j in jobs} == {"processors", "workspace"} and
