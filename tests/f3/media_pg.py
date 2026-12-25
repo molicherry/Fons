@@ -10,7 +10,7 @@ import subprocess
 CASES = [("pg-" + point, "stop") for point in (
     "ack", "stage/extra", "commit/extra", "commit/primary", "facts",
     "before-bootstrap", "bootstrap-published",
-)] + [("pg-" + point, "eio") for point in ("rotated", "commit/extra")]
+)] + [("pg-" + point, "eio") for point in ("rotated", "commit/extra", "precheck/extra", "precheck/primary")]
 DISK_MIB = 384
 BIN = "usr/lib/postgresql/17/bin"
 TIMEZONES = "usr/share/postgresql/17/timezonesets"
@@ -58,11 +58,22 @@ def runtime(add, files):
         add(name, stat.S_IFREG | 0o555, path.read_bytes())
 
 
+def failure(point, line):
+    slot = "primary" if point in ("pg-commit/extra", "pg-precheck/primary") else "extra"
+    if point.startswith("pg-precheck/"):
+        fields = "check", "NOT_READY", "recovery.sql-session", "after-change"
+    else:
+        fields = "commit", "COMMIT_UNKNOWN", "workspace.commit", "reconcile"
+    if line.split() != ["F3_PG_ERROR", slot, *fields]:
+        raise RuntimeError("incorrect SQL failure boundary")
+    return dict(slot=slot, boundary=fields[0], result=fields[1], reason=fields[2], retry=fields[3])
+
+
 def inspect(point, line):
     published = point == "pg-bootstrap-published"
     facts = published or point in ("pg-before-bootstrap", "pg-facts")
     primary = facts or point == "pg-commit/primary"
-    extra = primary or point == "pg-commit/extra"
+    extra = primary or point in ("pg-commit/extra", "pg-precheck/primary")
     wanted = dict(primary=primary, extra=extra, facts=facts, published=published,
                   later=point == "pg-ack", wal=True, retry=True)
     if line != "F3_SQL " + " ".join(f"{k}={str(v).lower()}" for k, v in wanted.items()):

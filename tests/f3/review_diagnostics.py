@@ -454,7 +454,7 @@ def long_http(r, native, artifacts, control=None, patch=None):
 def postgres_media(r, base, cluster):
     # The second image must use the same guest, probe and Redis, plus the
     # same server and initializer as the independent native crash test.
-    require(r["schema"] == "fons.media-postgres/v1" and r["complete"] and r["disk_mib"] == 384
+    require(r["schema"] == "fons.media-postgres/v2" and r["complete"] and r["disk_mib"] == 384
             and r["postgres"] == "17.12" and all(r[k]==base[k] for k in
               ("sha256","redis_runtime","accel","filesystem","kernel","qemu")), "PostgreSQL guest inputs")
     files, libs = r["postgres_files"], r["postgres_runtime"]
@@ -468,7 +468,8 @@ def postgres_media(r, base, cluster):
             and all(re.fullmatch("[a-f0-9]{64}", v) for v in (files | libs).values()), "PostgreSQL runtime")
     stops = ("ack", "stage/extra", "commit/extra", "commit/primary", "facts",
              "before-bootstrap", "bootstrap-published")
-    expected = [("pg-" + p, "stop") for p in stops] + [("pg-rotated", "eio"),("pg-commit/extra", "eio")]
+    failures = ("rotated", "commit/extra", "precheck/extra", "precheck/primary")
+    expected = [("pg-" + p, "stop") for p in stops] + [("pg-" + p, "eio") for p in failures]
     require([(c["point"], c["fault"]) for c in r["cases"]] == expected, "missing PostgreSQL cut")
     seed = r["seed"]
     require(seed["writes"] and seed["flushes"] and not seed["refused"], "PostgreSQL seed")
@@ -480,11 +481,17 @@ def postgres_media(r, base, cluster):
         if fault == "stop":
             require(cut["volatile"] and not cut["refused"] and "result" not in cut, "uncut PostgreSQL guest")
         else:
-            require(cut["refused"] and cut.get("result") == "COMMIT_UNKNOWN", "unconfirmed SQL write")
+            slot = "primary" if point in ("pg-precheck/primary", "pg-commit/extra") else "extra"
+            outcome = ("commit", "COMMIT_UNKNOWN", "workspace.commit", "reconcile")
+            if point.startswith("pg-precheck/"):
+                outcome = ("check", "NOT_READY", "recovery.sql-session", "after-change")
+            require(cut["refused"] and cut["slot"] == slot and
+                    (cut["boundary"], cut["result"], cut["reason"], cut["retry"]) == outcome,
+                    "wrong target or SQL failure boundary")
         published = point == "pg-bootstrap-published"
         facts = published or point in ("pg-facts","pg-before-bootstrap")
         primary = facts or point == "pg-commit/primary"
-        extra = primary or point == "pg-commit/extra"
+        extra = primary or point in ("pg-commit/extra", "pg-precheck/primary")
         require(boot["wal"] and boot["retry"] and boot["later"] == (point == "pg-ack")
                 and boot.get("staged_receipt", False) == facts
                 and (boot["primary"], boot["extra"], boot["facts"], boot["published"])

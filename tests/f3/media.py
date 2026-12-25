@@ -143,7 +143,12 @@ def boot(args, directory, stable, mode, point="-", fault="-", pin="-", second="-
                         reported = line.split()[1]
                     elif re.fullmatch(r"F3_FULL \d+", line):
                         evidence["allocated"] = int(line.split()[1])
+                    elif line.startswith("F3_PG_ERROR "):
+                        check(args.postgres_bin and mode == "interrupt" and fault == "eio"
+                              and "result" not in evidence, "unexpected SQL error")
+                        evidence.update(media_pg.failure(point, line))
                     elif line.startswith("F3_ERROR "):
+                        check(not args.postgres_bin and "result" not in evidence, "unexpected device error")
                         evidence["result"] = line.split()[1]
                     elif line == "F3_RECEIPT verified":
                         check(mode == "inspect" and "staged_receipt" not in evidence, "unexpected fact receipt")
@@ -185,6 +190,10 @@ def boot(args, directory, stable, mode, point="-", fault="-", pin="-", second="-
             check(evidence["volatile"], "missing volatile canary")
         else:
             expected = "COMMIT_UNKNOWN"
+            if args.postgres_bin:
+                check("boundary" in evidence, "missing SQL failure boundary")
+                if point.startswith("pg-precheck/"):
+                    expected = "NOT_READY"
             if point in ("snapshot/primary", "artifacts"):
                 expected = "RESOURCE_EXHAUSTED" if fault == "full" else "NOT_READY"
             check(evidence.get("result") == expected, "unexpected publication error")
@@ -240,7 +249,7 @@ def main():
         if args.postgres_bin:
             payload, files, pins = media_pg.fixture(root, args.postgres_bin)
             source = ["-d", payload]
-            result.update(schema="fons.media-postgres/v1", postgres="17.12",
+            result.update(schema="fons.media-postgres/v2", postgres="17.12",
                           postgres_files=pins, postgres_runtime=pg_libs)
         subprocess.run([args.mke2fs, "-q", "-t", "ext4", "-F", "-m", "0", "-b", "4096",
                         "-E", "lazy_itable_init=0,lazy_journal_init=0", *source, image], check=True)

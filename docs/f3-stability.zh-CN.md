@@ -120,6 +120,8 @@ python3 -B tests/f3/media.py --redis "$FONS_TEST_REDIS_SERVER" "${redis_args[@]}
 
 [第二组虚拟机](../internal/workspace/recovery_postgres_media_linux_test.go)使用新的 384 MiB ext4 测试盘与 768 MiB 客户机内存。每次中断前另行提交一条 WAL 对照记录，重启必须恢复该行、回放 WAL 并核对业务记录及其操作回执。源、部分完成的目标与全新重试分别使用独立数据库对和事实服务。事实使用同步 AOF。重试必须在全新存储上恢复并通过核验，新事实写入方仍未接管。由控制器独立保留清单摘要。
 
+每个数据库分别进行 2 次拒写试验。`pg-precheck/extra` 与 `pg-precheck/primary` 通过独立对照表上的新写入，让服务器在检查保留会话前停机。重启后该写入必须不存在。`pg-rotated` 和 `pg-commit/extra` 的设备拒写分别等到对应会话检查成功后才启用。`fons.media-postgres/v2` 报告将每项失败关联到目标、阶段、公开错误码、原因和重试策略。附加库提交后硬关机与随后主库提交报错会留下相同的持久化 SQL 行，两者的诊断不同。
+
 ## 在 Linux 检查 Windows 编译
 
 Windows 作业待执行时，将上一次成功的 Windows `f2a.json`、`f2.json` 和 `f3.json` 放在同一目录，单独运行[编译检查](../tests/f3/windows_build.py)，与计时测试错开。使用 Linux amd64 的 Go 1.26.0 和被测提交的干净检出。脚本面向 Windows amd64，设定 `CGO_ENABLED=1`，检查没有包需要 C 编译器。它检查 PE 文件头并清除临时可执行文件，不执行 Windows 代码。服务、ACL、恢复和延迟仍需要 Server 2022 作业验证。

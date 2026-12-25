@@ -5,17 +5,20 @@ package workspace
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/unix"
 
 	"fons.dev/fons/internal/fault"
 	rec "fons.dev/fons/internal/recovery"
+	"fons.dev/fons/internal/storage"
 	"fons.dev/fons/internal/storage/redis"
 )
 
@@ -55,9 +58,9 @@ func mediaPostgres(t *testing.T, mode string) *recoveryCluster {
 			t.Fatal(err)
 		}
 	case "inspect":
-		var point string
-		if err := c.QueryRow(t.Context(), "SELECT point FROM media_witness").Scan(&point); err != nil || point != os.Getenv("MEDIA_POINT") {
-			t.Fatal("WAL control missing", err)
+		var ok bool
+		if err := c.QueryRow(t.Context(), "SELECT count(*)=1 AND min(point)=$1 FROM media_witness", os.Getenv("MEDIA_POINT")).Scan(&ok); err != nil || !ok {
+			t.Fatal("unexpected WAL controls", err)
 		}
 		log := fileBytes(t, p.socket+"/test-00.log")
 		if !bytes.Contains(log, []byte("automatic recovery in progress")) || !bytes.Contains(log, []byte("redo done at")) {
@@ -138,33 +141,100 @@ func interruptPostgresMedia(t *testing.T, p *recoveryCluster, source, dst Recove
 		t.Fatal("continued after confirmed live fact")
 	}
 	p.guestStores(t, "target")
+	// Select the slot about to commit. Both the preflight and the commit
+	// call use the production connection and the original session check.
 	at := strings.TrimPrefix(point, "pg-")
-	armed := false
-	job := recoveryJob{RecoveryRequest: dst, checkpoint: func(step string) error {
+	precheck := strings.HasPrefix(at, "precheck/")
+	switch at {
+	case "precheck/extra":
+		at = "rotated"
+	case "precheck/primary":
+		at = "commit/extra"
+	}
+	slot, checked, reached := "", false, false
+	job := recoveryJob{RecoveryRequest: dst}
+	job.checkpoint = func(step string) error {
 		if step != at {
 			return nil
 		}
-		if os.Getenv("MEDIA_FAULT") == "eio" {
-			armed = true
-			mediaSignal(t, "ARM")
-		} else {
+		if os.Getenv("MEDIA_FAULT") != "eio" {
 			dirtyCanary(t)
 			mediaSignal(t, "CUT")
+			t.Fatal("continued after hard cut")
+		}
+		if len(job.slots) != 2 || slot != "" {
+			t.Fatal("unexpected restore slots")
+		}
+		index := 1
+		slot = "extra"
+		if step == "commit/extra" {
+			index, slot = 0, "primary"
+		}
+		target := job.slots[index]
+		check := target.Check
+		target.Check = func(c context.Context) error {
+			if reached {
+				t.Fatal("repeated failed commit")
+			}
+			reached = true
+			if precheck {
+				// Use the independent control database. Let the device
+				// failure stop this private server before the safety check.
+				p.failBeforeCheck(t)
+			}
+			if err := check(c); err != nil {
+				return err
+			}
+			checked = true
+			if precheck {
+				t.Fatal("session check passed after server exit")
+			}
+			// Until this point a WAL writer could have consumed a fault
+			// meant for the commit and interrupted the session check.
+			mediaSignal(t, "ARM")
+			return nil
 		}
 		return nil
-	}}
+	}
 	_, err := job.run(t.Context(), "restore")
-	if err == nil || !armed {
-		t.Fatal("did not interrupt restore", err)
+	if err == nil || !reached || checked == precheck {
+		t.Fatal("wrong SQL failure boundary", reached, checked, err)
 	}
 	e := fault.Public(recoveryError(err))
 	log := fileBytes(t, p.socket+"/test-00.log")
-	if e.Code != "COMMIT_UNKNOWN" || e.Retry != "reconcile" || !bytes.Contains(log, []byte("Input/output error")) {
-		t.Fatal("missing failed SQL commit", e, string(log))
+	if !bytes.Contains(log, []byte("Input/output error")) {
+		t.Fatal("missing device error", string(log))
 	}
-	fmt.Println("F3_ERROR", e.Code)
+	boundary := "commit"
+	if precheck {
+		boundary = "check"
+		if !errors.Is(err, storage.ErrOfflineSession) || errors.Is(err, storage.ErrCommitUnknown) ||
+			e.Code != "NOT_READY" || e.Reason != "recovery.sql-session" || e.Retry != "after-change" {
+			t.Fatal("unclassified preflight loss", e, err)
+		}
+	} else if !errors.Is(err, storage.ErrCommitUnknown) || e.Code != "COMMIT_UNKNOWN" ||
+		e.Reason != "workspace.commit" || e.Retry != "reconcile" {
+		t.Fatal("unclassified failed commit", e, err)
+	}
+	fmt.Println("F3_PG_ERROR", slot, boundary, e.Code, e.Reason, e.Retry)
 	mediaSignal(t, "CUT")
-	t.Fatal("continued after failed SQL commit")
+	t.Fatal("continued after device error")
+}
+
+func (p *recoveryCluster) failBeforeCheck(t *testing.T) {
+	t.Helper()
+	c := p.connect(t, "postgres")
+	defer c.Close(context.Background())
+	mediaSignal(t, "ARM")
+	if _, err := c.Exec(t.Context(), "INSERT INTO media_witness VALUES ('refused')"); err == nil {
+		t.Fatal("control write succeeded during refusal")
+	}
+	select {
+	case <-p.done:
+		p.process = nil
+	case <-time.After(10 * time.Second):
+		t.Fatal("server survived refused WAL write")
+	}
 }
 
 func TestRecoveryPostgresMediaGuest(t *testing.T) {
@@ -202,7 +272,7 @@ func TestRecoveryPostgresMediaGuest(t *testing.T) {
 	published := point == "pg-bootstrap-published"
 	facts := published || point == "pg-before-bootstrap" || point == "pg-facts"
 	primary := facts || point == "pg-commit/primary"
-	extra := primary || point == "pg-commit/extra"
+	extra := primary || point == "pg-commit/extra" || point == "pg-precheck/primary"
 	committedPair(t, primary, extra, ops)
 	writer, err := redis.InspectWriter(t.Context(), os.Getenv("FONS_FACTS"), verified.Facts.Storage)
 	if err != nil || (writer != "") != facts {
