@@ -89,6 +89,8 @@ If the check fails, do not cut over. Verify that the correct isolated services a
 
 ## Diagnose a storage or session failure
 
+When an SQLite workspace fails to open, leave traffic stopped. The Host releases the local lock on failure. Check the original directory, its permissions, free space and any competing process before retrying. An exhausted ownership term can also produce `INTERNAL` with `request.internal`. That error alone cannot diagnose the cause. If a read-only inspection confirms exhaustion, isolate that copy and use a verified recovery point with fresh ownership. Never decrement the term or overwrite an epoch by hand.
+
 Keep `workspace.db` in its original private directory as a regular file with a single link. Stop file synchronizers and deployment jobs before the offline operation. Never point this name at another database. The utility checks the local path before taking the instance lock and checks the file identity again before completing publication. A changed file can invalidate the cut even if its current contents match.
 
 If a PostgreSQL connection cannot be established or the tool detects that a reserved session was lost, `NOT_READY` with `recovery.sql-session` requires a change before retry. Check the server, credentials, database identities and isolation. The tool never resumes an uncommitted transaction after reconnecting. An additional database may already have committed while the primary remains empty. Keep both isolated and use fresh target databases for the next restore. Once all SQL commits are confirmed, publishing still requires complete readback through new connections.

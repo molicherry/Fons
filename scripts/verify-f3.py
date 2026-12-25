@@ -354,6 +354,7 @@ def main():
               parent['system']==system and parent['go']==go_version and parent['gomaxprocs']==4 and
               parent['sources_sha256']==sha(f2dir/'sources.json') and read(f2dir/'sources.json')==sources,
               'run F2 on the same checkout first')
+        f2['check_web_writer'](parent, windows, f2dir)
         services=parent['services']
         check(services['postgres'].split()[0]==spec['postgres'] and
               (windows or 'v='+spec['redis_linux']+' ' in services['redis']),'service versions')

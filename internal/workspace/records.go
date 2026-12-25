@@ -178,6 +178,9 @@ func (h *Host) invoke(ctx context.Context, a actor, op string, raw json.RawMessa
 		if err != nil {
 			return err
 		}
+		if !hasData {
+			c = sqlite.ReuseStatements(c)
+		}
 		result, err = e.Invoke(c, op, raw)
 		if err == nil {
 			h.cacheCommit(c, d, result.Value)

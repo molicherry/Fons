@@ -134,6 +134,42 @@ def check_browser(result, lock, profile, system):
           times[-1] == observed['max_ms'] <= budget['max_ms'], f'{profile} notification latency')
 
 
+WEB_WRITER_TESTS = {
+    'TestSQLiteOpenFailure/cancelled-init', 'TestSQLiteOpenFailure/exhausted-term',
+    'TestWebWriterCrash/before-commit', 'TestWebWriterCrash/after-commit',
+    'TestPreparedWriterFull', 'TestPreparedWriterReaderShutdown',
+    'TestPreparedWriterQueryFailure', 'TestPreparedWriterReaderLoans',
+    'TestPreparedWriterReuse', 'TestPreparedWriterBound', 'TestPreparedWriterFence', 'TestPreparedWriterPool',
+    'TestPreparedWriterConnectionLoss', 'TestPreparedWriterShutdown', 'TestWebWriterReplay',
+    *('TestPreparedWriterRollback/' + point for point in ('abort', 'cancel', 'panic', 'constraint', 'commit')),
+}
+
+
+def web_writer_args(windows):
+    return ['test', '-count=1', '-p', '1', '-json', '-tags', PROFILES['web'],
+            *([] if windows else ['-race']), '-run',
+            '^(TestSQLiteOpenFailure|TestPreparedWriter.*|TestWebWriterReplay|TestWebWriterCrash)$',
+            './internal/storage/sqlite', './internal/workspace']
+
+
+def check_web_writer(report, windows, directory=None):
+    """Check the separate Web-only profile before F3 and on evidence review."""
+    commands = [c for c in report['commands'] if c['name'] == 'web-writer']
+    unit = [c for c in report['commands'] if c['name'] == 'unit']
+    check(len(unit) == len(commands) == 1 and commands[0]['exit_code'] == 0 and
+          commands[0]['cwd'] == '.' and commands[0]['argv'] == [unit[0]['argv'][0], *web_writer_args(windows)],
+          'Web-only writer profile')
+    summary = report.get('web_writer', {})
+    passed = summary.get('passed', [])
+    check(summary.get('required') == sorted(WEB_WRITER_TESTS) and summary.get('skipped') == [] and
+          summary.get('passed_including_subtests') == len(passed) == len(set(passed)) and
+          WEB_WRITER_TESTS <= set(passed), 'Web-only writer cases')
+    if directory is not None:
+        log = directory / 'web-writer.log'
+        check(sha(log) == commands[0]['sha256'] and require_tests(log, WEB_WRITER_TESTS) == summary,
+              'Web-only writer log')
+
+
 def require_tests(log, required):
     passed = []
     skipped = []
@@ -312,6 +348,9 @@ def main():
                                  'TestInspectionBeforeTakeover','TestNoEvictionNoTTL'})
             tagged=['test','-count=1','-p','1','-json','-tags',PROFILES['full']]
             report['unit']=require_tests(run('unit',go,*tagged,*race,*unit),required)
+            # The full build does not use the Web-only SQLite writer.
+            report['web_writer'] = require_tests(
+                run('web-writer', go, *web_writer_args(args.windows)), WEB_WRITER_TESTS)
             checks = report['unit']['observations']
             probes = ['A01-03 term=', 'P2 confirmed', 'A10-04 P9', 'SQL SELECT ', 'task state=']
             if not args.windows:

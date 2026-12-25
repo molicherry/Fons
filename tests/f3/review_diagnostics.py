@@ -536,6 +536,182 @@ def _recipe(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+WEB_SERIES_INPUTS = ("tests/f2/web_series_test.go", "tests/f2/smoke_test.go", "tests/f2/native_test.go",
+                     "tests/f3/compare_web.py")
+WEB_SERIES_ORDER = ("previous", "candidate", "candidate", "previous",
+                    "candidate", "previous", "previous", "candidate") * 3
+
+
+def web_series(r, prior, current, inputs, budget, calibration=False):
+    """Validate uninterrupted groups on the two actual Web-only programs."""
+    require(r["verdict"] == "passed" and r["schema"] == "fons.web-series/v1" and r["platform"] == "linux/amd64" and r["gomaxprocs"] == 4
+            and r["calibration"] is calibration and r["previous"] == "ea8577e4134f46c741b38928c6e97106e0577ffb"
+            and r["candidate"] == current["commit"] and r["artifacts"] == prior["artifacts"] == current["artifacts"]
+            and r["budget_sha256"] == prior["budget_sha256"] == current["budget_sha256"]
+            and r["inputs"] == {k: inputs[k] for k in WEB_SERIES_INPUTS}
+            and re.fullmatch("[0-9a-f]{64}", r["client_sha256"]), "Web series inputs")
+    require(r["binaries"] == {"previous": prior["binaries"]["web"]["sha256"],
+                              "candidate": current["binaries"]["web"]["sha256"]}, "Web series programs")
+    order = WEB_SERIES_ORDER[:2] if calibration else WEB_SERIES_ORDER
+    end = ""
+    seen = set()
+    for label, trial in zip(order, r["runs"], strict=True):
+        require(trial["build"] == label and trial["exit"] == 0 and end < trial["started"] < trial["ended"],
+                "Web series order")
+        end = trial["ended"]
+        s = trial["result"]
+        body = json.dumps(s, indent=2) + "\n"
+        require(trial["sha256"] not in seen and hashlib.sha256(body.encode()).hexdigest() == trial["sha256"],
+                "Web series result hash")
+        seen.add(trial["sha256"])
+        require(s["clients"] == 32 and len(s["batches"]) == 97 and s["initial"] == budget["initial_records"]
+                and s["matched"] == s["receipts"] == budget["warmup_requests"] + 96 * budget["measured_requests"]
+                and s["records"] == s["initial"] + s["matched"] and 0 < s["peak_bytes"] <= budget["peak_host_rss_mib"] << 20
+                and 0 < s["growth_bytes"] <= budget["disk_growth_mib"] << 20
+                and 0 <= s["shutdown_ms"] <= budget["shutdown_ms"] and s["host_user_ms"] > 0 and s["host_system_ms"] > 0,
+                "Web series final state")
+        for i, batch in enumerate(s["batches"]):
+            n = budget["measured_requests" if i else "warmup_requests"]
+            t = batch["elapsed_ns"]
+            values = sorted(batch["latencies_ns"])
+            require(batch["group"] == i and batch["errors"] == 0 and len(values) == n and type(t) is int
+                    and 0 < t <= budget["max_run_seconds"] * 10**9 and sum(values) <= 32 * t
+                    and all(type(v) is int and 0 < v <= t for v in values), "Web series timings")
+            for p in (95, 99):
+                require(values[math.ceil(n * p / 100) - 1] <= budget[f"p{p}_ms"] * 10**6, "Web series latency")
+        require(sum(b["elapsed_ns"] for b in s["batches"][1:]) <= s["elapsed_ns"] <= 180 * 10**9,
+                "Web series active duration")
+
+
+def web_preparation(r, trials):
+    """Validate SQLite statement counters separately from native timings."""
+    require(r["schema"] == "fons.web-preparation-trace/v1" and r["instrumented"] is True
+            and r["platform"] == "linux/amd64" and r["go"] == "1.26.0" and r["gomaxprocs"] == 4
+            and r["tag"] == "fons_web" and r["module"] == "modernc.org/sqlite@v1.61.0"
+            and r["columns"] == ["closes", "live_handles_at_close", "SQLITE_STMTSTATUS_RUN",
+                                 "SQLITE_STMTSTATUS_REPREPARE"]
+            and _recipe(r["inputs"]) == "8d94c318ae07fba92581c69736d317bbcf111d28923acfa5ef41e6c3f15e4ddb",
+            "SQLite recompile probe")
+    direct = {"consecutive": 0, "interleaved": 0, "guard": 128, "nochange": 128}
+    require(set(r["groups"]) == set(trials) == {"shared", "split", "candidate"}, "SQLite trace groups")
+    for key, trial in trials.items():
+        group = r["groups"][key]
+        require(group["source"] == {k: v["after"] for k, v in trial.items()} and
+                group["patch"] == _recipe(trial) and re.fullmatch("[0-9a-f]{64}", group["raw_log_sha256"]),
+                "SQLite trace sources")
+        rows = group["runs"]
+        for name, count in direct.items():
+            require(rows[name]["INSERT INTO counter VALUES(?,?)"] == [1, 1, 128, count],
+                    "SQLite query_only control")
+        for mode, writes in (("write", 512), ("mixed", 128), ("read", 0)):
+            for c in (1, 8, 32):
+                row = rows[mode + str(c)]
+                reads = 512 + writes
+                require(row["BEGIN"] == row["PRAGMA query_only=ON"] == row["PRAGMA query_only=OFF"]
+                        == [reads, reads, reads, 0] and row["COMMIT"][2] == reads + writes
+                        and row.get("BEGIN IMMEDIATE", [0, 0, 0])[2] == writes, "Web transaction counts")
+                # Counters on the two inserts include one priming write.
+                inserts = [v for q, v in row.items() if q.startswith("INSERT INTO ")]
+                require(len(inserts) == 2 and inserts[0] == inserts[1], "SQLite receipt and record")
+                closes, live, steps, again = inserts[0]
+                require(1 <= closes == live <= (4 if key == "shared" else 1) and steps == writes + 1
+                        and 0 <= again <= writes and (c != 1 or again == (writes if key == "shared" else 0)),
+                        "SQLite prepared insert totals")
+
+
+def web_startup(r, previous, current):
+    """Check redacted observations from two real CLI attempts per program."""
+    failure = dict(code="INTERNAL", message="Internal operation failed",
+                   reason="request.internal", retry="never", request_id="")
+    expected = {}
+    for name, app in (("prior", previous), ("candidate", current)):
+        before = name == "prior"
+        for n in (1, 2):
+            expected[f"{name}-{n}"] = dict(
+                executable=app["binaries"]["web"]["sha256"], exit=2 if before else 1,
+                stdout_bytes=0, one_json_error=None if before else failure, panic=before,
+                ownership_unchanged=True, configuration_unchanged=True)
+    require(r == expected, "Web startup after owner term exhaustion")
+
+
+def web_mix(r, previous, current, inputs, smoke, budget, earlier=None):
+    """Check client intervals against the measured Web-only binaries and existing limits."""
+    plan = r["plan"]
+    order = ["control", "candidate", "candidate", "control", "candidate", "control", "control", "candidate"] * 3
+    require(r["schema"] == "fons.workspace-read-mix/v1" and r["calibration"] is False
+            and plan["schema"] == "fons.workspace-read-mix-input/v1" and plan["order"] == order
+            and plan["baseline"] == previous["commit"] == "ea8577e4134f46c741b38928c6e97106e0577ffb"
+            and previous["verdict"] == current["verdict"] == "passed"
+            and plan["platform"] == "linux/amd64" and plan["gomaxprocs"] == 4 and plan["go"] == "1.26.0"
+            and plan["flags"] == ["-tags", "fons_web", "-trimpath", "-buildvcs=false", "-ldflags=-s -w"]
+            and plan["budget_sha256"] == current["budget_sha256"] == previous["budget_sha256"]
+            and plan["artifacts"] == previous["artifacts"] == current["artifacts"]
+            and plan["client_base_sha256"] == inputs["tests/f2/smoke_test.go"]
+            and plan["client_edited_sha256"] == "55ffabaa20ab15e57d174f5cf72e12d8c92baf2efb89b4567074729a84c44cc3"
+            and plan["client_sha256"] == "cd88069c4df31e70b439efc6e8a37bc277007e0c4966962c3a0fb75ddc8d9e9e"
+            and plan["client_mixed_sha256"] == "90fd89f6b413bbcf8f4f6a475c75d697e83f0152e3c159412517f25b937f4675"
+            and _recipe(plan["client_addition"]) == "eaf9bcdc9d8044cc7bdb6f61d29842d09448e669b819aae504b4bb5cd4b6a672",
+            "Web read and write comparison inputs")
+    require(_recipe(plan["source"]) == "4824a8d3dd826b513800313194b285fdc21579fa04857fabd55287704576c662" and
+            all(v["after"] == inputs[k] for k, v in plan["source"].items()), "Web command sources")
+    for arm, report in (("control", previous), ("candidate", current)):
+        binary = report["binaries"]["web"]
+        require(plan["binaries"][arm] == binary["sha256"] and plan["sizes"][arm] == binary["bytes"],
+                "Web-only program")
+
+    def timed(ns, n, elapsed, clients):
+        require(type(elapsed) is int and 0 < elapsed <= budget["max_run_seconds"] * 10**9
+                and len(ns) == n and all(type(v) is int and 0 < v <= elapsed for v in ns)
+                and sum(ns) <= elapsed * clients, "Web client durations")
+        values = sorted(ns)
+        q = {p: values[math.ceil(n * p / 100) - 1] / 1e6 for p in (50, 95, 99, 100)}
+        require(q[95] <= budget["p95_ms"] and q[99] <= budget["p99_ms"], "Web client latency")
+        return q
+
+    end = ""
+    if earlier is not None:
+        require(earlier["plan"] == plan, "changed Web trial inputs")
+        end = earlier["runs"][-1]["ended"]
+    require(len({row["client_sha256"] for row in r["runs"]}) == len(order), "repeated Web client")
+    for i, (arm, row) in enumerate(zip(order, r["runs"], strict=True), 1):
+        require(row["sequence"] == i and row["arm"] == arm and row["exit"] == 0
+                and row["binary_sha256"] == plan["binaries"][arm] and end < row["started"] < row["ended"]
+                and 0 <= row["drift_ns"] < 100000 and 0 <= row["bracket_ns"] < 100000
+                and all(re.fullmatch("[0-9a-f]{64}", row[k + "_sha256"])
+                        for k in ("client", "smoke", "additional", "log")), "Web trial order")
+        end = row["ended"]
+        for field in ("additional", "smoke"):
+            body = json.dumps(row[field], indent=2) + "\n"
+            require(hashlib.sha256(body.encode()).hexdigest() == row[field + "_sha256"],
+                    "changed Web workload observations")
+        sample = row["smoke"]
+        smoke({"web": sample}, plan["budget_sha256"], {"web"})
+        require(len(row["batches"]) == 18 and sample["host_user_ms"] > 0 and sample["host_system_ms"] > 0,
+                "Web write coverage")
+        for j, item in enumerate(row["batches"]):
+            batch = sample["measured"][j // 2]
+            c = batch["concurrency"]
+            name = f"c{c}-r{batch['repetition']}" + ("-warm" if j % 2 == 0 else "")
+            n = budget["measured_requests" if j % 2 else "warmup_requests"]
+            q = timed(item["elapsed_ns"], n, item["window_ns"], c)
+            require(item["name"] == name, "Web write batch")
+            if j % 2:
+                require(batch["elapsed_s"] >= item["window_ns"] / 1e9 and
+                        all(batch[f"p{k}_ms"] == q[k] for k in (50, 95, 99)) and
+                        batch["max_ms"] == q[100], "Web write quantiles")
+        extra = row["additional"]
+        groups = [(mode, c, rep, n) for mode in ("read", "mixed") for c in (1, 8, 32)
+                  for rep in (1, 2, 3) for n in (64, 512)]
+        for item, (mode, c, rep, n) in zip(extra["runs"], groups, strict=True):
+            require((item["mode"], item["clients"], item["trial"], item["requests"], item["errors"])
+                    == (mode, c, rep, n, 0), "Web read workload")
+            timed(item["latencies_ns"], n, item["elapsed_ns"], c)
+        writes = sum(n // 4 for mode, _, _, n in groups if mode == "mixed")
+        require(extra["seed"] == sample["initial_records"] and extra["additional_writes"] == writes
+                and extra["receipts"] == extra["matched"] == writes + sample["committed"]
+                and extra["records"] == extra["seed"] + extra["matched"], "Web record and receipt totals")
+
+
 def client_trial(r, previous, measured, inputs, smoke, runs=24, writer=False):
     order = (ORDER + ORDER[2:] + ORDER[:2]) * 3
     profiles = {"web"} if writer else {"web", "postgres-local"}

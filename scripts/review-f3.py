@@ -56,6 +56,7 @@ def workspace(r, windows):
           and r['artifacts'] == lock['artifacts'] and r['sdk_tests'] == lock['sdk_cases']
           and set(r['browser']) == {'web', 'sqlite', 'postgres'}, 'F2 summary')
     passed(r['unit'])
+    F2['check_web_writer'](r, windows)
     passed(r['browser_tests'], ['TestNativeBrowser/'+k for k in r['browser']])
     for key, result in r['browser'].items():
         F2['check_browser'](result, lock, key, r['system'])
@@ -239,6 +240,9 @@ def negative_checks(folder, inputs):
         ('processors-extended.json', ('profiles','pipeline','lifecycle','unique_generations'), 1),
         ('f2.json', ('browser','web','notification','p95_ms'), 0),
         ('f2.json', ('unit','observations'), []),
+        ('f2.json', ('web_writer','required'), []),
+        ('f2.json', ('web_writer','skipped'), ['TestWebWriterReplay']),
+        ('f2.json', ('web_writer','passed'), []),
         ('f2.json', ('smoke','sqlite-local','measured',0,'errors'), 1),
         ('f3.json', ('lifecycles','sqlite','request_clock','source'), 'unknown'),
         ('f3-extended.json', ('lifecycles','postgres-extended','request_clock','ticks_per_second'), 1000),
@@ -265,6 +269,10 @@ def negative_checks(folder, inputs):
     for field in ('refilled=16', 'final=36', 'reads_us='):
         original = evidence[i]['result']
         cases.append(('f3.json', ('maintenance','observations',i,'result'), original.replace(field, 'missing')))
+    commands = read(folder/'f2.json')['commands']
+    pos = next(i for i, cmd in enumerate(commands) if cmd['name'] == 'web-writer')
+    cases.append(('f2.json', ('commands',pos,'argv'), ['go','test','-tags','fons_web,fons_data']))
+    cases.append(('f2.json', ('commands',pos,'cwd'), 'web'))
     for name, keys, bad in cases:
         doc = read(folder/name)
         parent = doc
@@ -328,7 +336,55 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
     optimized = sources(tools['FIRST'])[1]
     first = {'internal/workspace/cache.go': optimized['internal/workspace/cache.go']}
     publication = {p: historical_inputs[p] for p in tools['PUBLICATION_SOURCES']}
+    web_trials = {k: read(folder/'diagnostics'/f'web-{file}.json')['plan']['source']
+                  for k, file in (('shared', 'shared'), ('split', 'split'), ('candidate', 'mixed'))}
+    web_apps = (read(folder/'diagnostics/ea8577e-f2.json'), read(folder/'linux/f2.json'))
+    web_args = (*web_apps, inputs, smoke, read(ROOT/'tests/f2/budget.json')['smoke'])
+    series_args = (*web_apps, inputs, web_args[-1])
+    calibration = read(folder/'diagnostics/web-series-calibration.json')
+    series = read(folder/'diagnostics/web-series.json')
+    check(series['client_sha256'] == calibration['client_sha256'] and
+          calibration['runs'][-1]['ended'] < series['runs'][0]['started'], 'Web series calibration')
     reports = [
+        ('web-series-calibration.json', 'web_series', (*series_args, True), [(('calibration',), False)]),
+        ('web-series.json', 'web_series', series_args, [
+            (('verdict',), 'incomplete'),
+            (('candidate',), '0'*40),
+            (('inputs','tests/f2/web_series_test.go'), '0'*64),
+            (('binaries','previous'), '0'*64),
+            (('runs',0,'build'), 'candidate'),
+            (('runs',4,'exit'), 1),
+            (('runs',12,'result','batches',96,'latencies_ns',0), 0),
+            (('runs',23,'result','matched'), 0),
+        ]),
+        ('web-preparation.json', 'web_preparation', (web_trials,), [
+            (('instrumented',), False),
+            (('inputs','old_stmt'), '0'*64),
+            (('groups','shared','runs','guard','INSERT INTO counter VALUES(?,?)',3), 0),
+            (('groups','split','runs','write1','PRAGMA query_only=ON',2), 0),
+            (('groups','candidate','runs','mixed32','COMMIT',2), 0),
+        ]),
+        ('web-startup.json', 'web_startup', web_apps, [
+            (('candidate-1','panic'), True),
+            (('candidate-2','ownership_unchanged'), False),
+            (('prior-1','exit'), 1),
+        ]),
+        ('web-mixed.json', 'web_mix', web_args, [
+            (('calibration',), True),
+            (('plan','binaries','candidate'), '0'*64),
+            (('plan','source','internal/workspace/records.go','after'), '0'*64),
+            (('plan','client_addition'), ''),
+            (('runs',0,'arm'), 'candidate'),
+            (('runs',1,'exit'), 1),
+            (('runs',3,'batches',0,'elapsed_ns',4), 0),
+            (('runs',7,'batches',1,'elapsed_ns'), [1]*192),
+            (('runs',12,'additional','runs',1,'errors'), 1),
+            (('runs',13,'additional','runs',2,'latencies_ns'), []),
+            (('runs',18,'additional','runs',35,'elapsed_ns'), 1),
+            (('runs',21,'additional','additional_writes'), 0),
+            (('runs',22,'additional','matched'), 3311),
+            (('runs',23,'additional','records'), 13311),
+        ]),
         ('redis-output.json', 'redis_output', (native, read(history/'diagnostics/redis-output-original.json')), [
             (('commit',), '0'*40),
             (('exit',), 1),
@@ -472,6 +528,16 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
             (('runs', 3, 'phases', 'seed', 'tails_ms', 'seed', 'max', 'commit'), 1e9),
         ]),
     ]
+    previous_trial = 'web-mixed.json'
+    for name in ('web-mixed-2.json', 'web-mixed-3.json'):
+        earlier = read(folder/'diagnostics'/previous_trial)
+        reports.append((name, 'web_mix', (*web_args, earlier), [
+            (('runs',0,'started'), earlier['runs'][-1]['ended']),
+            (('runs',1,'client_sha256'), read(folder/'diagnostics'/name)['runs'][0]['client_sha256']),
+            (('runs',3,'additional_sha256'), '0'*64),
+            (('runs',13,'batches',1,'elapsed_ns'), []),
+        ]))
+        previous_trial = name
     tools['standalone'] = standalone
     previous = read(ROOT/'docs/evidence/f3/amd64-20261224/linux/f2.json')
     intermediate = read(history/'diagnostics/7bfc51f-f2.json')
@@ -537,6 +603,8 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
             (('binaries', 'web', 'packages_sha256'), '0' * 64),
             (('test_builds', 'fons.dev/fons/tests/f3', 'machine'), 0),
             (('test_builds',), {}),
+            (('web_writer', 'tests'), {}),
+            (('web_writer', 'tags'), 'fons_web,fons_data'),
         ]))
         tools['pending_windows'](read(folder/'diagnostics/windows-unstarted.json'), native['commit'])
     # Keep the allowlist explicit. New diagnostics always use the current

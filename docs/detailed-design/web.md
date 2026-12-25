@@ -161,6 +161,8 @@ Before generating the first business-command ID, the SDK calls the idempotency-w
 
 The SDK combines the returned window_epoch and now_ms with a fresh 128-bit cryptographically secure random nonce in the core format `window_epoch.issued_at_ms.nonce`: 32 lowercase hexadecimal characters, 13 decimal millisecond digits, and 32 lowercase hexadecimal characters, totalling 79 characters. It must not guess window_epoch or substitute browser-local time for server time. Save the ID and first normalized request in the pending command state. Retries, refreshes, identity revalidation, and reconciliation preserve the original ID/time/digest. Refreshing a window cannot repackage an old operation as new. Expired retries or restored window generations follow core conflict/reconciliation rules, and the business contract explicitly determines subsequent actions.
 
+On an existing SQLite workspace built with `fons_web` alone, only record command transactions can [reuse SQL statements](../notes/implemented/architecture/2026-12-25-web-sqlite-writer.md). Three connections serve reads first. The fourth serializes writes and can serve more reads when idle. Only this connection retains SQL, with up to eight statements and at most 1,024 bytes each. The read-only guard remains active on every read transaction. An open cursor keeps its statement busy. Additional queries use the normal driver path. Rollback clears the entries and the driver releases them before closing that connection. No result, grant, argument, session, or transaction is reusable. Receipt lookup and command retries follow the same authorization path after a restart.
+
 ### 5.2 Error envelope
 
 ```json

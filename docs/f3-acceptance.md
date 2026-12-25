@@ -42,6 +42,8 @@ Use the [processor workflow](../.github/workflows/f2a-processors.yml) for the na
 
 ## What the measurements mean
 
+The F2 gate also runs the Web-only SQLite tests with `-tags fons_web` and enables the race detector on Linux. The separate run exercises the exact command path used by the standalone Web executable, including child exits before and after COMMIT. The tests also check an SQLite page limit, shutdown with four active readers and a fifth waiting, and the ability to serve reads and resume writes after an error. The combined Web and data profile still tests its own storage path. F3 checks the command arguments, required cases and skipped tests in the saved F2 report.
+
 The [workspace verifier](../scripts/verify-f3.py) rebuilds the full Host at `9b9991a` and compares it with the archived [F2 bytes](evidence/f2/amd64-20261223/index.json). Each primary engine must reject old writes and an incompatible binary after an isolated restore. The new branch must advance to revision 2. Starting the original deployment before reopening traffic must still show revision 1. The verifier checks all public manifests against [backup/v1](contracts/backup-v1.schema.json).
 
 The [workspace budget](../tests/f3/budget.json) covers two configurations. The first uses SQLite control and PostgreSQL business data, the second uses PostgreSQL for both. Linux adds separate Redis processes for cache and facts. The initial 10,000 writes use the HTTP path. Each timed round follows 32 warmups with 192 requests. Concurrency 1, 8 and 32 each run three times. The driver and Host share a native Go test process. Resident memory and handles include the driver. Disk includes the workspace, Redis directories and database sizes. Cluster-wide WAL is excluded.
@@ -55,6 +57,17 @@ The `cycle_us` array has one row per two-second cycle, starting with `tick.1`. E
 The [processor test](../tests/f3/processors.py) uses an independent one-frame client and the [processor budget](../tests/f3/processors.json). It seeds 10,000 records offline per profile, issues synchronized waves of 1 KiB writes and checks 64 KiB and 1 MiB rejections. At 32 clients, count only successful first attempts toward throughput. Explicit overload is timed separately. Check that rejected operation IDs and records are absent, retry once with the original intent, and compare final effects after restart. Every 15 seconds the three-stage lifecycle disables a provider, verifies a blocked call, activates a new generation and writes 64 records at concurrency 8. The samples cover the Host and its private directory. Review activation, shutdown and idle trends separately.
 
 Each verification pass reads both SQLite tables in one read transaction. It checks all seeds and matches each expected operation to one record and one receipt, including application, command, scope, target and returned value. The same check runs before and after replay and restart. Eight in-memory controls include two records referring to one receipt with another receipt orphaned. Host CPU deltas bracket the initial requests of each group. Reply offsets use the slowest synchronized wave and exclude retries. The counter interval includes worker setup and teardown.
+
+### Check sustained Web writes
+
+After the native Linux F2 run, use an empty external directory named by `$out`. Point `$f2` at the directory containing `report.json`. Use a clean checkout with the full history. Leave the generated F2 runtime and plugin files in place. Keep the same Go toolchain, module cache and storage between runs.
+
+```bash
+python3 -B tests/f3/compare_web.py --f2 "$f2" --calibration --out "$out/web-series-calibration.json"
+python3 -B tests/f3/compare_web.py --f2 "$f2" --out "$out/web-series.json"
+```
+
+This Linux diagnostic rebuilds the previous Web-only Host at `ea8577e` and the candidate. The two executable digests must match the reference and the native run. The client uses the existing Web test driver. One calibration pair runs separately. Twelve measured pairs alternate which Host goes first. Each fresh Host gets 10,000 pre-existing records, one group of 32 warm-ups and 96 consecutive groups of 192 writes over HTTP with 32 clients. Every input is 1 KiB. All groups use the original F2 limits. The client checks every response and the final snapshot must match all 18,464 new records to their receipts. Process exit and the offline check happen after timing. An interrupted series is incomplete. Preserve it and use a new output path for a retry.
 
 ## Isolate ordered delivery costs
 

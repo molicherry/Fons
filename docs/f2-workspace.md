@@ -83,6 +83,8 @@ Open the exact `web` URL printed by `status`, enter the token in the login form,
 
 ## Check writes and reconcile a lost reply
 
+The `fons_web` executable reuses a small set of prepared SQL statements for record commands on SQLite. The two pools share a four-connection limit. Reads use up to three dedicated connections and can also borrow the idle writer. Each request still supplies its own values and must pass current authorization, ownership and revision checks. The choice requires no schema change, background process or configuration. A restart discards all prepared statements. Recover a lost reply using the operation ID below.
+
 The local control channel uses the current OS identity with deployment authority. It accepts one JSON object per invocation. The same command window and receipt protocol also works headless. Create one operation ID per intent and keep the exact request until the result is known.
 
 ```bash

@@ -141,12 +141,23 @@ func open(ctx context.Context, root string, v Config, init bool, listen string) 
 				return nil, e
 			}
 		}
-		h.raw, e = sqlite.Open(ctx, lock.Database(), v.App, init)
+		var primary storage.Database
+		if !hasData && !init {
+			primary, e = sqlite.OpenWeb(ctx, lock.Database(), v.App)
+		} else {
+			primary, e = sqlite.Open(ctx, lock.Database(), v.App, init)
+		}
+		if e != nil {
+			return nil, e
+		}
+		// Attach only a live store. A typed nil in the Database interface
+		// would panic during cleanup before the local lock is released.
+		h.raw = primary
 	} else {
 		h.raw, e = openPG(ctx, v, init)
-	}
-	if e != nil {
-		return nil, e
+		if e != nil {
+			return nil, e
+		}
 	}
 	own := h.raw.Ownership()
 	if !init && (own.StorageIdentity != v.StorageID || v.RecoveryLineage != "" && own.OwnerLineage != v.RecoveryLineage) {
