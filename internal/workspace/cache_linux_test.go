@@ -71,21 +71,14 @@ func TestConcurrentProjection(t *testing.T) {
 	}
 }
 
-func TestPausedRedisCommit(t *testing.T) {
-	o, cache := readyCache(t, "sqlite")
-	o.expectWarmup(time.Now(), o.save("hot", "0", "first"))
-	if got := o.call("cache.get", args{"record_id": "hot"}); got["cached"] != true || got["data"].(args)["revision"] != "1" {
-		t.Fatal("cache not ready", got)
-	}
-	cmd := args{"operation_id": o.newOp(), "input": args{"record_id": "hot", "expected_revision": "1", "text": "second"}}
-	// Use the private test service only. Keep the pause well beyond the
-	// normal cache timeout. Start the clock after the server acknowledges.
+func pauseCache(t *testing.T, cache *testdb.Redis) func() {
+	t.Helper()
 	c, err := net.DialTimeout("unix", filepath.Join(cache.Dir, "socket"), time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
-	if err = c.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
+	t.Cleanup(func() { _ = c.Close() })
+	if err = c.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	reader := bufio.NewReader(c)
@@ -99,10 +92,81 @@ func TestPausedRedisCommit(t *testing.T) {
 		}
 	}
 	control("CLIENT PAUSE 2000 ALL")
+	return func() { control("CLIENT UNPAUSE") }
+}
+
+func TestDisplayFallback(t *testing.T) {
+	for _, driver := range []string{"sqlite", "postgres"} {
+		t.Run(driver, func(t *testing.T) {
+			o, service := readyCache(t, driver)
+			o.expectWarmup(time.Now(), o.save("hot", "0", "first"))
+			read := args{"record_id": "hot"}
+			if o.call("cache.get", read)["cached"] != true {
+				t.Fatal("missing initial projection")
+			}
+			r := &o.h.data.redis
+			nextRead := func() time.Time {
+				r.mu.Lock()
+				defer r.mu.Unlock()
+				return r.retry
+			}
+			unpause := pauseCache(t, service)
+			fallback := func(want string) time.Duration {
+				t.Helper()
+				start := time.Now()
+				got := o.call("cache.get", read)
+				if got["cached"] != false || got["data"].(args)["text"] != want || got["max_age_ms"] != "0" {
+					t.Fatal("expected authoritative SQL result")
+				}
+				return time.Since(start)
+			}
+			first := fallback("FIRST")
+			retry := nextRead()
+			// Confirm the fixed deadline did not slide on each display.
+			var later [3]int64
+			for i := range later {
+				later[i] = fallback("FIRST").Microseconds()
+			}
+			backoff := time.Now().Before(retry) && nextRead() == retry
+			op := o.save("hot", "1", "second")
+			fallback("SECOND")
+			// Only display lookups are delayed. Check the ordinary update
+			// path can still obtain the client while the pause is active.
+			o.projectReceipt(op, false)
+			began := time.Now()
+			unpause()
+			t.Logf("A09 display driver=%s first_us=%d later_us=%v backoff=%t control_us=%d", driver, first.Microseconds(), later, backoff, time.Since(began).Microseconds())
+			if !backoff {
+				t.Fatal("display kept waiting for unavailable cache")
+			}
+			// Reapply the confirmed revision after connectivity returns.
+			o.projectReceipt(op, false)
+			v, ok, err := r.cache.Get(t.Context(), recordKey("hot"))
+			if err != nil || !ok || v.Revision != 2 {
+				t.Fatal("lost conditional update", err)
+			}
+			got := o.wait("cache.get", read, "cached", true)
+			if got["data"].(args)["text"] != "SECOND" {
+				t.Fatal("stale cache on recovery")
+			}
+		})
+	}
+}
+
+func TestPausedRedisCommit(t *testing.T) {
+	o, cache := readyCache(t, "sqlite")
+	o.expectWarmup(time.Now(), o.save("hot", "0", "first"))
+	if got := o.call("cache.get", args{"record_id": "hot"}); got["cached"] != true || got["data"].(args)["revision"] != "1" {
+		t.Fatal("cache not ready", got)
+	}
+	cmd := args{"operation_id": o.newOp(), "input": args{"record_id": "hot", "expected_revision": "1", "text": "second"}}
+	// Use the private test service only. Keep the pause well beyond the
+	// normal cache timeout. Start the clock after the server acknowledges.
+	unpause := pauseCache(t, cache)
 	started := time.Now()
 	v := o.call("record.put", cmd)
 	elapsed := time.Since(started)
-	control("CLIENT UNPAUSE")
+	unpause()
 	if elapsed >= 150*time.Millisecond || v["value"].(args)["revision"] != "2" {
 		t.Fatal("optional cache delayed the durable write", elapsed, v)
 	}

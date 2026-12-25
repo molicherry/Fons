@@ -96,6 +96,16 @@ func TestNativeUpgrade(t *testing.T) {
 			restore := []string{"restore", "-root", branch, "-bundle", set, "-pin", digest, "-host", previous, "-key-id", "test.v1", "-operation", "upgrade", "-writers-stopped"}
 			result := run(t, tool, key, true, nil, restore...)
 			checkRestore := append([]string{"check-restore"}, restore[1:]...)
+			if redis {
+				// Even with a valid publication, missing facts must produce one
+				// structured error and leave the unused target verifiable.
+				t.Setenv("FONS_FACTS", "unix://"+filepath.Join(t.TempDir(), "private-facts.sock"))
+				failed := run(t, tool, key, false, nil, checkRestore...)
+				if failed["code"] != "NOT_READY" || failed["reason"] != "recovery.restored-facts" {
+					t.Fatal("unexpected facts failure")
+				}
+				other.bind(t)
+			}
 			if !reflect.DeepEqual(run(t, tool, key, true, nil, checkRestore...), result) {
 				t.Fatal("lost reply check changed report")
 			}
@@ -107,8 +117,17 @@ func TestNativeUpgrade(t *testing.T) {
 			if r := run(t, previous, "", false, nil, "serve", "-root", branch); r["code"] != "INVALID_ARGUMENT" {
 				t.Fatal("old binary", r["code"])
 			}
+			if redis {
+				t.Setenv("FONS_CACHE", "unix://"+filepath.Join(t.TempDir(), "private-cache.sock"))
+			}
 			p = serve(t, current, branch)
 			p.assets()
+			if redis {
+				display := p.call("cache.get", obj{"record_id": "hello"})
+				if display["cached"] != false || display["data"].(obj)["text"] != "ORIGINAL" {
+					t.Fatal("missing cache must read SQL")
+				}
+			}
 			if p.epoch == oldEpoch {
 				t.Fatal("epoch reused")
 			}
@@ -142,6 +161,12 @@ func TestNativeUpgrade(t *testing.T) {
 				t.Fatal("side effects", v)
 			}
 			stopped = append(stopped, p.stop())
+			if redis {
+				if p.stderr.Len() != 0 {
+					t.Fatal("unexpected diagnostics during cache fallback")
+				}
+				other.bind(t)
+			}
 			run(t, tool, key, false, nil, checkRestore...)
 			next, nextPin := backup(branch, current, "updated")
 			verify(true, key, next, nextPin, current)
@@ -155,7 +180,7 @@ func TestNativeUpgrade(t *testing.T) {
 				t.Fatal("rollback replay")
 			}
 			stopped = append(stopped, p.stop())
-			report(t, "upgrade-"+driver, obj{"passed": true, "primary": driver, "postgres_source": true, "redis": redis, "releases": 3, "rollback_revision": 1, "isolated_revision": 2, "old_binary_blocked": true, "old_command_blocked": true, "independent_pin": true, "checked_publication": true, "used_copy_blocked": true, "reauthorization_required": true, "manifest_v1": digest, "manifest_v2": nextPin, "stop_ms": stopped})
+			report(t, "upgrade-"+driver, obj{"passed": true, "primary": driver, "postgres_source": true, "redis": redis, "releases": 3, "rollback_revision": 1, "isolated_revision": 2, "old_binary_blocked": true, "old_command_blocked": true, "independent_pin": true, "checked_publication": true, "unavailable_facts_checked": redis, "quiet_cache_fallback": redis, "used_copy_blocked": true, "reauthorization_required": true, "manifest_v1": digest, "manifest_v2": nextPin, "stop_ms": stopped})
 		})
 	}
 }

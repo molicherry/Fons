@@ -208,6 +208,12 @@ On source loss, restore connectivity and use `source.refresh` with `source_id`. 
 
 After SQL commits, optional cache work has a 25 ms context budget. A writer does not queue behind cache connection setup. A write can advance an existing projection or cancel a pending refill. When no fill is requested, the built-in record owner skips the script at revision 1. There is no earlier positive revision in the same generation. A display miss can rebuild the field. Each generation starts with one speculative fill available to an uncontended writer. Further attempts require an explicit display request. Several requests together enable at most one attempt. Rebuilding reserves the field before reading SQL, including on receipt replay. Up to 4,096 fields share a generation. A response with `cached: false` reports the SQL value. Never resubmit a successful command because the cache was unavailable.
 
+Every new cache connection, including a replacement or a larger pool, checks the server role, topology, memory policy, append-only mode and absence of the fact dataset before it can use projections. Keep administration and endpoints stable for the lifetime of each connection. The first probe uses the existing `EXISTS` permission. A cache outage never turns a fact service into a cache.
+
+One caller can spend up to the 200 ms connection budget on the initial check. Once the pool has opened, the optional read has a 75 ms context budget. On a cache transport failure, subsequent display requests on that generation read from SQL for 1 second before probing again. The failure does not disable conditional updates. An ordinary miss can still trigger a refill. SQL reads and refills use their own limits. These budgets do not bound the entire request.
+
+When opening the first Redis client, the data adapter disables the process-wide go-redis logger to keep endpoints out of stderr. This affects every go-redis client in that process. Use the public error, `cached` flag and service-side monitoring to diagnose availability.
+
 ### Redis fact maintenance
 
 1. Stop all old writers, verify the Redis configuration and call `facts.status` and `facts.inspect`. Keep the SQL-reserved `storage_identity` and observed `previous_writer`. Only an uninitialized, empty store accepts an empty previous writer.

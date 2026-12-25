@@ -37,3 +37,15 @@ In [the client comparison](../testing/2026-12-24-tail-attribution.md) the Web-on
 Earlier contention for the 32 shared waiting slots could reject bursts of writes sooner. Keep the extra gate experimental unless measurements justify that cost. Do not add a separate queue, increase limits, reduce durability, change SQLite or enable any instrumentation in the default build.
 
 Leave the Web-only admission path unchanged. The trial verified 48,384 writes. At 8 clients variation fell from 12.25% to 10.37%. At 32 it increased from 8.12% to 10.18%, the minimum fell from 674.48 to 637.70 writes/s and worst p99 increased from 91.71 to 121.75 ms. An improvement under one load does not justify the earlier rejection risk under heavier load.
+
+## A12 / A10 / A commit holding the stream
+
+The PostgreSQL observer saw a writer waiting for a transaction ID during another writer’s commit. Existing tests hold an allocation lock before publication or occupy the admission channels in isolation. Add an end-to-end regression for a publisher stalled during commit. On a new, disposable business database, a deferred trigger on one record waits on an advisory lock owned by the fixture. Check the commit and the allocation waiter with `pg_stat_activity` and `pg_blocking_pids`. Never install the trigger on a supplied application database. This simulates a long commit interval without changing WAL or the Host.
+
+Use the same 2 publication permits and 32 source queue slots. Submit 35 distinct operations, require one explicit rejection, check reads of the previous record and invisible staged state, and cancel 16 waiters before releasing the holder. Verify all responses, the partial committed set, same-ID retries and replay, delivery and inbox counts, and complete permit and operation-guard release. Cover both control stores. Timing in this race-enabled fault test shows ordering and liveness only. Keep the HTTP performance suite and its budgets independent.
+
+Before releasing the same lock, resubmit the 16 canceled IDs and the rejected ID. Require exactly 16 to fit. This yields 2 overflow responses across 2 waves. Confirm 34 results after release plus the original record, then retry the remaining ID. Confirm all 36 records and corresponding effects.
+
+## PostgreSQL fixture results
+
+During setup, the compiler caught a stale field reference in the rejection check. PostgreSQL then rejected an unterminated fixture function. Neither attempt reached a timed barrier. Correcting the test allowed both control stores to complete the race-enabled check. With the queue full, the 3 reads completed within the same blocked interval. Combined read times were 7.637 ms with SQLite control and 5.250 ms with PostgreSQL. The corresponding intervals were 87.974 and 88.137 ms. Each case canceled and refilled 16 slots, explicitly rejected 2 attempts across both waves, resumed 34 writers and verified 36 effects. The admission logic, limits and database settings were unchanged.

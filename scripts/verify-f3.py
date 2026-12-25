@@ -5,6 +5,7 @@ import math
 import os
 from pathlib import Path
 import platform
+import re
 import runpy
 import shutil
 import subprocess
@@ -38,11 +39,13 @@ COMMON = {
     'TestNativeRequestClock','TestStopBarrier','TestStopPrimaryLoss','TestStopLateReadDeadline','TestNativeAdmissionRecovery','TestBoundedApplicationPlans'
 }
 REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintenance',
-         'TestFactSnapshotEscapedBoundary'}
+         'TestFactSnapshotEscapedBoundary','TestCacheReconnect','TestCacheAccess','TestCacheProbeScope','TestDisplayFallback'}
 
 
 def cases(windows):
     tests = COMMON | ({'TestNativeSCM','TestRecoveryFileSharing'} if windows else REDIS)
+    if not windows:
+        tests.add('TestStalledPublication')
     required = tests.copy()
     required.update({'TestInterruptedPublisher/cancel', 'TestInterruptedPublisher/disconnect'})
     for name in ('TestRecordPublication', 'TestConcurrentRecordReplay','TestOrderedDeliveryPlans','TestDeliverySequenceHole','TestRecoveryPublication',
@@ -82,9 +85,39 @@ def cases(windows):
                         ('workspace.json','recovery.intent','recovery.json','recovery.aes'))
     else:
         required.add('TestRecoveryFactIsolation/published-restart')
+        required.update('TestCacheReconnect/'+n for n in ('restart','grow'))
+        required.update('TestDisplayFallback/'+n for n in ('sqlite','postgres'))
+        required.update('TestStalledPublication/'+n for n in ('sqlite','postgres'))
     for layer in ('host','source'):
         required.update(f'TestNativeAdmissionRecovery/{layer}-{i}' for i in range(1,4))
     return '^('+'|'.join(sorted(tests))+')$', required
+
+
+def check_stalled_publication(observations, windows):
+    rows = [(v['test'],v['result']) for v in observations if v['result'].startswith('A12 stall ')]
+    check(len(rows) == (0 if windows else 2), 'stalled publisher coverage')
+    if windows:
+        return
+    for db in ('sqlite','postgres'):
+        pattern = (rf'A12 stall driver={db} publishing=2 queued=32 rejected=2 canceled=16 '
+                   r'refilled=16 resumed=34 final=36 reads_us=([0-9]+) held_us=([0-9]+)')
+        check(any(test == 'TestStalledPublication/'+db and (m:=re.fullmatch(pattern,line))
+                  and 0 < int(m[1]) < int(m[2]) for test,line in rows), 'publisher isolation')
+
+
+def check_cache_observations(observations, windows):
+    rows = [(v['test'],v['result']) for v in observations if v['result'].startswith(('A09 cache ','A09 display '))]
+    check(len(rows) == (0 if windows else 4), 'cache recovery coverage')
+    if windows:
+        return
+    for mode in ('restart','grow'):
+        check(('TestCacheReconnect/'+mode, f'A09 cache link={mode} read_blocked=true write_blocked=true loads=0 fact_keys=0')
+              in rows, 'cache role verification')
+    for db in ('sqlite','postgres'):
+        pattern = rf'A09 display driver={db} first_us=([0-9]+) later_us=\[([0-9]+) ([0-9]+) ([0-9]+)\] backoff=true control_us=[0-9]+'
+        check(any(test == 'TestDisplayFallback/'+db and (m:=re.fullmatch(pattern,line))
+                  and all(int(x)>0 for x in m.groups()) and sum(map(int,m.groups()[1:])) < 1000000
+                  for test,line in rows), 'authoritative display fallback')
 
 
 def maintenance_evidence(log, required, windows):
@@ -95,13 +128,15 @@ def maintenance_evidence(log, required, windows):
         if event['Action']!='output' or 'Test' not in event:
             continue
         body=event['Output'].strip().partition('.go:')[2].partition(': ')[2]
-        if body.startswith(('A11 publication ','A11 reply ','A11 session ','receipt force_','delivery force_','A12 clock ','A10 allocation ','A10 interrupted ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
+        if body.startswith(('A12 stall ','A09 cache ','A09 display ','A11 publication ','A11 reply ','A11 session ','receipt force_','delivery force_','A12 clock ','A10 allocation ','A10 interrupted ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
                             'PostgreSQL snapshot ','primary=')):
             messages.append(body)
             result['observations'].append(dict(test=event['Test'],time=event['Time'],result=body))
     for prefix,count in [('A11 publication ',2),('A11 reply ',2),('A11 session ',5),('receipt force_',2),('delivery force_',4),('A12 clock ',1),('A10 allocation ',2),('A10 interrupted ',2),('A12 idle ',2),('A10 handoff ',6),('A11-01 ',6),('A11-02 ',2),('A11-03 ',3),('A11-04 ',6),('A12-02 ',3),
                          ('WAL snapshot ',1),('PostgreSQL snapshot ',1),('primary=',2 if windows else 4)]:
         check(sum(m.startswith(prefix) for m in messages)==count, 'missing observations '+prefix)
+    check_cache_observations(result['observations'],windows)
+    check_stalled_publication(result['observations'],windows)
     return result
 
 
@@ -154,6 +189,7 @@ def check_upgrade(r, out, driver, windows, binaries, validator):
           r['old_binary_blocked'] and r['old_command_blocked'] and
           r['rollback_revision']==1 and r['isolated_revision']==2 and r['primary']==driver and
           r['reauthorization_required'] and r['redis']==(not windows) and r['postgres_source'] and
+          r['unavailable_facts_checked'] is (not windows) and r['quiet_cache_fallback'] is (not windows) and
           r['releases']==len(r['stop_ms'])==3 and max(r['stop_ms'])<=5000, 'native rollback')
     for op,key,binary,version in [('original','manifest_v1','previous','workspace/v1'),
                                   ('updated','manifest_v2','full','workspace/v2')]:

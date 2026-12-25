@@ -18,9 +18,12 @@ import (
 )
 
 const (
-	cacheTimeout = 200 * time.Millisecond
-	cacheTTL     = 30_000
-	deleteTTL    = 86_460_000
+	// The display path can fall back to SQL without using its remaining
+	// request deadline. Opening and conditional refills have their own bound.
+	cacheLookupTimeout = 75 * time.Millisecond
+	cacheTimeout       = 200 * time.Millisecond
+	cacheTTL           = 30_000
+	deleteTTL          = 86_460_000
 )
 
 type Entry struct {
@@ -40,35 +43,49 @@ func OpenCache(ctx context.Context, address, source, generation string) (*Cache,
 	if !name.MatchString(source) || !identity.MatchString(generation) {
 		return nil, fault.New("INVALID_ARGUMENT", "cache.source")
 	}
-	c, err := client(address, cacheTimeout)
+	opts, err := clientOptions(address, cacheTimeout)
 	if err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, cacheTimeout)
 	defer cancel()
-	accepted := false
-	defer func() {
-		if !accepted {
-			c.Close()
+	// Every new pool connection, including a redial after an outage,
+	// must be checked before it can read or change any projection.
+	opts.OnConnect = checkCache
+	c := driver.NewClient(opts)
+	// Force the initial check with a command the cache already uses.
+	present, err := c.Exists(ctx, factKey).Result()
+	if err != nil || present != 0 {
+		if err == nil {
+			err = fault.New("NOT_READY", "cache.fact-dataset")
 		}
-	}()
-	if _, err = info(ctx, c); err != nil {
+		_ = c.Close()
+		var public *fault.Error
+		if errors.As(err, &public) {
+			return nil, public
+		}
 		return nil, unavailable(err)
 	}
+	return &Cache{c: c, source: source, generation: generation, key: "fons:cache:v1:" + source + ":" + generation}, nil
+}
+
+func checkCache(ctx context.Context, c *driver.Conn) error {
+	if _, err := info(ctx, c); err != nil {
+		return unavailable(err)
+	}
 	// Explicitly different configuration from the fact contract.
-	if err = config(ctx, c, map[string]string{"maxmemory-policy": "allkeys-lru", "appendonly": "no"}); err != nil {
-		return nil, err
+	if err := config(ctx, c, map[string]string{"maxmemory-policy": "allkeys-lru", "appendonly": "no"}); err != nil {
+		return err
 	}
 	mem, e := c.ConfigGet(ctx, "maxmemory").Result()
 	if e != nil || mem["maxmemory"] == "" || mem["maxmemory"] == "0" {
-		return nil, fault.New("NOT_READY", "cache.memory")
+		return fault.New("NOT_READY", "cache.memory")
 	}
 	absent, err := c.Exists(ctx, factKey).Result()
 	if err != nil || absent != 0 {
-		return nil, fault.New("NOT_READY", "cache.fact-dataset")
+		return fault.New("NOT_READY", "cache.fact-dataset")
 	}
-	accepted = true
-	return &Cache{c: c, source: source, generation: generation, key: "fons:cache:v1:" + source + ":" + generation}, nil
+	return nil
 }
 func (c *Cache) Close() error { return c.c.Close() }
 
@@ -103,7 +120,7 @@ func (c *Cache) Get(ctx context.Context, key string) (Entry, bool, error) {
 	if !name.MatchString(key) {
 		return Entry{}, false, fault.New("INVALID_ARGUMENT", "cache.key")
 	}
-	ctx, cancel := context.WithTimeout(ctx, cacheTimeout)
+	ctx, cancel := context.WithTimeout(ctx, cacheLookupTimeout)
 	defer cancel()
 	values, err := c.c.Eval(ctx, readCache, []string{c.key}, key).Slice()
 	if errors.Is(err, driver.Nil) {

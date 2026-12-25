@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	driver "github.com/redis/go-redis/v9"
@@ -20,7 +21,24 @@ import (
 var name = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9:_.-]{0,254}$`)
 var identity = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
+// The driver has a process-wide logger. Its raw dial errors include the
+// endpoint and can precede the recovery CLI's single JSON error. Install
+// the sink once, before the first optional client starts its pool.
+type discardDriverLog struct{}
+
+func (discardDriverLog) Printf(context.Context, string, ...any) {}
+
+var configureDriver sync.Once
+
 func client(address string, timeout time.Duration) (*driver.Client, error) {
+	options, err := clientOptions(address, timeout)
+	if err != nil {
+		return nil, err
+	}
+	return driver.NewClient(options), nil
+}
+
+func clientOptions(address string, timeout time.Duration) (*driver.Options, error) {
 	u, err := url.Parse(address)
 	if err != nil || u.RawQuery != "" || u.Fragment != "" || u.Scheme != "unix" && u.Scheme != "redis" && u.Scheme != "rediss" {
 		return nil, fault.New("INVALID_ARGUMENT", "redis.reference")
@@ -40,10 +58,17 @@ func client(address string, timeout time.Duration) (*driver.Client, error) {
 	options.ContextTimeoutEnabled = true
 	options.Protocol = 2
 	options.DisableIdentity = true
-	return driver.NewClient(options), nil
+	configureDriver.Do(func() { driver.SetLogger(discardDriverLog{}) })
+	return options, nil
 }
 
-func info(ctx context.Context, c *driver.Client) (map[string]string, error) {
+// Works on a single physical connection as well as on the facts client.
+type serverConfig interface {
+	Info(context.Context, ...string) *driver.StringCmd
+	ConfigGet(context.Context, string) *driver.MapStringStringCmd
+}
+
+func info(ctx context.Context, c serverConfig) (map[string]string, error) {
 	raw, e := c.Info(ctx, "server", "persistence", "replication", "cluster").Result()
 	if e != nil {
 		return nil, e
@@ -60,7 +85,7 @@ func info(ctx context.Context, c *driver.Client) (map[string]string, error) {
 	}
 	return values, nil
 }
-func config(ctx context.Context, c *driver.Client, settings map[string]string) error {
+func config(ctx context.Context, c serverConfig, settings map[string]string) error {
 	for k, want := range settings {
 		got, e := c.ConfigGet(ctx, k).Result()
 		if e != nil || got[k] != want {

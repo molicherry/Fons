@@ -15,8 +15,65 @@ import (
 	driver "github.com/redis/go-redis/v9"
 
 	"fons.dev/fons/internal/core"
+	"fons.dev/fons/internal/fault"
 	"fons.dev/fons/internal/testdb"
 )
+
+// A missing entry, a caller's deadline and a failure from a retired
+// client must leave the live generation immediately available.
+func TestCacheProbeScope(t *testing.T) {
+	t.Setenv("FONS_SOURCE_RECORDS", testdb.Postgres(t))
+	cache := testdb.StartRedis(t, "cache")
+	t.Setenv("FONS_CACHE", cache.URL)
+	dir := t.TempDir()
+	cfg, err := Init(t.Context(), dir, Config{App: "studio", Driver: "sqlite", Sources: true, Cache: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	o, _ := start(t, dir, cfg)
+	o.call("source.register", args{"source_id": "records", "connection_ref": "FONS_SOURCE_RECORDS", "operation_id": "register"})
+	r := &o.h.data.redis
+	ctx := t.Context()
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	expired, done := context.WithDeadline(ctx, time.Now().Add(-time.Second))
+	defer done()
+	if err := o.h.active(ctx, func(_ context.Context, d *core.Domain, _ int64) error {
+		for _, closed := range []context.Context{canceled, expired} {
+			if o.h.cache(closed, d, true) != nil || !r.retry.IsZero() {
+				t.Fatal("canceled open delayed other readers")
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	read := args{"record_id": "absent"}
+	if got := o.call("cache.get", read); got["cached"] != false || got["data"].(args)["revision"] != "0" || r.cache == nil || !r.retry.IsZero() {
+		t.Fatal("ordinary miss delayed other readers")
+	}
+	old := r.cache
+	generation := r.generation
+	r.delayDisplay(canceled, old, context.DeadlineExceeded)
+	r.delayDisplay(expired, old, context.DeadlineExceeded)
+	r.delayDisplay(ctx, old, context.Canceled)
+	r.delayDisplay(ctx, old, fault.New("CONFLICT", "cache.value"))
+	if !r.retry.IsZero() {
+		t.Fatal("local error blocked the pool")
+	}
+	r.delayDisplay(ctx, old, context.DeadlineExceeded)
+	if r.retry.IsZero() {
+		t.Fatal("cache timeout did not defer display")
+	}
+	o.bind(records.Owner, records.ID, "records", "1")
+	if got := o.call("cache.get", read); got["cached"] != false || got["data"].(args)["revision"] != "0" || r.cache == nil || r.cache == old || r.generation == generation || !r.retry.IsZero() {
+		t.Fatal("retry state survived a rebind")
+	}
+	r.delayDisplay(ctx, old, fault.New("DEPENDENCY_BLOCKED", "redis.connection"))
+	if !r.retry.IsZero() {
+		t.Fatal("retired client delayed new display")
+	}
+}
 
 func TestCacheOpening(t *testing.T) {
 	o, healthy := cacheFixture(t, "sqlite")
@@ -89,7 +146,7 @@ func (o operator) projectReceipt(op args, fill bool) {
 	o.t.Helper()
 	result := o.call("record.result", args{"operation_id": op["operation_id"]})
 	if err := o.h.active(o.t.Context(), func(c context.Context, d *core.Domain, _ int64) error {
-		cache := o.h.cache(c, d)
+		cache := o.h.cache(c, d, false)
 		if cache == nil {
 			o.t.Fatal("missing cache")
 		}
@@ -263,7 +320,7 @@ func TestInterruptedProjection(t *testing.T) {
 			client := driver.NewClient(opts)
 			defer client.Close()
 			err = o.h.active(t.Context(), func(c context.Context, d *core.Domain, _ int64) error {
-				cache := o.h.cache(c, d)
+				cache := o.h.cache(c, d, false)
 				if cache == nil {
 					t.Fatal("cache unavailable")
 				}

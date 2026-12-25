@@ -172,6 +172,8 @@ def recovery(folder, r, p, windows, extended, inputs):
     if extended:
         return
     passed(r['maintenance'], F3['cases'](windows)[1])
+    F3['check_cache_observations'](r['maintenance']['observations'], windows)
+    F3['check_stalled_publication'](r['maintenance']['observations'], windows)
     waits = [(v['test'], v['result']) for v in r['maintenance']['observations']
              if v['result'].startswith('A10 interrupted ')]
     check(sorted(waits) == [(f'TestInterruptedPublisher/{mode}',
@@ -248,11 +250,21 @@ def negative_checks(folder, inputs):
         ('f3.json', ('shutdown','task_effects'), '2'),
         ('f3.json', ('upgrade','sqlite','independent_pin'), False),
         ('f3.json', ('upgrade','postgres','checked_publication'), False),
+        ('f3.json', ('upgrade','postgres','unavailable_facts_checked'), False),
+        ('f3.json', ('upgrade','sqlite','quiet_cache_fallback'), False),
         ('f3.json', ('upgrade','postgres','used_copy_blocked'), False),
         ('f3.json', ('upgrade','postgres','manifest_v1'), 'sha256:'+'0'*64),
         ('f3-extended.json', ('lifecycles','sqlite-extended','idle_growth_per_minute','rss_mib'), -999),
         ('f3-extended.json', ('lifecycles','postgres-extended','after_cleanup','records'), 1),
     ]
+    evidence = read(folder/'f3.json')['maintenance']['observations']
+    for section in ('cache','display'):
+        i = next(i for i,row in enumerate(evidence) if row['result'].startswith(f'A09 {section} '))
+        cases.append(('f3.json', ('maintenance','observations',i,'result'), f'A09 {section} missing'))
+    i = next(i for i,row in enumerate(evidence) if row['result'].startswith('A12 stall '))
+    for field in ('refilled=16', 'final=36', 'reads_us='):
+        original = evidence[i]['result']
+        cases.append(('f3.json', ('maintenance','observations',i,'result'), original.replace(field, 'missing')))
     for name, keys, bad in cases:
         doc = read(folder/name)
         parent = doc
@@ -273,7 +285,36 @@ def negative_checks(folder, inputs):
     print('Rejected', len(cases), 'altered reports')
 
 
+def check_inventory(folder, index):
+    check(not folder.is_symlink() and not any(p.is_symlink() for p in folder.rglob('*')),
+          'invalid evidence directory')
+    files = {p.relative_to(folder).as_posix():sha(p) for p in folder.rglob('*') if
+             p.is_file() and p != folder/'index.json'}
+    check(files == index['sha256'], 'changed file inventory')
+    return files
+
+
+def comparison_folder(folder, index):
+    # The index never supplies a path. Only the immutable, separate comparison
+    # trials can be shared. Native gates and timed candidate trials stay local.
+    if 'comparison_index_sha256' not in index:
+        return folder
+    previous = ROOT/'docs/evidence/f3/amd64-stability-20261225'
+    path = previous/'index.json'
+    expected = '3ab0beb4644c72c6cc6c3150e50492eb494b21a54fd52e97acf01fbeb75a6b77'
+    check(not path.is_symlink() and sha(path) == expected == index['comparison_index_sha256'],
+          'wrong comparison index')
+    prior = read(path)
+    check(prior['candidate'] == '86c8014b23c6a724250dd47fe3d8431b5db99bc4' and
+          prior['candidate'] != index['candidate'] and 'comparison_index_sha256' not in prior,
+          'wrong comparison revision')
+    check_inventory(previous, prior)
+    return previous
+
+
 def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
+    history = comparison_folder(folder, read(folder/'index.json'))
+    historical_inputs = inputs if history == folder else sources(read(history/'index.json')['candidate'])[1]
     tools = runpy.run_path(str(ROOT/'tests/f3/review_diagnostics.py'))
     native = read(folder/'linux/f3.json')
     processor = read(folder/'linux/f2a.json')
@@ -286,8 +327,24 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
     display = {p: warmed[p] for p in tools['CACHE_SOURCES']}
     optimized = sources(tools['FIRST'])[1]
     first = {'internal/workspace/cache.go': optimized['internal/workspace/cache.go']}
-    publication = {p: inputs[p] for p in tools['PUBLICATION_SOURCES']}
+    publication = {p: historical_inputs[p] for p in tools['PUBLICATION_SOURCES']}
     reports = [
+        ('redis-output.json', 'redis_output', (native, read(history/'diagnostics/redis-output-original.json')), [
+            (('commit',), '0'*40),
+            (('exit',), 1),
+            (('programs', 'HOST'), '0'*64),
+            (('programs', 'TOOL'), '0'*64),
+            (('programs', 'PREVIOUS'), '0'*64),
+            (('driver_sha256',), '0'*64),
+            (('test_overlays', 'process_test.go'), '0'*64),
+            (('checks', 0, 'facts_stderr_lines'), 2),
+            (('checks', 1, 'facts_marker'), True),
+            (('checks', 0, 'whole_error_json'), False),
+            (('checks', 1, 'reason'), 'other'),
+            (('checks', 0, 'cache_stderr_lines'), 1),
+            (('checks', 1, 'cache_marker'), True),
+            (('checks', 0, 'authoritative_read'), False),
+        ]),
         ('linux-media.json', 'media', (native,), [
             (('cases', 0, 'interrupt', 'volatile'), False),
             (('cases', 1, 'inspect', 'published'), True),
@@ -323,7 +380,13 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
         ('linux-cluster.json', 'restart', (native['commit'], native['binaries']['full']['sha256'],
                                             read(folder/'diagnostics/linux-media.json')['sha256']['redis']), [
             (('observations', 3, 'result'), 'primary committed'),
-            (('observations', 17, 'result'), 'restore not checked'),
+            (('observations', -1, 'result'), 'restore not checked'),
+            (('observations', 8, 'result'), 'delivery falsely confirmed'),
+            (('observations', 10, 'result'), 'pending commit not inspected'),
+            (('observations', 15, 'result'), 'lost durable fact'),
+            (('observations', 16, 'result'), 'late fact missing'),
+            (('observations', 26, 'test'), 'wrong connection'),
+            (('observations', 33, 'result'), 'unsafe retry'),
             (('passed', 1), 'omitted'),
         ]),
         ('linux-file-limit.json', 'limits', (native,), [
@@ -353,7 +416,7 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
             (('runs', 1, 'exit'), 1),
         ]),
         ('projection-checks.json', 'projection_checks',
-         (inputs, sha(folder/'diagnostics/210a388-race-failure.json')), [
+         (historical_inputs, sha(history/'diagnostics/210a388-race-failure.json')), [
             (('suites', 'forced', 'cuts'), 0),
             (('suites', 'stress', 'passed', 'TestInterruptedProjection/sqlite'), 0),
             (('suites', 'extra_scripts', 'failed', 'TestFirstProjection/postgres'), 0),
@@ -368,8 +431,8 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
             (('runs', 1, 'phases', 'c8', 'slowest_p99', 'invoke'), 0),
         ]),
         ('cache-demand-failure.json', 'display_failure',
-         (native, display, read(folder/'diagnostics/cache-demand.json'),
-          sha(folder/'diagnostics/cache-demand-failure.json')), [
+         (native, display, read(history/'diagnostics/cache-demand.json'),
+          sha(history/'diagnostics/cache-demand-failure.json')), [
             (('batch', 'p95_ms'), 1),
             (('report', 'passed'), True),
             (('output',), []),
@@ -411,7 +474,7 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
     ]
     tools['standalone'] = standalone
     previous = read(ROOT/'docs/evidence/f3/amd64-20261224/linux/f2.json')
-    intermediate = read(folder/'diagnostics/7bfc51f-f2.json')
+    intermediate = read(history/'diagnostics/7bfc51f-f2.json')
     before = tools['BEFORE_KEEPER']
     prior_inputs = sources(before)[1]
     check(intermediate['verdict'] == 'passed' and intermediate['commit'] == before and
@@ -424,7 +487,7 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
         ('7bfc51f-http-repetitions.json', 'long_http', (series, pins), [
             (('runs', 2, 'phases', 'c8', 'slowest_p99', 'verify'), 9999),
         ]),
-        ('keeper-trial.json', 'keeper_trial', (native, prior_inputs, inputs), [
+        ('keeper-trial.json', 'keeper_trial', (native, prior_inputs, historical_inputs), [
             (('hashes', 'candidate'), '0'*64),
             (('stage_overlay', 'observer', 1), 'changed'),
             (('runs', 1, 'phases', 'c8', 'slowest_p99', 'keeper_io'), 9999),
@@ -450,7 +513,7 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
         ]),
     ])
     reports.append(('standalone.json', 'standalone', (
-        previous, read(folder/'diagnostics/210a388-f2.json'), intermediate), [
+        previous, read(history/'diagnostics/210a388-f2.json'), intermediate), [
             (('binaries', 'candidate', 'data'), '0' * 64),
             (('runs', 2, 'build'), 'previous'),
             (('runs', 0, 'profiles', 'postgres-local', 'measured', 5, 'ops_per_second'), 1),
@@ -459,8 +522,8 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
     ]))
     if linux_diagnostics:
         cross = runpy.run_path(str(ROOT/'tests/f3/windows_build.py'))
-        reference = cross['reference'](folder/'diagnostics/native-1478e69/windows', tools['INTERIM'])
-        previous = read(folder/'diagnostics/1573e9a-windows-cross.json')
+        reference = cross['reference'](history/'diagnostics/native-1478e69/windows', tools['INTERIM'])
+        previous = read(history/'diagnostics/1573e9a-windows-cross.json')
         check(previous['commit'] == tools['PG_TUNING'] and previous['reference'] == tools['INTERIM']
               and previous['native_tests'] is False and len(previous['test_builds']) == 24,
               'previous cross-build coverage')
@@ -476,9 +539,21 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
             (('test_builds',), {}),
         ]))
         tools['pending_windows'](read(folder/'diagnostics/windows-unstarted.json'), native['commit'])
+    # Keep the allowlist explicit. New diagnostics always use the current
+    # folder, even if a report happens to exist under the same name elsewhere.
+    historical = {
+        'first-http.json', 'width32-trial.json', 'turn-trial.json', 'keeper-trial.json',
+        'projection-checks.json', 'cache-trial.json', 'cache-demand.json',
+        'cache-demand-failure.json', 'cache-first.json',
+        'cache-pause.json', 'publication-trial.json', 'standalone.json',
+        'standalone-client-check.json', 'standalone-tail.json', 'web-writer-trial.json',
+        *(version + '-' + name for version in ('1573e9a', '7bfc51f') for name in
+          ('paired-http.json', 'paired-http-repeat.json', 'http-repetitions.json')),
+    }
     rejected = 0
     for filename, name, args, mutations in reports:
-        path = folder/'diagnostics'/filename
+        base = history if filename in historical else folder
+        path = base/'diagnostics'/filename
         tools[name](read(path), *args)
         if not test_rejections:
             continue
@@ -514,10 +589,7 @@ def review(folder, test_rejections=False, linux_diagnostics=False):
     index = read(folder/'index.json')
     systems = review_scope(index, linux_diagnostics)
     check(not linux_diagnostics or not (folder/'windows').exists(), 'unexpected candidate Windows reports')
-    check(not any(p.is_symlink() for p in folder.rglob('*')), 'invalid evidence directory')
-    files = {p.relative_to(folder).as_posix():sha(p) for p in folder.rglob('*') if
-             p.is_file() and p != folder/'index.json'}
-    check(files == index['sha256'], 'changed file inventory')
+    files = check_inventory(folder, index)
     commit = index['candidate']
     original, inputs = sources(commit)
     check(read(folder/'sources.json') == inputs == F2['source_index']() and

@@ -1,4 +1,4 @@
-"""Record immediate PostgreSQL shutdowns on a disposable Linux amd64 cluster."""
+"""Record PostgreSQL restarts and interrupted commits on private Linux amd64 services."""
 
 import argparse
 import hashlib
@@ -71,7 +71,7 @@ def main():
         if event["Action"] == "output" and "A11 cluster " in event["Output"]:
             result = event["Output"].strip().split("A11 cluster ", 1)[1]
             observations.append(dict(time=event["Time"], test=event["Test"], result=result))
-    result = dict(schema="fons.postgres-restart/v1", commit=commit, command=cmd, postgres=version,
+    result = dict(schema="fons.postgres-restart/v2", commit=commit, command=cmd, postgres=version,
                   redis=redis_version, binaries=binaries, started_at=events[0]["Time"], finished_at=events[-1]["Time"],
                   log_sha256=hashlib.sha256(run.stdout).hexdigest(), observations=observations, passed=passed)
     review["restart"](result, commit, binaries["host"], binaries["redis"])

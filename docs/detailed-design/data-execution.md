@@ -128,6 +128,8 @@ Tombstone retention must cover event-redelivery and rebuild windows. When a key 
 
 When Redis owns business facts, separately declare persistence configuration, eviction rules, permitted data loss, backups, and recovery verification. Non-discardable facts must not be deleted automatically by TTL or maxmemory eviction; idempotency records also follow their retention windows. Facts, versions, receipts, and the target fence must be verified and updated in the same Lua/Function or another verified atomic unit, with bounded script resources. Redis Cluster operations across slots must not be called atomic. First-release support for Cluster, primary/replica failover, and durable fences is not locked; these combinations are not promised before DATA-U02 closes.
 
+In a workspace every new physical cache connection must qualify for the cache role before it can read, reserve or modify any field. Never trust a previous connection’s role after a redial. The workspace checks the role at connection time under stable administrative settings. A failed display probe delays later probes on the same generation for 1 second. SQL authorization, the current binding and the conditional update rules remain in force. Cancellation by the caller and a cache miss do not count as service failures. A generation change clears the delay. See [cache operation](../f2-workspace.md).
+
 ## DATA-07: Reliable Event Storage and Delivery
 
 Create the following tables only when reliable events are enabled. SQLite uses TEXT/INTEGER; PG uses the corresponding TEXT/BIGINT. Payloads are validated JSON or bounded bytes. Payload/digest algorithm versions are fixed by event_contract; redelivery must not change content for the same identity.
@@ -268,6 +270,8 @@ The [offline CLI](../f3-recovery.md) requires a maintenance window and isolated 
 A restored primary gains `fons.workspace/0002`, an exact recovery lineage and historical receipt routes. Original installations keep the previous format. An incompatible binary or mismatched branch must fail before taking ownership. Advance command windows and require fresh task authorization. Use the original task step identity for independent positive reconciliation. Commit additional SQL stores, primary and facts in order. Read them back, then publish configuration last. Quarantine partial targets. Reusing the original deployment after new writes requires independent reconciliation.
 
 Retire historical events only on the same physical store with the acknowledged namespace, floor and retention checks. `record.cleanup` uses the Host clock. `purge-copy` requires a new isolated copy, a single eligible owner, no remaining receipts or references and explicit matching storage and row count. It preserves the source and migration ledger.
+
+A transport timeout during commit leaves an unknown outcome. An accepted request can still arrive after the recovery caller stops waiting. The adapter must not resume it on another session. Check earlier participants and the current target, preserve the backup and block activation of incomplete publications. New attempts require fresh targets. A missed acknowledgement never authorizes a second write to an existing target.
 
 ## DATA-11: Development and Acceptance Handoff
 

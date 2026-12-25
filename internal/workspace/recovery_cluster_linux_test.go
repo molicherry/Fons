@@ -157,7 +157,7 @@ func (p *recoveryCluster) stop(t *testing.T, sig syscall.Signal) {
 	}
 }
 
-func (p *recoveryCluster) fresh(t *testing.T) {
+func (p *recoveryCluster) fresh(t *testing.T) *testdb.Redis {
 	t.Helper()
 	c := p.connect(t, "postgres")
 	defer c.Close(context.Background())
@@ -168,7 +168,9 @@ func (p *recoveryCluster) fresh(t *testing.T) {
 		}
 		t.Setenv(key, p.db(name))
 	}
-	t.Setenv("FONS_FACTS", testdb.StartRedis(t, "facts").URL)
+	target := testdb.StartRedis(t, "facts")
+	t.Setenv("FONS_FACTS", target.URL)
+	return target
 }
 
 // Inspect each database only after all maintenance connections have closed.
@@ -286,6 +288,7 @@ func TestRecoveryPostgresCrash(t *testing.T) {
 	}
 	source := backupRequest(t, root)
 	var verify RecoveryRequest
+	var original rec.Owner
 	for _, at := range []string{"before-manifest", "manifest-published"} {
 		src := source
 		src.Bundle = filepath.Join(t.TempDir(), "bundle")
@@ -301,7 +304,7 @@ func TestRecoveryPostgresCrash(t *testing.T) {
 			missing(t, filepath.Join(src.Bundle, rec.ManifestName))
 			refuse(t, "verify", v)
 		} else {
-			mustRecovery(t, "verify", v)
+			original = mustRecovery(t, "verify", v).Original
 			verify = v
 		}
 		refuse(t, "backup", src)
@@ -354,6 +357,7 @@ func TestRecoveryPostgresCrash(t *testing.T) {
 			t.FailNow()
 		}
 	}
+	p.partition(t, verify, ops, st["storage_identity"].(string), original)
 	committedPair(t, true, true, ops)
 	read(t, root)
 	p.fresh(t)

@@ -10,6 +10,7 @@ import (
 
 	"fons.dev/fons/examples/headless"
 	"fons.dev/fons/internal/core"
+	"fons.dev/fons/internal/fault"
 	"fons.dev/fons/internal/storage/redis"
 )
 
@@ -17,8 +18,8 @@ const cacheWriteBudget = 25 * time.Millisecond
 
 // Called only under the active binding lease. A generation change waits for
 // all users of the old cache. No cache connection exists before first use.
-func (h *Host) cache(c context.Context, d *core.Domain) *redis.Cache {
-	if !h.config.Cache {
+func (h *Host) cache(c context.Context, d *core.Domain, display bool) *redis.Cache {
+	if !h.config.Cache || c.Err() != nil {
 		return nil
 	}
 	r := &h.data.redis
@@ -32,7 +33,13 @@ func (h *Host) cache(c context.Context, d *core.Domain) *redis.Cache {
 		r.prefetched.Store(false)
 		r.retry = time.Time{}
 	}
-	if r.cache != nil || r.opening || time.Now().Before(r.retry) {
+	// A failed lookup delays only further display probes. Writes still
+	// invalidate reservations and update hot entries on an open client.
+	if r.opening || (display || r.cache == nil) && time.Now().Before(r.retry) {
+		r.mu.Unlock()
+		return nil
+	}
+	if r.cache != nil {
 		cache := r.cache
 		r.mu.Unlock()
 		return cache
@@ -45,11 +52,27 @@ func (h *Host) cache(c context.Context, d *core.Domain) *redis.Cache {
 	r.mu.Lock()
 	r.opening = false
 	r.cache = cache
-	if cache == nil {
+	if cache == nil && (!display || c.Err() == nil) {
 		r.retry = time.Now().Add(time.Second)
 	}
 	r.mu.Unlock()
 	return cache
+}
+
+// Only a failed optional service probe should delay later displays.
+// Multiple in-flight failures must not keep moving the retry deadline.
+func (r *redisServices) delayDisplay(ctx context.Context, cache *redis.Cache, err error) {
+	if ctx.Err() != nil {
+		return
+	}
+	switch fault.Public(err).Code {
+	case "DEPENDENCY_BLOCKED", "DEADLINE_EXCEEDED":
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if now := time.Now(); r.cache == cache && !now.Before(r.retry) {
+			r.retry = now.Add(time.Second)
+		}
+	}
 }
 
 type projection struct {
@@ -64,7 +87,7 @@ func (h *Host) cacheCommit(ctx context.Context, d *core.Domain, raw json.RawMess
 	}
 	c, cancel := context.WithTimeout(ctx, cacheWriteBudget)
 	defer cancel()
-	if cache := h.cache(c, d); cache != nil {
+	if cache := h.cache(c, d, false); cache != nil {
 		// This call still holds its operation guard. Leave cold fields to
 		// display reads while other commands are using the same SQL pool.
 		// A stream with no display consumer gets at most one speculative
@@ -125,11 +148,12 @@ func (h *Host) display(ctx context.Context, raw json.RawMessage) (out any, err e
 			return e
 		}
 		key := recordKey(record.ID)
-		cache := h.cache(c, d)
+		cache := h.cache(c, d, true)
 		if cache != nil {
 			defer h.data.redis.prefetched.Store(false)
 			v, found, e := cache.Get(c, key)
 			if e != nil {
+				h.data.redis.delayDisplay(c, cache, e)
 				cache = nil // No second Redis wait on the fallback path.
 			} else if found && !v.Deleted {
 				var stored projection

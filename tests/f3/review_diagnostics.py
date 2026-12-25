@@ -49,6 +49,24 @@ def projection_checks(r, inputs, failure_digest):
                 for owner in ("sqlite", "postgres")), "cache timeout and negative controls")
 
 
+def redis_output(r, native, control):
+    """Compare the same Linux observer against the three measured upgrade binaries."""
+    pairs = (("PREVIOUS", "previous"), ("HOST", "full"), ("TOOL", "recovery"))
+    require(r["schema"] == "fons.redis-output-sample/v1" and r["commit"] == native["commit"]
+            and r["exit"] == 0 and r["started_at"] < r["finished_at"]
+            and r["programs"] == {label: native["binaries"][name]["sha256"] for label, name in pairs}
+            and r["control_driver"] == control["commit"] == "86c8014b23c6a724250dd47fe3d8431b5db99bc4"
+            and all(r[k] == control[k] for k in ("driver_sha256", "test_overlays"))
+            and len(r["checks"]) == 2, "Redis output observer")
+    for store, row in zip(("sqlite", "postgres"), r["checks"], strict=True):
+        require(row["primary"] == store and row["code"] == "NOT_READY"
+                and row["reason"] == "recovery.restored-facts" and row["whole_error_json"] is True
+                and type(row["facts_stderr_lines"]) is int and row["facts_stderr_lines"] == 1
+                and type(row["cache_stderr_lines"]) is int and row["cache_stderr_lines"] == 0
+                and row["facts_marker"] is False and row["cache_marker"] is False
+                and row["authoritative_read"] is True, "Redis output streams")
+
+
 def pending_windows(report, commit):
     jobs = [j for j in report["attempts"] if j["commit"] == commit]
     require(len(jobs) == 2 and {j["suite"] for j in jobs} == {"processors", "workspace"} and
@@ -107,7 +125,7 @@ def media(r, native):
 
 def restart(r, commit, host, redis):
     hashes = r["binaries"]
-    require(r["schema"] == "fons.postgres-restart/v1" and r["commit"] == commit and
+    require(r["schema"] == "fons.postgres-restart/v2" and r["commit"] == commit and
             r["postgres"].split()[2] == "17.12" and " v=8.0.2 " in r["redis"] and
             hashes["host"] == host and hashes["redis"] == redis and
             set(hashes) == {"host", "postgres", "initdb", "redis"} and
@@ -124,10 +142,21 @@ def restart(r, commit, host, redis):
         "phase=facts primary=true extra=true published=true lost=false",
         "phase=before-bootstrap primary=true extra=true published=false lost=false",
         "phase=bootstrap-published primary=true extra=true published=true lost=true",
-        "restarts=8 verified_source=true fresh_restore=true",
     ]
     name = "TestRecoveryPostgresCrash"
-    subs = [name + "/" + s.split()[0].split("=")[1] for s in steps[2:-1]]
+    subs = [name + "/" + s.split()[0].split("=")[1] for s in steps[2:]]
+    # A held reply leaves the current target committed. A held request
+    # leaves only earlier participants committed. Late delivery changes the
+    # committed state after the tool has already returned.
+    for slot, destination in enumerate(("extra", "primary", "facts")):
+        for direction in ("request", "reply", "late"):
+            subs.append(f"{name}/link/{destination}/{direction}")
+            n = slot + int(direction != "request")
+            pending = str(direction == "late").lower()
+            states = tuple(str(n >= threshold).lower() for threshold in (2, 1, 3))
+            steps.append(f"link={destination} direction={direction} code=COMMIT_UNKNOWN retry=reconcile "
+                         f"pending_checked={pending} primary={states[0]} extra={states[1]} facts={states[2]} restart=true published=false")
+    steps.append("restarts=8 verified_source=true fresh_restore=true")
     require(r["passed"] == (subs + [name]) * 2 and
             [o["result"] for o in r["observations"]] == steps * 2 and
             [o["test"] for o in r["observations"]] == ([name, name] + subs + [name]) * 2,

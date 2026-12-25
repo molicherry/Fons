@@ -79,11 +79,22 @@ func run(t *testing.T, bin, key string, ok bool, input obj, args ...string) obj 
 	if input != nil {
 		p.Stdin = bytes.NewReader(body(t, input))
 	}
-	output, e := p.CombinedOutput()
-	for _, s := range []string{key, os.Getenv("FONS_PRIMARY"), os.Getenv("FONS_SOURCE_EXTRA"), os.Getenv("FONS_FACTS"), "postgres://", "unix://"} {
+	var stderr bytes.Buffer
+	p.Stderr = &stderr
+	output, e := p.Output()
+	if ok && stderr.Len() != 0 || !ok && len(output) != 0 {
+		t.Fatalf("unexpected output stream for %s", args[0])
+	}
+	if !ok {
+		output = stderr.Bytes()
+	}
+	for _, s := range []string{key, os.Getenv("FONS_PRIMARY"), os.Getenv("FONS_SOURCE_EXTRA"), os.Getenv("FONS_FACTS"), os.Getenv("FONS_CACHE"), "postgres://", "unix://"} {
 		if len(s) > 0 && bytes.Contains(output, []byte(s)) {
 			t.Fatal("sensitive output from", args[0])
 		}
+	}
+	if !json.Valid(output) {
+		t.Fatalf("expected a single JSON value for %s", args[0])
 	}
 	v := object(t, output)
 	if c.Err() != nil || (e == nil) != ok || !ok && v["code"] == nil {
@@ -93,6 +104,7 @@ func run(t *testing.T, bin, key string, ok bool, input obj, args ...string) obj 
 }
 
 type host struct {
+	stderr          *bytes.Buffer
 	cmd             *exec.Cmd
 	dir, web, epoch string
 	t               *testing.T
@@ -101,6 +113,8 @@ type host struct {
 func serve(t *testing.T, bin, dir string) *host {
 	t.Helper()
 	cmd := exec.CommandContext(t.Context(), bin, "serve", "-root", dir)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 	out, e := cmd.StdoutPipe()
 	must(t, e)
 	must(t, cmd.Start())
@@ -126,7 +140,7 @@ func serve(t *testing.T, bin, dir string) *host {
 	if !meta.Ready || len(meta.Epoch) != 32 || !strings.HasPrefix(meta.Web, "http://127.0.0.1:") {
 		t.Fatal("incomplete startup")
 	}
-	return &host{cmd, dir, meta.Web, meta.Epoch, t}
+	return &host{cmd: cmd, dir: dir, web: meta.Web, epoch: meta.Epoch, t: t, stderr: &stderr}
 }
 func (h *host) call(method string, v obj) obj {
 	h.t.Helper()
