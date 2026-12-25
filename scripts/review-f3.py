@@ -75,11 +75,12 @@ def workspace(r, windows):
     smoke(r['smoke'], r['budget_sha256'])
 
 
-def smoke(profiles, digest):
+def smoke(profiles, digest, expected=None):
     budget = read(ROOT / 'tests/f2/budget.json')['smoke']
     plan = [(c,i+1) for c in budget['concurrency'] for i in range(budget['repetitions'])]
-    check(set(profiles) == {'web','sqlite-local','postgres-local','sqlite-web','postgres-web'},
-          'incomplete load profiles')
+    if expected is None:
+        expected = {'web','sqlite-local','postgres-local','sqlite-web','postgres-web'}
+    check(set(profiles) == expected, 'incomplete load profiles')
     for name, s in profiles.items():
         check(s['budget_sha256'] == digest and s['profile'] == name and s['passed']
               and s['initial_records'] == budget['initial_records']
@@ -409,9 +410,47 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
         ]),
     ]
     tools['standalone'] = standalone
+    previous = read(ROOT/'docs/evidence/f3/amd64-20261224/linux/f2.json')
+    intermediate = read(folder/'diagnostics/7bfc51f-f2.json')
+    before = tools['BEFORE_KEEPER']
+    prior_inputs = sources(before)[1]
+    check(intermediate['verdict'] == 'passed' and intermediate['commit'] == before and
+          intermediate['budget_sha256'] == sha(ROOT/'tests/f2/budget.json'), 'intermediate F2 inputs')
+    series = dict(native, commit=before)
+    client = (previous, intermediate, prior_inputs, smoke)
+    reports.extend([
+        ('7bfc51f-paired-http.json', 'paired_http', (series, pins), [(('runs', 1, 'effects'), 0)]),
+        ('7bfc51f-paired-http-repeat.json', 'paired_http', (series, pins), [(('runs', 0, 'effects'), 0)]),
+        ('7bfc51f-http-repetitions.json', 'long_http', (series, pins), [
+            (('runs', 2, 'phases', 'c8', 'slowest_p99', 'verify'), 9999),
+        ]),
+        ('keeper-trial.json', 'keeper_trial', (native, prior_inputs, inputs), [
+            (('hashes', 'candidate'), '0'*64),
+            (('stage_overlay', 'observer', 1), 'changed'),
+            (('runs', 1, 'phases', 'c8', 'slowest_p99', 'keeper_io'), 9999),
+            (('runs', 3, 'phases', 'seed', 'timings', 'keeper_wait', 'count'), 1),
+            (('runs', 5, 'effects'), 0),
+            (('runs', 7, 'clock', 'stages'), []),
+        ]),
+        ('standalone-client-check.json', 'client_trial', (*client, 2), [
+            (('runs', 0, 'profiles', 'web', 'committed'), 1),
+        ]),
+        ('standalone-tail.json', 'client_trial', client, [
+            (('binaries', 'previous', 'data'), '0'*64),
+            (('overlay', 0, 1), 'changed'),
+            (('runs', 3, 'bracket_ns'), 1000000),
+            (('runs', 6, 'batches', 'postgres-local', 7, 'p99', 4), -1),
+            (('runs', 7, 'batches', 'web', 11, 'count'), 191),
+            (('runs', 14, 'batches', 'postgres-local', 7, 'slow'), []),
+        ]),
+        ('web-writer-trial.json', 'client_trial', (*client, 24, True), [
+            (('patch_sha256',), '0'*64),
+            (('runs', 3, 'batches', 'web', 1, 'peak', 2), -1),
+            (('runs', 8, 'batches', 'web', 5, 'busy'), [[0, 1, 1, 1, 1, 1]]),
+        ]),
+    ])
     reports.append(('standalone.json', 'standalone', (
-        read(ROOT/'docs/evidence/f3/amd64-20261224/linux/f2.json'),
-        read(folder/'diagnostics/210a388-f2.json'), read(folder/'linux/f2.json')), [
+        previous, read(folder/'diagnostics/210a388-f2.json'), intermediate), [
             (('binaries', 'candidate', 'data'), '0' * 64),
             (('runs', 2, 'build'), 'previous'),
             (('runs', 0, 'profiles', 'postgres-local', 'measured', 5, 'ops_per_second'), 1),

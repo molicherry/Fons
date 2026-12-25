@@ -129,3 +129,9 @@ Windows 作业待执行时，将上一次成功的 Windows `f2a.json`、`f2.json
 ```sh
 python3 -B tests/f3/windows_build.py --reference "$PREVIOUS_WINDOWS" --out "$OUT/windows-cross.json"
 ```
+
+## 单独测量 PostgreSQL 所有权查询
+
+使用干净的 `7bfc51f` 源码树及其副本，副本中仅将 [PostgreSQL 存储](../internal/storage/postgres/store.go)换成候选版。锁连接、`pg_locks` 条件和超时保持一致。容量为正时仅预处理这一条语句。在候选版检出目录下，使用原生 PostgreSQL 夹具运行 `go test -race -count=10 -tags fons_data -run '^TestKeeperProbePlan$' ./internal/storage/postgres` 单独验证。启用预处理时，服务端报告的该语句执行次数须等于实际发起的探测数。零容量时保留直接执行。
+
+复用 [compare_workspace.py](../tests/f3/compare_workspace.py) 中加长 HTTP 发布负载和独立[时钟、设备观测](../tests/f3/wake.py)。仅执行 PostgreSQL 配置，先按 `previous, candidate, candidate, previous` 顺序，再交换版本。每个进程须核实 21,424 次效果。在读取探测计数前开始额外计时，到取得许可时记为 `keeper_wait`，真正执行的 `QueryRow` 和 `Scan` 合计耗时记为 `keeper_io`。释放许可后再提交这两个时长。两者均包含在 `verify` 内，计算其他阶段合计时须避免重复。报告标识了源码变更和测试计时。只运行在可信检出中审阅过的代码。离线复核器仅把报告值当作数据读取。

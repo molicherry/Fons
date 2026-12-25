@@ -26,7 +26,7 @@ COMMON = {
     'TestRecordPublication','TestInterruptedPublisher',
     'TestEventTurnFairness','TestPublisherSaturation','TestOrderedWriteAdmission','TestRecordPublisherBudget','TestConcurrentRecordReplay','TestOperationIsolation','TestIndependentBackupPin','TestRecoveryStorageErrors','TestRecoverySessionLoss','TestPublicationReadback',
     'TestFirstReceiptPlans','TestOptionalReceiptStatistics',
-    'TestQueuedOwnershipChecks','TestCheckAfterInFlightProbe','TestTransactionsAndInventory',
+    'TestKeeperProbePlan','TestQueuedOwnershipChecks','TestCheckAfterInFlightProbe','TestTransactionsAndInventory',
     'TestConcurrentInboxCreation','TestPublishAfterSubscriptionWait','TestRepositoryDialectScope',
     'TestOrderedDeliveryPlans','TestDeliverySequenceHole','TestRecoveryPublication',
     'TestEventAllocation','TestTaskWorkerProbe','TestDeliveryWorkerProbe','TestWorkerTransactions',
@@ -69,6 +69,7 @@ def cases(windows):
     required.update('TestPublicationReadback/'+n for n in
                     ('workspace.aes','recovery.intent','recovery.json','recovery.aes','unexpected'))
     required.update('TestOptionalReceiptStatistics/'+n for n in ('busy','lost'))
+    required.update('TestKeeperProbePlan/'+n for n in ('0','1','512'))
     required.update('TestBoundedApplicationPlans/'+n for n in ('512','4','0'))
     required.update('TestRecoveryHostProfile/'+n for n in ('web','data','both','missing-web',
                     'missing-data','wrong-os','wrong-tag','missing-features','foreground','other-command'))

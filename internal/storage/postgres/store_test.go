@@ -110,6 +110,55 @@ func TestBoundedApplicationPlans(t *testing.T) {
 	}
 }
 
+func TestKeeperProbePlan(t *testing.T) {
+	for _, capacity := range []int{0, 1, 512} {
+		t.Run(fmt.Sprint(capacity), func(t *testing.T) {
+			u, err := url.Parse(pgtest.Postgres(t))
+			if err != nil {
+				t.Fatal("fixture URL")
+			}
+			q := u.Query()
+			q.Set("statement_cache_capacity", fmt.Sprint(capacity))
+			u.RawQuery = q.Encode()
+			s := primary(t, u.String(), true)
+			ctx := t.Context()
+			for range 12 {
+				if err := s.Verify(ctx); err != nil {
+					t.Fatal(err)
+				}
+			}
+			// Hold the keeper permit across inspection and an explicit unlock.
+			// The monitor can also issue probes, so count actual executions.
+			func() {
+				s.permit <- struct{}{}
+				defer func() { <-s.permit }()
+				var statements, probes int
+				var executed uint64
+				err := s.keeper.QueryRow(ctx, `SELECT count(*),count(*) FILTER (WHERE statement=$1),
+     COALESCE(sum(generic_plans + custom_plans) FILTER (WHERE statement=$1),0)::bigint
+     FROM pg_prepared_statements`, ownershipProbe).Scan(&statements, &probes, &executed)
+				if err != nil {
+					t.Fatal(err)
+				}
+				want := min(1, capacity)
+				issued := s.probes.Load()
+				if statements != want || probes != want || issued < 13 || executed != uint64(want)*issued {
+					t.Fatalf("capacity %d, prepared %d, ownership statements %d, executed %d, issued %d", capacity, statements, probes, executed, issued)
+				}
+				var unlocked bool
+				if err := s.keeper.QueryRow(ctx, "SELECT pg_advisory_unlock($1,1)", int32(lockClass)).Scan(&unlocked); err != nil || !unlocked {
+					t.Fatal("unlock", err)
+				}
+			}()
+			for range 2 {
+				if err := s.Verify(ctx); !errors.Is(err, storage.ErrOwnershipLost) {
+					t.Fatal("stale ownership", err)
+				}
+			}
+		})
+	}
+}
+
 func TestPrimaryHandover(t *testing.T) {
 	dsn := pgtest.Postgres(t)
 	h1 := primary(t, dsn, true)

@@ -129,3 +129,9 @@ For a pending Windows run use the [compile check](../tests/f3/windows_build.py) 
 ```sh
 python3 -B tests/f3/windows_build.py --reference "$PREVIOUS_WINDOWS" --out "$OUT/windows-cross.json"
 ```
+
+## Isolating the PostgreSQL ownership query
+
+Use a clean `7bfc51f` tree and a copy in which only [the PostgreSQL store](../internal/storage/postgres/store.go) comes from the candidate. Keep the lock connection, `pg_locks` predicate and timeout identical. The change prepares that one statement when capacity is positive. Verify it separately with `go test -race -count=10 -tags fons_data -run '^TestKeeperProbePlan$' ./internal/storage/postgres` in the candidate checkout with the native PostgreSQL fixture. If the statement is prepared, its server execution count must equal the number of issued probes. Capacity zero keeps direct execution.
+
+Reuse the longer HTTP publication workload in [compare_workspace.py](../tests/f3/compare_workspace.py) with independent [clock and device observations](../tests/f3/wake.py). Run only the PostgreSQL profile, first in `previous, candidate, candidate, previous` order and then with builds exchanged. Each process must check 21,424 effects. The additional test timing starts just before sampling the counter. Record `keeper_wait` through acquisition of the permit and `keeper_io` around `QueryRow` and `Scan` together when issued. Submit both durations after releasing the permit. Retain them inside `verify` and exclude them from the sum of independent stages. The report identifies the source change and test timings. Only run code reviewed in a trusted checkout. The offline reviewer reads report values as data.

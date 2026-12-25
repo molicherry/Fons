@@ -35,6 +35,10 @@ var (
 	ErrIdentity = errors.New("postgres dataset identity mismatch")
 )
 
+// This statement is private to the session that owns the advisory lock.
+// Only the statement is reusable. Each probe still reads the current locks.
+const ownershipProbe = `SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype='advisory' AND pid=pg_backend_pid() AND classid=$1 AND objid=1 AND objsubid=2 AND granted AND mode='ExclusiveLock')`
+
 type Store struct {
 	db       *sql.DB
 	own      storage.Ownership
@@ -119,6 +123,12 @@ func open(ctx context.Context, dsn string, own storage.Ownership, expected strin
 	table := targetTable
 	if primary {
 		table = primaryTable
+		if cfg.StatementCacheCapacity > 0 {
+			// Prepare by SQL text so both modes execute the same QueryRow.
+			if _, err = keeper.Prepare(ctx, ownershipProbe, ownershipProbe); err != nil {
+				return nil, err
+			}
+		}
 		var locked bool
 		if err = keeper.QueryRow(ctx, `SELECT pg_try_advisory_lock($1,1)`, int32(lockClass)).Scan(&locked); err != nil {
 			return nil, err
@@ -328,7 +338,7 @@ func (s *Store) Verify(ctx context.Context) error {
 	probe, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	var ok bool
-	err := s.keeper.QueryRow(probe, `SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype='advisory' AND pid=pg_backend_pid() AND classid=$1 AND objid=1 AND objsubid=2 AND granted AND mode='ExclusiveLock')`, uint32(lockClass)).Scan(&ok)
+	err := s.keeper.QueryRow(probe, ownershipProbe, uint32(lockClass)).Scan(&ok)
 	if err != nil || !ok || s.lost.Load() {
 		s.lost.Store(true)
 		return storage.ErrOwnershipLost

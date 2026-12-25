@@ -1,4 +1,6 @@
 """Validate paired workload and media records alongside native F3 evidence."""
+import hashlib
+import json
 import math
 import re
 
@@ -9,6 +11,7 @@ PG_TUNING = "1573e9a2e67382b22ab695912ee7b285ecc98aaf"
 PROJECTION = "13ab02cfba3ce998c00f27baa23d2ada64f8c2b5"
 DISPLAY = "e29e94539d6bfd9891d453557e0e2bf51fb08b0c"
 FIRST = "ca8c7b4d2ebace28c4d030c1f76f275ab8c35b06"
+BEFORE_KEEPER = "7bfc51f4055771cab8d54264aa7ca663f5fa72af"
 PUBLICATION_SOURCES = ["internal/workspace/" + k + ".go" for k in ("events", "records", "without_data")]
 CACHE_SOURCES = ["internal/workspace/cache.go", "internal/workspace/redis.go"]
 CONCURRENT_SOURCES = CACHE_SOURCES + ["internal/workspace/operation_locks.go", "internal/storage/redis/cache.go"]
@@ -449,6 +452,159 @@ def long_http(r, native, artifacts, control=None, patch=None):
                     and 0 <= tail["cache"] <= tail["invoke"] <= tail["http"] + .001 and
                     all(tail[k] >= 0 for k in stages) and 0 < sum(tail[k] for k in stages) <= tail["invoke"],
                     "HTTP series percentile")
+
+
+def _overlap(first, last, windows):
+    """Duration of the union within the request, including overlapping samples only once."""
+    total = 0
+    for lo, hi, *_ in windows:
+        total += max(0, min(last, hi) - max(first, lo))
+        first = max(first, hi)
+    return total
+
+
+def _client_batch(batch, measured):
+    count, elapsed = batch["count"], batch["range_ns"]
+    p99, peak, slow = batch["p99"], batch["peak"], batch["slow"]
+    windows = [batch[k] for k in ("gaps", "busy", "throttles")]
+    require(0 < elapsed <= 60_000_000_000, "client batch duration")
+    for group, width in zip(windows, (2, 6, 4)):
+        require(group == sorted(group), "observer interval order")
+        for row in group:
+            a, b, *extra = row
+            require(len(row) == width and all(type(x) is int for x in row) and a < b and
+                    a < elapsed and b > 0 and all(x >= 0 for x in extra), "client observer interval")
+            if width == 2:
+                require(b - a >= 8_000_000, "observation below gap threshold")
+            elif width == 6:
+                require(extra[1] >= 20 or extra[3] >= 10, "device threshold")
+            else:
+                require(any(extra), "missing CPU event")
+    for sample in [p99, peak, *slow]:
+        require(len(sample) == 7 and all(type(x) is int for x in sample), "client clock sample")
+        a, sent, received, b, *observed = sample
+        require(0 <= a <= sent <= received <= b <= elapsed and a < b and
+                observed == [_overlap(a, b, group) for group in windows], "client interval overlap")
+
+    def ns(sample):
+        return sample[3] - sample[0]
+
+    n = count // 100 + 1
+    require(ns(p99) <= ns(peak) and len(slow) <= count and slow == sorted(slow, key=ns) and
+            all(ns(x) >= 50_000_000 for x in slow) and
+            (slow[-1] == peak if slow else ns(peak) < 50_000_000) and
+            (slow[-n] == p99 if len(slow) >= n else ns(p99) < 50_000_000), "slow sample rank")
+    if measured is None:
+        require(count == 32 and p99 == peak, "warm-up peak")
+    else:
+        require(measured["count"] == count == 192 and elapsed / 1e9 <= measured["elapsed_s"] and
+                ns(p99) / 1e6 == measured["p99_ms"] and ns(peak) / 1e6 == measured["max_ms"],
+                "ranked client timings")
+
+
+def _recipe(value):
+    # Treat recorded substitutions as data. Never apply or execute them.
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def client_trial(r, previous, measured, inputs, smoke, runs=24, writer=False):
+    order = (ORDER + ORDER[2:] + ORDER[:2]) * 3
+    profiles = {"web"} if writer else {"web", "postgres-local"}
+    schema = "fons.web-writer-trial/v1" if writer else "fons.standalone-client/v1"
+    pattern = "^TestNativeSmoke$/^web$" if writer else "^TestNativeSmoke$/^(web|postgres-local)$"
+    require(r["schema"] == schema and r["complete"] is True and r["platform"] == "linux/amd64" and
+            r["command"] == ["go", "test", "-count=1", "-p", "1", "-tags", "fons_web,fons_data",
+                             "-timeout", "25m", "-run", pattern, "-overlay=<overlay>", "./tests/f2"] and
+            _recipe(r["overlay"]) == "054ec7bc3be1428699e51230a240937b319f120b04485480d32d313e2d7a2d6f" and
+            r["observed_go_test_sha256"] == "55ffabaa20ab15e57d174f5cf72e12d8c92baf2efb89b4567074729a84c44cc3" and
+            r["tags"] == "fons_web,fons_data" and r["go"] == "1.26.0" and
+            r["order"] == [run["build"] for run in r["runs"]] == order[:runs] and
+            r["observer_sha256"] == inputs["tests/f3/wake.py"] and
+            r["go_test_sha256"] == inputs["tests/f2/smoke_test.go"] and
+            r["budget_sha256"] == inputs["tests/f2/budget.json"] == measured["budget_sha256"] and
+            r["artifacts"] == measured["artifacts"] and measured["commit"] == BEFORE_KEEPER and
+            r["observer"] == dict(device="vda", wake_ns=2000000, wake_cut_ns=10000000, block_ms=10,
+                                  write_ms=20, flush_ms=10, cpu_ms=20), "client observer inputs")
+    if writer:
+        source = "internal/workspace/without_data.go"
+        require(r["commits"] == dict.fromkeys(("previous", "candidate"), BEFORE_KEEPER) and
+                r["changed_file"] == source and r["source_sha256"] == inputs[source] and
+                _recipe(r["patch"]) == "5872a5ab7cfa9685ad6f54bad5d5e1bbddbdbd03bb9790eddc74fe8751b8b53e" and
+                r["patch_sha256"] == "612b4dc110b99b3e9cae41633a554b66e36b35de7fef8c5818529fdfbdc9f33b" and
+                r["binaries"]["previous"] == {"web": measured["binaries"]["web"]["sha256"]} and
+                r["binaries"]["candidate"] == {"web": "dd42db5419c8fb62dab6716b550d7b82fa4126ce0dfe891c0c23f3ca5d703281"},
+                "experimental writer build")
+    else:
+        for name, native in (("previous", previous), ("candidate", measured)):
+            require(r["commits"][name] == native["commit"] and r["binaries"][name] ==
+                    {k: native["binaries"][k]["sha256"] for k in ("web", "data", "full")},
+                    "client measurement binary")
+    last = ""
+    for run in r["runs"]:
+        require(last < run["started_at"] < run["finished_at"] and
+                0 <= run["bracket_ns"] < 100000 and 0 <= run["drift_ns"] < 100000 and
+                set(run["batches"]) == profiles, "client sample scope")
+        last = run["finished_at"]
+        smoke(run["profiles"], r["budget_sha256"], profiles)
+        for name, batches in run["batches"].items():
+            require(len(batches) == 18, "client measurement coverage")
+            for i, batch in enumerate(batches):
+                result = run["profiles"][name]["measured"][i // 2]
+                prefix = f'c{result["concurrency"]}-r{result["repetition"]}'
+                require(batch["name"] == (prefix if i % 2 else prefix+"-warm"), "client batch order")
+                _client_batch(batch, result if i % 2 else None)
+
+
+def keeper_trial(report, native, prior_inputs, inputs):
+    """Only the dedicated ownership query differs between these two trees."""
+    name = "internal/storage/postgres/store.go"
+    order = ORDER + ORDER[2:] + ORDER[:2]
+    runs = report["runs"]
+    require(report["schema"] == "fons.keeper-trial/v1" and report["complete"] is True and
+            report["baseline"] == BEFORE_KEEPER and report["platform"] == "linux/amd64" and
+            report["budget_sha256"] == native["budget_sha256"] and report["initial"] == 10000 and
+            report["driver_sha256"] == prior_inputs["tests/f3/compare_workspace.py"] and
+            _recipe(report["source_edits"]) == "a722860ce98024c87d0e1c31a3801e07868bb8079f557a572a8be1f405a48b2f" and
+            _recipe(report["stage_overlay"]) == "17730aa4a61543f24cdb5003ce5774e953e525e8a48248bcb2ab988ca474244b" and
+            report["changed_file"] == name and prior_inputs[name] != inputs[name] and
+            report["hashes"] == {"source": prior_inputs[name], "candidate": inputs[name]} and
+            report["order"] == [run["build"] for run in runs] == order, "keeper trial builds")
+    groups = [(n, f"c{n}-r{k+1}") for n in (1, 8, 32) for k in range(3 if n == 1 else 24)]
+    counts = {"seed": 10000, "c1": 672, "c8": 5376, "c32": 5376}
+    for run in runs:
+        rows = run["load"]
+        require(run["profile"] == "postgres" and run["effects"] == 21424 and
+                run["rejected_bytes"] == [65536, 1048576] and run["seed"]["requests"] == 10000 and
+                all(run["shutdown"][k] == 0 for k in ("sessions", "streams", "workers")) and
+                [(s["concurrency"], s["name"]) for s in rows] == groups and
+                all(s["requests"] == 192 for s in rows) and set(run["phases"]) == {*counts, "drain"},
+                "keeper trial load")
+        http_rates([run["seed"], *rows])
+        wake_intervals(run, device=True)
+        probes = waits = checks = 0
+        for name, phase in run["phases"].items():
+            stats = phase["timings"]
+            check_timings(stats)
+            probes += stats["keeper_io"]["count"]
+            waits += stats["keeper_wait"]["count"]
+            checks += stats["verify"]["count"]
+            if name == "drain":
+                continue
+            require(all(stats[k]["count"] == counts[name] for k in (
+                "invoke", "operation", "publish_wait", "publisher", "sequence", "cache",
+                "stream_after_receipt", "through_commit")) and
+                stats["receipt"]["count"] == 3*counts[name], "keeper trial command coverage")
+            bucket = [run["seed"]] if name == "seed" else [s for s in rows if name == f'c{s["concurrency"]}']
+            worst = max(bucket, key=lambda s: s["p99_ms"])
+            rank = phase["slowest_p99"]
+            stages = ("admission", "begin", "commit", "operation", "receipt", "sequence", "verify", "publish_wait")
+            require(rank["batch"] == worst["name"] and rank["http"] == worst["p99_ms"] and
+                    0 <= rank["cache"] <= rank["invoke"] <= rank["http"] + .001 and
+                    0 <= min(rank["keeper_io"], rank["keeper_wait"]) and
+                    0 < rank["keeper_io"] + rank["keeper_wait"] <= rank["verify"] and
+                    all(rank[k] >= 0 for k in stages) and sum(rank[k] for k in stages) <= rank["invoke"],
+                    "keeper trial percentile")
+        require(checks == waits and 0 < probes < waits, "keeper query coverage")
 
 
 def postgres_media(r, base, cluster):
