@@ -24,6 +24,8 @@ Set `PG_SOCKET_DIR` to the absolute directory of the running test server first. 
 
 ## Evidence to inspect
 
+On Linux the data profile includes `TestRedisApplicationLogger` and `TestRedisDialContext`. A test child installs a counting logger in its own process. An unrelated client must keep its log callbacks after a failed cache open, a successful one and a close. The dial error and logger output must omit the test socket’s name. Canceled and expired dials must preserve their context status. Separate recovery and workspace processes retain the existing checks for a single structured failure and silent SQL fallback.
+
 | Area | What to check in `report.json` |
 | --- | --- |
 | Default and optional builds | Dependency list hash and stripped binary hash for the default build. Separate Web, data and combined binaries. |

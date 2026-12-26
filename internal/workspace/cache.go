@@ -16,6 +16,10 @@ import (
 
 const cacheWriteBudget = 25 * time.Millisecond
 
+// ConfigureCommandOutput reserves stderr for this standalone program's
+// structured diagnostics. Embedded callers own their own driver logging.
+func ConfigureCommandOutput() { redis.SilenceCommandLogs() }
+
 // Called only under the active binding lease. A generation change waits for
 // all users of the old cache. No cache connection exists before first use.
 func (h *Host) cache(c context.Context, d *core.Domain, display bool) *redis.Cache {

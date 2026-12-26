@@ -69,7 +69,7 @@ def workspace(r, windows):
              'TestFirstProjection/sqlite', 'TestFirstProjection/postgres',
              'TestInterruptedProjection/sqlite', 'TestInterruptedProjection/postgres',
              'TestConcurrentProjection/sqlite', 'TestConcurrentProjection/postgres']
-    passed(r['unit'], cache)
+    passed(r['unit'], [*cache, *F2['REDIS_LOG_TESTS']])
     pause = [row['result'] for row in r['unit']['observations'] if row['test'] == 'TestPausedRedisCommit']
     match = re.fullmatch(r'A09-05 pause_ms=2000 committed_us=(\d+) budget_ms=25 revision=2', pause[0]) if len(pause) == 1 else None
     check(match and 0 < int(match[1]) < 150000, 'missing bounded cache response')
@@ -300,6 +300,9 @@ def negative_checks(folder, inputs):
         ('f3.json', ('http_restart','profiles','web','data'), True),
         ('f3.json', ('http_restart','profiles','web','shutdown_ms'), 5001),
     ])
+    required = read(folder/'f2.json')['unit']['required']
+    for test in sorted(F2['REDIS_LOG_TESTS']):
+        cases.append(('f2.json', ('unit', 'required'), [name for name in required if name != test]))
     for name, keys, bad in cases:
         doc = read(folder/name)
         parent = doc
@@ -578,7 +581,8 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
             (('runs', 3, 'phases', 'seed', 'tails_ms', 'seed', 'max', 'commit'), 1e9),
         ]),
     ]
-    # Test-only revisions must keep earlier Web runs, including outliers.
+    # Keep every earlier Web run, including outliers. These three revisions
+    # had identical programs. The data adapter changed after the third one.
     groups = ('web-series-calibration', 'web-series', 'web-series-2', 'web-series-3')
     ordered = []
     archived = {}
@@ -587,12 +591,16 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
          '3323c95f5318155c3bd690ae679ac251169bafa2087ee8936a36dc1d8b02289b', groups[:2]),
         ('e40f2b5e424a1bc9b4a520ab17962fa525d217ad',
          'e0c420dd8bbb42457d2c18dea28d9a507712c61ef9ee523f5968ee816a9651aa', groups),
+        ('c75ee01fee382bb3b61f2b8015d1f2b2e44e7e95',
+         'b2b0fdff85171b9e301570fdcbe178fbe6ec20c7b8d833f503fde3e1d02d8d67', groups),
     ):
         label = revision[:7]
         path = folder/'diagnostics'/f'{label}-f2.json'
         earlier = read(path)
         check(sha(path) == digest and earlier['commit'] == revision and
-              earlier['binaries'] == web_apps[1]['binaries'], 'Web program identity')
+              all(earlier['binaries'] == r['binaries'] for r in archived.values()) and
+              all(earlier['binaries'][k] == web_apps[1]['binaries'][k] for k in ('web', 'default')),
+              'Web program identity')
         archived[label] = earlier
         for group in batches:
             is_calibration = group == groups[0]
@@ -617,9 +625,13 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
         ]))
     previous_end = ''
     samples = set()
+    # The client is built with both tags, even though the Web-only server
+    # has no data adapter. Match each current run to its own calibration.
+    historical_client = 'de7900083b732b4d3297c3342163c62062c540d47ad580af8f87877e9b06fb21'
     for name in (*ordered, *groups):
         trial = read(folder/'diagnostics'/(name+'.json'))
-        check(trial['client_sha256'] == calibration['client_sha256'] and
+        client = historical_client if name in ordered else calibration['client_sha256']
+        check(trial['client_sha256'] == client and
               previous_end < trial['runs'][0]['started'], 'Web series order or client')
         previous_end = trial['runs'][-1]['ended']
         for run in trial['runs']:

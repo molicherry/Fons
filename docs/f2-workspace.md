@@ -214,7 +214,7 @@ Every new cache connection, including a replacement or a larger pool, checks the
 
 One caller can spend up to the 200 ms connection budget on the initial check. Once the pool has opened, the optional read has a 75 ms context budget. On a cache transport failure, subsequent display requests on that generation read from SQL for 1 second before probing again. The failure does not disable conditional updates. An ordinary miss can still trigger a refill. SQL reads and refills use their own limits. These budgets do not bound the entire request.
 
-When opening the first Redis client, the data adapter disables the process-wide go-redis logger to keep endpoints out of stderr. This affects every go-redis client in that process. Use the public error, `cached` flag and service-side monitoring to diagnose availability.
+The standalone workspace, recovery and Windows service programs built with `fons_data` disable go-redis diagnostics for their own process to reserve stderr for command errors. Use the public error, `cached` flag and service-side monitoring to diagnose availability. The [Redis adapter](notes/implemented/architecture/2026-12-24-offline-storage-errors.md) strips the endpoint from dial failures before logging. Opening or closing an adapter does not replace the calling application’s logger.
 
 ### Redis fact maintenance
 

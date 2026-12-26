@@ -1,0 +1,327 @@
+{
+  "schema": "fons.adapter-log-observation/v1",
+  "go": "go version go1.26.0 linux/amd64",
+  "source_sha256": "ff368bdb12f9795e15cdaacbe3ccaf5e693cfd771b94bc3ff3556a9dfd87109e",
+  "driver_sha256": "f0d70c652a7ea97cdc74fbe66fa6a7a5157902d1e101b145bbd47992339cce16",
+  "trial_order": [
+    "control",
+    "adapter",
+    "adapter",
+    "control",
+    "control",
+    "adapter"
+  ],
+  "scope": "In-module diagnostic using the optional Redis adapter. No embedded Host or public module assembly tested.",
+  "programs": {
+    "86c8014": {
+      "commit": "86c8014b23c6a724250dd47fe3d8431b5db99bc4",
+      "flags": [
+        "-mod=readonly",
+        "-trimpath",
+        "-buildvcs=false",
+        "-race",
+        "-tags",
+        "fons_data"
+      ],
+      "host_sha256": "87e7ae4fd55b750c617f4ccd82d2e6c97f8d21f15cee34d78beb349032981b08",
+      "inputs": {
+        "go.mod": "810c1a4b7475c78c17f17948f57a91a21f23a5ca50a8933e4e34b20bdd29afcf",
+        "go.sum": "507ef1826f14eecda74c8b844b56b6095a963fc9ee3d744d787200833a92f483",
+        "internal/storage/redis/cache.go": "9abf571523985030fe27621aa469a5cffc0883bc735f2396f7bd06c16f1a13e1",
+        "internal/storage/redis/client.go": "fbba1727261bec36edffa4d5f6bc52373a04a5237ef21c17c0103352a9559bc1"
+      },
+      "results": [
+        {
+          "phase": "control",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            }
+          },
+          "sha256": "b5bded45e29b904ac251145cd04fdf33761bc936d9b2957c1659e25cef7d7bcc"
+        },
+        {
+          "phase": "adapter",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "cache": {
+              "client_logs": 0,
+              "logs": 1,
+              "open_failed": true
+            }
+          },
+          "sha256": "6fdb26b0d5e81bd16f16098fee05599ffccda7e2484680a276248ebb80594825"
+        },
+        {
+          "phase": "adapter",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "cache": {
+              "client_logs": 0,
+              "logs": 1,
+              "open_failed": true
+            }
+          },
+          "sha256": "6fdb26b0d5e81bd16f16098fee05599ffccda7e2484680a276248ebb80594825"
+        },
+        {
+          "phase": "control",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            }
+          },
+          "sha256": "b5bded45e29b904ac251145cd04fdf33761bc936d9b2957c1659e25cef7d7bcc"
+        },
+        {
+          "phase": "control",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            }
+          },
+          "sha256": "b5bded45e29b904ac251145cd04fdf33761bc936d9b2957c1659e25cef7d7bcc"
+        },
+        {
+          "phase": "adapter",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "cache": {
+              "client_logs": 0,
+              "logs": 1,
+              "open_failed": true
+            }
+          },
+          "sha256": "6fdb26b0d5e81bd16f16098fee05599ffccda7e2484680a276248ebb80594825"
+        }
+      ]
+    },
+    "c75ee01": {
+      "commit": "c75ee01fee382bb3b61f2b8015d1f2b2e44e7e95",
+      "flags": [
+        "-mod=readonly",
+        "-trimpath",
+        "-buildvcs=false",
+        "-race",
+        "-tags",
+        "fons_data"
+      ],
+      "host_sha256": "8383237d251b6dc6792cfbcc3716f12a09e30806ff72b7a5a102531c7880666f",
+      "inputs": {
+        "go.mod": "810c1a4b7475c78c17f17948f57a91a21f23a5ca50a8933e4e34b20bdd29afcf",
+        "go.sum": "507ef1826f14eecda74c8b844b56b6095a963fc9ee3d744d787200833a92f483",
+        "internal/storage/redis/cache.go": "e764e4e4334f54db9b650ae16b5847e2b1be8f72f06bba4bbe2e4356b8fd8636",
+        "internal/storage/redis/client.go": "fe4dd7429aa346514bd790ed003426027f9cfefee2867864b347679d52a21f77"
+      },
+      "results": [
+        {
+          "phase": "control",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            }
+          },
+          "sha256": "b5bded45e29b904ac251145cd04fdf33761bc936d9b2957c1659e25cef7d7bcc"
+        },
+        {
+          "phase": "adapter",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 2,
+              "LogCallbacks": 0,
+              "ClientLogCallbacks": 0,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "cache": {
+              "client_logs": 0,
+              "logs": 0,
+              "open_failed": true
+            }
+          },
+          "sha256": "d81b59df4742efae94592b93628460d63d95f855db52d0c8f91a3b33afbda5e2"
+        },
+        {
+          "phase": "adapter",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 2,
+              "LogCallbacks": 0,
+              "ClientLogCallbacks": 0,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "cache": {
+              "client_logs": 0,
+              "logs": 0,
+              "open_failed": true
+            }
+          },
+          "sha256": "d81b59df4742efae94592b93628460d63d95f855db52d0c8f91a3b33afbda5e2"
+        },
+        {
+          "phase": "control",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            }
+          },
+          "sha256": "b5bded45e29b904ac251145cd04fdf33761bc936d9b2957c1659e25cef7d7bcc"
+        },
+        {
+          "phase": "control",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 3,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 1,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            }
+          },
+          "sha256": "49f7c87c3df67364bb1d5c56913ad03eddaf8e39c16d62857d5c0b9699a5681c"
+        },
+        {
+          "phase": "adapter",
+          "exit_code": 0,
+          "stderr": 0,
+          "observed": {
+            "after": {
+              "Calls": 2,
+              "LogCallbacks": 0,
+              "ClientLogCallbacks": 0,
+              "OperationFailed": true
+            },
+            "before": {
+              "Calls": 2,
+              "LogCallbacks": 1,
+              "ClientLogCallbacks": 1,
+              "OperationFailed": true
+            },
+            "cache": {
+              "client_logs": 0,
+              "logs": 0,
+              "open_failed": true
+            }
+          },
+          "sha256": "d81b59df4742efae94592b93628460d63d95f855db52d0c8f91a3b33afbda5e2"
+        }
+      ]
+    }
+  }
+}

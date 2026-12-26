@@ -134,6 +134,9 @@ def check_browser(result, lock, profile, system):
           times[-1] == observed['max_ms'] <= budget['max_ms'], f'{profile} notification latency')
 
 
+REDIS_LOG_TESTS = {'TestRedisApplicationLogger', 'TestRedisDialContext'}
+
+
 WEB_WRITER_TESTS = {
     'TestSQLiteOpenFailure/cancelled-init', 'TestSQLiteOpenFailure/exhausted-term',
     'TestWebWriterCrash/before-commit', 'TestWebWriterCrash/after-commit',
@@ -338,6 +341,7 @@ def main():
             else:
                 race = ['-race']
                 unit.append('./internal/storage/redis')
+                required.update(REDIS_LOG_TESTS)
                 required.update({'TestIndependentRedisProfiles/sqlite','TestIndependentRedisProfiles/postgres',
                                  'TestDelayedFillAndRebuild','TestUpdatePresent','TestPausedRedisCommit','TestCacheOpening',
                                  'TestConcurrentProjection/sqlite','TestConcurrentProjection/postgres',

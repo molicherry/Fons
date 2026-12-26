@@ -7,10 +7,10 @@ package redis
 import (
 	"context"
 	"errors"
+	"net"
 	"net/url"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 
 	driver "github.com/redis/go-redis/v9"
@@ -21,14 +21,13 @@ import (
 var name = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9:_.-]{0,254}$`)
 var identity = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
-// The driver has a process-wide logger. Its raw dial errors include the
-// endpoint and can precede the recovery CLI's single JSON error. Install
-// the sink once, before the first optional client starts its pool.
+// SilenceCommandLogs is only for dedicated executables that own stderr.
+// The driver's logger is process-wide. Never change it when opening a client.
+func SilenceCommandLogs() { driver.SetLogger(discardDriverLog{}) }
+
 type discardDriverLog struct{}
 
 func (discardDriverLog) Printf(context.Context, string, ...any) {}
-
-var configureDriver sync.Once
 
 func client(address string, timeout time.Duration) (*driver.Client, error) {
 	options, err := clientOptions(address, timeout)
@@ -58,7 +57,23 @@ func clientOptions(address string, timeout time.Duration) (*driver.Options, erro
 	options.ContextTimeoutEnabled = true
 	options.Protocol = 2
 	options.DisableIdentity = true
-	configureDriver.Do(func() { driver.SetLogger(discardDriverLog{}) })
+	// The pool logs dial failures before returning them to its caller. Keep
+	// the driver's transport and TLS settings but strip endpoint details
+	// before they can reach the application's logger.
+	dial := driver.NewDialer(options)
+	options.Dialer = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		conn, err := dial(ctx, network, addr)
+		switch {
+		case err == nil:
+			return conn, nil
+		case errors.Is(err, context.Canceled):
+			return nil, context.Canceled
+		case errors.Is(err, context.DeadlineExceeded):
+			return nil, context.DeadlineExceeded
+		default:
+			return nil, fault.New("DEPENDENCY_BLOCKED", "redis.connection")
+		}
+	}
 	return options, nil
 }
 

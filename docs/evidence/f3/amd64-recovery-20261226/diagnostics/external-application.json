@@ -1,0 +1,155 @@
+{
+  "flags": "-buildvcs=false",
+  "go": "go version go1.26.0 linux/amd64",
+  "proxy": "off",
+  "result": "blocked",
+  "runs": [
+    {
+      "commit": "86c8014b23c6a724250dd47fe3d8431b5db99bc4",
+      "consumer": {
+        "go.mod": "module example.org/consumer\n\ngo 1.26.0\n\nrequire fons.dev/fons v0.0.0\n\nreplace fons.dev/fons => ../framework\n",
+        "main.go": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"fons.dev/fons/examples/headless\"\n)\n\nfunc main() {\n\tdecl := headless.NewCommand().Declaration()\n\tfmt.Println(decl.ModuleID, decl.ID, decl.ContractVersion, len(headless.Migrations()))\n}\n"
+      },
+      "copied_example": {
+        "command": [
+          "go",
+          "build",
+          "-trimpath",
+          "-mod=readonly",
+          "-buildvcs=false",
+          "./own"
+        ],
+        "exit": 1,
+        "sources": [
+          "examples/headless/module.go",
+          "examples/headless/repository.go"
+        ],
+        "stderr": "package example.org/consumer/own\n\town/module.go:13:2: use of internal package fons.dev/fons/internal/core not allowed"
+      },
+      "ended": "2026-12-26T02:56:07.112926+00:00",
+      "example_internal_imports": [
+        "fons.dev/fons/internal/core",
+        "fons.dev/fons/internal/fault",
+        "fons.dev/fons/internal/jsonwire",
+        "fons.dev/fons/internal/storage"
+      ],
+      "framework": {
+        "cmd/fons/main.go": "5bbd6f09657c31b58d81a9ea6711176b5d53cccc745b6de85c281e72a5ef719a",
+        "examples/headless/module.go": "dbc53df90d800e1c02200e32e01133eb5e1070566fe1f2b0bc1d51e217270751",
+        "examples/headless/repository.go": "ce736c3b68d06f8641d2653bf857e40f3a64c0b4c21dd425a118c2f8dc7d8fb6",
+        "go.mod": "810c1a4b7475c78c17f17948f57a91a21f23a5ca50a8933e4e34b20bdd29afcf",
+        "go.sum": "507ef1826f14eecda74c8b844b56b6095a963fc9ee3d744d787200833a92f483"
+      },
+      "imports": [
+        "fmt",
+        "fons.dev/fons/examples/headless"
+      ],
+      "locks": {
+        "go.mod": "8afd0e4ab1a7a4320454eaf702196000137dbe5e51c84b89a75157b86caa3d83",
+        "go.sum": "507ef1826f14eecda74c8b844b56b6095a963fc9ee3d744d787200833a92f483",
+        "main.go": "b229dd1dcfb20d37d16616bb421cc1ffe55376ca93d0d3b97e5be1791cfdb502"
+      },
+      "metadata_build": {
+        "command": [
+          "go",
+          "build",
+          "-trimpath",
+          "-mod=readonly",
+          "-buildvcs=false",
+          "-o",
+          "consumer",
+          "."
+        ],
+        "exit": 0,
+        "sha256": "e98cd2f0bcde7868d09183ed43bf9f1323ecca25cf27dc9391abab74f0b4dd95",
+        "stdout": "example.transform example.transform.put 1.0.0 1"
+      },
+      "non_internal_libraries": {
+        "default": [
+          "fons.dev/fons/examples/headless"
+        ],
+        "fons_web,fons_data,fons_wasm,fons_service,fons_recovery": [
+          "fons.dev/fons/examples/headless"
+        ]
+      },
+      "started": "2026-12-26T02:56:06.381814+00:00"
+    },
+    {
+      "commit": "c75ee01fee382bb3b61f2b8015d1f2b2e44e7e95",
+      "consumer": {
+        "go.mod": "module example.org/consumer\n\ngo 1.26.0\n\nrequire fons.dev/fons v0.0.0\n\nreplace fons.dev/fons => ../framework\n",
+        "main.go": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"fons.dev/fons/examples/headless\"\n)\n\nfunc main() {\n\tdecl := headless.NewCommand().Declaration()\n\tfmt.Println(decl.ModuleID, decl.ID, decl.ContractVersion, len(headless.Migrations()))\n}\n"
+      },
+      "copied_example": {
+        "command": [
+          "go",
+          "build",
+          "-trimpath",
+          "-mod=readonly",
+          "-buildvcs=false",
+          "./own"
+        ],
+        "exit": 1,
+        "sources": [
+          "examples/headless/module.go",
+          "examples/headless/repository.go"
+        ],
+        "stderr": "package example.org/consumer/own\n\town/module.go:13:2: use of internal package fons.dev/fons/internal/core not allowed"
+      },
+      "ended": "2026-12-26T02:56:08.002404+00:00",
+      "example_internal_imports": [
+        "fons.dev/fons/internal/core",
+        "fons.dev/fons/internal/fault",
+        "fons.dev/fons/internal/jsonwire",
+        "fons.dev/fons/internal/storage"
+      ],
+      "framework": {
+        "cmd/fons/main.go": "5bbd6f09657c31b58d81a9ea6711176b5d53cccc745b6de85c281e72a5ef719a",
+        "examples/headless/module.go": "dbc53df90d800e1c02200e32e01133eb5e1070566fe1f2b0bc1d51e217270751",
+        "examples/headless/repository.go": "ce736c3b68d06f8641d2653bf857e40f3a64c0b4c21dd425a118c2f8dc7d8fb6",
+        "go.mod": "810c1a4b7475c78c17f17948f57a91a21f23a5ca50a8933e4e34b20bdd29afcf",
+        "go.sum": "507ef1826f14eecda74c8b844b56b6095a963fc9ee3d744d787200833a92f483"
+      },
+      "imports": [
+        "fmt",
+        "fons.dev/fons/examples/headless"
+      ],
+      "locks": {
+        "go.mod": "8afd0e4ab1a7a4320454eaf702196000137dbe5e51c84b89a75157b86caa3d83",
+        "go.sum": "507ef1826f14eecda74c8b844b56b6095a963fc9ee3d744d787200833a92f483",
+        "main.go": "b229dd1dcfb20d37d16616bb421cc1ffe55376ca93d0d3b97e5be1791cfdb502"
+      },
+      "metadata_build": {
+        "command": [
+          "go",
+          "build",
+          "-trimpath",
+          "-mod=readonly",
+          "-buildvcs=false",
+          "-o",
+          "consumer",
+          "."
+        ],
+        "exit": 0,
+        "sha256": "e98cd2f0bcde7868d09183ed43bf9f1323ecca25cf27dc9391abab74f0b4dd95",
+        "stdout": "example.transform example.transform.put 1.0.0 1"
+      },
+      "non_internal_libraries": {
+        "default": [
+          "fons.dev/fons/examples/headless"
+        ],
+        "fons_web,fons_data,fons_wasm,fons_service,fons_recovery": [
+          "fons.dev/fons/examples/headless"
+        ]
+      },
+      "started": "2026-12-26T02:56:07.134034+00:00"
+    }
+  ],
+  "scope": "E01 inspection. A package import can read metadata. No independent module registration or application upgrade was exercised.",
+  "setup": [
+    "copy go.sum from the framework export",
+    "go list -mod=mod -deps .",
+    "verify all subsequent builds with -mod=readonly"
+  ],
+  "workspace": "off"
+}

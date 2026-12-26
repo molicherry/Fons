@@ -421,6 +421,14 @@ def main():
               parent['sources_sha256']==sha(f2dir/'sources.json') and read(f2dir/'sources.json')==sources,
               'run F2 on the same checkout first')
         f2['check_web_writer'](parent, windows, f2dir)
+        if not windows:
+            unit = parent['unit']
+            required = set(unit['required'])
+            logs = [c for c in parent['commands'] if c['name'] == 'unit']
+            log = f2dir/'unit.log'
+            check(len(logs) == 1 and logs[0]['exit_code'] == 0 and sha(log) == logs[0]['sha256'] and
+                  f2['REDIS_LOG_TESTS'] <= required and f2['require_tests'](log, required) == unit,
+                  'F2 Redis diagnostics and unit log')
         services=parent['services']
         check(services['postgres'].split()[0]==spec['postgres'] and
               (windows or 'v='+spec['redis_linux']+' ' in services['redis']),'service versions')
