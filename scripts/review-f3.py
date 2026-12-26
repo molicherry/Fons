@@ -751,12 +751,33 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
         print('Rejected', rejected, 'altered diagnostics')
 
 
+def windows_runs(doc, index):
+    """Check archived CI metadata without trusting any URL as an input."""
+    target = index['targets']['windows']
+    check(index['verdict'] == 'passed' and doc['commit'] == index['candidate']
+          and len(doc['runs']) == 2, 'Windows application runs')
+    seen = set()
+    for run, suite, key, artifacts in zip(doc['runs'], ('processors', 'workspace'),
+            ('processor_run', 'workspace_run'), (['f2a-windows-amd64-native-evidence'],
+            ['f2-workspace-windows-amd64', 'f3-workspace-windows-amd64']), strict=True):
+        rid = run['id']
+        check(run['suite'] == suite and run['platform'] == 'windows/amd64' and run['conclusion'] == 'success'
+              and rid == target[key] and rid > 0 and rid not in seen and run['job'] > 0 and run['steps'] > 0
+              and run['url'] == f'https://github.com/molicherry/Fons/actions/runs/{rid}'
+              and sorted(a['name'] for a in run['artifacts']) == artifacts, 'Windows job ' + suite)
+        seen.add(rid)
+        for item in run['artifacts']:
+            check(item['id'] > 0 and item['size_in_bytes'] > 0 and
+                  re.fullmatch('sha256:[a-f0-9]{64}', item['digest']), 'Windows artifact metadata')
+
+
 def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
     """Reuse the complete platform review and add only the independent evidence."""
     import sys
     sys.path.insert(0, str(ROOT/'tests/f3'))
     import review_notebook as app
     import repeat_notebook as repeat
+    import notebook_phases as phases
     import review_diagnostics as tools
     import summarize_writes as series
     import windows_build as cross
@@ -774,6 +795,8 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
     checksum = sha(linux/'application.json')
     repeats = read(records/'application-repeats.json')
     repeat.validate(repeats, r, checksum)
+    trace = read(records/'application-phases.json')
+    phases.validate(trace, r, repeats)
     web = [records/'web-calibration.json', *sorted(records.glob('web-series-*.json'))]
     check(len(web) >= 3, 'paired measurements missing')
     http = [records/'http.json', records/'http-inverted.json']
@@ -786,6 +809,9 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
         if (records/'windows-unstarted.json').is_file():
             tools.pending_windows(read(records/'windows-unstarted.json'), head)
     else:
+        check(read(records/'consumer-reuse.json') == app.joined(r, folder), 'changed A case references')
+        runs = read(records/'windows-runs.json')
+        windows_runs(runs, index)
         win = folder/'windows'
         probe = runpy.run_path(str(ROOT/'tests/f2a/volumes.py'))
         pressure = read(win/'processors.json')
@@ -819,6 +845,22 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             (('idle',3,'samples',5,'sockets'), 1),
             (('default','packages'), 152),
         ]
+        # Change both references to the same SDK. Comparing them with
+        # one another alone would miss the substituted export.
+        for field in ('archive', 'module', 'go.mod'):
+            builds = deepcopy(r['builds'])
+            for key in ('12', '22'):
+                pair = builds[key]
+                if field == 'archive':
+                    pair['sdk']['zip_sha256'] = '0'*64
+                    continue
+                sums = pair['sdk_checksums']
+                n = int(field == 'go.mod')
+                sums[n] = sums[n].rsplit(' ', 1)[0] + ' ' + sums[1-n].rsplit(' ', 1)[1]
+                raw = app.git('show', pair['app'] + ':examples/notebook/go.sum')
+                pair['locks']['go.sum'] = app.sha(("\n".join(sums)+"\n").encode() + raw)
+            cases.append((('builds',), builds))
+
         def reject(original, validator, changes):
             for path, bad in changes:
                 value = target = deepcopy(original)
@@ -840,7 +882,18 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             (('runs',3,'verified','receipts'), 1871),
             (('comparisons','22','batch','rates','samples'), 35),
         ])
+        total += reject(trace, lambda doc: phases.validate(doc, r, repeats), [
+            (('builds','native','test_sha256'), '0'*64),
+            (('builds','timed','sources','sdk/host/host.go','overlay'), '0'*64),
+            (('runs',1,'phase_ns',0,0,4), 0),
+            (('runs',1,'observation','burst','ns','peer_commit',2), -1),
+        ])
         if not linux_diagnostics:
+            total += reject(runs, lambda doc: windows_runs(doc, index), [
+                (('runs',1,'conclusion'), 'failure'),
+                (('runs',0,'id'), runs['runs'][1]['id']),
+                (('runs',0,'artifacts',0,'digest'), ''),
+            ])
             total += reject(volumes, lambda doc: probe['validate'](
                 doc, head, sha(win/'f2a.json'), pressure['binaries']['default']), [
                 (('volumes','other','system'), True),

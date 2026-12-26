@@ -38,6 +38,17 @@ def files(commit, *paths):
                 yield item.name, archive.extractfile(item).read()
 
 
+def archive_bytes(commit, version):
+    """Produce the same preview export on every review machine."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        for name, data in files(commit, "go.mod", "go.sum", "internal", "sdk/go", "sdk/host"):
+            item = zipfile.ZipInfo(MODULE + "@" + version + "/" + name)
+            item.create_system = 3
+            z.writestr(item, data)
+    return buf.getvalue()
+
+
 def package(root, commit):
     """Make a local file proxy with a distinct, reproducible pseudo-version."""
     proxy = root / "proxy"
@@ -47,17 +58,14 @@ def package(root, commit):
     dt = datetime.fromtimestamp(stamp, timezone.utc)
     version = "v0.0.0-" + dt.strftime("%Y%m%d%H%M%S") + "-" + commit[:12]
     (dest / (version + ".info")).write_text(json.dumps(dict(Version=version, Time=dt.isoformat())))
+    (dest / (version + ".mod")).write_bytes(git("show", commit + ":go.mod"))
     archive = dest / (version + ".zip")
-    with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED) as z:
-        for name, data in files(commit, "go.mod", "go.sum", "internal", "sdk/go", "sdk/host"):
-            if name == "go.mod":
-                (dest / (version + ".mod")).write_bytes(data)
-            z.writestr(zipfile.ZipInfo(MODULE + "@" + version + "/" + name), data)
+    archive.write_bytes(archive_bytes(commit, version))
     return proxy, dict(commit=commit, version=version, zip_sha256=digest(archive))
 
 
 class Consumer:
-    def __init__(self, root, app, sdk):
+    def __init__(self, root, app, sdk, *, cache=None):
         self.cwd = root / "consumer"
         self.cwd.mkdir(parents=True)
         for name, data in files(app, "examples/notebook"):
@@ -68,17 +76,28 @@ class Consumer:
         self.env = dict(os.environ, GOWORK="off", GOTOOLCHAIN="local", GOSUMDB="off",
                         GOFLAGS="", GOENV="off", GONOPROXY="none", GOPRIVATE="",
                         GOPROXY=proxy.as_uri(), GOMAXPROCS="4")
+        # The sparse test export has the same pseudo-version as a full source
+        # checkout. Never place it in the developer's module cache.
+        downloads = Path(self.go("env", "GOMODCACHE")) / "cache/download"
+        private = root / "modules" if cache is None else cache
+        self.env["GOMODCACHE"] = str(private)
         self.record = dict(app=app, sdk=pin, profiles={})
         self.record["source_lock"] = digest(self.cwd / "go.sum")
         self.go("mod", "edit", "-dropreplace=" + MODULE, "-require=" + MODULE + "@" + pin["version"])
         selected = json.loads(self.go("mod", "download", "-json", MODULE))
         require(selected["Path"] == MODULE and selected["Version"] == pin["version"] and
                 digest(Path(selected["Zip"])) == pin["zip_sha256"], "unexpected SDK archive")
+        self.mod = json.loads(self.go("mod", "edit", "-json"))
+        require(self.mod["Module"]["Path"] == APP and not self.mod["Replace"] and
+                Path(selected["Zip"]).resolve().is_relative_to(private.resolve()), "not independent")
+        self.record["locks"] = self.locks()
+        self.env["GOPROXY"] = downloads.as_uri()
+        locked = [m["Path"] + "@" + m["Version"] for m in self.mod["Require"] if m["Path"] != MODULE]
+        if locked:
+            self.go("mod", "download", *locked)
         self.env["GOPROXY"] = "off"
         self.go("mod", "verify")
-        self.mod = json.loads(self.go("mod", "edit", "-json"))
-        require(self.mod["Module"]["Path"] == APP and not self.mod["Replace"], "not independent")
-        self.record["locks"] = self.locks()
+        require(self.locks() == self.record["locks"], "dependency import changed application locks")
         match = [s for s in (self.cwd / "go.sum").read_text().splitlines() if s.startswith(MODULE + " ")]
         require(match == [MODULE + " " + pin["version"] + " " + selected["Sum"],
                           MODULE + " " + pin["version"] + "/go.mod " + selected["GoModSum"]], "unresolved SDK")

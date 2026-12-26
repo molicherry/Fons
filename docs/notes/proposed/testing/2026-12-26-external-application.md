@@ -101,3 +101,31 @@ In six traced launches, transient workers originated in `database/sql.(*Rows).in
 ## Rechecking E02 variation
 
 In `6d00409` each independent round passed. Eight concurrent batch clients had p99 values of 28.34, 24.16 and 159.22 ms. Preserve the original run. Repeat [the same application test](../../../../examples/notebook/load_test.go) with three valid application and SDK pairs (`11`, `12`, `22`). Keep the Go proxy exports, source locks, FULL durability, GOMAXPROCS, input and original budgets. Each run gets a fresh directory and process. Use one calibration per pair and then two cycles of all six permutations, reversing the second cycle. Use the same [post-shutdown join](../../../../tests/f3/notebook_checks.py) after each run. The other independent fixtures need to be set up only once per pair. Compare pooled tail and both pooled and median within-process rate variation. Report slow runs separately. This is a diagnostic for short batches. Never replace the native report, remove outliers or claim a general service level from it.
+
+## Locating the E02 burst tail
+
+In the `63a764f` notebook the second 32-client burst round had 15 calls of at least 100 ms, p99 of 155.52 ms and 568.48 calls/s. The other two rounds recorded 1,056.46 and 925.71 calls/s. A sorted latency vector cannot tell whether these slow calls waited behind the same transaction. Keep the original observation and the version comparison. Run a separate diagnostic in the same `22` consumer, alternating its original load test binary and a temporary Go overlay. Use a calibration pair followed by 12 balanced pairs. Measure call, write queue, secured transaction and SQLite COMMIT boundaries with one monotonic clock. Check each measured store with the same read-only join. Distinguish a slow transaction from its waiting peers. Keep all late calls and separate the two binaries. Times inside COMMIT include driver work and scheduling. They do not identify an individual disk operation or explain an uninstrumented run.
+
+## Isolate preview exports
+
+The measured `63a764f` driver removed the developer replacement but cached its local pseudo-version in the invoking Go module cache. The Fons zip includes the public packages and implementation they need. A normal repository export at the same revision may contain additional files and therefore have a different Go checksum. A cached network version could interfere with the test or the test could affect another consumer. Preserve the original measurements. Give the fixture a disposable Go module cache, hydrate only locked dependencies from the local download cache, and use only the fixture’s file proxy for the preview. Turn off dependency resolution before builds. Do not change the public module path, install a dependency or clear the caller’s cache.
+
+The original review checked the zip digest’s shape, lock files and agreement across application revisions. Independently reconstruct the pinned export from Git, verify its byte digest and both Go `h1` sums, and reject a consistent substitution across both consumers. Check the caller’s Fons cache before and after the run and exercise an isolated cache with no Fons entries. This concerns trusted test exports only. Public Go SDK distribution remains F4.
+
+## Identify reused observations
+
+The first application report lists 32 distinct A identifiers. Make the links checkable down to existing named race tests and native report fields. Verify the union against both acceptance tables. Only a full archive supplies Windows fields and the combined Linux race report. Require the joined references when reviewing that archive. E04 covers local identity expiry only. The remote policy variant of A04-03 has no configured service. The A09-04 cross-source restriction belongs to the workspace. The A12-01 evidence is limited to amd64. These qualifications must survive any report export. Do not add another workload or alter any A verdict.
+
+## Reproduce the combined test references
+
+The combined Linux race pass already runs once for native evidence. Its old archive lists the tests, yet recreating that list needs the matching deployment binaries and several fixture settings outside the old script. Supply one repeatable entry point. Check the existing F2 and F3 parent digests and rebuild their five fixture binaries, including the previous release. Run the existing combined command once. Validate names with the F2 event parser, bind the report to the log digest and retain package names for disambiguation. Keep the standalone timing tests separate. This changes evidence collection only.
+
+## Reconcile the requested targets
+
+A join between result values and journal rows alone can miss two consistently wrong copies of an ID, or an eight-row batch assembled from the wrong requests. In the same E02 post-shutdown check, independently enumerate the expected target groups from the declared input. Require exactly one successful receipt with the right application, scope, version, target and retry window for each group. Compare its ordered result with the actual owner rows. Keep analysis outside the timed interval and do not change request counts. Reports through `63a764f` used only the earlier join.
+
+## Checks before remeasurement
+
+The `63a764f` Linux run passed F1, F2a, short processor pressure, F2, standard F3 and all eight application checks. Its five deployment binaries matched a separate rebuild for the race pass. The isolated build reproduced all five consumer binaries and both sets of module checksums with no Fons entries in the source cache. With the SQLite dependency removed from that simulation, it failed locally. A digest of all 1,235 existing Fons cache files was unchanged. No files were cleared.
+
+Two existing disposable application stores passed the stricter target check. Four in-memory changes were rejected, covering a wrong key in both owner and receipt, reordered batch members, a wrong idempotency scope and incorrect retention. An unmodified and an instrumented process each passed the same 5,904-row reconciliation. The latter recorded 1,872 ordered write traces. These tool checks are separate from the subsequent measured series.

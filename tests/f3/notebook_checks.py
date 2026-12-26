@@ -322,18 +322,29 @@ def idle(root, binaries, observations):
 def inspect_load(root):
     load = root / "load/book.db"
     with snapshot(load) as cx:
-        receipts = cx.execute("SELECT command_id,operation_id,result_json FROM fons_command_receipts").fetchall()
+        receipts = cx.execute("""SELECT r.command_id,r.operation_id,r.target_scope_json,r.result_json
+            FROM fons_command_receipts r JOIN fons_idempotency_windows w USING (app_id,command_id,window_epoch)
+            WHERE r.app_id='notebook' AND r.idempotency_scope='deployment:go' AND r.outcome='succeeded'
+            AND r.contract_version='1.0.0' AND r.result_contract=r.command_id||'@1.0.0'
+            AND w.retry_window_ms=3600000 AND r.retain_until-r.issued_at=w.retry_window_ms""").fetchall()
         rows = cx.execute("SELECT item,revision,body,operation_id FROM notebook_entries").fetchall()
-        require(len(receipts) == 1872 and len(rows) == 5904, "owner and receipt counts")
+        require(len(rows) == 5904 and len(receipts) == 1872 ==
+                cx.execute("SELECT count(*) FROM fons_command_receipts").fetchone()[0], "owner and receipt counts")
+        # Check target groups independently of recorded results and owner rows.
+        pending = {(f"{mode}-{n}-{i}",) for mode in ("single", "burst", "mixed")
+                   for n in range(3) for i in range(0, 192, 4 if mode == "mixed" else 1)}
+        pending.update(tuple(f"batch-{n}-{i}-{j}" for j in range(8)) for n in range(3) for i in range(192))
         expected = set()
-        for command, op, value in receipts:
+        for command, op, raw_scope, value in receipts:
+            scope = json.loads(raw_scope)
+            ids = (scope["record_id"],) if command == PUT else tuple(scope["ids"])
+            require(ids in pending and ((command == PUT and len(ids) == 1 and scope == target(ids[0])) or
+                    (command == "notes.batch" and len(ids) == 8 and scope == dict(ids=list(ids)))), "load target")
+            pending.remove(ids)
             values = [json.loads(value)] if command == PUT else json.loads(value)
-            require((command == PUT and len(values) == 1) or (command == "notes.batch" and len(values) == 8),
-                    "batch size")
-            for item in values:
-                require(item["text"] == "X"*1024 and item["revision"] == "1", "load input")
-                expected.add((item["record_id"], 1, item["text"], op))
-        require(set(rows) == expected, "owner/receipt mismatch")
+            require(values == [record(k, "X"*1024, 1) for k in ids], "load result")
+            expected.update((k, 1, "X"*1024, op) for k in ids)
+        require(not pending and set(rows) == expected, "owner/receipt mismatch")
     return dict(rows=5904, receipts=1872, reads=432, errors=0, reconciled=True)
 
 

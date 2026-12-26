@@ -1,13 +1,17 @@
 """Check consumer evidence, joining it to the unchanged native A case reports."""
 
 import argparse
+import base64
 from datetime import datetime, timezone
+from functools import lru_cache
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
+import zipfile
 
-from notebook_build import APP, MODULE, PUBLIC, ROOT, digest, git, require
+from notebook_build import APP, MODULE, PUBLIC, ROOT, archive_bytes, digest, git, require
 from notebook_checks import idle_facts, summary
 
 PREVIOUS = "4eb31799c42c0c9d3fee3567f5981db8b0cddfc5"
@@ -42,6 +46,20 @@ def hexadecimal(value, n=64):
     return bool(re.fullmatch("[0-9a-f]{" + str(n) + "}", value))
 
 
+@lru_cache(maxsize=2)
+def export_identity(commit, version):
+    """Reconstruct the export from Git and compute Go's h1 file-list checksums."""
+    def h1(entries):
+        rows = "".join(sha(content) + "  " + path + "\n" for path, content in sorted(entries))
+        return "h1:" + base64.b64encode(hashlib.sha256(rows.encode()).digest()).decode()
+
+    raw = archive_bytes(commit, version)
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        full = h1((p, z.read(p)) for p in z.namelist())
+    mod = h1([("go.mod", git("show", commit + ":go.mod"))])
+    return sha(raw), (MODULE + " " + version + " " + full, MODULE + " " + version + "/go.mod " + mod)
+
+
 def inspect_builds(builds, head):
     require(set(builds) == {"11", "12", "21", "22"} and builds["12"]["startup"] == "reopened" and
             builds["21"]["startup"] == "UNSUPPORTED_VERSION", "compatibility matrix")
@@ -51,15 +69,15 @@ def inspect_builds(builds, head):
         app, sdk = (versions[i] for i in key)
         stamp = int(git("show", "-s", "--format=%ct", sdk))
         version = "v0.0.0-" + datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y%m%d%H%M%S") + "-" + sdk[:12]
+        expected_zip, expected_sums = export_identity(sdk, version)
         require(pair["app"] == app and pair["sdk"]["commit"] == sdk and pair["sdk"]["version"] == version and
-                hexadecimal(pair["sdk"]["zip_sha256"]) and pair["sdk"] == builds["1"+key[1]]["sdk"], "pair pins")
+                pair["sdk"]["zip_sha256"] == expected_zip and pair["sdk"] == builds["1"+key[1]]["sdk"], "pair pins")
         raw = git("show", app + ":examples/notebook/go.sum")
         sums = pair["sdk_checksums"]
         mod = git("show", app + ":examples/notebook/go.mod").decode()
         locked = mod.removesuffix("\nreplace " + MODULE + " => ../..\n").replace(
             "require " + MODULE + " v0.0.0\n", "require " + MODULE + " " + version + "\n")
-        require(pair["source_lock"] == sha(raw) and len(sums) == 2 and sums == builds["1"+key[1]]["sdk_checksums"]
-                and all(s.startswith(MODULE + " " + version + suffix + " h1:") for s, suffix in zip(sums, ("", "/go.mod")))
+        require(pair["source_lock"] == sha(raw) and tuple(sums) == expected_sums
                 and pair["locks"] == {"go.mod": sha(locked.encode()),
                                      "go.sum": sha(("\n".join(sums)+"\n").encode() + raw)}, "module locks")
         require(set(pair["profiles"]) == ({"headless", "web"} if key == "22" else {"headless"}), "unexpected build")
@@ -166,13 +184,65 @@ def native(r, path):
     return {k: digest(p) for k, p in paths.items()}
 
 
+def joined(app, folder):
+    """Resolve only reviewed references from the checkout. Never run test names from an archive."""
+    import combined_race
+    path = folder / "diagnostics/linux-combined-race.json"
+    race = json.loads(path.read_bytes())
+    pins = combined_race.inputs(folder/"linux/f2.json", folder/"linux/f3.json")
+    require(all(race[k] == v for k, v in pins.items()), "race binaries or parents")
+    require(race["commit"] == app["commit"] and race["race"] is True and race["go"] == app["go"]
+            and race["exit_code"] == 0 and not race["failed"] and not race["skipped"]
+            and race["excluded"] == combined_race.SEPARATE and race["tags"] == combined_race.TAGS
+            and hexadecimal(race["test_log_sha256"]), "combined race run")
+    references = json.loads((ROOT / "tests/f3/notebook_reuse.json").read_bytes())
+    mapping = app["cases"]
+    require(set(references) == {case for item in mapping.values() for case in item["reuse"]}, "A case union")
+    reports, links = {}, {}
+    for case, source in references.items():
+        uses = sorted(k for k, item in mapping.items() if case in item["reuse"])
+        facts = dict(consumers=uses, passed_race_tests=[], fields=[])
+        require(source["fields"] and (source["tests"] or case == "A04-03" and source["scope"]), case)
+        for name in source["tests"]:
+            hits = [v for v in race["passed"] if v.endswith("/" + name)]
+            require(len(hits) == 1, "missing or ambiguous race test " + name)
+            facts["passed_race_tests"].append(hits[0])
+        for ref in source["fields"]:
+            document, *keys = ref.split(".")
+            name = document + ".json"
+            if name not in reports:
+                r = json.loads((folder / name).read_bytes())
+                require(r.get("commit", r.get("base_commit")) == app["commit"] and r["verdict"] == "passed",
+                        "different native source")
+                reports[name] = r
+            row = reports[name]
+            for k in keys:
+                require(isinstance(row, dict) and k in row, "missing field " + ref)
+                row = row[k]
+            require(row is not None and row != [] and row != {}, "empty observation " + ref)
+            facts["fields"].append(dict(file=name, field=".".join(keys)))
+        if "scope" in source:
+            facts["scope"] = source["scope"]
+        links[case] = facts
+    return dict(schema="fons.application-reuse/v1", commit=app["commit"], consumer="linux/application.json",
+                consumer_sha256=digest(folder/"linux/application.json"), race="diagnostics/linux-combined-race.json",
+                race_sha256=digest(path), cases=links)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--native", type=Path, required=True)
+    parser.add_argument("--joined", action="store_true", help="print A references from a full archive's linux folder")
     args = parser.parse_args()
     r = json.loads(args.report.read_bytes())
     review(r, r["commit"])
+    if args.joined:
+        require(args.report.resolve() == (args.native / "application.json").resolve() and
+                args.native.name == "linux", "use the archive's Linux application report")
+        native(r, args.native)
+        print(json.dumps(joined(r, args.native.parent), indent=2))
+        return
     print(json.dumps(dict(commit=r["commit"], reports=native(r, args.native),
                           consumer=digest(args.report), checked=sorted(r["cases"])), indent=2))
 

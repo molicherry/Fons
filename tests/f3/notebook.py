@@ -41,9 +41,10 @@ def default_program(root):
 
 def build_set(root, head, report):
     binaries = {}
+    cache = root / "modules"
     for app, sdk in ((1, 1), (1, 2), (2, 1), (2, 2)):
         key = str(app) + str(sdk)
-        project = Consumer(root / key, PREVIOUS if app == 1 else head, PREVIOUS if sdk == 1 else head)
+        project = Consumer(root / key, PREVIOUS if app == 1 else head, PREVIOUS if sdk == 1 else head, cache=cache)
         report["builds"][key] = project.record
         for profile in PROFILES if key == "22" else ("headless",):
             path, deps = project.build(profile)

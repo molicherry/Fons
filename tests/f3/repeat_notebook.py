@@ -20,8 +20,8 @@ PLAN = [PAIRS, *ORDERS, *reversed(ORDERS)]
 ARGS = ["-test.run=^TestIndependentLoad$", "-test.count=1", "-test.timeout=90s", "-test.v"]
 
 
-def prepare(directory, build, programs, key):
-    p = Consumer(directory, build["app"], build["sdk"]["commit"])
+def prepare(directory, build, programs, key, *, cache=None):
+    p = Consumer(directory, build["app"], build["sdk"]["commit"], cache=cache)
     binary = directory / "load.test"
     p.go("test", "-c", *FLAGS, "-o", binary, ".")
     require(p.locks() == build["locks"] and p.record["sdk"] == build["sdk"]
@@ -31,7 +31,7 @@ def prepare(directory, build, programs, key):
     return p, binary
 
 
-def exercise(program, key, index):
+def exercise(program, key, index, *, observe=None):
     p, binary = program
     with tempfile.TemporaryDirectory(dir=binary.parent, prefix="data-") as store:
         root = Path(store)
@@ -44,6 +44,8 @@ def exercise(program, key, index):
         row = dict(pair=key, iteration=index, started=started, ended=ended, verified=inspect_load(root),
                    source_sha256=digest(root / "load.json"), samples=json.loads((root / "load.json").read_bytes()))
         groups = summary(row["samples"])
+        if observe is not None:
+            observe(root, row)
         print(index, key, "worst p99 ms", *(round(max(x["p99_ms"] for x in g["rounds"]), 2)
                                             for g in groups.values()), flush=True)
         return row
@@ -77,8 +79,13 @@ def validate(report, app, checksum):
         require(info["sdk"] == build["sdk"] and info["locks"] == build["locks"]
                 and info["input_sha256"] == digest(ROOT / "examples/notebook/load_test.go")
                 and hexadecimal(info["test_sha256"]), "E02 executable")
+    check_runs(report, app)
+    require(report["comparisons"] == compare(report["runs"]), "E02 statistics")
+
+
+def check_runs(report, app):
     expected = {k: v for k, v in app["workload"]["final"].items() if k != "fixture_counts"}
-    order = [(n, key) for n, group in enumerate(PLAN) for key in group]
+    order = [(n, key) for n, group in enumerate(report["order"]) for key in group]
     end = report["started"]
     seen = set()
     for (n, key), r in zip(order, report["runs"], strict=True):
@@ -88,7 +95,6 @@ def validate(report, app, checksum):
         summary(r["samples"])
         end = r["ended"]
         seen.add(source)
-    require(report["comparisons"] == compare(report["runs"]), "E02 statistics")
 
 
 def main():
@@ -107,7 +113,9 @@ def main():
                   started=now(), order=PLAN, calibration=1, args=ARGS, programs={}, runs=[], verdict="incomplete")
     try:
         with tempfile.TemporaryDirectory(prefix="e02-paired-") as tmp:
-            programs = {k: prepare(Path(tmp)/k, app["builds"][k], report["programs"], k) for k in PAIRS}
+            cache = Path(tmp) / "modules"
+            programs = {k: prepare(Path(tmp)/k, app["builds"][k], report["programs"], k, cache=cache)
+                        for k in PAIRS}
             for n, seq in enumerate(PLAN):
                 for key in seq:
                     report["runs"].append(exercise(programs[key], key, n))
