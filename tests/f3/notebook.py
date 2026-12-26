@@ -15,7 +15,7 @@ import tempfile
 from notebook_build import APP, ROOT, Consumer, digest, git, require
 from notebook_client import Book, entry, state
 from notebook_checks import browser_trial, idle, isolation, upgrade, workload
-from review_notebook import PREVIOUS, BASELINE, cases, review
+from review_notebook import BASELINE, LATEST, cases, pairs, review
 
 TESTS = ("Hosts", "Ingress", "Batch", "Pressure")
 NAMES = ["TestIndependent" + s for s in TESTS]
@@ -40,19 +40,18 @@ def default_program(root):
 
 
 def build_set(root, head, report):
-    binaries = {}
+    binaries, projects = {}, {}
     cache = root / "modules"
-    for app, sdk in ((1, 1), (1, 2), (2, 1), (2, 2)):
-        key = str(app) + str(sdk)
-        project = Consumer(root / key, PREVIOUS if app == 1 else head, PREVIOUS if sdk == 1 else head, cache=cache)
+    for key, (app, sdk) in pairs(head).items():
+        project = projects[key] = Consumer(root / key, app, sdk, cache=cache)
         report["builds"][key] = project.record
-        for profile in PROFILES if key == "22" else ("headless",):
+        for profile in PROFILES if key == LATEST else ("headless",):
             path, deps = project.build(profile)
             binaries[key, profile] = path
             # Retain package names from go list, independent of indirect requirements.
             project.record["profiles"][profile]["packages"] = deps
-        if key == "21":
-            db = root / "incompatible" / "book.db"
+        if key in ("21", "31"):
+            db = root / ("incompatible-" + key) / "book.db"
             Book(path, db, create=True, refuse="UNSUPPORTED_VERSION")
             require(not list(db.parent.iterdir()), "incompatible SDK took ownership")
             project.record["startup"] = "UNSUPPORTED_VERSION"
@@ -66,7 +65,7 @@ def build_set(root, head, report):
             require(len(state(db)["receipts"]) == 1, "old application effect")
             project.record["startup"] = "reopened"
         require(project.locks() == project.record["locks"], "modified Go lock")
-    return project, binaries
+    return projects[LATEST], binaries
 
 
 def exercises(project, root):
@@ -96,17 +95,18 @@ def measure(root, report, browser):
         p.mkdir(mode=0o700)
         return p
 
-    print("Checking the four application and SDK pairs", flush=True)
+    print("Checking the six application and SDK pairs", flush=True)
     project, paths = build_set(root, report["commit"], report)
     report["default"] = default_program(root)
-    programs = {p: paths["22", p] for p in PROFILES}
+    programs = {p: paths[LATEST, p] for p in PROFILES}
     print("Checking separate module tests, load, receipts and retry", flush=True)
     work = area("tests")
     report["tests"] = exercises(project, work)
     report["workload"] = workload(work)
     report["samples"] = json.loads((work / "load.json").read_bytes())
     print("Checking interrupted upgrades, isolation and client handoff", flush=True)
-    report["upgrade"] = upgrade(area("upgrade"), paths["11", "headless"], programs["headless"])
+    report["upgrade"] = upgrade(area("upgrade"), paths["11", "headless"], paths["22", "headless"],
+                                programs["headless"])
     report["peers"] = isolation(area("peers"), programs["headless"])
     report["presentation"] = browser_trial(root / "react", programs["web"], browser)
     print("Measuring three quiet pairs", flush=True)
@@ -128,7 +128,7 @@ def main():
     require(not git("status", "--porcelain"), "clean checkout required")
     go = subprocess.check_output(["go", "version"], cwd=ROOT, text=True).strip()
     require(go == "go version go1.26.0 linux/amd64", "Go toolchain")
-    report = dict(schema="fons.independent/v1", commit=head, platform="linux/amd64", go=go, gomaxprocs=4,
+    report = dict(schema="fons.independent/v2", commit=head, platform="linux/amd64", go=go, gomaxprocs=4,
                   module=APP, builds={}, cases=cases(), started=now(), verdict="incomplete")
     try:
         with tempfile.TemporaryDirectory(prefix="independent-") as scratch:

@@ -255,7 +255,7 @@ Process interruption and file limits leave the physical failure matrix open. Ext
 
 ## Independent application and contended writes
 
-Use the same clean Linux amd64 checkout, a local Chromium executable in `FONS_F2_BROWSER`, the F2 artifacts and the output directory from the standard commands. The application also needs the two Go module histories at `4eb3179` and the measured revision and the locked third-party modules in the Go cache. Run the commands serially. Use the name of the whole Linux block device backing the disposable databases in place of `vda`. The observer reads counters only. No data is sent to the device by the observer.
+Use the same clean Linux amd64 checkout, a local Chromium executable in `FONS_F2_BROWSER`, the F2 artifacts and the output directory from the standard commands. Keep the histories at `4eb3179`, `fb0f0cd` and the measured revision, and cache the locked third-party Go modules. The six builds combine three independent application versions with two SDK exports. The driver checks that the measured SDK still exports the same bytes with the second version prefix. Run the commands serially. Use the name of the whole Linux block device backing the disposable databases in place of `vda`. The observer reads counters only. No data is sent to the device by the observer.
 
 ```bash
 npm run verify:f3:application -- --out "$out/application.json"

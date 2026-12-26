@@ -15,13 +15,15 @@ from notebook_build import APP, MODULE, PUBLIC, ROOT, archive_bytes, digest, git
 from notebook_checks import idle_facts, summary
 
 PREVIOUS = "4eb31799c42c0c9d3fee3567f5981db8b0cddfc5"
+SECOND = "fb0f0cd04a5cb40487ca2fe545e236ee9f498100"
+LATEST = "32"
 BASELINE = dict(bytes=8122633, packages=151,
                 sha256="dc90f4729e632f45e421aeaa328da3bb80480eb7797e3cec66daa2456014000f",
                 packages_sha256="286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b")
 FIELDS = {"E01": ["builds", "upgrade"], "E02": ["workload", "tests.pressure", "samples"],
           "E03": ["upgrade", "workload.final"], "E04": ["tests.race.TestIndependentIngress", "presentation"],
           "E05": ["peers", "tests.race.TestIndependentHosts"], "E06": ["presentation", "peers"],
-          "E07": ["default", "builds.22.profiles", "idle"], "E08": ["builds", "upgrade", "presentation"]}
+          "E07": ["default", "builds." + LATEST + ".profiles", "idle"], "E08": ["builds", "upgrade", "presentation"]}
 
 
 def cases():
@@ -46,7 +48,7 @@ def hexadecimal(value, n=64):
     return bool(re.fullmatch("[0-9a-f]{" + str(n) + "}", value))
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def export_identity(commit, version):
     """Reconstruct the export from Git and compute Go's h1 file-list checksums."""
     def h1(entries):
@@ -60,16 +62,26 @@ def export_identity(commit, version):
     return sha(raw), (MODULE + " " + version + " " + full, MODULE + " " + version + "/go.mod " + mod)
 
 
+def pairs(head):
+    # Keep both earlier application binaries reproducible. This owner-only
+    # revision uses the exact SDK that shipped with the second application.
+    apps = (PREVIOUS, SECOND, head)
+    return {f"{i}{j}": (app, sdk) for i, app in enumerate(apps, 1)
+            for j, sdk in enumerate((PREVIOUS, SECOND), 1)}
+
+
 def inspect_builds(builds, head):
-    require(set(builds) == {"11", "12", "21", "22"} and builds["12"]["startup"] == "reopened" and
-            builds["21"]["startup"] == "UNSUPPORTED_VERSION", "compatibility matrix")
-    versions = {"1": PREVIOUS, "2": head}
+    versions = pairs(head)
+    require(set(builds) == set(versions) and builds["12"]["startup"] == "reopened" and
+            all(builds[k]["startup"] == "UNSUPPORTED_VERSION" for k in ("21", "31")), "compatibility matrix")
     approved = json.loads((ROOT / "docs/third-party.json").read_bytes())["go"]["components"]
     for key, pair in builds.items():
-        app, sdk = (versions[i] for i in key)
+        app, sdk = versions[key]
         stamp = int(git("show", "-s", "--format=%ct", sdk))
         version = "v0.0.0-" + datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y%m%d%H%M%S") + "-" + sdk[:12]
         expected_zip, expected_sums = export_identity(sdk, version)
+        if key == LATEST:
+            require(export_identity(head, version) == (expected_zip, expected_sums), "SDK export drift")
         require(pair["app"] == app and pair["sdk"]["commit"] == sdk and pair["sdk"]["version"] == version and
                 pair["sdk"]["zip_sha256"] == expected_zip and pair["sdk"] == builds["1"+key[1]]["sdk"], "pair pins")
         raw = git("show", app + ":examples/notebook/go.sum")
@@ -80,7 +92,7 @@ def inspect_builds(builds, head):
         require(pair["source_lock"] == sha(raw) and tuple(sums) == expected_sums
                 and pair["locks"] == {"go.mod": sha(locked.encode()),
                                      "go.sum": sha(("\n".join(sums)+"\n").encode() + raw)}, "module locks")
-        require(set(pair["profiles"]) == ({"headless", "web"} if key == "22" else {"headless"}), "unexpected build")
+        require(set(pair["profiles"]) == ({"headless", "web"} if key == LATEST else {"headless"}), "unexpected build")
         for name, profile in pair["profiles"].items():
             packages = profile["packages"]
             linked = profile["linked"]
@@ -109,9 +121,9 @@ def inspect_builds(builds, head):
 
 def review(report, head):
     r = report
-    require(r["verdict"] == "passed" and r["schema"] == "fons.independent/v1" and r["platform"] == "linux/amd64"
+    require(r["verdict"] == "passed" and r["schema"] == "fons.independent/v2" and r["platform"] == "linux/amd64"
             and r["go"] == "go version go1.26.0 linux/amd64" and r["gomaxprocs"] == 4 and r["commit"] == head
-            and r["module"] == APP and hexadecimal(head, 40) and head != PREVIOUS and r["cases"] == cases()
+            and r["module"] == APP and hexadecimal(head, 40) and head not in (PREVIOUS, SECOND) and r["cases"] == cases()
             and r["started"] < r["ended"] and r["default"] == BASELINE, "independent inputs")
     inspect_builds(r["builds"], head)
     tests = r["tests"]
@@ -127,16 +139,29 @@ def review(report, head):
                                fixture_counts=dict(access=[1, 1], batch=[3, 2], left=[1, 1], right=[1, 1],
                                                    pressure=[33, 33])), "application load")
     change = r["upgrade"]
-    for field, key in (("before_pin", "11"), ("after_pin", "22")):
-        require(change[field] == "sha256:" + r["builds"][key]["profiles"]["headless"]["sha256"], "program pin")
-    require(change["rejected"] == {k: "UNSUPPORTED_VERSION" for k in ("pin", "schema", "window", "contract", "binding")}
-            and change["before_pin"] != change["after_pin"] and hexadecimal(change["preserved_copy_sha256"])
-            and change["index"] == "notebook_latest" and change["migrated_bytes"] == [6, 7]
-            and change["schema"] == [1, 2, 1] and change["records"] == [4, 4, 2, 4] and change["deleted"] == 2
-            and change["original_receipts"] == 4 and change["retained_receipts"] == 5
-            and change["retry_window_ms"] == 3600000 and all(change[k] is True for k in (
-                "catalog_unchanged", "resumed", "atomic_selection_cut", "rollback", "old_binary_refused",
-                "replay_after_trim")), "upgrade and rollback")
+    pins = {i: "sha256:" + r["builds"][key]["profiles"]["headless"]["sha256"]
+            for i, key in enumerate(("11", "22", LATEST), 1)}
+    require(len(set(pins.values())) == 3 and change["before_pin"] == pins[1] and change["after_pin"] == pins[3],
+            "program pin")
+    require(change["rejected"] == {k: "UNSUPPORTED_VERSION" for k in (
+                "pin", "schema", "window", "contract", "binding", "jump")}
+            and change["migrated_bytes"] == [6, 7] and change["deleted"] == 2 and change["original_receipts"] == 4
+            and change["retained_receipts"] == 5 and change["retry_window_ms"] == 3600000
+            and change["catalog_unchanged"] is True and change["replay_after_trim"] == 4, "upgrade and retention")
+    for rev, name, row in zip((2, 3), ("searchable", "compact"), change["upgrades"], strict=True):
+        journal = git("show", r["builds"][str(rev)+"2"]["app"] + ":examples/notebook/journal.go").decode()
+        script, = re.findall(r"const " + name + r" = `([^`]+)`", journal)
+        lookup = dict(index="primary" if rev == 3 else "notebook_latest",
+                      keys=["item", "revision"] + (["body"] if rev == 2 else []), sorted_in_index=True)
+        require(row == dict(revision=rev, program=pins[rev], migration=sha(script.encode()), lookup=lookup,
+                            receipts=4, atomic_selection_cut=True, resumed=True, old_binary_refused=True),
+                "upgrade and selection")
+    snapshots = set()
+    for rev, row in zip((2, 1), change["rollbacks"], strict=True):
+        snapshot = row["preserved_copy_sha256"]
+        require(row["revision"] == rev and row["program"] == pins[rev] and row["replayed"] == 4
+                and hexadecimal(snapshot) and snapshot not in snapshots, "rollback pin")
+        snapshots.add(snapshot)
     require(r["peers"] == dict(processes=2, separate_windows=True, credentials_rejected=3, independent_epochs=True,
                               confirmed_replay=True, interrupted_revisions=[1], peer_revisions=[1, 2]), "isolation")
     web = r["presentation"]

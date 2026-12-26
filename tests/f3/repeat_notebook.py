@@ -11,12 +11,22 @@ import tempfile
 from notebook import now
 from notebook_build import Consumer, FLAGS, ROOT, digest, git, require
 from notebook_checks import inspect_load, summary
-from review_notebook import hexadecimal, review, sha
+from review_notebook import LATEST, hexadecimal, review, sha
 from summarize_writes import quantile, spread
 
-PAIRS = ["11", "12", "22"]
-ORDERS = [list(seq) for seq in permutations(PAIRS)]
-PLAN = [PAIRS, *ORDERS, *reversed(ORDERS)]
+PAIRS = ["11", "12", "22", LATEST]
+
+
+def orders():
+    # All 24 permutations. In each block of four, each profile occupies
+    # every position once, even if storage slows down over the experiment.
+    for others in permutations(PAIRS[1:]):
+        base = [PAIRS[0], *others]
+        for i in range(len(base)):
+            yield base[i:] + base[:i]
+
+
+PLAN = [PAIRS, *orders()]
 ARGS = ["-test.run=^TestIndependentLoad$", "-test.count=1", "-test.timeout=90s", "-test.v"]
 
 
@@ -55,7 +65,7 @@ def compare(rows):
     programs = {}
     for key in PAIRS:
         measured = [r for r in rows if r["pair"] == key and r["iteration"]]
-        require(len(measured) == 12, "E02 measurements")
+        require(len(measured) == len(PLAN)-1, "E02 measurements")
         programs[key] = {}
         for mode in ("single", "batch", "mixed", "burst"):
             processes = [[q for q in r["samples"] if q["mode"] == mode] for r in measured]
@@ -70,7 +80,7 @@ def compare(rows):
 
 
 def validate(report, app, checksum):
-    require(report["schema"] == "fons.notebook-repeats/v1" and report["commit"] == app["commit"]
+    require(report["schema"] == "fons.notebook-repeats/v2" and report["commit"] == app["commit"]
             and report["verdict"] == "passed" and report["application_sha256"] == checksum
             and report["order"] == PLAN and report["calibration"] == 1 and report["args"] == ARGS
             and set(report["programs"]) == set(PAIRS), "E02 comparison inputs")
@@ -109,7 +119,7 @@ def main():
     require(not git("status", "--porcelain") and
             subprocess.check_output(["go", "version"], text=True).strip() == app["go"], "clean pinned build")
     review(app, head)
-    report = dict(schema="fons.notebook-repeats/v1", commit=head, application_sha256=digest(args.application),
+    report = dict(schema="fons.notebook-repeats/v2", commit=head, application_sha256=digest(args.application),
                   started=now(), order=PLAN, calibration=1, args=ARGS, programs={}, runs=[], verdict="incomplete")
     try:
         with tempfile.TemporaryDirectory(prefix="e02-paired-") as tmp:

@@ -829,6 +829,9 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
         cases = [
             (('cases','E01','reuse'), []),
             (('builds','21','startup'), 'reopened'),
+            (('builds','31','startup'), 'reopened'),
+            (('builds','32','app'), app.SECOND),
+            (('builds','32','profiles','web','linked'), {}),
             (('builds','12','sdk','commit'), app.PREVIOUS),
             (('builds','22','locks','go.sum'), '0'*64),
             (('builds','22','profiles','headless','linked'), {}),
@@ -836,8 +839,15 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             (('workload','final','rows'), 5903),
             (('tests','pressure','rejected'), 0),
             (('tests','race','TestIndependentIngress'), 0),
-            (('upgrade','atomic_selection_cut'), False),
-            (('upgrade','old_binary_refused'), False),
+            (('upgrade','rejected','jump'), 'reopened'),
+            (('upgrade','upgrades',0,'atomic_selection_cut'), False),
+            (('upgrade','upgrades',1,'old_binary_refused'), False),
+            (('upgrade','upgrades',1,'migration'), '0'*64),
+            (('upgrade','upgrades',1,'lookup','keys'), ['item', 'revision', 'body']),
+            (('upgrade','replay_after_trim'), 1),
+            (('upgrade','rollbacks',0,'program'), r['upgrade']['before_pin']),
+            (('upgrade','rollbacks',1,'preserved_copy_sha256'),
+             r['upgrade']['rollbacks'][0]['preserved_copy_sha256']),
             (('peers','confirmed_replay'), False),
             (('presentation','clients',1,'revoked_status'), 200),
             (('presentation','denied_peer_sessions'), 0),
@@ -846,11 +856,11 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             (('idle',3,'samples',5,'sockets'), 1),
             (('default','packages'), 152),
         ]
-        # Change both references to the same SDK. Comparing them with
+        # Change all references to the same SDK. Comparing them with
         # one another alone would miss the substituted export.
         for field in ('archive', 'module', 'go.mod'):
             builds = deepcopy(r['builds'])
-            for key in ('12', '22'):
+            for key in ('12', '22', '32'):
                 pair = builds[key]
                 if field == 'archive':
                     pair['sdk']['zip_sha256'] = '0'*64
@@ -881,9 +891,10 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             (('runs',1,'pair'), '21'),
             (('runs',2,'samples',3,'latencies_ns',190), 0),
             (('runs',3,'verified','receipts'), 1871),
-            (('comparisons','22','batch','rates','samples'), 35),
+            (('comparisons','32','batch','rates','samples'), 71),
         ])
         total += reject(trace, lambda doc: phases.validate(doc, r, repeats), [
+            (('pair',), '22'),
             (('builds','native','test_sha256'), '0'*64),
             (('builds','timed','sources','sdk/host/host.go','overlay'), '0'*64),
             (('runs',1,'phase_ns',0,0,4), 0),

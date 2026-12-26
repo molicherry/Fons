@@ -10,7 +10,7 @@ import tempfile
 
 from notebook_build import MODULE, ROOT, digest, git, require
 from repeat_notebook import ARGS, check_runs, exercise, now, prepare, quantile, validate as validate_repeats
-from review_notebook import hexadecimal, review, sha
+from review_notebook import LATEST, hexadecimal, review, sha
 
 PAIR = ["native", "timed"]
 PLAN = [PAIR] + [PAIR, PAIR[::-1]] * 6
@@ -136,11 +136,12 @@ def observe(root, row):
 
 def validate(report, app, repeats):
     native, timed = report["builds"]["native"], report["builds"]["timed"]
-    require(report["schema"] == "fons.notebook-phases/v1" and report["commit"] == app["commit"]
-            and report["verdict"] == "passed" and report["phase_order"] == EVENTS and report["args"] == ARGS
+    require(report["schema"] == "fons.notebook-phases/v2" and report["commit"] == app["commit"]
+            and report["verdict"] == "passed" and report["pair"] == LATEST
+            and report["phase_order"] == EVENTS and report["args"] == ARGS
             and report["order"] == PLAN and report["calibration"] == 1
             and report["application_sha256"] == repeats["application_sha256"]
-            and native == repeats["programs"]["22"] and timed["mode"] == "vendor"
+            and native == repeats["programs"][LATEST] and timed["mode"] == "vendor"
             and hexadecimal(timed["test_sha256"]) and timed["test_sha256"] != native["test_sha256"], "E02 arms")
     require(timed["sources"] == {k: dict(input=digest(ROOT/k), overlay=sha(instrument(k, (ROOT/k).read_text())))
                                  for k in PATCH}, "E02 markers")
@@ -167,9 +168,9 @@ def main():
             subprocess.check_output(["go", "version"], text=True).strip() == app["go"], "clean pinned build")
     review(app, head)
     validate_repeats(repeats, app, digest(args.application))
-    report = dict(schema="fons.notebook-phases/v1", commit=head, started=now(), args=ARGS, phase_order=EVENTS,
+    report = dict(schema="fons.notebook-phases/v2", commit=head, pair=LATEST, started=now(), args=ARGS, phase_order=EVENTS,
                   application_sha256=digest(args.application), order=PLAN, calibration=1, builds={}, runs=[],
-                  scope="E02 pair 22 only. The overlay records monotonic nanoseconds after ID allocation. "
+                  scope="E02 pair 32 only. The overlay records monotonic nanoseconds after ID allocation. "
                         "Zero markers denote reads. COMMIT includes driver and scheduling. peer_commit is "
                         "the part of the queue interval spent inside another writer's COMMIT. ns contains "
                         "p50, p99 and max. covered counts >=100 ms calls with at least half in that phase.",
@@ -177,8 +178,8 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix="e02-probe-") as tmp:
             root = Path(tmp)
-            p, native = prepare(root/"22", app["builds"]["22"], report["builds"], "native")
-            require(report["builds"]["native"] == repeats["programs"]["22"], "changed native program")
+            p, native = prepare(root/LATEST, app["builds"][LATEST], report["builds"], "native")
+            require(report["builds"]["native"] == repeats["programs"][LATEST], "changed native program")
             binaries = dict(native=native, timed=overlay(root, p, report["builds"]))
             for n, seq in enumerate(PLAN):
                 for key in seq:

@@ -255,7 +255,7 @@ Linux [有序投递基准](evidence/f3/amd64-20261224/diagnostics/event-drain.js
 
 ## 独立应用和并发写入
 
-沿用运行标准命令的干净 Linux amd64 检出、`FONS_F2_BROWSER` 指定的本机 Chromium、F2 制品和输出目录。需要能从 Git 读取 `4eb3179` 和实测版本上的两个 Go 模块，并在 Go 缓存中备好锁定的第三方依赖。依次执行以下命令。将 `vda` 换成临时数据库所在 Linux 整块设备名。观察器只读取计数，不写设备。
+沿用运行标准命令的干净 Linux amd64 检出、`FONS_F2_BROWSER` 指定的本机 Chromium、F2 制品和输出目录。保留 `4eb3179`、`fb0f0cd` 及实测修订的 Git 历史，并在 Go 缓存中备好锁定的第三方依赖。三版独立应用与两份 SDK 导出组成六个构建。驱动按第二版的版本前缀重新导出实测修订的 SDK，核对字节一致。依次执行以下命令。将 `vda` 换成临时数据库所在 Linux 整块设备名。观察器只读取计数，不写设备。
 
 ```bash
 npm run verify:f3:application -- --out "$out/application.json"

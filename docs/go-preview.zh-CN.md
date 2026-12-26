@@ -38,6 +38,8 @@ unset NOTEBOOK_EDITOR NOTEBOOK_READER
 
 停止旧进程。保留不可变的旧可执行文件和一致的已关闭数据库，包括可能仍存在的 WAL。原件保持离线。只操作独立副本。把 `Revision` 增加一，`UpgradeFrom` 由 `sha256:` 和旧程序摘要组成。保持模块、依赖、命令、投影和窗口声明不变，仅追加所有者迁移。中断可能留下新结构和旧选择。用同一候选程序和原摘要重开该副本。若选择已推进，重开时省略原摘要。切流前验证数据和回执。失败后放弃候选副本，重启完好的原程序和原库。离线副本不能恢复切流后产生的新写入。
 
+笔记应用[第一版](https://github.com/molicherry/Fons/tree/4eb31799c42c0c9d3fee3567f5981db8b0cddfc5/examples/notebook)保存记录，[第二版](https://github.com/molicherry/Fons/tree/fb0f0cd04a5cb40487ca2fe545e236ee9f498100/examples/notebook)增加字节数虚拟列及覆盖索引。第三版保留字节数并删除额外索引。`(item, revision)` 主键已支持查询指定条目的最新记录。释放的页面可复用，文件大小可能不变。按 1 → 2 → 3 顺序升级。每一步保留停机副本和对应程序，在新副本上用下一版程序传入 `-upgrade-from sha256:<旧程序摘要>`。
+
 ## 选择展示层
 
 当前协议为 `go/preview.2`，`host.Open` 仍接受 `go/preview.1` 客户端。应用使用可选的[回环处理器](../sdk/host/web.go)时加 `-tags=fons_web`。应用调用 `Open` 且不配置 Web 时不创建 Web 注册表、会话或监听。可执行文件摘要是选中版本的一部分，不同程序使用独立槽位。已启用 Web 的部署重启或回退时还需保留匹配的 `.web` 目录、运行时摘要、插件摘要和激活修订号。

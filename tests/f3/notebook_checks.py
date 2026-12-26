@@ -21,29 +21,53 @@ def apply_sql(db, stmt):
         cx.commit()
 
 
-def upgrade(root, old, current):
+def indexed_lookup(cx, rev):
+    # Follow the owner's bounded lookup on the actual upgraded database.
+    rows = cx.execute("SELECT name,origin FROM pragma_index_list('notebook_entries')").fetchall()
+    indexes = {origin: name for name, origin in rows}
+    require("pk" in indexes and len(indexes) == len(rows), "invalid owner indexes")
+    name = indexes["pk"] if rev == 3 else "notebook_latest"
+    require(set(indexes.values()) == {indexes["pk"], name}, "unexpected extra index")
+    columns = [row for row in cx.execute(
+        "SELECT name,desc FROM pragma_index_xinfo(?) WHERE key=1 ORDER BY seqno", (name,))]
+    expected = [("item", 0), ("revision", 0)] if rev == 3 else [("item", 0), ("revision", 1), ("body", 0)]
+    hint = "" if rev == 3 else " INDEXED BY notebook_latest"
+    plan = cx.execute("EXPLAIN QUERY PLAN SELECT body,revision FROM notebook_entries" + hint +
+                      " WHERE item=? ORDER BY revision DESC LIMIT 1", ("archive",)).fetchall()
+    require(columns == expected and len(plan) == 1 and "SEARCH" in plan[0][-1] and name in plan[0][-1],
+            "unexpected lookup or temporary sort")
+    return dict(index="primary" if rev == 3 else name, keys=[k for k, _ in columns], sorted_in_index=True)
+
+
+def upgrade(root, old, middle, current):
     source = root / "original" / "book.db"
-    data = entry("archive", "  origin  ")
-    old_pin = "sha256:" + digest(old)
-    new_pin = "sha256:" + digest(current)
+    versions = {1: old, 2: middle, 3: current}
+    pins = {v: "sha256:" + digest(program) for v, program in versions.items()}
     with Book(old, source, create=True) as b:
         require((b.info["revision"], b.info["sdk"]) == (1, "go/preview.1"), "previous pairing")
-        first = b.write(data)
-        b.write(entry("archive", "middle", 1))
-        last = b.write(entry("archive", "latest", 2))
-        b.write(entry("keep", "  note中  "))
+        commands = [(data, b.write(data)) for data in (
+            entry("archive", "  origin  "), entry("archive", "m"*1024, 1),
+            entry("archive", "latest", 2), entry("keep", "  note中  "))]
     before = state(source)
-    original_hash = digest(source)
     require(len(before["receipts"]) == 4 and len(before["records"]) == 4 and
-            all(row[1:] == (old_pin, 1) for row in before["releases"]), "baseline records")
-    require(first["value"] == record("archive", "ORIGIN", 1) and last["value"] == record("archive", "LATEST", 3),
-            "initial revision")
+            all(row[1:] == (pins[1], 1) for row in before["releases"]), "baseline records")
+    require([r["value"] for _, r in commands] == [
+        record("archive", "ORIGIN", 1), record("archive", "M"*1024, 2),
+        record("archive", "LATEST", 3), record("keep", "NOTE中", 1)], "initial revisions")
 
-    def copy(name):
+    def copy(name, original=source):
         db = root / name / "book.db"
         db.parent.mkdir(mode=0o700)
-        shutil.copyfile(source, db)
+        shutil.copyfile(original, db)
         return db
+
+    def replay(b):
+        for data, reply in commands:
+            op = reply["operation_id"]
+            require(b.send("result", PUT, target(data["record_id"]), op) == reply ==
+                    b.send("invoke", PUT, data, op), "same-operation replay")
+        require(b.query("archive") == commands[2][1]["value"] and
+                b.query("keep") == commands[3][1]["value"], "incorrect history or projection")
 
     blocked = {}
     for name, sql in {
@@ -52,75 +76,86 @@ def upgrade(root, old, current):
         "window": "DELETE FROM fons_idempotency_windows WHERE command_id='notes.trim'",
         "binding": "UPDATE extension_bindings SET provider_id='other' WHERE extension_id='notes.batch'",
         "pin": "",
+        "jump": "",
     }.items():
         db = copy(name)
         if sql:
             apply_sql(db, sql)
         with snapshot(db) as cx:
             original = cx.execute("SELECT count(*) FROM schema_migrations").fetchone()[0]
-        Book(current, db, upgrade=("sha256:"+"0"*64 if name == "pin" else old_pin), refuse="UNSUPPORTED_VERSION")
+        pin = "sha256:"+"0"*64 if name == "pin" else pins[1]
+        Book(current if name == "jump" else middle, db, upgrade=pin, refuse="UNSUPPORTED_VERSION")
         with snapshot(db) as cx:
             require(cx.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == original and
-                    cx.execute("SELECT DISTINCT release,revision FROM module_selections").fetchall() == [(old_pin, 1)]
+                    cx.execute("SELECT DISTINCT release,revision FROM module_selections").fetchall() == [(pins[1], 1)]
                     and cx.execute("SELECT count(*) FROM fons_command_receipts").fetchone()[0] == 4,
                     "incompatible pairing mutated " + name)
         blocked[name] = "UNSUPPORTED_VERSION"
 
-    candidate = copy("upgrade")
-    Book(current, candidate, refuse="UNSUPPORTED_VERSION")
-    apply_sql(candidate, """CREATE TRIGGER cut BEFORE UPDATE OF release ON module_selections
-        WHEN old.module_id='catalog' BEGIN SELECT RAISE(ABORT,'offline test'); END;""")
-    Book(current, candidate, upgrade=old_pin, refuse="INTERNAL")
-    partial = state(candidate)
-    require(all(before[k] == partial[k] for k in ("releases", "records", "windows", "receipts", "catalog"))
-            and len(partial["contracts"]) == len(before["contracts"]) + 1, "partial selection")
-    with snapshot(candidate) as cx:
-        require(cx.execute("SELECT DISTINCT revision FROM module_configs").fetchall() == [(1,)], "partial config")
-    apply_sql(candidate, "DROP TRIGGER cut")
-    Book(old, candidate, refuse="UNSUPPORTED_VERSION")
+    path, steps, copies = source, [], []
+    for rev in (2, 3):
+        previous, program = versions[rev-1], versions[rev]
+        prior = state(path)
+        copies.append((rev-1, path, digest(path), prior))
+        candidate = copy("upgrade-" + str(rev), path)
+        Book(program, candidate, refuse="UNSUPPORTED_VERSION")
+        apply_sql(candidate, """CREATE TRIGGER cut BEFORE UPDATE OF release ON module_selections
+            WHEN old.module_id='catalog' BEGIN SELECT RAISE(ABORT,'offline test'); END;""")
+        Book(program, candidate, upgrade=pins[rev-1], refuse="INTERNAL")
+        partial = state(candidate)
+        added = set(partial["contracts"]) - set(prior["contracts"])
+        require(all(prior[k] == partial[k] for k in ("releases", "records", "windows", "receipts", "catalog"))
+                and set(prior["contracts"]) < set(partial["contracts"]) and len(added) == 1, "partial selection")
+        owner, migration, checksum, status = added.pop()
+        require((owner, migration, status) == ("notes", f"{rev:04d}", "applied"), "owner ledger")
+        with snapshot(candidate) as cx:
+            require(cx.execute("SELECT DISTINCT revision FROM module_configs").fetchall() == [(rev-1,)], "partial config")
+        apply_sql(candidate, "DROP TRIGGER cut")
+        Book(previous, candidate, refuse="UNSUPPORTED_VERSION")
+        with Book(program, candidate, upgrade=pins[rev-1]) as b:
+            require((b.info["revision"], b.info["sdk"]) == (rev, "go/preview.2"), "upgrade target")
+            replay(b)
+        switched = state(candidate)
+        require(all(switched[k] == before[k] for k in ("records", "windows", "receipts", "catalog"))
+                and switched["contracts"] == partial["contracts"] and len(switched["releases"]) == 2
+                and all(row[1:] == (pins[rev], rev) for row in switched["releases"]), "upgrade consistency")
+        Book(previous, candidate, upgrade=pins[rev], refuse="UNSUPPORTED_VERSION")
+        Book(previous, candidate, refuse="UNSUPPORTED_VERSION")
+        with snapshot(candidate) as cx:
+            require(cx.execute("SELECT DISTINCT revision FROM module_configs").fetchall() == [(rev,)], "selection")
+            require(cx.execute("SELECT body_bytes FROM notebook_entries WHERE item='archive' "
+                               "ORDER BY revision").fetchall() == [(6,), (1024,), (6,)], "upgraded values")
+            lookup = indexed_lookup(cx, rev)
+        steps.append(dict(revision=rev, program=pins[rev], migration=checksum, lookup=lookup, receipts=4,
+                          atomic_selection_cut=True, resumed=True, old_binary_refused=True))
+        path = candidate
 
-    def replay(b):
-        op = first["operation_id"]
-        require(b.send("result", PUT, target("archive"), op) == first == b.send("invoke", PUT, data, op),
-                "same-operation replay")
-        require(b.query("archive") == last["value"] and b.query("keep") == record("keep", "NOTE中", 1),
-                "incorrect history or projection")
-
-    with Book(current, candidate, upgrade=old_pin) as b:
-        require((b.info["revision"], b.info["sdk"]) == (2, "go/preview.2"), "current pairing")
-        replay(b)
-    switched = state(candidate)
-    require(all(switched[k] == before[k] for k in ("records", "windows", "receipts", "catalog")) and
-            all(row[1:] == (new_pin, 2) for row in switched["releases"]), "upgrade consistency")
-    Book(old, candidate, upgrade=new_pin, refuse="UNSUPPORTED_VERSION")
-    Book(old, candidate, refuse="UNSUPPORTED_VERSION")
-    with Book(current, candidate) as b:
+    with Book(current, path) as b:
         replay(b)
         trimmed = b.write(dict(record_id="archive", keep=1), "notes.trim")
         require(trimmed["value"] == {"deleted": "2"}, "retention")
         replay(b)
-    after = state(candidate)
+    after = state(path)
     require(after["records"] == [("archive", 3, "LATEST"), ("keep", 1, "NOTE中")] and
             after["catalog"] == before["catalog"] and before["windows"] == after["windows"] and
             set(before["receipts"]) < set(after["receipts"]) and len(after["receipts"]) == 5, "trim scope")
-    with snapshot(candidate) as cx:
+    with snapshot(path) as cx:
         sizes = cx.execute("SELECT body_bytes FROM notebook_entries ORDER BY item").fetchall()
-        plan = cx.execute("EXPLAIN QUERY PLAN SELECT body,revision FROM notebook_entries INDEXED BY notebook_latest "
-                          "WHERE item=? ORDER BY revision DESC LIMIT 1", ("archive",)).fetchall()
-        require(sizes == [(6,), (7,)] and any("notebook_latest" in row[-1] for row in plan), "indexed migration")
-    require(digest(source) == original_hash, "rollback point modified")
-    restored = copy("rollback")
-    with Book(old, restored) as b:
-        replay(b)
-    rollback = state(restored)
-    require(all(before[k] == rollback[k] for k in set(before) - {"epoch"}) and
-            rollback["epoch"] != before["epoch"] and digest(source) == original_hash, "rollback pair")
-    return dict(rejected=blocked, before_pin=old_pin, after_pin=new_pin, preserved_copy_sha256=original_hash,
-                schema=[len([row for row in s["contracts"] if row[0] == "notes"]) for s in (before, partial, rollback)],
-                records=[len(s["records"]) for s in (before, switched, after, rollback)],
-                index="notebook_latest", migrated_bytes=[6, 7], deleted=2, original_receipts=4,
-                retained_receipts=5, replay_after_trim=True, retry_window_ms=3600000, catalog_unchanged=True,
-                atomic_selection_cut=True, resumed=True, old_binary_refused=True, rollback=True)
+        require(sizes == [(6,), (7,)], "indexed migration")
+
+    rollbacks = []
+    for rev, saved, original_hash, prior in reversed(copies):
+        restored = copy("rollback-" + str(rev), saved)
+        with Book(versions[rev], restored) as b:
+            require(b.info["revision"] == rev, "rollback application")
+            replay(b)
+        rollback = state(restored)
+        require(all(prior[k] == rollback[k] for k in set(prior) - {"epoch"}) and
+                rollback["epoch"] != prior["epoch"] and digest(saved) == original_hash, "rollback pair")
+        rollbacks.append(dict(revision=rev, program=pins[rev], preserved_copy_sha256=original_hash, replayed=4))
+    return dict(rejected=blocked, before_pin=pins[1], after_pin=pins[3], upgrades=steps, rollbacks=rollbacks,
+                migrated_bytes=[6, 7], deleted=2, original_receipts=4, retained_receipts=5,
+                replay_after_trim=len(commands), retry_window_ms=3600000, catalog_unchanged=True)
 
 
 def isolation(root, binary):

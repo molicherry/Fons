@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	appRevision = 2
+	appRevision = 3
 	requiredSDK = "go/preview.2"
 	put         = "example.transform.put"
 	get         = "example.workspace.get"
@@ -34,6 +34,10 @@ const journal = `CREATE TABLE notebook_entries(
 
 const searchable = `ALTER TABLE notebook_entries ADD COLUMN body_bytes INTEGER GENERATED ALWAYS AS (length(CAST(body AS BLOB))) VIRTUAL;
 CREATE INDEX notebook_latest ON notebook_entries(item,revision DESC,body)`
+
+// With one item fixed SQLite can walk the primary key backwards. The previous
+// migration duplicated 1 KiB bodies into overflow pages. Preserve its checksum.
+const compact = `DROP INDEX notebook_latest`
 
 type target struct {
 	ID string `json:"record_id"`
@@ -81,7 +85,7 @@ func input(data, resource any) (fons.Input, error) {
 
 func readEntry(r fons.Reader, id string) (record, error) {
 	v := record{ID: id}
-	err := r.Scan("SELECT body,revision FROM notebook_entries INDEXED BY notebook_latest WHERE item=? ORDER BY revision DESC LIMIT 1", []any{id}, &v.Text, &v.Revision)
+	err := r.Scan("SELECT body,revision FROM notebook_entries WHERE item=? ORDER BY revision DESC LIMIT 1", []any{id}, &v.Text, &v.Revision)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = nil
 	}
@@ -289,7 +293,7 @@ func retention() fons.Command {
 func modules() []fons.Module {
 	return []fons.Module{
 		{ID: "notes", Version: "1.0.0", Requires: []fons.Dependency{{ID: "catalog", Version: "1.0.0"}},
-			Migrations: []string{journal, searchable}, Commands: []fons.Command{single(), batchCommand(), retention()}},
+			Migrations: []string{journal, searchable, compact}, Commands: []fons.Command{single(), batchCommand(), retention()}},
 		{ID: "catalog", Version: "1.0.0", Migrations: []string{`CREATE TABLE catalog_labels(name TEXT PRIMARY KEY,caption TEXT NOT NULL);
 INSERT INTO catalog_labels VALUES('todo','Next')`}},
 	}
