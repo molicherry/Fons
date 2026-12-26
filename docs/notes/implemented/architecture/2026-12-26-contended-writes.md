@@ -111,3 +111,7 @@ Replaying the archived 100-process uninstrumented comparison through the new sum
 ## Keep the platform verifier callable
 
 In `6a9c11b` the Windows notebook observation called `smoke` shadowed the existing F2 validator of the same name in the outer review. The two isolated validations worked, but the combined review would read the local variable before its assignment. Rename only the local observation. The function now resolves the global F2 checker. The same 100 existing results and 12 summaries matched again, and all six altered comparisons were rejected. Keep the earlier run as preflight. Source inventories include the review program, so use a clean revision with this correction for both native platforms.
+
+## Track the shared verifier in Windows CI
+
+The full HTTP comparison loads the existing platform checker from `scripts/review-f3.py`. Treat changes to this input like changes to the client under `tests/f3`. Include its path in the workspace push filter. The processor workflow already covers `scripts/**`. Keep both push triggers on `feat/f2a-acceptance` and preserve manual dispatch, read-only permissions and job steps. Documentation alone outside the existing contracts path does not require a new native run.
