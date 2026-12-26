@@ -832,10 +832,10 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
               pressure['finished_at'] <= volumes['started'], 'Windows processor data volume')
         windows_parent = read(win/'f2a.json')
         probe['validate'](volumes, head, sha(win/'f2a.json'), windows_parent)
-        smoke = read(win/'f3.json')['application_smoke']
-        passed(smoke['assembly'], ['TestBeforeOpen', 'TestPartialStartAndDrain', 'TestSharedUncertainCommit',
-                                   'TestDrainRetainedProvider'])
-        passed(smoke['notebook'], list(r['tests']['race']))
+        app_smoke = read(win/'f3.json')['application_smoke']
+        passed(app_smoke['assembly'], ['TestBeforeOpen', 'TestPartialStartAndDrain', 'TestSharedUncertainCommit',
+                                       'TestDrainRetainedProvider'])
+        passed(app_smoke['notebook'], list(r['tests']['race']))
     if test_rejections:
         from copy import deepcopy
         cases = [
