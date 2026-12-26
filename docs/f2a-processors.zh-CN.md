@@ -150,6 +150,8 @@ run_fons_demo stop --timeout-ms 5000
 
 Windows amd64 可选构建使用本地 NTFS，私有目录仅允许当前账号及 SYSTEM 访问，显式刷盘后在同卷禁止覆盖地发布目录。[原生工作流](../.github/workflows/f2a-processors.yml)为反向测试准备临时普通账号与第二个卷，使用 Go 1.26.0、Python 3.12 和 Node 24 运行默认验证与 `npm run verify:f2a:windows -- --out PATH`。平台不符或缺少夹具时会阻断。[原生报告](evidence/f2a/amd64-20261223/windows.json)记录了实测范围。进程中断测试无法证明物理断电下的行为。
 
+Windows 处理器性能对照在启动前指定 `--runner-data`。F2a 和 F3 仅将计时 Host 的数据放在同一个独立的固定 NTFS 数据卷上。[配对诊断](../tests/f2a/volumes.py)在验收之外对两个卷复用两套负载。本机运行不加选项仍沿用原位置。参见[存储决策](notes/proposed/testing/2026-12-26-windows-writes.zh-CN.md)。
+
 ## 验证与边界
 
 运行 `npm run verify:f2a -- --go /path/to/go --out /tmp/fons-f2a-evidence`，输出目录须新建或为空，环境须支持 Go 竞态检测。脚本执行 vet 和竞态测试、对比两种构建的依赖，随后用实际进程、WASI 命令和 SQLite 验证行为。独立 Python 客户端按[原 F1 负载和预算](../tests/f1/budgets.json)对照内置、单 Wasm、三个 Wasm 串联，冷激活单独计时。[Linux 报告](evidence/f2a/amd64-20261223/linux.json)记录测试数量、源码和日志摘要、制品摘要、分位延迟、吞吐、峰值 RSS 及持久数据计数。默认构建另用 `npm run verify:f1` 验证。

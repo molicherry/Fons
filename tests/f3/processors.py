@@ -31,7 +31,7 @@ F1 = json.loads((ROOT / 'tests/f1/budgets.json').read_bytes())
 # can exceed the entire request. perf_counter uses QueryPerformanceCounter.
 CLOCK = time.perf_counter
 WINDOWS = sys.platform == 'win32'
-RUNNER_VOLUME = dict(filesystem='NTFS', system=False, runner=True)
+RUNNER_VOLUME = native.RUNNER_VOLUME
 PAYLOAD = 'a' * LOAD['payload_bytes']
 OVERSIZED = {'65536': 'example.input', '1048576': 'cli.input-size'}
 
@@ -578,6 +578,10 @@ def main():
           and parent['budget_runs'] >= 3 and digest(source/'sources.json') == parent['sources_sha256']
           and inputs == json.loads((source/'sources.json').read_bytes()) and not output('git','status','--porcelain'),
           'matching clean F2a candidate required')
+    volume = RUNNER_VOLUME if args.runner_data else None
+    check(parent.get('budget_data_volume') == volume and
+          all(r.get('data_volume') == volume for r in [parent['performance'], *parent['repeat_performance']]),
+          'F2a and A12 require the same processor data placement')
     check(BUDGET['schema'] == 'fons.processor-load/v1' and
           all(digest(ROOT/file) == expected for file,expected in BUDGET['locks'].items()) and
           set(OVERSIZED) == set(map(str, LOAD['rejected_bytes'])) and
@@ -599,11 +603,10 @@ def main():
             path = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='p3-'))).resolve()
             data = path
             if args.runner_data:
-                root = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
-                report['data_volume'] = native.winclient.volume_role(root)
-                check(not root.is_relative_to(ROOT) and report['data_volume'] == RUNNER_VOLUME,
-                      'separate NTFS runner directory outside checkout required')
-                data = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='p3-data-', dir=root)))
+                root = native.runner_directory()
+                data = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='p3-data-', dir=root))).resolve()
+                report['data_volume'] = native.winclient.volume_role(data)
+                check(data.parent == root and report['data_volume'] == volume, 'unexpected data location')
             bins = {}
             for key, flags in [('default', []), ('processors', ['-tags','fons_wasm'])]:
                 bins[key] = path / (key + ('.exe' if WINDOWS else ''))

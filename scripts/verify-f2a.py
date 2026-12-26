@@ -64,6 +64,8 @@ def default_metrics(log):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--windows', action='store_true', help='Require native Windows amd64 and the ACL/volume fixtures')
+    parser.add_argument('--runner-data', action='store_true',
+                        help='place timed Host data on the separate Windows runner NTFS volume')
     parser.add_argument('--go', default=os.environ.get('FONS_GO', 'go'))
     parser.add_argument('--out', type=Path, help='New or empty evidence directory outside source directories')
     parser.add_argument('--budget-runs', type=int, choices=range(1, 6), default=1,
@@ -71,6 +73,8 @@ def main():
     parser.add_argument('--previous', type=Path, help='Also run a trusted earlier tagged executable')
     parser.add_argument('--previous-pin', help='Expected sha256:<hex> of the earlier executable')
     args = parser.parse_args()
+    if args.runner_data and not args.windows:
+        parser.error('--runner-data requires --windows')
     if (args.previous is None) != (args.previous_pin is None):
         parser.error('--previous and --previous-pin must be supplied together')
     if args.previous is not None:
@@ -129,6 +133,9 @@ def main():
             report['verdict'] = 'blocked'
             parser.error(f'Native {target} amd64, Go 1.26.0 and platform fixtures required')
         report['os_release'] = platform.version()
+        data_parent = native.runner_directory() if args.runner_data else None
+        if args.runner_data:
+            report['budget_data_volume'] = native.RUNNER_VOLUME
         if not report['commit'] and (ROOT / '.git').exists() and shutil.which('git'):
             ref = subprocess.run(['git', 'rev-parse', '--verify', 'HEAD'], capture_output=True, text=True)
             if not ref.returncode:
@@ -191,6 +198,10 @@ def main():
                 native.check(args.previous_pin == recovery.pin(args.previous) and args.previous_pin != recovery.pin(tagged),
                              'Expected a pinned, distinct previous release')
             report['recovery'] = recovery.checks(default, tagged, args.previous)
+            def measure(program, result):
+                native.budget_checks(default, program, result, data_parent=data_parent)
+                native.check(result.get('data_volume') == report.get('budget_data_volume'), 'budget data volume')
+
             report['repeat_performance'] = []
             for index in range(args.budget_runs):
                 print(f'Current budget run {index + 1}/{args.budget_runs}', flush=True)
@@ -199,7 +210,7 @@ def main():
                     report['performance'] = result
                 else:
                     report['repeat_performance'].append(result)
-                native.budget_checks(default, tagged, result)
+                measure(tagged, result)
                 native.check(result['release_pins'] == report['performance']['release_pins'], 'guest changed')
                 native.check(all(r['passed'] for r in result['runs'].values()), 'budget failure')
             if args.previous is not None:
@@ -207,7 +218,7 @@ def main():
                 # release must pass on its own before running this comparison.
                 print('Measuring the earlier Host on the same runner', flush=True)
                 report['previous_performance'] = {}
-                native.budget_checks(default, args.previous, report['previous_performance'])
+                measure(args.previous, report['previous_performance'])
         native.check(source_index() == sources, 'source files changed during verification')
         report['verdict'] = 'passed'
     finally:

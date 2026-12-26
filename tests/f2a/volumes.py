@@ -1,4 +1,4 @@
-"""Diagnose Windows A12 write stalls on the same runner, outside acceptance timings."""
+"""Diagnose Windows F2a and A12 write stalls on the same runner, outside acceptance timings."""
 import argparse
 import json
 import os
@@ -83,11 +83,40 @@ def exercise(binary, directory, result):
     result['within_limits'] = all(row['passed'] for row in result['groups'])
 
 
-def validate(report, commit, parent_hash, program):
+def check_budget(trial, role, pins, *, diagnostic=False):
+    """Re-evaluate each original F2a row, including misses on either volume."""
+    workload, limits = (A12['F1'][key] for key in ('workload', 'thresholds'))
+    count = workload['measured_commands']
+    check(trial.get('data_volume') == role and trial['workload'] == workload and trial['thresholds'] == limits
+          and trial['release_pins'] == pins and trial['exported_pins_match'] is True
+          and set(trial['runs']) == set(A12['CHAIN']), 'F2a comparison inputs')
+    for kind, row in trial['runs'].items():
+        stamps, pipe = row['every_20_completions_ms'], row['named_pipe_ms']
+        check(row['providers'] == A12['CHAIN'][kind] and row['errors'] == 0
+              and row['records'] == row['receipts'] == count + workload['warmup_commands']
+              and 0 < row['p50_ms'] <= row['p95_ms'] <= row['p99_ms']
+              and row['max_rss_kib'] > 0 and row['measured_seconds'] > 0
+              and row['throughput_per_second'] == count / row['measured_seconds']
+              and row['passed'] is native.within_budget(row, limits) and (diagnostic or row['passed']),
+              'F2a effects or hidden budget violation')
+        check(len(stamps) == count // 20 and stamps == sorted(stamps) and stamps[0] > 0
+              and stamps[-1] <= 1000 * row['measured_seconds'] + .001
+              and set(pipe) == {'connect', 'write', 'response'}
+              and all(0 <= v['p95'] <= v['maximum'] for v in pipe.values()), 'F2a pipe measurements')
+
+
+def validate(report, commit, parent_hash, parent):
     """Check the separate probe without turning it into a second pass criterion for latency."""
-    check(report['schema'] == 'fons.windows-store-comparison/v1' and report['complete'] and
+    pins = parent['performance']['release_pins']
+    check(parent['commit'] == commit and parent['verdict'] == 'passed' and parent['system'] == 'win32'
+          and parent.get('budget_data_volume') == ROLES['other'] and
+          parent['budget_runs'] == 1 + len(parent['repeat_performance']) >= 3, 'F2a data volume')
+    for trial in [parent['performance'], *parent['repeat_performance']]:
+        check_budget(trial, ROLES['other'], pins)
+    check_budget(parent['previous_performance'], ROLES['other'], pins, diagnostic=True)
+    check(report['schema'] == 'fons.windows-store-comparison/v2' and report['complete'] and
           report['commit'] == commit and report['budget_sha256'] == digest(A12['SPEC']) and
-          report['f2a_sha256'] == parent_hash and report['program'] == program and
+          report['f2a_sha256'] == parent_hash and report['binaries'] == parent['binaries'] and
           report['volumes'] == ROLES and tuple(report['order']) == ORDER, 'volume comparison inputs')
     plan = A12['workload_plan']()
     expected = 1 + sum(n for _, _, n in plan)
@@ -102,6 +131,7 @@ def validate(report, commit, parent_hash, program):
               run['committed'] == run['reopened'] == A12['counts'](expected), 'volume effects')
         A12['check_rounds'](run['groups'], plan, diagnostic=True)
         check(run['within_limits'] is all(g['passed'] for g in run['groups']), 'hidden violation')
+        check_budget(run['f2a'], ROLES[arm], pins, diagnostic=True)
         for g in run['groups']:
             check(set(g['pipe_ms']) == {'connect', 'write', 'response'} and
                   all(A12['ordered_ms'](t) for t in g['pipe_ms'].values()), 'pipe telemetry')
@@ -123,26 +153,33 @@ def main():
           and json.loads((parent / 'sources.json').read_bytes()) == A12['F2A']['source_index'](),
           'native input mismatch')
     roots, labels = volumes()
-    report = dict(schema='fons.windows-store-comparison/v1', commit=revision, volumes=labels,
+    report = dict(schema='fons.windows-store-comparison/v2', commit=revision, volumes=labels,
                   f2a_sha256=digest(parent / 'run.json'), budget_sha256=digest(A12['SPEC']),
-                  program=ref['binaries']['default'], order=ORDER, started=A12['now'](),
+                  binaries=ref['binaries'], order=ORDER, started=A12['now'](),
                   runs=[], complete=False)
     try:
         with tempfile.TemporaryDirectory(prefix='probe-') as build:
-            binary = Path(build) / 'host.exe'
-            subprocess.run([shutil.which('go'), 'build', '-trimpath', '-buildvcs=false',
-                            '-ldflags=-s -w', '-o', binary, './cmd/fons'], cwd=ROOT, check=True, timeout=300)
-            check(digest(binary) == report['program']['sha256'], 'unexpected executable')
+            binaries = {}
+            for name, tags in [('default', []), ('processors', ['-tags', 'fons_wasm'])]:
+                binary = Path(build) / (name + '.exe')
+                subprocess.run([shutil.which('go'), 'build', *tags, '-trimpath', '-buildvcs=false',
+                                '-ldflags=-s -w', '-o', binary, './cmd/fons'], cwd=ROOT, check=True, timeout=300)
+                check(digest(binary) == ref['binaries'][name]['sha256'], 'unexpected executable')
+                binaries[name] = binary
             for n, arm in enumerate(ORDER):
                 result = dict(arm=arm, started=A12['now'](), groups=[])
                 report['runs'].append(result)
                 with tempfile.TemporaryDirectory(dir=roots[arm], prefix='volume-') as work:
-                    exercise(binary, Path(work), result)
+                    directory = Path(work).resolve()
+                    exercise(binaries['default'], directory, result)
+                    result['f2a'] = {}
+                    native.budget_checks(binaries['default'], binaries['processors'], result['f2a'],
+                                         data_parent=directory)
                 result['ended'] = A12['now']()
                 print(n + 1, arm, 'late groups', [r['name'] for r in result['groups'] if not r['passed']],
                       flush=True)
         report.update(complete=True, ended=A12['now']())
-        validate(report, revision, digest(parent / 'run.json'), ref['binaries']['default'])
+        validate(report, revision, digest(parent / 'run.json'), ref)
     except BaseException:
         report.update(complete=False, ended=A12['now']())
         raise

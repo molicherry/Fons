@@ -33,3 +33,15 @@ Select `RUNNER_TEMP` explicitly before Windows A12 processor measurements. Requi
 ## Trace the native submissions
 
 Store both Windows job references with the measured commit, run IDs and the names, sizes and GitHub digests of the three downloaded artifacts. Check each download before extracting the reports. Reconcile the two roles against the index and check the declared pass status on offline review. A run link and a digest are provenance information. They cannot independently authenticate an archive after the upstream artifacts expire.
+
+## Align processor budget storage
+
+At `451b109` the [Windows processor job](https://github.com/molicherry/Fons/actions/runs/51960018921) passed F1 and 434 tests with no skipped cases. Before F3, the first F2a set failed the 250 ms p95 budget in the single-provider profile. Its 200 measured calls had zero errors, p95 of 321.08 ms, p99 of 517.47 ms and 83.85 calls/s. The pipe connection, write and response p95 values were 0.162, 0.017 and 320.23 ms. All 210 records and receipts including warmups were present. Earlier runs of the same Host and guests under the original temporary-directory setting had single-provider p95 values of 42.71 to 219.13 ms. This job did not reach the volume probe. It cannot identify which operation stalled or prove the volume role used on that machine.
+
+F2a still placed its measured Host state in the process temporary directory even when the later F3 phase required a separate volume. Use the same explicit `--runner-data` choice for those Windows F2a budgets, including the historical comparison. Decide before running any workload. Verify the role for the parent, each fresh store set and the F3 run. Refuse a mixed or invalid volume. Leave build products, security and recovery fixtures, workspace tests and Linux settings in place. Never change the OS temp setting, machine, release, workload, flush policy or thresholds.
+
+Extend the separate two-volume experiment with the original [F2a budget function](../../../../tests/f2a/native.py) on each of the eight arms. Pin both binaries and all three provider releases. Reconcile timings, limits, effects and failed rows separately. Three independent qualified F2a sets must all pass before the A12 processor test. Keep the failure, disclose both storage profiles, and never substitute diagnostic observations for native passes. The qualification does not generalize to system volumes or production storage.
+
+## Check the budget reader
+
+The independent verifier recomputed the three current sets and historical comparison from `63a764f` and the failed set from `451b109`. It preserved all verdicts and rejected eight in-memory changes of placement, timing, effects or verdict. Both Linux command lines rejected `--runner-data`. These checks validate the reader only. Only a native Windows run can establish actual volume roles and new measurements.

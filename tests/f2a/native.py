@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from contextlib import contextmanager, closing
+from contextlib import contextmanager, closing, ExitStack
 
 if sys.platform == 'win32':
     import winclient
@@ -236,13 +236,28 @@ def measure(host, budget):
             metrics['named_pipe_ms'][name] = dict(p95=values[math.ceil(.95 * count) - 1], maximum=values[-1])
     metrics.update(max_rss_kib=peak, measured_seconds=seconds, throughput_per_second=count / seconds,
                    records=total, receipts=total, errors=0)
-    metrics['passed'] = (metrics['p95_ms'] <= limits['p95_ms'] and metrics['p99_ms'] <= limits['p99_ms']
-                         and count / seconds >= limits['throughput_per_second']
-                         and peak <= limits['max_rss_kib'] and limits['errors'] == 0)
+    metrics['passed'] = within_budget(metrics, limits)
     return metrics
 
 
-def budget_checks(base_binary, tagged_binary, results=None):
+def within_budget(metrics, limits):
+    return (metrics['p95_ms'] <= limits['p95_ms'] and metrics['p99_ms'] <= limits['p99_ms']
+            and metrics['throughput_per_second'] >= limits['throughput_per_second']
+            and metrics['max_rss_kib'] <= limits['max_rss_kib'] and metrics['errors'] == limits['errors'] == 0)
+
+
+RUNNER_VOLUME = dict(filesystem='NTFS', system=False, runner=True)
+
+
+def runner_directory():
+    check(sys.platform == 'win32', 'Windows runner required')
+    root = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+    check(not root.is_relative_to(ROOT) and winclient.volume_role(root) == RUNNER_VOLUME,
+          'separate NTFS runner directory outside checkout required')
+    return root
+
+
+def budget_checks(base_binary, tagged_binary, results=None, *, data_parent=None):
     config = json.loads((ROOT / 'tests/f2a/budgets.json').read_bytes())
     raw = (ROOT / config['base_budget']).read_bytes()
     check(hashlib.sha256(raw).hexdigest() == config['base_budget_sha256'], 'F1 budget changed')
@@ -250,8 +265,14 @@ def budget_checks(base_binary, tagged_binary, results=None):
     if results is None:
         results = {}
     results.update(workload=budget['workload'], thresholds=budget['thresholds'], runs={})
-    with tempfile.TemporaryDirectory(prefix='f2a-') as directory:
-        path = Path(directory).resolve()
+    with ExitStack() as stack:
+        path = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='f2a-'))).resolve()
+        stores = path
+        if data_parent is not None:
+            check(sys.platform == 'win32', 'Windows measurement directory required')
+            stores = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='data-', dir=data_parent))).resolve()
+            results['data_volume'] = winclient.volume_role(stores)
+            check(stores.parent == data_parent and not stores.is_relative_to(ROOT), 'unexpected data location')
         artifacts = {name: build(path / name, name.split('.')[-1], name)
                      for name in sorted(set(sum(config['chains'].values(), []))) if name != 'builtin.ascii'}
         results['release_pins'] = {k: v['release'] for k, v in artifacts.items()}
@@ -259,7 +280,7 @@ def budget_checks(base_binary, tagged_binary, results=None):
         results['exported_pins_match'] = True
         for kind, ids in config['chains'].items():
             optional = kind != 'builtin'
-            root = path / kind
+            root = stores / kind
             root.mkdir()
             app = Host(root, tagged_binary if optional else base_binary)
             with app.running(*(['--processors'] if optional else [])):

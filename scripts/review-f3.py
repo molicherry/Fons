@@ -818,7 +818,8 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
         volumes = read(win/'volumes.json')
         check(pressure.get('data_volume') == LOAD['RUNNER_VOLUME'] and
               pressure['finished_at'] <= volumes['started'], 'Windows processor data volume')
-        probe['validate'](volumes, head, sha(win/'f2a.json'), pressure['binaries']['default'])
+        windows_parent = read(win/'f2a.json')
+        probe['validate'](volumes, head, sha(win/'f2a.json'), windows_parent)
         smoke = read(win/'f3.json')['application_smoke']
         passed(smoke['assembly'], ['TestBeforeOpen', 'TestPartialStartAndDrain', 'TestSharedUncertainCommit',
                                    'TestDrainRetainedProvider'])
@@ -895,8 +896,11 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
                 (('runs',0,'artifacts',0,'digest'), ''),
             ])
             total += reject(volumes, lambda doc: probe['validate'](
-                doc, head, sha(win/'f2a.json'), pressure['binaries']['default']), [
+                doc, head, sha(win/'f2a.json'), windows_parent), [
                 (('volumes','other','system'), True),
+                (('runs',0,'f2a','data_volume','runner'), True),
+                (('runs',1,'f2a','runs','single','passed'), not volumes['runs'][1]['f2a']['runs']['single']['passed']),
+                (('runs',2,'f2a','runs','pipeline','receipts'), 0),
                 (('runs',1,'reopened','receipts'), 2016),
                 (('runs',3,'write_and_sync_ns'), [1]),
                 (('runs',5,'groups',0,'passed'), not volumes['runs'][5]['groups'][0]['passed']),
