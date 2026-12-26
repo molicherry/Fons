@@ -30,6 +30,8 @@ The pure Web gate runs 23 tests including subtests. Ten Linux race runs passed. 
 
 Two Web-only child processes exit without cleanup at the trusted before-commit and after-commit checkpoints. The first restart finds revision 1 with no second receipt, the second finds revision 2 with its receipt. Both obtain a fresh epoch, retry the same ID twice and end with exactly revision 2. Cancelled initialization permits a clean retry. Two CLI restarts at the maximum ownership term changed from a panic to one redacted error each, with unchanged ownership and configuration.
 
+In the [Linux `6d5ddb2` comparison](../../../f3-web-writes.md#web-client) the 36 pairs improved sustained throughput by a median 18.31%. Pooled p99 fell from 61.35 to 53.01 ms. The batch rate CV rose from 12.43% to 13.26%. The default and processor executables remained byte-identical. Keep 4 connections and the existing 8-statement bound. The [extra reader and ownership preparation](../../../f3-web-writes.md#web-reader) reduced CPU time without meeting the burst and variability criteria. Windows native checks remain pending.
+
 ## Consequences
 
 The example needs no new dependencies, schema, operational setting or service. The Web-only process uses two SQL pools with at most four open connections in total. The second pool adds one standard Go connection-opener goroutine. At most eight statements remain prepared. An overflow reader may still cause recompilation. Synchronization waits and scheduling can still affect a whole group. Keep the original durability and resource limits and retain contrary observations. The default and processor builds do not include the connector. Data-enabled workspaces keep their existing runtime path.

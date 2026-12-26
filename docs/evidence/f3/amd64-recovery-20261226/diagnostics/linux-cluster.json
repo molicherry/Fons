@@ -1,0 +1,244 @@
+{
+  "schema": "fons.postgres-restart/v2",
+  "commit": "6d5ddb279fd776552bafc847d93b51d80feea149",
+  "command": [
+    "go",
+    "test",
+    "-race",
+    "-json",
+    "-count=2",
+    "-timeout=4m",
+    "-tags",
+    "fons_data,fons_web,fons_recovery,fons_media",
+    "-run",
+    "^TestRecoveryPostgresCrash$",
+    "./internal/workspace"
+  ],
+  "postgres": "postgres (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)",
+  "redis": "Redis server v=8.0.2 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=b843bbd074c0e1da",
+  "binaries": {
+    "host": "33c0ae9b466aaa3097b911df6b0579b649a74703dab86448d1c5e03fd5c05d99",
+    "postgres": "d017c9d01498f3dcb99a9d8c277cdd727764237ccaf2e1cdb5ee7dca51a2c67f",
+    "initdb": "4d3244364a5767e9dfea44907c9ffa796d522688721804b39522a7fcdc177bc8",
+    "redis": "b747f74364ce61350ce4d2cd0e38ca2eacbfa7fe6f3a2560483ab6403a2e8573"
+  },
+  "started_at": "2026-12-26T05:55:48.877880622Z",
+  "finished_at": "2026-12-26T05:57:54.432104523Z",
+  "log_sha256": "af174af1b438b41111cd05e4e702f3bb89d00152bd90b4f167f3608e94e043e4",
+  "observations": [
+    {
+      "time": "2026-12-26T05:55:50.815068512Z",
+      "test": "TestRecoveryPostgresCrash",
+      "result": "phase=before-manifest primary=true extra=true published=false lost=false"
+    },
+    {
+      "time": "2026-12-26T05:55:51.176754608Z",
+      "test": "TestRecoveryPostgresCrash",
+      "result": "phase=manifest-published primary=true extra=true published=true lost=true"
+    },
+    {
+      "time": "2026-12-26T05:55:52.178179799Z",
+      "test": "TestRecoveryPostgresCrash/stage/extra",
+      "result": "phase=stage/extra primary=false extra=false published=false lost=false"
+    },
+    {
+      "time": "2026-12-26T05:55:53.35837614Z",
+      "test": "TestRecoveryPostgresCrash/commit/extra",
+      "result": "phase=commit/extra primary=false extra=true published=false lost=false"
+    },
+    {
+      "time": "2026-12-26T05:55:55.063528927Z",
+      "test": "TestRecoveryPostgresCrash/commit/primary",
+      "result": "phase=commit/primary primary=true extra=true published=true lost=false"
+    },
+    {
+      "time": "2026-12-26T05:55:56.779025834Z",
+      "test": "TestRecoveryPostgresCrash/facts",
+      "result": "phase=facts primary=true extra=true published=true lost=false"
+    },
+    {
+      "time": "2026-12-26T05:55:58.182640844Z",
+      "test": "TestRecoveryPostgresCrash/before-bootstrap",
+      "result": "phase=before-bootstrap primary=true extra=true published=false lost=false"
+    },
+    {
+      "time": "2026-12-26T05:55:59.971065832Z",
+      "test": "TestRecoveryPostgresCrash/bootstrap-published",
+      "result": "phase=bootstrap-published primary=true extra=true published=true lost=true"
+    },
+    {
+      "time": "2026-12-26T05:56:05.347112634Z",
+      "test": "TestRecoveryPostgresCrash/link/extra/request",
+      "result": "link=extra direction=request code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=false extra=false facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:56:10.771689816Z",
+      "test": "TestRecoveryPostgresCrash/link/extra/reply",
+      "result": "link=extra direction=reply code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=false extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:56:16.331584424Z",
+      "test": "TestRecoveryPostgresCrash/link/extra/late",
+      "result": "link=extra direction=late code=COMMIT_UNKNOWN retry=reconcile pending_checked=true primary=false extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:56:21.609963347Z",
+      "test": "TestRecoveryPostgresCrash/link/primary/request",
+      "result": "link=primary direction=request code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=false extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:56:26.815320651Z",
+      "test": "TestRecoveryPostgresCrash/link/primary/reply",
+      "result": "link=primary direction=reply code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=true extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:56:32.120287527Z",
+      "test": "TestRecoveryPostgresCrash/link/primary/late",
+      "result": "link=primary direction=late code=COMMIT_UNKNOWN retry=reconcile pending_checked=true primary=true extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:56:37.319822508Z",
+      "test": "TestRecoveryPostgresCrash/link/facts/request",
+      "result": "link=facts direction=request code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=true extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:56:42.624979968Z",
+      "test": "TestRecoveryPostgresCrash/link/facts/reply",
+      "result": "link=facts direction=reply code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=true extra=true facts=true restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:56:47.859444451Z",
+      "test": "TestRecoveryPostgresCrash/link/facts/late",
+      "result": "link=facts direction=late code=COMMIT_UNKNOWN retry=reconcile pending_checked=true primary=true extra=true facts=true restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:56:48.485852575Z",
+      "test": "TestRecoveryPostgresCrash",
+      "result": "restarts=8 verified_source=true fresh_restore=true"
+    },
+    {
+      "time": "2026-12-26T05:56:53.192913382Z",
+      "test": "TestRecoveryPostgresCrash",
+      "result": "phase=before-manifest primary=true extra=true published=false lost=false"
+    },
+    {
+      "time": "2026-12-26T05:56:53.539278682Z",
+      "test": "TestRecoveryPostgresCrash",
+      "result": "phase=manifest-published primary=true extra=true published=true lost=true"
+    },
+    {
+      "time": "2026-12-26T05:56:54.51898963Z",
+      "test": "TestRecoveryPostgresCrash/stage/extra",
+      "result": "phase=stage/extra primary=false extra=false published=false lost=false"
+    },
+    {
+      "time": "2026-12-26T05:56:55.645277261Z",
+      "test": "TestRecoveryPostgresCrash/commit/extra",
+      "result": "phase=commit/extra primary=false extra=true published=false lost=false"
+    },
+    {
+      "time": "2026-12-26T05:56:57.432846887Z",
+      "test": "TestRecoveryPostgresCrash/commit/primary",
+      "result": "phase=commit/primary primary=true extra=true published=true lost=false"
+    },
+    {
+      "time": "2026-12-26T05:56:59.089487784Z",
+      "test": "TestRecoveryPostgresCrash/facts",
+      "result": "phase=facts primary=true extra=true published=true lost=false"
+    },
+    {
+      "time": "2026-12-26T05:57:00.458779911Z",
+      "test": "TestRecoveryPostgresCrash/before-bootstrap",
+      "result": "phase=before-bootstrap primary=true extra=true published=false lost=false"
+    },
+    {
+      "time": "2026-12-26T05:57:02.189554916Z",
+      "test": "TestRecoveryPostgresCrash/bootstrap-published",
+      "result": "phase=bootstrap-published primary=true extra=true published=true lost=true"
+    },
+    {
+      "time": "2026-12-26T05:57:07.560185979Z",
+      "test": "TestRecoveryPostgresCrash/link/extra/request",
+      "result": "link=extra direction=request code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=false extra=false facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:57:12.815944234Z",
+      "test": "TestRecoveryPostgresCrash/link/extra/reply",
+      "result": "link=extra direction=reply code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=false extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:57:18.122840348Z",
+      "test": "TestRecoveryPostgresCrash/link/extra/late",
+      "result": "link=extra direction=late code=COMMIT_UNKNOWN retry=reconcile pending_checked=true primary=false extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:57:23.412018616Z",
+      "test": "TestRecoveryPostgresCrash/link/primary/request",
+      "result": "link=primary direction=request code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=false extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:57:28.727909833Z",
+      "test": "TestRecoveryPostgresCrash/link/primary/reply",
+      "result": "link=primary direction=reply code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=true extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:57:34.10775744Z",
+      "test": "TestRecoveryPostgresCrash/link/primary/late",
+      "result": "link=primary direction=late code=COMMIT_UNKNOWN retry=reconcile pending_checked=true primary=true extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:57:39.359394612Z",
+      "test": "TestRecoveryPostgresCrash/link/facts/request",
+      "result": "link=facts direction=request code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=true extra=true facts=false restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:57:44.742261913Z",
+      "test": "TestRecoveryPostgresCrash/link/facts/reply",
+      "result": "link=facts direction=reply code=COMMIT_UNKNOWN retry=reconcile pending_checked=false primary=true extra=true facts=true restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:57:50.014715759Z",
+      "test": "TestRecoveryPostgresCrash/link/facts/late",
+      "result": "link=facts direction=late code=COMMIT_UNKNOWN retry=reconcile pending_checked=true primary=true extra=true facts=true restart=true published=false"
+    },
+    {
+      "time": "2026-12-26T05:57:50.69095126Z",
+      "test": "TestRecoveryPostgresCrash",
+      "result": "restarts=8 verified_source=true fresh_restore=true"
+    }
+  ],
+  "passed": [
+    "TestRecoveryPostgresCrash/stage/extra",
+    "TestRecoveryPostgresCrash/commit/extra",
+    "TestRecoveryPostgresCrash/commit/primary",
+    "TestRecoveryPostgresCrash/facts",
+    "TestRecoveryPostgresCrash/before-bootstrap",
+    "TestRecoveryPostgresCrash/bootstrap-published",
+    "TestRecoveryPostgresCrash/link/extra/request",
+    "TestRecoveryPostgresCrash/link/extra/reply",
+    "TestRecoveryPostgresCrash/link/extra/late",
+    "TestRecoveryPostgresCrash/link/primary/request",
+    "TestRecoveryPostgresCrash/link/primary/reply",
+    "TestRecoveryPostgresCrash/link/primary/late",
+    "TestRecoveryPostgresCrash/link/facts/request",
+    "TestRecoveryPostgresCrash/link/facts/reply",
+    "TestRecoveryPostgresCrash/link/facts/late",
+    "TestRecoveryPostgresCrash",
+    "TestRecoveryPostgresCrash/stage/extra",
+    "TestRecoveryPostgresCrash/commit/extra",
+    "TestRecoveryPostgresCrash/commit/primary",
+    "TestRecoveryPostgresCrash/facts",
+    "TestRecoveryPostgresCrash/before-bootstrap",
+    "TestRecoveryPostgresCrash/bootstrap-published",
+    "TestRecoveryPostgresCrash/link/extra/request",
+    "TestRecoveryPostgresCrash/link/extra/reply",
+    "TestRecoveryPostgresCrash/link/extra/late",
+    "TestRecoveryPostgresCrash/link/primary/request",
+    "TestRecoveryPostgresCrash/link/primary/reply",
+    "TestRecoveryPostgresCrash/link/primary/late",
+    "TestRecoveryPostgresCrash/link/facts/request",
+    "TestRecoveryPostgresCrash/link/facts/reply",
+    "TestRecoveryPostgresCrash/link/facts/late",
+    "TestRecoveryPostgresCrash"
+  ]
+}

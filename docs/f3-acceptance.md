@@ -2,7 +2,7 @@
 
 English | [简体中文](f3-acceptance.zh-CN.md)
 
-The [2026-12-25 results](f3-stability.md#results) cover `86c8014` on Linux amd64 and [paired latency measurements](f3-latency.md). Its Windows jobs did not start. The dual-platform results below apply to the earlier build. Use each evidence set’s own source revision for review.
+The [2026-12-26 Linux amd64 results](f3-stability.md#integrated) cover `6d5ddb2`, including [sustained Web writes](f3-web-writes.md), interrupted client recovery and [the external application proposal](f3-stability.md#external-evidence). See the [2026-12-25 results](f3-stability.md#results) for `86c8014`. The Windows jobs did not start for either revision. Dual-platform results below apply to an earlier build. Review each set on its own source revision.
 
 [The measured results](#results) cover the default Host, processors and workspaces on Linux and Windows Server 2022 amd64. The Linux results include 30 minutes of activity followed by 30 minutes of idle time for the pipeline and each workspace configuration. Earlier deadline misses and instrumented repeats are listed separately below.
 
@@ -61,6 +61,8 @@ The `cycle_us` array has one row per two-second cycle, starting with `tick.1`. E
 The [processor test](../tests/f3/processors.py) uses an independent one-frame client and the [processor budget](../tests/f3/processors.json). It seeds 10,000 records offline per profile, issues synchronized waves of 1 KiB writes and checks 64 KiB and 1 MiB rejections. At 32 clients, count only successful first attempts toward throughput. Explicit overload is timed separately. Check that rejected operation IDs and records are absent, retry once with the original intent, and compare final effects after restart. Every 15 seconds the three-stage lifecycle disables a provider, verifies a blocked call, activates a new generation and writes 64 records at concurrency 8. The samples cover the Host and its private directory. Review activation, shutdown and idle trends separately.
 
 Each verification pass reads both SQLite tables in one read transaction. It checks all seeds and matches each expected operation to one record and one receipt, including application, command, scope, target and returned value. The same check runs before and after replay and restart. Eight in-memory controls include two records referring to one receipt with another receipt orphaned. Host CPU deltas bracket the initial requests of each group. Reply offsets use the slowest synchronized wave and exclude retries. The counter interval includes worker setup and teardown.
+
+<a id="sustained-web"></a>
 
 ### Check sustained Web writes
 

@@ -55,3 +55,5 @@ E05 应记录应用声明支持独立进程、进程内多个 Host，还是两�
 [12 进程复测](../../../evidence/f3/amd64-recovery-20261226/diagnostics/adapter-logging.json)中每个无关客户端的操作恰好尝试连接 1 次，日志回调数与首轮一致，操作仍返回预期错误。此项在单独插桩进程中模拟连接失败，证明 `c75ee01` 有共享的驱动状态。双进程结果不受影响。
 
 修正后由专用程序做进程级选择，适配器在每次拨号失败进入日志前脱敏。[回归测试](../../../../internal/storage/redis/client_linux_test.go)在失败、成功打开及关闭真实缓存连接后，分别核对原应用的日志器。这只能证明具体的日志交互。更广泛的 E05 结论仍需独立应用证据。
+
+[`6d5ddb2` 复测](../../../evidence/f3/amd64-recovery-20261226/diagnostics/external-repeat.json)确认导入边界未变。[证据表](../../../f3-stability.zh-CN.md#external-evidence)逐项引用既有驱动并列出尚缺的独立应用观测。[空闲对照](../../../f3-stability.zh-CN.md#idle-features)发现，编译进程序的处理器即使没有激活，常驻内存也有差异。E07 应区分构建选项与运行时激活。E 系列尚无整体通过结论。

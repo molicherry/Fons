@@ -10,10 +10,21 @@ Keep writers and external dispatch stopped. A missing response or a nonzero exit
 
 | Incident | First check | When to stop |
 | --- | --- | --- |
+| Command reply lost during restart | [Look up every original operation](#interrupted-http) under current authorization. | Stop if authority, window, identity or result is uncertain. |
 | Backup output lost | [Verify](#verify) with the pin from independent storage. | If the pin is missing or verification fails, quarantine the set and take a fresh backup of the stopped source. |
 | Restore or purge output lost | Before first use, run [`check-restore`](#check) with the original targets and operation ID. | If publication cannot be verified, keep all targets isolated. [Restore](#restore) again only to fresh ones. |
 | Session lost or commit uncertain | [Check each service](#storage), including additional databases and Redis facts. A primary error can follow another service’s successful commit. | Do not resume a partial restore or edit publication files. Reconcile external effects against the original dispatch keys. |
 | Rollback requested | [Determine whether real writes reached the copy](#rollback). | If that is possible, reconcile both sides before choosing a cut. Never open both writer sets. |
+
+<a id="interrupted-http"></a>
+
+### Missing command results after a Host restart
+
+For a restart on the same deployment, keep the original request and operation ID for each uncertain write. A closed connection or a count of successful HTTP responses cannot tell you which writes committed. Verify the deployment and storage identities, the new Host epoch and readiness of the authoritative source. Wait for the previous writer to be fenced and for outstanding commits to resolve. Follow the [fact service takeover procedure](f2-workspace.md) separately if enabled.
+
+With fresh authorization, use [the Web API](web-v1.md) to query `GET /api/fons/v1/commands/example.transform.put/operations/{operation_id}`. Check the returned ID against your request. On success, check the result and revision and close that pending request. For several interrupted writes, inventory all IDs before resubmitting any of them. The browser can clear local drafts on a change of identity.
+
+An authenticated `404 NOT_FOUND` for that ID only permits resubmission after confirming absence in the same authoritative store and checking that the original window, binding and authorization still apply. Reuse the exact ID and payload. A generic 404, expired window, changed binding, permission failure, uncertain commit or different restore branch needs separate review. Never create a new ID just to clear an uncertain result. See the [interruption exercise](../tests/f2/http_restart_linux_test.go) for the independent SQL checks used in the test environment.
 
 ## Prepare the maintenance window
 

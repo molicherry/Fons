@@ -2,6 +2,8 @@
 
 English | [简体中文](f3-latency.zh-CN.md)
 
+For `6d5ddb2` see [the latest recovery results](f3-stability.md#integrated), [sustained Web writes](f3-web-writes.md), [the current workload comparisons](#new-http), [processor repetitions](#processor-new) and [default client timing](#client-history).
+
 Start with the [native results and recovery checks](f3-stability.md#results). The comparisons here use the [same locked inputs](f3-stability.md) on a shared machine. Interleaving process order limits long-term drift. A slow request can still overlap other work on the host. The [evidence index](evidence/f3/amd64-stability-20261225/index.json) keeps earlier and failed trials separate. It covers Linux amd64. Windows native results remain pending for `86c8014`. The earlier native run used `b9aefc4`. The HTTP overlay starts from `3c13bcc`, which changed documentation and evidence only. These two revisions have the same application and test sources.
 
 - [HTTP throughput and tail latency](#http), [longer series](#series), [Go profiling](#alloc), [bursts](#overlap), [database waits](#wal) and [durable writes](#sync)
@@ -193,7 +195,7 @@ The next counts are by burst, not by sample. A WAL observation needs a matching 
 | A2 | 50 | 56 | 14 | 13 | 13 | 13 |
 | A2 | 100 | 5 | 1 | 1 | 1 | 1 |
 
-Before the periodic bursts each process ran 3 batches of 192 measured requests at each concurrency, after warm-up. CV is the population standard deviation divided by the mean. The p99 column shows the highest batch p99. The small sample per process limits what can be inferred about throughput.
+Before the periodic bursts each process ran 3 batches of 192 measured requests at each concurrency, after warm-up. CV is the population standard deviation divided by the mean. The p99 column shows the largest value across batches. The small sample per process limits what can be inferred about throughput.
 
 | Run | Clients | Min/s | Median/s | Mean/s | CV (%) | Peak p99 (ms) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -276,7 +278,7 @@ Initial batches, using the same measurements as the WAL sync comparison above
 
 Of 21 changes of file number, 20 fell within an observed burst and 1 fell in the gap before burst 122 of `off1`. The first crossing in `on1` contained a commit of 87.919 ms with 40 initialization samples. That commit was last in response order. At burst 124 of `on2` the first commit took 62.492 ms. Its 30 initialization samples all matched the next request waiting for the transaction. That sequence call took 63.115 ms. In `off2` the first crossing had 1 initialization sync sample and no matched initialization write. Later crossings in all 4 trials had a file visible ahead and no matched initialization wait.
 
-Among 28,800 HTTP writes, 109 took at least 100 ms. Only 1 of the 109 was in a burst with an observed crossing. All 23 slow bursts had a commit waiting on WAL. In 22 of those bursts the samples also linked a sequence waiter to a blocking commit waiting on WAL. In burst 465 of `off1` the first commit spent 292.245 ms in the driver and the fifth spent 503.884 ms. During that fifth commit, 214 samples linked `LWLock/WALWrite` to a waiting sequence operation. The latter took 502.124 ms. Several long intervals can occur in the same burst. The samples cannot determine which layer below PostgreSQL caused a given sync delay.
+Among 28,800 HTTP writes, 109 took at least 100 ms. Only 1 of these requests fell in a burst with an observed crossing. All 23 slow bursts had a commit waiting on WAL. In 22 of those bursts the samples also linked a sequence waiter to a blocking commit waiting on WAL. In burst 465 of `off1` the first commit spent 292.245 ms in the driver and the fifth spent 503.884 ms. During that fifth commit, 214 samples linked `LWLock/WALWrite` to a waiting sequence operation. The latter took 502.124 ms. Several long intervals can occur in the same burst. The samples cannot determine which layer below PostgreSQL caused a given sync delay.
 
 With initialization enabled, 44 of 14,400 writes reached 100 ms. With it disabled, 65 of 14,400 did. The 32-client initial batches had lower rate CV and lower peak p99 when prewriting was disabled. Their median rates overlapped and both 8-client medians were lower. On this filesystem, skipping zero writes can defer space allocation and cannot control ordinary WAL sync time. Keep the PostgreSQL defaults. The Host does not set `wal_init_zero`, change durability or preallocate database files. Use a separate test volume to assess deployment storage. For an isolated spike, inspect the commit and the blocked publisher together before treating their delays as independent costs.
 
@@ -555,6 +557,151 @@ In run 15 the older PostgreSQL executable had 9 requests of at least 1 second in
 ### Earlier admission on Web alone
 
 The [Web-only experiment](evidence/f3/amd64-stability-20261225/diagnostics/web-writer-trial.json) compared `7bfc51f` with a temporary `fons_web` build using a single `WithWriteLimit` permit on its SQLite domain before normal admission. SQLite itself already allows one writer. Use the Web profile and client observer above with the recorded order. Across 24 processes, 48,384 writes succeeded. At 8 clients the change reduced the worst p99 from 73.45 to 62.17 ms. At 32 clients the rate CV rose from 8.12% to 10.18%, the minimum fell from 674.48 to 637.70/s and the worst p99 rose from 91.71 to 121.75 ms. Competing for the 32 waiting slots earlier could also reject a burst sooner. We kept the existing path.
+
+<a id="new-http"></a>
+
+## Linux comparisons at `6d5ddb2`
+
+Each arrow compares `3c13bcc` with `6d5ddb2` in the same experiment. In the [first standard run](evidence/f3/amd64-recovery-20261226/diagnostics/paired-http.json) and its [repeat](evidence/f3/amd64-recovery-20261226/diagnostics/paired-http-repeat.json), 16 processes each verified 12,016 effects. In the [longer comparison](evidence/f3/amd64-recovery-20261226/diagnostics/http-repetitions.json), 8 more processes each verified 21,424. Both use an instrumented build. PG uses PostgreSQL for both stores. SQLite + PG uses SQLite for control and PostgreSQL for business data. Compare both with the earlier [HTTP timings](#http) and [longer series](#series) on their respective revisions.
+
+Each measured batch contains 192 requests. Rates are successful writes per second. CV is the population standard deviation of batch rates divided by their mean. Each p99 describes one batch. All rows exclude warm-ups.
+
+| Run | SQL | Clients | Batches per build | Min/s | Median/s | Rate CV % | Median p99 ms | Max p99 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Standard | PG | 1 | 12 | 129.55 → 201.53 | 158.95 → 214.67 | 10.69 → 5.09 | 10.23 → 8.36 | 36.83 → 12.29 |
+| Standard | PG | 8 | 12 | 391.52 → 549.40 | 427.41 → 604.30 | 6.36 → 5.37 | 32.87 → 21.94 | 43.00 → 35.86 |
+| Standard | PG | 32 | 12 | 348.15 → 493.35 | 420.05 → 594.99 | 7.93 → 7.91 | 140.86 → 63.04 | 181.94 → 84.27 |
+| Standard | SQLite + PG | 1 | 12 | 203.83 → 245.67 | 232.35 → 275.40 | 12.25 → 5.85 | 7.34 → 7.55 | 10.29 → 15.06 |
+| Standard | SQLite + PG | 8 | 12 | 423.20 → 546.53 | 495.96 → 670.74 | 6.44 → 9.65 | 49.09 → 17.88 | 61.68 → 27.03 |
+| Standard | SQLite + PG | 32 | 12 | 458.26 → 530.38 | 525.82 → 646.04 | 6.67 → 9.95 | 132.55 → 62.31 | 167.04 → 75.27 |
+| Longer | PG | 1 | 6 | 135.68 → 145.43 | 159.32 → 204.69 | 10.31 → 17.35 | 11.40 → 9.45 | 15.13 → 39.95 |
+| Longer | PG | 8 | 48 | 225.83 → 269.66 | 388.52 → 552.44 | 10.32 → 11.14 | 42.17 → 21.13 | 79.64 → 375.03 |
+| Longer | PG | 32 | 48 | 321.21 → 397.85 | 420.57 → 546.06 | 8.45 → 9.95 | 146.87 → 72.36 | 216.48 → 138.22 |
+| Longer | SQLite + PG | 1 | 6 | 188.55 → 219.12 | 196.59 → 244.66 | 3.58 → 8.46 | 11.23 → 9.48 | 13.23 → 10.21 |
+| Longer | SQLite + PG | 8 | 48 | 259.29 → 499.66 | 399.12 → 591.71 | 14.13 → 8.03 | 62.01 → 21.81 | 103.92 → 50.18 |
+| Longer | SQLite + PG | 32 | 48 | 357.35 → 527.63 | 434.64 → 590.04 | 6.17 → 6.58 | 165.53 → 68.38 | 250.38 → 83.06 |
+
+At 32 clients, both comparisons raised median and minimum throughput and reduced the median and maximum batch p99 for both profiles. In the longer run the PG rate CV rose from 8.45% to 9.95% and the SQLite + PG CV rose from 6.17% to 6.58%. At 8 clients on PG, median p99 fell from 42.17 to 21.13 ms, yet the maximum climbed from 79.64 to 375.03 ms. A faster median does not establish a lower worst case.
+
+For each concurrent workload these are timings in milliseconds for the request at the highest batch p99 on `6d5ddb2`. Intervals can overlap. Elapsed time includes scheduling. A long SQL call alone cannot distinguish lock, network and storage delays.
+
+| Run | SQL | Clients | HTTP | Invoke | Cache | Admission | Publish wait | Sequence | Commit |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Standard | PG | 8 | 35.86 | 30.16 | 0.05 | <0.01 | 22.99 | 0.60 | 0.76 |
+| Standard | PG | 32 | 84.27 | 68.20 | 0.03 | <0.01 | 62.09 | 0.07 | 0.35 |
+| Standard | SQLite + PG | 8 | 27.03 | 25.71 | 0.03 | <0.01 | 13.83 | 0.11 | 6.08 |
+| Standard | SQLite + PG | 32 | 75.27 | 51.57 | 0.04 | <0.01 | 47.27 | 0.26 | 0.37 |
+| Longer | PG | 8 | 375.03 | 373.73 | 0.12 | <0.01 | 367.69 | 0.24 | 0.53 |
+| Longer | PG | 32 | 138.22 | 136.35 | 0.11 | <0.01 | 124.16 | 1.97 | 1.05 |
+| Longer | SQLite + PG | 8 | 50.18 | 49.49 | 0.09 | <0.01 | 44.95 | 1.61 | 0.40 |
+| Longer | SQLite + PG | 32 | 83.06 | 82.58 | 0.02 | <0.01 | 78.85 | 0.23 | 0.49 |
+
+In the longer PG series, `c8-r14` of process 3 had a p95 of 24.68 ms and a p99 of 375.025 ms. Its neighboring batches had p99 values of 23.49 and 24.24 ms. The request at rank 191 spent 367.69 ms waiting for publication and 0.53 ms on its own commit. The maximum commit and sequence times in that phase were 355.45 and 248.57 ms. The maximum commit includes other work in that phase. These aggregated measurements cannot say which commands overlapped.
+
+<a id="permit-overlap"></a>
+
+### What happened during a publication wait?
+
+After [calibration](evidence/f3/amd64-recovery-20261226/diagnostics/publication-overlap-calibration.json), [6 PG replays](evidence/f3/amd64-recovery-20261226/diagnostics/publication-overlap.json) reused the longer HTTP workload, kept the same 2 permits and checked 21,424 effects each. A private copy of the [timing probe](../tests/f3/testdata/phaseprobe.go) retained the wait, sequence and commit boundaries of each linked command. Use stable HTTP ranks for the [same p99 requests](evidence/f3/amd64-recovery-20261226/diagnostics/publication-ranks.json). Each concurrency level had 144 measured batches of 192 writes. A warm-up can be a peer but is excluded from the 27,648 timed calls per level.
+
+Columns give the percentage of total wait time that overlapped each interval. Compute the union per request before summing. Two peers means 2 other commands between the end of their wait and return from commit. Long intervals lasted at least 10 ms. Sequence and commit can overlap across peers. The union of long intervals counts both together once. Gap denotes a scan interval of at least 10 ms. Device denotes a sampling window with at least 20 cumulative write ms or 10 flush ms on the virtual disk. Across these 6 replays the clock brackets were at most 1,543 ns wide and the drift at most 170 ns. No CPU quota throttle was observed.
+
+| Clients | Selection | Calls | Two peers | Sequence | Commit | Long sequence | Long commit | Long union | Gap | Device |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 8 | All timed calls | 27648 | 93.34 | 28.44 | 42.63 | 0.46 | 0.52 | 0.63 | 0.10 | 0.13 |
+| 8 | Batch p99 | 144 | 94.93 | 38.91 | 54.09 | 6.12 | 7.81 | 8.56 | 0.53 | 1.99 |
+| 32 | All timed calls | 27648 | 93.78 | 26.40 | 39.49 | 0.18 | 0.15 | 0.18 | 0.07 | 0.03 |
+| 32 | Batch p99 | 144 | 94.16 | 29.02 | 42.05 | 0.92 | 0.77 | 0.95 | 0.18 | 0.14 |
+
+At 8 clients the largest p99 was 64.48 ms in replay 3. Its 56.24 ms wait overlapped 50.93 ms of long sequence allocation and 51.10 ms of long commits. Their union lasted 51.11 ms. This shows how waiting for one transaction can affect several callers. The original 375 ms event did not recur.
+
+At 32 clients the largest p99 was 146.72 ms in replay 4. During its 99.67 ms wait, 30 other commands overlapped the queue interval. No part of the wait overlapped a commit lasting 10 ms or more. The same request spent another 28.98 ms in regular admission. Across all calls at this level, just 0.18% of total waiting overlapped a long sequence or commit. The ordinary flow of earlier work accounts for most of the queue. Device observations can include other processes. Keep [bounded admission and recovery checks](../internal/workspace/stalled_publisher_linux_test.go).
+
+### Repeated processor activation
+
+The [first processor comparison](evidence/f3/amd64-recovery-20261226/diagnostics/paired-processors.json) and [repeat](evidence/f3/amd64-recovery-20261226/diagnostics/pair-second.json) used the [same workload](../tests/f3/compare_processors.py) with 3 plugins. Each of 8 processes verified 10,000 seeded records, 1,056 new records and 1,056 matching receipts. At 1 client each measured batch used 192 requests. At 8 clients each batch used 64 requests after reactivation. The last 2 columns give median elapsed and CPU time for reactivation. Activation is timed separately from the calls.
+
+| Run | Clients | Batches per build | Median/s | Rate CV % | Median p99 ms | Max p99 ms | Activation ms | CPU ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 6 | 71.88 → 68.46 | 3.58 → 3.31 | 23.76 → 35.08 | 41.59 → 67.87 | — | — |
+| 1 | 8 | 12 | 199.02 → 215.45 | 13.57 → 6.22 | 50.06 → 41.05 | 118.11 → 89.11 | 1323.30 → 17.67 | 1350.00 → 20.00 |
+| 2 | 1 | 6 | 67.37 → 69.40 | 1.93 → 2.90 | 47.92 → 37.76 | 82.11 → 91.26 | — | — |
+| 2 | 8 | 12 | 213.39 → 222.60 | 5.33 → 5.39 | 43.55 → 39.92 | 65.67 → 63.11 | 1213.52 → 17.72 | 1250.00 → 10.00 |
+
+Reactivation time fell to under 18 ms by the median in both runs. At 1 client the median throughput change differed in direction and the highest p99 increased in both. Cached compilation shortens [eligible reactivations](#processor). Each call still has its own guest.
+
+<a id="processor-new"></a>
+
+## Repeated runs of the same Linux processor
+
+The second F2a pipeline run at `e40f2b5` recorded a p99 of 133.97 ms. The [matched runs](evidence/f3/amd64-recovery-20261226/diagnostics/processor-series.json) cover 10 sets of F2a measurements with identical executable and plugin digests, client code, budgets, Go and Python versions. Of the 30 groups with 3 plugins, 2 had a p99 of at least 100 ms. The other was the second run of `210a388` at 145.50 ms. Shared program bytes let us describe variation over time. They do not identify the cause of a particular delay.
+
+F2a ran 8 clients per chain with 10 warm-ups and 200 timed writes. F3 rows cover only the 3-plugin pipeline. The second column gives the number of clients for F3. Use 192 calls per fixed measurement and 64 per reactivation. Count successful initial responses for the F3 rate and quantiles. Separate explicit rejection and exact retry checks remain in the original reports. Group p99 values cannot be combined into an overall request percentile.
+
+| Workload | Chain or clients | Groups | Median/s | Min/s | Rate CV % | Median p99 ms | Max p99 ms | Groups with p99 ≥100 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F2a | Built-in | 30 | 812.25 | 476.33 | 17.97 | 15.03 | 89.83 | 0 |
+| F2a | 1 plugin | 30 | 447.57 | 326.53 | 10.65 | 28.24 | 65.96 | 0 |
+| F2a | 3 plugins | 30 | 246.62 | 211.98 | 10.21 | 55.05 | 145.50 | 2 |
+| F3 short | 1 | 27 | 69.13 | 48.60 | 12.27 | 38.54 | 81.12 | 0 |
+| F3 short | 8 | 27 | 228.22 | 194.01 | 7.17 | 41.94 | 89.21 | 0 |
+| F3 short | 32 | 27 | 220.72 | 181.79 | 9.77 | 70.41 | 106.18 | 2 |
+| Short after activation | 8 | 108 | 206.05 | 147.36 | 10.62 | 43.12 | 89.03 | 0 |
+| F3 extended | 1 | 6 | 71.39 | 61.01 | 13.06 | 33.83 | 47.48 | 0 |
+| F3 extended | 8 | 6 | 223.35 | 209.76 | 5.09 | 42.34 | 53.10 | 0 |
+| F3 extended | 32 | 6 | 228.67 | 217.23 | 4.06 | 60.10 | 98.19 | 0 |
+| Extended after activation | 8 | 240 | 219.25 | 144.66 | 9.38 | 41.84 | 102.27 | 1 |
+
+### Time a fresh pipeline in isolation
+
+In the [`e40f2b5` Linux replay](evidence/f3/amd64-recovery-20261226/diagnostics/processor-short-repetitions.json), the original F2a client ran its 10 warm-ups and 200 timed writes at 8 clients. Host, budget and 3 plugin releases match the F2a report. Only the test client retained the Host log and recorded monotonic intervals around its existing transport. Run order balanced the Go runtime trace setting `GODEBUG=gctrace=1` with the default. For all 48 processes, 10,080 writes including warm-ups matched the intended keys, records and receipts at shutdown. Gaps count at least 15 ms of overlap with an interval between independent samples taken about 5 ms apart.
+
+| Runtime GC log | Processes | Median/s | Rate CV % | Median p99 ms | Max p99 ms | Transport p99 ms | Groups with a gap | Groups with CPU throttling |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Off | 24 | 263.69 | 6.29 | 53.11 | 74.13 | 58.78 | 0 | 2 |
+| On | 24 | 273.15 | 6.98 | 54.32 | 74.74 | 58.70 | 6 | 2 |
+
+No transport interval in the 9,600 measured calls reached 100 ms. The excluded calibration pair had p99 values of 118.20 and 46.67 ms. The first had 5 transport intervals of 100 ms or longer. The observer’s largest gap in that process was 14.69 ms with no CPU quota throttling. The original slow F2a run and this calibration have no GC trace.
+
+The 24 traced processes completed 181 reported GC cycles between warm-up and the final resource reading. The largest reported stop phase was 9.70 ms. To allow for a cycle crossing either endpoint, also check the full logs through shutdown. Bound runtime initialization between launch and readiness. Allow the full timestamp and duration truncation for Go 1.26.0. The largest upper bound on pause overlap per transport call was 9.844 ms. The longest traced call took 93.83 ms with at most 0.48 ms overlapping these phases. This cannot measure time spent assisting concurrent marking or explain a previous untraced delay. Keep the current heap policy.
+
+<a id="client-history"></a>
+
+## When the default client slowed down
+
+In [16 Linux F2a reports](evidence/f3/amd64-recovery-20261226/diagnostics/go-client-series.json), the Go client recorded 112 batches with no errors in 22,400 timed writes. Each used the [F1 workload](../tests/f1/performance_test.go) at 8 clients, 10 warm-ups, 200 timed calls, 1 KiB per input and a fresh connection per call. We checked the source digests of the test client, the local transport and dependency files, as well as the raw logs, platform, SQLite WAL mode and FULL synchronization. The separately built F2a default programs match byte for byte. F1 builds temporary programs whose digests were not recorded.
+
+The median batch p99 was 9.65 ms. Throughput ranged from 364.18 to 2094.44 per second with a CV of 27.28%. The table lists every batch with p99 at least 40 ms. Of those, 5 reached 100 ms. These are descriptive cutoffs. No [budget](../tests/f1/budgets.json) changed.
+
+| Source | Run of 7 | p95 ms | p99 ms | Writes/s |
+| --- | --- | --- | --- | --- |
+| `fed97d4` | 6 | 108.97 | 121.30 | 400.37 |
+| `b9aefc4` | 1 | 54.26 | 303.13 | 364.18 |
+| `b9aefc4` | 6 | 52.73 | 75.63 | 364.25 |
+| `1478e69` | 4 | 40.70 | 153.58 | 567.58 |
+| `1573e9a` | 6 | 10.90 | 117.42 | 787.82 |
+| `7bfc51f` | 4 | 15.64 | 126.03 | 759.98 |
+| `ea8577e` | 2 | 9.18 | 58.64 | 1147.00 |
+| `6d5ddb2` | 6 | 14.88 | 45.83 | 1072.51 |
+
+At `6d5ddb2`, the median rate was 1709.23/s, median p99 was 9.14 ms and rate CV was 16.00%. The slowest of the 7 batches came sixth. This position occurred in 4 of the 8 rows above. Run order alone does not explain a stall. These reports have no individual request timings.
+
+### Default writer waits and thread observations
+
+After a separate [16-process calibration](evidence/f3/amd64-recovery-20261226/diagnostics/go-client-threads-calibration.json), the [comparison](evidence/f3/amd64-recovery-20261226/diagnostics/go-client-threads.json) reused the [earlier default executable and probe](#default). The test client wrote the Host process ID to a private file before warm-up. The [thread observer](f3-web-writes.md#web-thread) used a 3 ms wait between scans. Each of 128 blocks ran all 4 configurations once in balanced order on a fresh database. All 102,400 timed writes succeeded. Including warm-ups, 107,520 records and the same number of receipts were verified. The largest clock alignment bound was 350 ns.
+
+| Host | Scan | Median/s | Rate CV % | Median p99 ms | Max p99 ms | Batches with p99 ≥40 ms | Calls ≥40 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Default | Off | 1669.82 | 10.90 | 8.87 | 78.46 | 1 | 5 |
+| Default | On | 1642.85 | 8.90 | 8.68 | 30.33 | 0 | 0 |
+| Timed | Off | 1660.59 | 11.73 | 8.62 | 47.08 | 1 | 9 |
+| Timed | On | 1653.90 | 11.41 | 8.74 | 64.71 | 2 | 9 |
+
+The 78.46 ms p99 request spent 78.19 ms receiving the response. That default run had no internal timing. Of 18 calls at or above 40 ms on the timed Host, 12 spent at least half their time waiting for a writer. In none of the 18 did their own commit and other commits overlapping that wait account for half the elapsed time. With runs numbered from 0, the p99 request at position 238 spent 37.61 of its 47.08 ms waiting for a writer. At position 247, the 64.71 ms p99 included 11.33 ms of writer wait and 26.98 ms in the action itself.
+
+Median scan costs across processes were 131 and 132 µs for default and timed Hosts. Only 2 sampled processes had any calls at or above 40 ms. All 9 of those calls overlapped a scan interval by at least 10 ms. No complete scan in those calls showed a thread in uninterruptible sleep. No sampled batch saw a CPU quota throttle. Scans can miss short waits and can affect timing. No batch reproduced the historical 100 ms p99 spikes.
+
+An [exploratory check](evidence/f3/amd64-recovery-20261226/diagnostics/go-client-gaps.json) used the same 256 sampled processes. Of 8,914 complete intervals between scan starts, 7 lasted at least 10 ms across 5 processes. The Linux guest’s aggregate steal counter advanced in all 7. It also advanced in 687 shorter intervals. For comparison, take the nearest duration within 20% by joining adjacent shorter intervals on each side up to the measurement boundary or another long interval. The counter advanced in 4 of 10 such windows. Median durations were 11.73 and 10.87 ms. Windows can overlap. Steal is measured at 100 Hz across virtual CPUs. These counts cannot assign a delay to one request. The default binary and FULL synchronization remain unchanged.
 
 <a id="three"></a>
 

@@ -72,7 +72,9 @@ F3 运行 headless 与 Web 独立样例，以及 SQLite+PG+Redis、PG+Redis 组�
 
 在原生门槛之外单独进行[延迟与恢复对照](f3-stability.zh-CN.md)。覆盖离线发布标记前后的中断、SQL 会话丢失、虚拟机文件系统耗尽和设备拒绝写入。恢复响应丢失时，在激活副本前核验。保留失败观测、上一版本和独立备份摘要。
 
-[`86c8014` 的 Linux amd64 实测](f3-stability.zh-CN.md#results)覆盖短测和长测门槛，另含 PostgreSQL 重启、PostgreSQL 与 Redis 联合故障及[分负载延迟对照](f3-latency.zh-CN.md)。此候选版的 Windows Server 2022 作业未能启动。账户限制解除后，需对该提交复跑两项作业。ARM64 继续暂缓。虚拟磁盘结果不覆盖物理断电和实机设备行为。
+[`6d5ddb2` 的 Linux amd64 结果](f3-stability.zh-CN.md#integrated)包含 HTTP 写入中断、Host 实例独立性、迟到提交、PostgreSQL 与 Redis 协同恢复和[纯 Web 持续写入](f3-web-writes.zh-CN.md)。保留 [`86c8014` 实测](f3-stability.zh-CN.md#results)供对照。两个版本的 Windows Server 2022 作业均未启动。账户限制解除后，在 `6d5ddb2` 上执行两项 Windows 作业。ARM64 继续暂缓。虚拟磁盘结果无法覆盖物理断电和实机设备行为。
+
+[E01～E08 建议](acceptance-spec.zh-CN.md#external)将独立应用验收证据映射到 A01～A12。[现有核验](f3-stability.zh-CN.md#external-evidence)区分独立构建的应用、客户端与插件。E01 所需的公开 Go 装配 API 仍然缺失。
 
 F4 交付 SDK、模板、二进制、可选镜像、升级工具、依赖锁、许可证说明及支持矩阵。全部四目标门槛满足后才能宣称完成既定首版支持；没有证据的能力保持待验证。Talus 的正式迁移在 F4 之后，另行完成数据、权限、密钥、Agent/终端协议与切换演练。
 

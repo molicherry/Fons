@@ -1,0 +1,366 @@
+{
+ "schema": "fons.recovery-output-loss/v1",
+ "scope": "Additional Linux CLI drill. Both outputs disconnected at the OS pipe. Rebuild and match the original binaries, use a private test overlay for the driver. The signal is checked on each attempted publication. Only a separate verify or check-restore confirms the outcome.",
+ "commit": "6d5ddb279fd776552bafc847d93b51d80feea149",
+ "go": "go version go1.26.0 linux/amd64",
+ "gomaxprocs": 4,
+ "previous": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+ "artifacts": {
+  "examples/web/editor": "sha256:0d4bbe490eb56f8f0ae9f56ded64a747a3f443f0081f9f0e5aca678ece5bcd9e",
+  "examples/web/inspector": "sha256:744bf47b046cdce96d108bc1db31bc117e2bbdb55b01bf38e4a7eb1a799b76df",
+  "web": "sha256:986778d646c1542c06bea9ac32b36c4c03f171438c1996105595f6b3c3ceae53"
+ },
+ "binaries": {
+  "previous": {
+   "bytes": 18600201,
+   "sha256": "5d9a9fcafd345e37b473dfed475bb23b4ec8cb28dd836185a695923c807af354"
+  },
+  "full": {
+   "bytes": 18702601,
+   "sha256": "33c0ae9b466aaa3097b911df6b0579b649a74703dab86448d1c5e03fd5c05d99"
+  },
+  "recovery": {
+   "bytes": 17404169,
+   "sha256": "c11bd5f66b4478a817983e3d85cf9f142d023c96b2f33d8be7760102ea2b28aa"
+  }
+ },
+ "original_sha256": "89d710ba21aee46f9ab7cdf5c8914b7c3ca9f97a5e50a87821abdf0f65ce9bdc",
+ "test_overlay_sha256": "f53be335afe52ff472eec817847acdaed7591350ca2369daacfc42e4451b127e",
+ "tags": "fons_web,fons_data,fons_recovery",
+ "edits_without_key_setup": [
+  [
+   "import (",
+   "import (\n\"bytes\"\n\"context\"\n\"errors\"\n\"os/exec\"\n\"slices\"\n\"strings\"\n\"syscall\""
+  ],
+  [
+   "func TestNativeUpgrade(t *testing.T) {",
+   "\nfunc loseOutput(t *testing.T, bin,key string, args ...string) string {\n    t.Helper()\n    ctx,cancel:=context.WithTimeout(t.Context(),130*time.Second)\n    defer cancel()\n    cmd:=exec.CommandContext(ctx,bin,args...)\n    // Set the recovery key only on this child as in the original run helper.\n    readSide,writeSide,err:=os.Pipe()\n    must(t,err)\n    must(t,readSide.Close())\n    defer writeSide.Close()\n    var diagnostic bytes.Buffer\n    cmd.Stdout=writeSide\n    cmd.Stderr=&diagnostic\n    err=cmd.Run()\n    var failed *exec.ExitError\n    if ctx.Err()!=nil||!errors.As(err,&failed)||diagnostic.Len()!=0 {\n        t.Fatalf(\"lost %s output: unexpected exit or stderr\",args[0])\n    }\n    status,ok:=failed.Sys().(syscall.WaitStatus)\n    if !ok||!status.Signaled()||status.Signal()!=syscall.SIGPIPE {\n        t.Fatalf(\"lost %s output: no SIGPIPE (%v)\",args[0],err)\n    }\n    return args[0]+\".SIGPIPE\"\n}\n\nfunc TestNativeUpgrade(t *testing.T) {"
+  ],
+  [
+   "key := core.Identity() + core.Identity()",
+   "key := core.Identity() + core.Identity()\nvar signals []string"
+  ],
+  [
+   "create := run(t, tool, key, true, nil, \"backup\", \"-root\", site, \"-bundle\", bundle, \"-pin-out\", receipt, \"-host\", exe, \"-key-id\", \"test.v1\", \"-operation\", op, \"-writers-stopped\")\n\t\t\t\tpin := create[\"manifest_digest\"].(string)",
+   "signals=append(signals,loseOutput(t,tool,key,\"backup\",\"-root\",site,\"-bundle\",bundle,\"-pin-out\",receipt,\"-host\",exe,\"-key-id\",\"test.v1\",\"-operation\",op,\"-writers-stopped\"))\n                pin:=strings.TrimSuffix(string(read(t,filepath.Join(receipt,rec.ManifestPinName))),\"\\n\")\n                create:=run(t,tool,key,true,nil,\"verify\",\"-bundle\",bundle,\"-key-id\",\"test.v1\",\"-pin\",pin,\"-host\",exe)\n                if create[\"manifest_digest\"]!=pin ||create[\"action\"]!=\"verify\" ||create[\"operation_id\"]!=op{\n                    t.Fatal(\"cannot reconcile independently exported digest\")\n                }"
+  ],
+  [
+   "result := run(t, tool, key, true, nil, restore...)",
+   "check:=func(request []string, op string, targets services) obj {\n                signals=append(signals,loseOutput(t,tool,key,request...))\n                checkArgs:=append([]string{\"check-restore\"},request[1:]...)\n                wrong:=slices.Clone(checkArgs)\n                at:=slices.Index(wrong,\"-operation\")\n                if at<0||wrong[at+1]!=op{t.Fatal(\"missing check arguments\")}\n                wrong[at+1]=\"different\"\n                if r:=run(t,tool,key,false,nil,wrong...);r[\"reason\"]!=\"recovery.publication\" {t.Fatal(\"wrong operation classification\",r[\"code\"],r[\"reason\"])}\n                services{}.bind(t)\n                run(t,tool,key,false,nil,checkArgs...)\n                targets.bind(t)\n                r:=run(t,tool,key,true,nil,checkArgs...)\n                if r[\"action\"]!=\"restore\"||r[\"operation_id\"]!=op||r[\"manifest_digest\"]!=request[slices.Index(request,\"-pin\")+1]||\n                    r[\"task_reauthorization_required\"]!=true||r[\"facts_takeover_required\"]!=true ||r[\"verified_releases\"]!=float64(3)||\n                    !reflect.DeepEqual(r,run(t,tool,key,true,nil,checkArgs...)){\n                    t.Fatal(\"rechecking publication after lost response\")\n                }\n                original,after:=r[\"original_ownership\"].(obj),r[\"new_ownership\"].(obj)\n                if original[\"owner_lineage\"]==after[\"owner_lineage\"]||original[\"host_epoch\"]==after[\"host_epoch\"] {\n                    t.Fatal(\"ownership retained\")\n                }\n                return r\n            }\n            result:=check(restore,\"upgrade\",other)"
+  ],
+  [
+   "p.put(\"1\", \"canary\")",
+   "second:=p.put(\"1\", \"canary\")\nupgradedLate:=p.operation();upgradedEpoch:=p.epoch"
+  ],
+  [
+   "source.bind(t)\n\t\t\tp = serve(t, previous, site)",
+   "third:=fresh(t,pg)\n            third.bind(t)\n            recovered:=filepath.Join(t.TempDir(),\"second\")\n            repeat:=[]string{\"restore\",\"-root\",recovered,\"-bundle\",next,\"-pin\",nextPin,\"-host\",current,\"-key-id\",\"test.v1\",\"-operation\",\"second\",\"-writers-stopped\"}\n            again:=check(repeat,\"second\",third)\n            if result[\"new_ownership\"].(obj)[\"owner_lineage\"]!=again[\"original_ownership\"].(obj)[\"owner_lineage\"]||\n                result[\"original_ownership\"].(obj)[\"owner_lineage\"]==again[\"new_ownership\"].(obj)[\"owner_lineage\"]{\n                    t.Fatal(\"unexpected ownership history\")\n            }\n            p=serve(t,current,recovered)\n            p.assets()\n            if p.epoch==oldEpoch||p.epoch==upgradedEpoch{t.Fatal(\"host epoch reused\")}\n            for _,entry:=range []struct{cmd obj;rev,msg string}{{first,\"1\",\"ORIGINAL\"},{second,\"2\",\"CANARY\"}}{\n                receipt:=p.call(\"record.result\",obj{\"operation_id\":entry.cmd[\"operation_id\"]})\n                value:=receipt[\"value\"].(obj)\n                if value[\"text\"]!=entry.msg||value[\"revision\"]!=entry.rev||p.call(\"record.put\",entry.cmd)[\"outcome\"]!=\"succeeded\"{t.Fatal(\"receipt changed across restores\")}\n            }\n            if v:=p.call(\"record.get\",obj{\"record_id\":\"hello\"});v[\"revision\"]!=\"2\"||v[\"text\"]!=\"CANARY\"{t.Fatal(\"second copy mismatch\")}\n            for _,op:=range []string{late,upgradedLate}{\n                stale:=obj{\"operation_id\":op,\"input\":obj{\"record_id\":\"hello\",\"expected_revision\":\"2\",\"text\":\"late\"}}\n                if v:=run(t,current,\"\",false,stale,\"call\",\"-root\",recovered,\"record.put\");v[\"code\"]!=\"CONFLICT\"{t.Fatal(\"old window reopened\")}\n            }\n            if v:=run(t,current,\"\",false,obj{\"idempotency_key\":\"twice\"},\"call\",\"-root\",recovered,\"task.submit\");v[\"code\"]!=\"FORBIDDEN\"{t.Fatal(\"wrong grant\")}\n            if v:=p.call(\"execution.status\",obj{});v[\"task_effects\"]!=\"1\"||v[\"event_effects\"]!=\"2\"{t.Fatal(\"repeated historical effects\")}\n            state:=p.call(\"facts.inspect\",obj{})\n            if state[\"attached\"]!=false||state[\"initialized\"]!=true||state[\"previous_writer\"]==\"\"{t.Fatal(\"writer attached\")}\n            if v:=p.call(\"facts.review\",obj{\"previous_writer\":state[\"previous_writer\"],\"operation_id\":\"old\"});v[\"revision\"]!=\"1\"{t.Fatal(\"fact missing\")}\n            p.call(\"facts.open\",obj{\"previous_writer\":state[\"previous_writer\"],\"storage_identity\":state[\"storage_identity\"],\"writers_stopped\":true,\"reconciled\":true})\n            if p.call(\"facts.put\",fact)[\"revision\"]!=\"1\"{t.Fatal(\"repeated fact\")}\n            stopAgain:=p.stop()\n            run(t,tool,key,false,nil,append([]string{\"check-restore\"},repeat[1:]...)...)\n            source.bind(t)\n            p = serve(t, previous, site)"
+  ],
+  [
+   "report(t, \"upgrade-\"+driver, obj{",
+   "report(t,\"lost-\"+driver,obj{\"signals\":signals,\"matched_receipts\":2,\"invalid_prior_windows\":2,\"wrong_operations_rejected\":2,\"missing_endpoints_rejected\":2,\"used_targets_rejected\":2,\"event_effects\":2,\"task_effects\":1,\"fact_revision\":1,\"readback_revision\":2,\"second_stop_ms\":stopAgain,\"rotations\":2,\"verified_stored_pins\":2})\nreport(t, \"upgrade-\"+driver, obj{"
+  ]
+ ],
+ "runs": [
+  {
+   "number": 1,
+   "controller": {
+    "started_at": "2026-12-26T05:52:17.304838+00:00",
+    "finished_at": "2026-12-26T05:52:32.342060+00:00",
+    "exit": 0
+   },
+   "checks": [
+    {
+     "profile": "sqlite",
+     "first_upgrade": {
+      "checked_publication": true,
+      "independent_pin": true,
+      "isolated_revision": 2,
+      "manifest_v1": "sha256:f71aeb7c78ab9facc855a356b9fc0a17934a0799c174dd4d47c731d48380c359",
+      "manifest_v2": "sha256:eba3ed53d3e70c837c52872b5fb5a86a0215a3ef04d727aa479d3d691e198b20",
+      "old_binary_blocked": true,
+      "old_command_blocked": true,
+      "passed": true,
+      "postgres_source": true,
+      "primary": "sqlite",
+      "quiet_cache_fallback": true,
+      "reauthorization_required": true,
+      "redis": true,
+      "releases": 3,
+      "rollback_revision": 1,
+      "stop_ms": [
+       17,
+       6,
+       4
+      ],
+      "unavailable_facts_checked": true,
+      "used_copy_blocked": true
+     },
+     "second_stop_ms": 4,
+     "event_effects": 2,
+     "fact_revision": 1,
+     "invalid_prior_windows": 2,
+     "matched_receipts": 2,
+     "missing_endpoints_rejected": 2,
+     "readback_revision": 2,
+     "rotations": 2,
+     "signals": [
+      "backup.SIGPIPE",
+      "restore.SIGPIPE",
+      "backup.SIGPIPE",
+      "restore.SIGPIPE"
+     ],
+     "task_effects": 1,
+     "used_targets_rejected": 2,
+     "verified_stored_pins": 2,
+     "wrong_operations_rejected": 2
+    },
+    {
+     "profile": "postgres",
+     "first_upgrade": {
+      "checked_publication": true,
+      "independent_pin": true,
+      "isolated_revision": 2,
+      "manifest_v1": "sha256:a151e6f8db9b606262ed6c1adb43a9f1ba8a6dae23008c92016b98923781a813",
+      "manifest_v2": "sha256:bba7700beb1770826fbbccd287231c375c54678d143d7ac62d9d8535b873296d",
+      "old_binary_blocked": true,
+      "old_command_blocked": true,
+      "passed": true,
+      "postgres_source": true,
+      "primary": "postgres",
+      "quiet_cache_fallback": true,
+      "reauthorization_required": true,
+      "redis": true,
+      "releases": 3,
+      "rollback_revision": 1,
+      "stop_ms": [
+       5,
+       9,
+       3
+      ],
+      "unavailable_facts_checked": true,
+      "used_copy_blocked": true
+     },
+     "second_stop_ms": 3,
+     "event_effects": 2,
+     "fact_revision": 1,
+     "invalid_prior_windows": 2,
+     "matched_receipts": 2,
+     "missing_endpoints_rejected": 2,
+     "readback_revision": 2,
+     "rotations": 2,
+     "signals": [
+      "backup.SIGPIPE",
+      "restore.SIGPIPE",
+      "backup.SIGPIPE",
+      "restore.SIGPIPE"
+     ],
+     "task_effects": 1,
+     "used_targets_rejected": 2,
+     "verified_stored_pins": 2,
+     "wrong_operations_rejected": 2
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "controller": {
+    "started_at": "2026-12-26T05:52:32.449633+00:00",
+    "finished_at": "2026-12-26T05:52:46.081053+00:00",
+    "exit": 0
+   },
+   "checks": [
+    {
+     "profile": "sqlite",
+     "first_upgrade": {
+      "checked_publication": true,
+      "independent_pin": true,
+      "isolated_revision": 2,
+      "manifest_v1": "sha256:b90f4101a7d61700c6e66203091d6c91582c158f8e4978e129ccef10930e8a2a",
+      "manifest_v2": "sha256:9ebc30ca7c32d520b920832ee2768f03bcafb31fd0bd1e8650f36196ad85a10e",
+      "old_binary_blocked": true,
+      "old_command_blocked": true,
+      "passed": true,
+      "postgres_source": true,
+      "primary": "sqlite",
+      "quiet_cache_fallback": true,
+      "reauthorization_required": true,
+      "redis": true,
+      "releases": 3,
+      "rollback_revision": 1,
+      "stop_ms": [
+       3,
+       7,
+       5
+      ],
+      "unavailable_facts_checked": true,
+      "used_copy_blocked": true
+     },
+     "second_stop_ms": 6,
+     "event_effects": 2,
+     "fact_revision": 1,
+     "invalid_prior_windows": 2,
+     "matched_receipts": 2,
+     "missing_endpoints_rejected": 2,
+     "readback_revision": 2,
+     "rotations": 2,
+     "signals": [
+      "backup.SIGPIPE",
+      "restore.SIGPIPE",
+      "backup.SIGPIPE",
+      "restore.SIGPIPE"
+     ],
+     "task_effects": 1,
+     "used_targets_rejected": 2,
+     "verified_stored_pins": 2,
+     "wrong_operations_rejected": 2
+    },
+    {
+     "profile": "postgres",
+     "first_upgrade": {
+      "checked_publication": true,
+      "independent_pin": true,
+      "isolated_revision": 2,
+      "manifest_v1": "sha256:5c598a5da73630da238474cf234b558fb97ef8d916771fb86ff48453eb57969f",
+      "manifest_v2": "sha256:e86f60e6537858c2e2d7a7c23a3e14b76a738b033879c80dfe43c2f547e79943",
+      "old_binary_blocked": true,
+      "old_command_blocked": true,
+      "passed": true,
+      "postgres_source": true,
+      "primary": "postgres",
+      "quiet_cache_fallback": true,
+      "reauthorization_required": true,
+      "redis": true,
+      "releases": 3,
+      "rollback_revision": 1,
+      "stop_ms": [
+       10,
+       5,
+       3
+      ],
+      "unavailable_facts_checked": true,
+      "used_copy_blocked": true
+     },
+     "second_stop_ms": 4,
+     "event_effects": 2,
+     "fact_revision": 1,
+     "invalid_prior_windows": 2,
+     "matched_receipts": 2,
+     "missing_endpoints_rejected": 2,
+     "readback_revision": 2,
+     "rotations": 2,
+     "signals": [
+      "backup.SIGPIPE",
+      "restore.SIGPIPE",
+      "backup.SIGPIPE",
+      "restore.SIGPIPE"
+     ],
+     "task_effects": 1,
+     "used_targets_rejected": 2,
+     "verified_stored_pins": 2,
+     "wrong_operations_rejected": 2
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "controller": {
+    "started_at": "2026-12-26T05:52:46.152270+00:00",
+    "finished_at": "2026-12-26T05:52:57.721678+00:00",
+    "exit": 0
+   },
+   "checks": [
+    {
+     "profile": "sqlite",
+     "first_upgrade": {
+      "checked_publication": true,
+      "independent_pin": true,
+      "isolated_revision": 2,
+      "manifest_v1": "sha256:69ec3aa8c2cdeadadf668ce6378cf86f2c4874fc05fc454b60acf908e310ab4d",
+      "manifest_v2": "sha256:d5f326fa764e1c6592e414c71c6b2e254c91e23ea893c607da2f109bbffad0e5",
+      "old_binary_blocked": true,
+      "old_command_blocked": true,
+      "passed": true,
+      "postgres_source": true,
+      "primary": "sqlite",
+      "quiet_cache_fallback": true,
+      "reauthorization_required": true,
+      "redis": true,
+      "releases": 3,
+      "rollback_revision": 1,
+      "stop_ms": [
+       7,
+       4,
+       3
+      ],
+      "unavailable_facts_checked": true,
+      "used_copy_blocked": true
+     },
+     "second_stop_ms": 4,
+     "event_effects": 2,
+     "fact_revision": 1,
+     "invalid_prior_windows": 2,
+     "matched_receipts": 2,
+     "missing_endpoints_rejected": 2,
+     "readback_revision": 2,
+     "rotations": 2,
+     "signals": [
+      "backup.SIGPIPE",
+      "restore.SIGPIPE",
+      "backup.SIGPIPE",
+      "restore.SIGPIPE"
+     ],
+     "task_effects": 1,
+     "used_targets_rejected": 2,
+     "verified_stored_pins": 2,
+     "wrong_operations_rejected": 2
+    },
+    {
+     "profile": "postgres",
+     "first_upgrade": {
+      "checked_publication": true,
+      "independent_pin": true,
+      "isolated_revision": 2,
+      "manifest_v1": "sha256:fbb5ac347efe169915a64e710b4585bc8799ad6d11b22484e4929b4e9db42c70",
+      "manifest_v2": "sha256:9129a8ddedcb1c060c5cd3bd76a99cf3955c765530aa05dc82c358090d797bf7",
+      "old_binary_blocked": true,
+      "old_command_blocked": true,
+      "passed": true,
+      "postgres_source": true,
+      "primary": "postgres",
+      "quiet_cache_fallback": true,
+      "reauthorization_required": true,
+      "redis": true,
+      "releases": 3,
+      "rollback_revision": 1,
+      "stop_ms": [
+       4,
+       4,
+       4
+      ],
+      "unavailable_facts_checked": true,
+      "used_copy_blocked": true
+     },
+     "second_stop_ms": 8,
+     "event_effects": 2,
+     "fact_revision": 1,
+     "invalid_prior_windows": 2,
+     "matched_receipts": 2,
+     "missing_endpoints_rejected": 2,
+     "readback_revision": 2,
+     "rotations": 2,
+     "signals": [
+      "backup.SIGPIPE",
+      "restore.SIGPIPE",
+      "backup.SIGPIPE",
+      "restore.SIGPIPE"
+     ],
+     "task_effects": 1,
+     "used_targets_rejected": 2,
+     "verified_stored_pins": 2,
+     "wrong_operations_rejected": 2
+    }
+   ]
+  }
+ ]
+}

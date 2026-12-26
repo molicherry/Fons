@@ -1,0 +1,1477 @@
+{
+  "schema": "fons.http-interruptions/v1",
+  "trials": [
+    {
+      "command": {
+        "argv": [
+          "go",
+          "test",
+          "-p",
+          "1",
+          "-json",
+          "-count=1",
+          "-tags",
+          "fons_web,fons_data,fons_recovery",
+          "-race",
+          "-run",
+          "^TestNativeHTTPRestart$",
+          "-timeout=5m",
+          "./tests/f2"
+        ],
+        "cwd": "candidate",
+        "exit_code": 0,
+        "name": "http-restart",
+        "sha256": "47aa7b49c241c574062cd4fc94f7c45495a877b7ef80e36bd16a0baa5f7cc6df"
+      },
+      "ended": "2026-12-26T00:34:59.239229284Z",
+      "program_commit": "636c96041d8f781d810a58c77240f6b0dfac5932",
+      "result": {
+        "profiles": {
+          "postgres": {
+            "data": true,
+            "profile": "postgres",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 6
+          },
+          "sqlite": {
+            "data": true,
+            "profile": "sqlite",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 6
+          },
+          "web": {
+            "data": false,
+            "profile": "web",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 6
+          }
+        },
+        "programs": {
+          "full": "78182adab345115580719f064a16f5691264998a294bd1a0c8d049040be00f0e",
+          "web": "1ec7197c76c2776234cf4c57f1f758dcca4578208ae27dcc7aa13f18775e5d12"
+        },
+        "tests": {
+          "observations": [],
+          "passed": [
+            "TestNativeHTTPRestart",
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "passed_including_subtests": 4,
+          "required": [
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "skipped": []
+        }
+      },
+      "role": "controller",
+      "source": "9233e1aa30f020f7743c7efcc2674c764e6bbaf73c670da4c4282177588e3e91",
+      "started": "2026-12-26T00:34:49.89956241Z"
+    },
+    {
+      "command": {
+        "argv": [
+          "go",
+          "test",
+          "-p",
+          "1",
+          "-json",
+          "-count=1",
+          "-tags",
+          "fons_web,fons_data,fons_recovery",
+          "-race",
+          "-run",
+          "^TestNativeHTTPRestart$",
+          "-timeout=5m",
+          "./tests/f2"
+        ],
+        "cwd": "candidate",
+        "exit_code": 0,
+        "name": "http-restart",
+        "sha256": "da4762b4da42cc0f64b36c2a711b738c40e7ca1f27d843f50a34c317aea6b8a6"
+      },
+      "ended": "2026-12-26T00:37:26.702182+00:00",
+      "program_commit": "636c96041d8f781d810a58c77240f6b0dfac5932",
+      "result": {
+        "profiles": {
+          "postgres": {
+            "data": true,
+            "profile": "postgres",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 5
+          },
+          "sqlite": {
+            "data": true,
+            "profile": "sqlite",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 17,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 15,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 5
+          },
+          "web": {
+            "data": false,
+            "profile": "web",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 2,
+                "cut": 1,
+                "final": 33,
+                "prior": 1,
+                "retried": 30,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 5
+          }
+        },
+        "programs": {
+          "full": "78182adab345115580719f064a16f5691264998a294bd1a0c8d049040be00f0e",
+          "web": "1ec7197c76c2776234cf4c57f1f758dcca4578208ae27dcc7aa13f18775e5d12"
+        },
+        "tests": {
+          "observations": [],
+          "passed": [
+            "TestNativeHTTPRestart",
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "passed_including_subtests": 4,
+          "required": [
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "skipped": []
+        }
+      },
+      "role": "controller",
+      "source": "9233e1aa30f020f7743c7efcc2674c764e6bbaf73c670da4c4282177588e3e91",
+      "started": "2026-12-26T00:37:16.319829+00:00"
+    },
+    {
+      "command": {
+        "argv": [
+          "go",
+          "test",
+          "-p",
+          "1",
+          "-json",
+          "-count=1",
+          "-tags",
+          "fons_web,fons_data,fons_recovery",
+          "-race",
+          "-run",
+          "^TestNativeHTTPRestart$",
+          "-timeout=5m",
+          "./tests/f2"
+        ],
+        "cwd": "candidate",
+        "exit_code": 0,
+        "name": "http-restart",
+        "sha256": "85b7713c1552fc2736509468d2471a8154d1762c87cc245b3a09ad47a5a066ef"
+      },
+      "ended": "2026-12-26T00:37:36.793092+00:00",
+      "program_commit": "636c96041d8f781d810a58c77240f6b0dfac5932",
+      "result": {
+        "profiles": {
+          "postgres": {
+            "data": true,
+            "profile": "postgres",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 5
+          },
+          "sqlite": {
+            "data": true,
+            "profile": "sqlite",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 17,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 15,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 5
+          },
+          "web": {
+            "data": false,
+            "profile": "web",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 9,
+                "cut": 8,
+                "final": 65,
+                "prior": 33,
+                "retried": 23,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 4
+          }
+        },
+        "programs": {
+          "full": "78182adab345115580719f064a16f5691264998a294bd1a0c8d049040be00f0e",
+          "web": "1ec7197c76c2776234cf4c57f1f758dcca4578208ae27dcc7aa13f18775e5d12"
+        },
+        "tests": {
+          "observations": [],
+          "passed": [
+            "TestNativeHTTPRestart",
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "passed_including_subtests": 4,
+          "required": [
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "skipped": []
+        }
+      },
+      "role": "controller",
+      "source": "9233e1aa30f020f7743c7efcc2674c764e6bbaf73c670da4c4282177588e3e91",
+      "started": "2026-12-26T00:37:26.703094+00:00"
+    },
+    {
+      "command": {
+        "argv": [
+          "go",
+          "test",
+          "-p",
+          "1",
+          "-json",
+          "-count=1",
+          "-tags",
+          "fons_web,fons_data,fons_recovery",
+          "-race",
+          "-run",
+          "^TestNativeHTTPRestart$",
+          "-timeout=5m",
+          "./tests/f2"
+        ],
+        "cwd": "candidate",
+        "exit_code": 0,
+        "name": "http-restart",
+        "sha256": "2fe6ca41de6869f00ff25303b09a966ad42dd2f4b3ca8194fa951e04aba6ee4c"
+      },
+      "ended": "2026-12-26T00:37:47.903093+00:00",
+      "program_commit": "636c96041d8f781d810a58c77240f6b0dfac5932",
+      "result": {
+        "profiles": {
+          "postgres": {
+            "data": true,
+            "profile": "postgres",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 6
+          },
+          "sqlite": {
+            "data": true,
+            "profile": "sqlite",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 4
+          },
+          "web": {
+            "data": false,
+            "profile": "web",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 2,
+                "cut": 1,
+                "final": 33,
+                "prior": 1,
+                "retried": 30,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 9
+          }
+        },
+        "programs": {
+          "full": "78182adab345115580719f064a16f5691264998a294bd1a0c8d049040be00f0e",
+          "web": "1ec7197c76c2776234cf4c57f1f758dcca4578208ae27dcc7aa13f18775e5d12"
+        },
+        "tests": {
+          "observations": [],
+          "passed": [
+            "TestNativeHTTPRestart",
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "passed_including_subtests": 4,
+          "required": [
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "skipped": []
+        }
+      },
+      "role": "controller",
+      "source": "9233e1aa30f020f7743c7efcc2674c764e6bbaf73c670da4c4282177588e3e91",
+      "started": "2026-12-26T00:37:36.794645+00:00"
+    },
+    {
+      "command": {
+        "argv": [
+          "go",
+          "test",
+          "-p",
+          "1",
+          "-json",
+          "-count=1",
+          "-tags",
+          "fons_web,fons_data,fons_recovery",
+          "-race",
+          "-run",
+          "^TestNativeHTTPRestart$",
+          "-timeout=5m",
+          "./tests/f2"
+        ],
+        "cwd": "candidate",
+        "exit_code": 0,
+        "name": "http-restart",
+        "sha256": "272ffbd0f626328bfe32cbe3838099e7c4e1891202ef7f0cde2b36f6adf5570c"
+      },
+      "ended": "2026-12-26T00:37:58.089036+00:00",
+      "program_commit": "636c96041d8f781d810a58c77240f6b0dfac5932",
+      "result": {
+        "profiles": {
+          "postgres": {
+            "data": true,
+            "profile": "postgres",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 5
+          },
+          "sqlite": {
+            "data": true,
+            "profile": "sqlite",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 7
+          },
+          "web": {
+            "data": false,
+            "profile": "web",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 16
+          }
+        },
+        "programs": {
+          "full": "78182adab345115580719f064a16f5691264998a294bd1a0c8d049040be00f0e",
+          "web": "1ec7197c76c2776234cf4c57f1f758dcca4578208ae27dcc7aa13f18775e5d12"
+        },
+        "tests": {
+          "observations": [],
+          "passed": [
+            "TestNativeHTTPRestart",
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "passed_including_subtests": 4,
+          "required": [
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "skipped": []
+        }
+      },
+      "role": "controller",
+      "source": "9233e1aa30f020f7743c7efcc2674c764e6bbaf73c670da4c4282177588e3e91",
+      "started": "2026-12-26T00:37:47.904180+00:00"
+    },
+    {
+      "command": {
+        "argv": [
+          "go",
+          "test",
+          "-p",
+          "1",
+          "-json",
+          "-count=1",
+          "-tags",
+          "fons_web,fons_data,fons_recovery",
+          "-race",
+          "-run",
+          "^TestNativeHTTPRestart$",
+          "-timeout=5m",
+          "./tests/f2"
+        ],
+        "cwd": "candidate",
+        "exit_code": 0,
+        "name": "http-restart",
+        "sha256": "86618901e70c61bea9e5156644b365319af267d4518ff3aa5ad6004928ddb891"
+      },
+      "ended": "2026-12-26T00:38:08.170436+00:00",
+      "program_commit": "636c96041d8f781d810a58c77240f6b0dfac5932",
+      "result": {
+        "profiles": {
+          "postgres": {
+            "data": true,
+            "profile": "postgres",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 6
+          },
+          "sqlite": {
+            "data": true,
+            "profile": "sqlite",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 5
+          },
+          "web": {
+            "data": false,
+            "profile": "web",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 5
+          }
+        },
+        "programs": {
+          "full": "78182adab345115580719f064a16f5691264998a294bd1a0c8d049040be00f0e",
+          "web": "1ec7197c76c2776234cf4c57f1f758dcca4578208ae27dcc7aa13f18775e5d12"
+        },
+        "tests": {
+          "observations": [],
+          "passed": [
+            "TestNativeHTTPRestart",
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "passed_including_subtests": 4,
+          "required": [
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "skipped": []
+        }
+      },
+      "role": "controller",
+      "source": "9233e1aa30f020f7743c7efcc2674c764e6bbaf73c670da4c4282177588e3e91",
+      "started": "2026-12-26T00:37:58.089949+00:00"
+    },
+    {
+      "command": {
+        "argv": [
+          "go",
+          "test",
+          "-p",
+          "1",
+          "-json",
+          "-count=1",
+          "-tags",
+          "fons_web,fons_data,fons_recovery",
+          "-race",
+          "-run",
+          "^TestNativeHTTPRestart$",
+          "-timeout=5m",
+          "./tests/f2"
+        ],
+        "cwd": "candidate",
+        "exit_code": 0,
+        "name": "http-restart",
+        "sha256": "bb401d6912f1bbe2e89c39c540f3762f8d2aa94bb4392b0b02f30f1433be4d34"
+      },
+      "ended": "2026-12-26T00:38:18.903586+00:00",
+      "program_commit": "636c96041d8f781d810a58c77240f6b0dfac5932",
+      "result": {
+        "profiles": {
+          "postgres": {
+            "data": true,
+            "profile": "postgres",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 5
+          },
+          "sqlite": {
+            "data": true,
+            "profile": "sqlite",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 5
+          },
+          "web": {
+            "data": false,
+            "profile": "web",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 2,
+                "cut": 1,
+                "final": 33,
+                "prior": 1,
+                "retried": 30,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 6
+          }
+        },
+        "programs": {
+          "full": "78182adab345115580719f064a16f5691264998a294bd1a0c8d049040be00f0e",
+          "web": "1ec7197c76c2776234cf4c57f1f758dcca4578208ae27dcc7aa13f18775e5d12"
+        },
+        "tests": {
+          "observations": [],
+          "passed": [
+            "TestNativeHTTPRestart",
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "passed_including_subtests": 4,
+          "required": [
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "skipped": []
+        }
+      },
+      "role": "controller",
+      "source": "9233e1aa30f020f7743c7efcc2674c764e6bbaf73c670da4c4282177588e3e91",
+      "started": "2026-12-26T00:38:08.171619+00:00"
+    },
+    {
+      "command": {
+        "argv": [
+          "go",
+          "test",
+          "-p",
+          "1",
+          "-json",
+          "-count=1",
+          "-tags",
+          "fons_web,fons_data,fons_recovery",
+          "-race",
+          "-run",
+          "^TestNativeHTTPRestart$",
+          "-timeout=5m",
+          "./tests/f2"
+        ],
+        "cwd": "candidate",
+        "exit_code": 0,
+        "name": "http-restart",
+        "sha256": "e4767a649000a5f78db8df387e468c28c4f2c7a13a3c86db52367ab7a89bf3cf"
+      },
+      "ended": "2026-12-26T00:38:28.684960+00:00",
+      "program_commit": "636c96041d8f781d810a58c77240f6b0dfac5932",
+      "result": {
+        "profiles": {
+          "postgres": {
+            "data": true,
+            "profile": "postgres",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 4
+          },
+          "sqlite": {
+            "data": true,
+            "profile": "sqlite",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "effects": {
+                  "acknowledged": "33",
+                  "events": "33",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "effects": {
+                  "acknowledged": "65",
+                  "events": "65",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "effects": {
+                  "acknowledged": "97",
+                  "events": "97",
+                  "fact_revision": "1",
+                  "tasks": "1"
+                },
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 4
+          },
+          "web": {
+            "data": false,
+            "profile": "web",
+            "records": 10097,
+            "rounds": [
+              {
+                "committed": 1,
+                "cut": 1,
+                "final": 33,
+                "prior": 1,
+                "retried": 31,
+                "success_headers": 1
+              },
+              {
+                "committed": 8,
+                "cut": 8,
+                "final": 65,
+                "prior": 33,
+                "retried": 24,
+                "success_headers": 8
+              },
+              {
+                "committed": 16,
+                "cut": 16,
+                "final": 97,
+                "prior": 65,
+                "retried": 16,
+                "success_headers": 16
+              }
+            ],
+            "shutdown_ms": 4
+          }
+        },
+        "programs": {
+          "full": "78182adab345115580719f064a16f5691264998a294bd1a0c8d049040be00f0e",
+          "web": "1ec7197c76c2776234cf4c57f1f758dcca4578208ae27dcc7aa13f18775e5d12"
+        },
+        "tests": {
+          "observations": [],
+          "passed": [
+            "TestNativeHTTPRestart",
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "passed_including_subtests": 4,
+          "required": [
+            "TestNativeHTTPRestart/postgres",
+            "TestNativeHTTPRestart/sqlite",
+            "TestNativeHTTPRestart/web"
+          ],
+          "skipped": []
+        }
+      },
+      "role": "controller",
+      "source": "9233e1aa30f020f7743c7efcc2674c764e6bbaf73c670da4c4282177588e3e91",
+      "started": "2026-12-26T00:38:18.904586+00:00"
+    }
+  ]
+}

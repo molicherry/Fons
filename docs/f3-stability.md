@@ -2,7 +2,7 @@
 
 English | [简体中文](f3-stability.zh-CN.md)
 
-Read the [results](#results) for Linux amd64, [failure checks](#faults), [pending Windows work](#windows) and [latency comparisons](f3-latency.md). The [historical native report](f3-acceptance.md#results) covers an earlier version.
+Start with the [integrated Linux checks](#integrated), [external application evidence](#external-evidence), [Web-only writes](f3-web-writes.md) and [pending Windows work](#new-windows). Earlier [results](#results), [failure checks](#faults), [latency comparisons](f3-latency.md) and [native reports](f3-acceptance.md#results) retain their own revisions.
 
 Use the [operator guide](f3-recovery.md) for a real recovery. The following experiments require isolated test services. They supplement the [native suites](f3-acceptance.md) with controlled comparisons and disposable machine failures. No new package, daemon or maintenance endpoint runs in the default Host. The original workload budgets, processor ABI, Web SDK lock and synchronous commits apply throughout.
 
@@ -142,6 +142,254 @@ python3 -B tests/f3/windows_build.py --reference "$PREVIOUS_WINDOWS" --out "$OUT
 Use a clean `7bfc51f` tree and a copy in which only [the PostgreSQL store](../internal/storage/postgres/store.go) comes from the candidate. Keep the lock connection, `pg_locks` predicate and timeout identical. The change prepares that one statement when capacity is positive. Verify it separately with `go test -race -count=10 -tags fons_data -run '^TestKeeperProbePlan$' ./internal/storage/postgres` in the candidate checkout with the native PostgreSQL fixture. If the statement is prepared, its server execution count must equal the number of issued probes. Capacity zero keeps direct execution.
 
 Reuse the longer HTTP publication workload in [compare_workspace.py](../tests/f3/compare_workspace.py) with independent [clock and device observations](../tests/f3/wake.py). Run only the PostgreSQL profile, first in `previous, candidate, candidate, previous` order and then with builds exchanged. Each process must check 21,424 effects. The additional test timing starts just before sampling the counter. Record `keeper_wait` through acquisition of the permit and `keeper_io` around `QueryRow` and `Scan` together when issued. Submit both durations after releasing the permit. Retain them inside `verify` and exclude them from the sum of independent stages. The report identifies the source change and test timings. Only run code reviewed in a trusted checkout. The offline reviewer reads report values as data.
+
+<a id="integrated"></a>
+
+## 2026-12-26 Linux amd64 results at `6d5ddb2`
+
+The Linux native checks passed on the same revision for short and extended runs. [Windows](#new-windows) did not start. The [index](evidence/f3/amd64-recovery-20261226/index.json) therefore remains `incomplete`. [Independent application checks](#external-evidence) cover part of the proposed scope. Keep those separate from the native verdict.
+
+See [interrupted requests](#new-storage), [longer workspace tests](#new-cycles), [pipeline tests](#new-processor), [offline recovery](#new-recovery) and [timing comparisons](f3-latency.md#new-http). The Web-only Host improved sustained throughput in all 36 fresh pairs. [Pooled p99 fell and batch rate CV rose](f3-web-writes.md#web-client). The default program stayed byte-identical and was measured separately.
+
+| Check | Passed with subtests | Scope |
+| --- | --- | --- |
+| [F1](evidence/f3/amd64-recovery-20261226/linux/f1.json) | 306 | Default headless Host |
+| [F2a](evidence/f3/amd64-recovery-20261226/linux/f2a.json) | 443 | Processors, authorization, upgrade and rollback |
+| [F2](evidence/f3/amd64-recovery-20261226/linux/f2.json) | 183 / 23 / 8 / 4 | Unit, Web-only writer, browser, SDK |
+| [F3](evidence/f3/amd64-recovery-20261226/linux/f3.json) | 295 / 4 / 4 | Maintenance, CLI, interrupted HTTP. Two-Host results under `peer` are separate. |
+| [Combined race tests](evidence/f3/amd64-recovery-20261226/diagnostics/linux-combined-race.json) | 881 | 24 packages, zero skips. Native smoke and lifecycle timings run separately. |
+
+The checks overlap. Never sum the rows. The [dependency inventory](evidence/f3/amd64-recovery-20261226/notices-index.json) matched the earlier 16 Go profiles and 3 Web projects. The F2a and F2 budget files, Web SDK lock and three Web releases matched `86c8014`.
+
+To recheck the 123 indexed files from a checkout containing this report, retain the [earlier comparison index](evidence/f3/amd64-stability-20261225/index.json) and Git history. The reviewer checks digests and selected assertions, rejects altered inputs and keeps Linux diagnostics separate from dual-platform acceptance.
+
+```bash
+python3 -B scripts/review-f3.py --test-rejections --linux-diagnostics docs/evidence/f3/amd64-recovery-20261226
+```
+
+### Dependency and workload checks
+
+The default program is identical to the [earlier Linux binary](evidence/f3/amd64-stability-20261225/linux/f2a.json) at `86c8014`. [F2a](evidence/f3/amd64-recovery-20261226/linux/f2a.json) and [F2](evidence/f3/amd64-recovery-20261226/linux/f2.json) recorded 8,122,633 bytes, 151 packages and the same package list digest. The processor program was also unchanged at 11,129,097 bytes. Against that revision, Web, data, full and recovery binaries grew by 24,576, 28,672, 24,576 and 24,576 bytes respectively, with unchanged package lists. No new engine, background process or listener was added to the default Host.
+
+The [default F1 client](evidence/f3/amd64-recovery-20261226/linux/f1-metrics.json) measured 1,403.23 writes/s, p95 of 9.24 ms and p99 of 12.27 ms with 0 errors. F2 measured each profile in its own process. Each row describes 3 groups of 192 requests at 32 clients. CV uses the population standard deviation of batch rates divided by their mean. The total of 2,016 writes per process also includes warm-ups and the 1- and 8-client groups.
+
+| F2 profile | Median writes/s | Rate CV % | Worst p99 ms |
+| --- | --- | --- | --- |
+| `web` | 860.93 | 33.24 | 253.24 |
+| `sqlite-local` | 465.13 | 17.54 | 202.38 |
+| `sqlite-web` | 522.34 | 8.23 | 88.96 |
+| `postgres-local` | 574.32 | 10.44 | 165.13 |
+| `postgres-web` | 532.10 | 3.74 | 80.37 |
+
+The Web-only profile in the [earlier `e40f2b5` run](evidence/f3/amd64-recovery-20261226/diagnostics/e40f2b5-f2.json) included a p99 of 263.79 ms. Review the [repeated short runs](f3-web-writes.md#web-bursts), [36 sustained pairs](f3-web-writes.md#web-series) and [short mixed reads and writes](f3-web-writes.md#web-mix) separately. At 32 clients, sustained pooled p99 went from 52.91 to 44.56 ms while the rate CV rose from 10.21% to 10.87%. The worst sustained p99 reached 744.42 ms. The same treatment had a higher pooled p99 for short writes alone. [Worker and storage samples](f3-web-writes.md#web-thread) locate some of the remaining waits.
+
+The [36 pairs at `c75ee01`](f3-web-writes.md#web-repeat) used the same Web-only executables. Throughput increased in every pair with a median gain of 19.22%. Pooled p99 fell from 57.31 to 51.43 ms. Batch rate CV rose from 11.29% to 12.42%. The highest batch p99 rose from 199.12 to 359.98 ms. Below 800 writes per second there were 175 batches on the earlier executable and 56 on the current one out of 3,456 each. These figures describe sustained Web writes only.
+
+The [recheck with the `6d5ddb2` client](f3-web-writes.md#web-client) used the same Web-only programs. Rates in writes per second, pooled p99 in ms and batch rate CV in percent were 950.87 → 1122.24, 61.35 → 53.01 and 12.43 → 13.26. Improvements and paired median changes were 36/36 (+18.31%) for throughput, 27/36 (-13.17%) for p99 and 14/36 (+6.73%) for CV.
+
+### Storage stalls and backpressure
+
+The [Linux report](evidence/f3/amd64-recovery-20261226/linux/f3.json) lists two `A09 cache` checks in `maintenance.observations`. When the cache endpoint changed to the isolated fact service on restart or pool growth, the new connection refused both reads and writes before any load. The fact store held 0 keys. [Earlier trials](notes/implemented/architecture/2026-12-24-projection-refresh.md) recorded 1 stray key in each case. After returning to a cache endpoint, display data could be populated again.
+
+With Redis paused for 2 seconds, the [first display lookup](../internal/workspace/cache_linux_test.go) returned authoritative SQL data after 77.55 ms for SQLite control and 79.88 ms for PostgreSQL control. Each of the next 3 lookups took 1.370–2.417 ms. The retry deadline stayed fixed. A newer committed revision was visible from SQL during the pause and cached after recovery. The separate `control_us` observations time the Redis `CLIENT UNPAUSE` command.
+
+Both [`A12 stall` checks](../internal/workspace/stalled_publisher_linux_test.go) held 2 publishing permits while a PostgreSQL commit was blocked. With 32 waiting, the next write was refused. Cancelling 16 allowed 16 replacements. Another excess request was refused. Reads completed in 4.64 and 5.57 ms and saw no uncommitted record. After release, all 34 admitted writes completed. With the seed and retry the checks matched 36 records, receipts and event effects per store. The separate 3 source and 3 Host saturation tests reclaimed cancelled slots in at most 178 µs.
+
+<a id="external-evidence"></a>
+
+### Which results can an external application reuse?
+
+The [E01–E08 proposal](acceptance-spec.md#external) adds a question to each applicable A test. Which observations came from the independently built application? These Linux reports identify a client, a plugin or a Host. The [example module](../examples/headless/module.go) still imports private implementation packages. Until there is a public Go assembly API, E01 is `blocked` and there is no full application verdict. SDK distribution remains in F4.
+
+Use the fields below in the same [F2a](evidence/f3/amd64-recovery-20261226/linux/f2a.json), [F2](evidence/f3/amd64-recovery-20261226/linux/f2.json) and [F3](evidence/f3/amd64-recovery-20261226/linux/f3.json) reports. Link the original observation whenever the tested application, versions, workload and assertion match. Otherwise reuse the driver and add only the missing checks. Declare E04 and E06 support before running them.
+
+| Proposed item | Reusable observation | Evidence still needed from the application |
+| --- | --- | --- |
+| E01 | F2a `abi` and F2 `artifacts` identify separately built plugins. | Build a separate module with public imports, register it, start, stop and upgrade. |
+| E02 | F2 `smoke`, [mixed requests](f3-web-writes.md#web-mix), F3 `pressure` and `lifecycles` cover individual commands, bursts and queue recovery. | Exercise the application’s own batch contract, including its partial failure policy. Concurrent single writes do not establish atomic batches. |
+| E03 | F3 `maintenance` includes interrupted SQLite and PostgreSQL migrations and receipt retention. | Check application tables, queries and indexes through migration, expiry and rollback. Check another owner too. |
+| E04 | F2 `browser_tests` and F3 `http_restart` exercise the included Web boundary. | Verify every declared adapter’s identity mapping, denial, revocation, deadline and receipt policy. |
+| E05 | F3 `peer` checks independent slots during a restart with the same [external client](../tests/f3/peer.py). | Run with the independent application and check its own configuration and resources. Preserve same-slot exclusion. |
+| E06 | F2 `browser_tests` exercises React. F3 `peer` exercises a headless CLI. | Compare the same business intent and identity across all supported clients. |
+| E07 | F2a and F2 `binaries` identify the default and optional programs. F3 `lifecycles` records idle costs. | Compare selected and omitted features on the application against a declared resource budget. |
+| E08 | F2a `recovery`, F2 `web_v1_sha256` and F3 `upgrade` identify specific historical paths. | Pair the application and SDK versions with real stored data and plugins. Verify supported combinations, refusal and rollback. |
+
+In the [external build check](evidence/f3/amd64-recovery-20261226/diagnostics/external-repeat.json) a separate Go module, `example.org/consumer`, read `example.transform.put@1.0.0` and one migration through `examples/headless`. Its source and executable digests matched across `86c8014` and `6d5ddb2`. Under both default and combined tags, that example was the only non-internal library with ordinary Go sources in the root module. Moving `module.go` and `repository.go` to the consumer failed at the direct `internal/core` import. Libraries may use their own private dependencies. Callers need a public interface for contributing a module.
+
+To reproduce, export each commit to `framework` with `git archive` and create a sibling `app` using the recorded `main.go` and `go.mod`. Copy the corresponding `framework/go.sum`. With the locked dependencies cached, set `GOWORK=off`, `GOPROXY=off`, `GOTOOLCHAIN=local` and `GOFLAGS=-buildvcs=false`. In `app` run `go list -mod=mod -deps .`, run the recorded read-only build and execute `./consumer`. Copy the two listed sources from `framework/examples/headless` to `app/own` for the second build. The local replacement selects a known checkout. This check does not cover SDK distribution.
+
+### How Redis affects a caller’s diagnostics
+
+The two-Host check uses separate processes. A [second test](../internal/storage/redis/client_linux_test.go) installs the application’s own logger in a child process. In [12 earlier process checks](evidence/f3/amd64-recovery-20261226/diagnostics/adapter-logging.json) all unrelated client operations returned the intended errors. On `c75ee01`, opening a missing cache also suppressed that client's diagnostic callback in 3 out of 3 attempts. It still fired once when the adapter was omitted. Each unrelated client had 2 slots to avoid background dial attempts.
+
+With [the correction](notes/implemented/architecture/2026-12-24-offline-storage-errors.md), the callback survived a failed open, successful open and close. Canceled and expired dials kept their context status. The [trial builds](evidence/f3/amd64-recovery-20261226/diagnostics/adapter-logging-trial.json) matched all 5 corresponding Linux programs in the current F2 and F3 reports. The standalone data commands own their logging policy and still suppress go-redis warnings for their entire process. Other callers keep control of their own logger. Full isolation of embedded Hosts remains unverified.
+
+<a id="idle-features"></a>
+
+### Removing a dependency and starting with its feature disabled
+
+An [E07](acceptance-spec.md#external) diagnostic reused the [F2a driver](../tests/f2a/native.py) and [F3 client](../tests/f3/peer.py). The default Host contained 151 packages including the main package. The `fons_wasm` build had 191. Both lists matched the F2a digests. The default build excluded wazero and the internal plugin package. Neither build linked the PostgreSQL or Redis clients or the workspace. The two optional profiles used the same 11,129,097-byte executable. Only the last profile used `--processors`. It retained the built-in provider with no plugin installed.
+
+After [calibration](evidence/f3/amd64-recovery-20261226/diagnostics/optional-idle-calibration.json) the [idle experiment](evidence/f3/amd64-recovery-20261226/diagnostics/optional-idle.json) ran all 6 orders of the 3 profiles. Each fresh process accepted 1 write, followed by 31 samples over 30 seconds with no client traffic. We rechecked the identity, value and receipt and stopped the process. The next table uses each process’s median, then gives the median and range over 6 processes per profile. Thread counts span all samples. Private memory uses the clean and dirty private pages in `smaps_rollup`. File size sums the ordinary files in the private application directory.
+
+| Profile | Schema | RSS KiB | RSS range KiB | Private KiB | OS threads | File bytes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Default | 1 | 11232 | 11144–11388 | 10596 | 8–9 | 180602 |
+| Wasm build, option omitted | 1 | 12878 | 12644–13036 | 12242 | 8–9 | 180602 |
+| Wasm build, option enabled | 2 | 13446 | 13216–13592 | 12810 | 9 | 275362 |
+
+All 558 samples had 10 descriptors, 1 socket and 5 files. The 18 windows showed no change in file size, process storage read or write bytes, write calls or CPU ticks at 100 Hz. This resolution cannot establish zero CPU use. Both modes that omitted `--processors` kept schema 1 and left the plugin directory absent.
+
+The processor build with the feature off used a median 1,646 KiB more RSS than the default. In a [separate mapping check](evidence/f3/amd64-recovery-20261226/diagnostics/optional-idle-maps.json) we repeated all orders with 3 samples over 2 seconds per process. The executable mapping accounted for 1,516 KiB of the 1,560 KiB difference between the two median totals in that check. The executable column counts non-anonymous resident pages mapped to that file. Anonymous memory includes private copies. Each column uses its own median. Mapped pages can be shared between processes.
+
+| Profile | Total KiB | Executable KiB | Anonymous KiB | Other KiB |
+| --- | --- | --- | --- | --- |
+| Default | 11248 | 7360 | 3220 | 668 |
+| Wasm build, option omitted | 12808 | 8876 | 3264 | 668 |
+| Wasm build, option enabled | 13550 | 8876 | 3976 | 668 |
+
+Use the default build to remove the processor dependency. Track the size of a compiled feature separately from the pools or workers it starts. This exercise has no new threshold. It cannot count Go goroutines or certify idle costs for the proposed independent application.
+
+<a id="new-storage"></a>
+
+### Recover an interrupted client and a separate peer
+
+The [standard run](evidence/f3/amd64-recovery-20261226/linux/f3.json) used 2 independent clients. In `http_restart` the client sent 31 complete HTTP requests and kept the last byte of the 32nd request. It killed its own Host at each indicated count of HTTP 200 headers. The client discarded response bodies. The 3 numbers in each cell are all success headers observed, confirmed commits found on restart, and requests retried unchanged. The program was restarted on the original store after each cut.
+
+| Program and main store | After 1 header | After 8 | After 16 | Final writes per store |
+| --- | --- | --- | --- | --- |
+| Web only, SQLite | 1 / 2 / 30 | 8 / 8 / 24 | 16 / 16 / 16 | 97 |
+| SQLite + PG | 1 / 1 / 31 | 8 / 8 / 24 | 16 / 16 / 16 | 97 |
+| PG | 1 / 1 / 31 | 8 / 8 / 24 | 16 / 16 / 16 | 97 |
+
+The 9 restarts found 76 commits for 75 observed successes. Only 212 operations were resubmitted. Each store retained 97 records and 97 receipts from 1 initial confirmed write and 3 groups of 32 requests. Each of the 2 data profiles delivered exactly 97 event effects, 1 task effect and kept the Redis fact at revision 1. Prior IDs and the incomplete last request were checked before retries. See [the operator procedure](f3-recovery.md#interrupted-http).
+
+The earlier [8 repetitions](evidence/f3/amd64-recovery-20261226/diagnostics/http-interruptions.json) used the same test source and Web-only executable. The full program in those runs predates the Redis logging change. The 72 forced exits on 24 fresh deployments yielded 600 success headers for 606 committed requests. Of 2,304 operations, 1,698 required a retry. Keep these observations separate from the 9 native restarts. The HTTP effect checks do not simulate a physical power loss.
+
+For `peer`, the [exported client](../tests/f3/peer.py) and the [existing F2a driver](../tests/f2a/native.py) ran from a temporary directory with the pinned default program. The 2 stores used identical application, module, relative database and record names. Each side continued to serve while the other went through disable, forced exit, recovery, reactivation and shutdown. The caller checked both original and new results after swapping roles. It found 8 receipts per slot. All 4 foreign-window calls failed without creating their target. This supports the process isolation case of [E05](acceptance-spec.md#external). Verifying the Go API for independently assembled applications still requires a public entry point.
+
+<a id="new-cycles"></a>
+
+### Workspace load, cleanup and idle periods
+
+The [standard](evidence/f3/amd64-recovery-20261226/linux/f3.json) and [extended runs](evidence/f3/amd64-recovery-20261226/linux/f3-extended.json) first wrote 10,000 records, then ran 3 batches at each concurrency, with 32 warm-up and 192 measured calls per batch. PG uses PostgreSQL for both stores. SQLite + PG uses SQLite for control and PostgreSQL for business writes. Each rate is the median of 3 measured batches. The highest batch p99 spans all 9 batches. Event drain is measured after this traffic, before the active period in column 2.
+
+| Stores | Active min | 1 client/s | 8 clients/s | 32 clients/s | Worst p99 ms | Drain ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| PG | 3 | 192.57 | 485.13 | 501.48 | 86.46 | 21712 |
+| SQLite + PG | 3 | 239.01 | 584.79 | 638.19 | 88.57 | 11136 |
+| PG | 30 | 214.23 | 552.62 | 472.85 | 93.75 | 20281 |
+| SQLite + PG | 30 | 289.66 | 694.04 | 703.20 | 66.00 | 10116 |
+
+Next, each cycle issued 8 concurrent writes and exercised editor deactivation and reactivation. The p95, p99 and maximum below cover all timed cycle writes per store. Each arrow compares the [`86c8014` run](#cycles) with `6d5ddb2` on separate occasions. These values describe the runs. Only the [alternating comparisons](f3-latency.md#new-http) control for program order.
+
+| Stores | Active min | Calls | p95 ms | p99 ms | Max ms | Calls ≥100 ms | Stop ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PG | 3 | 720 | 27.57 | 57.67 → 50.59 | 63.93 | 0 | 6 |
+| SQLite + PG | 3 | 720 | 25.95 | 44.34 → 39.82 | 59.99 | 0 | 5 |
+| PG | 30 | 7200 | 28.78 | 34.95 → 37.96 | 228.61 | 13 | 7 |
+| SQLite + PG | 30 | 7200 | 23.78 | 32.44 → 35.24 | 224.53 | 16 | 46 |
+
+Only 4 of the 1,800 extended cycles included calls of 100 ms or more. These accounted for 29 of 14,400 requests. Each neighboring cycle finished all 8 calls in under 27 ms. The table shows individual call times in milliseconds. These cycles used the native driver, with no per-stage probe. The [publication traces](f3-latency.md#permit-overlap) concern other processes.
+
+| Stores | Cycle | Calls ≥100 ms | Prior max | Min | Max | Next max |
+| --- | --- | --- | --- | --- | --- | --- |
+| PG | 601 | 5 | 16.783 | 14.608 | 118.742 | 26.671 |
+| PG | 823 | 8 | 16.053 | 140.409 | 228.613 | 14.898 |
+| SQLite + PG | 61 | 8 | 26.848 | 157.767 | 224.534 | 20.909 |
+| SQLite + PG | 772 | 8 | 18.449 | 204.910 | 215.485 | 17.434 |
+
+Cleanup in the extended SQLite + PG and PG profiles took 4,398 and 5,860 ms respectively. Each retired 19,216 events and 900 tasks without dropping the 19,217 business records. During the next 30 minutes the handle counts remained at 30 and 22 respectively.
+
+Each store had 12,737 records and the same number of event effects after 90 cycles. With 900 cycles it had 19,217 of each. Task effects were 91 and 901. Cleanup kept 1 protected receipt and 1 task in every store. At shutdown all 4 runs had 0 sessions, streams and workers.
+
+Each idle period was as long as the preceding active period. Peaks include the test process. The last 3 columns describe idle samples only. Slopes use MiB/min. The windows give no guarantee beyond the time observed.
+
+| Stores | Idle min | Peak RSS MiB | Handles | PG connections | Samples | RSS slope | Disk slope | Goroutines peak / last |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PG | 3 | 33.45 | 22 | 9 | 19 | -0.3634 | -0.00740 | 9 / 9 |
+| SQLite + PG | 3 | 38.74 | 30 | 8 | 19 | 0.0335 | 0.00641 | 9 / 9 |
+| PG | 30 | 33.95 | 22 | 9 | 181 | -0.1624 | -0.00075 | 9 / 9 |
+| SQLite + PG | 30 | 39.54 | 30 | 8 | 181 | -0.2084 | 0.00003 | 42 / 9 |
+
+<a id="new-processor"></a>
+
+### Processor bursts and pipeline restarts
+
+Each [standard](evidence/f3/amd64-recovery-20261226/linux/processors.json) and [extended](evidence/f3/amd64-recovery-20261226/linux/processors-extended.json) run started with the same fixed load. Minutes identify the subsequent pipeline phase. Rates are median accepted requests per second over 3 measured groups per client count. The p99 column shows the highest batch p99 for accepted calls across 9 groups. At 32 clients, each refusal among 576 measured calls had to leave no effect before a retry with the same ID. Rates exclude retries. Counts include 1 confirmed call, warm-ups, repeated cycles and successful retries. We checked matching records and receipts after restart. The final column takes the slower of 2 stops.
+
+| Min | Profile | 1 client/s | 8 clients/s | 32 clients/s | Worst p99 ms | Refused at 32 | Receipts | Stop ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3 | Built-in | 502.33 | 833.79 | 876.66 | 83.90 | 0 | 2017 | 13.36 |
+| 3 | 1 plugin | 168.22 | 382.97 | 370.11 | 44.43 | 320 | 2017 | 20.72 |
+| 3 | 3 plugins | 73.48 | 237.85 | 231.72 | 93.53 | 313 | 2785 | 42.68 |
+| 30 | Built-in | 548.04 | 870.89 | 971.26 | 45.05 | 0 | 2017 | 7.67 |
+| 30 | 1 plugin | 155.93 | 409.16 | 374.08 | 64.99 | 326 | 2017 | 22.14 |
+| 30 | 3 plugins | 61.68 | 222.56 | 225.67 | 98.19 | 345 | 9697 | 45.94 |
+
+In the 3-plugin pipeline every reactivation was followed by 64 accepted writes at 8 clients. Arrows compare median activation time in [`86c8014`](#processor) and `6d5ddb2`. The rate CV and median use the per-cycle rates. A 64-call group has a nearest-rank p99 equal to its maximum. See [other runs of the same binaries](f3-latency.md#processor-new) for variability.
+
+| Cycles | Generations | Median activation ms | Max activation ms | Median/s | Rate CV % | Worst p99 ms | Cycles ≥100 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 12 | 13 | 28.58 → 16.53 | 25.25 | 213.37 | 11.22 | 79.26 | 0 |
+| 120 | 121 | 17.35 → 18.95 | 41.92 | 217.04 | 9.24 | 87.12 | 0 |
+
+Peaks cover the active and idle pipeline. Growth rates use only the idle phase, in MiB/min.
+
+| Idle min | Samples | Peak RSS MiB | Handles | RSS slope | Disk slope |
+| --- | --- | --- | --- | --- | --- |
+| 3 | 19 | 133.29 | 16 | -1.6716 | 0.00000 |
+| 30 | 181 | 132.17 | 16 | -1.0429 | 0.00000 |
+
+<a id="new-recovery"></a>
+
+### Offline recovery and rollback
+
+For both primary databases the [native checks](evidence/f3/amd64-recovery-20261226/linux/f3.json) verified the independent backup digest, publication and three Web releases. An isolated deployment advanced to revision 2. Before admitting traffic there, the original deployment reopened at revision 1. The upgraded copy rejected old commands, incompatible binaries and verification as an unused deployment after its first use. Task authorization was required again.
+
+With an incomplete HTTP request and an unfinished control frame, SIGTERM shutdown took 27 ms. After restart, replay advanced revision 1 to 2 and left exactly one task effect. Follow the [recovery guide](f3-recovery.md) when a request or command outcome is unknown.
+
+### Recover a lost publication and reconcile a second restore
+
+In the [CLI drill](evidence/f3/amd64-recovery-20261226/diagnostics/cli-output-loss.json) the old Host, new Host and recovery executable matched the F3 report. The test driver closed the read end of the output pipe and required `SIGPIPE` on 24 publications. The 6 upgrade and rollback paths each used 2 backups and 2 restores. Only a separately held pin and `verify`, or `check-restore` on the original, unused target could establish the result. We checked 12 release manifests. A wrong operation, missing service or used target failed the check.
+
+After the second restore, 2 historical receipts still matched the original intent, the record was at revision 2 and both old windows refused a new write. Each path preserved 2 event effects and 1 local task effect. Redis still required a fact review and explicit takeover. Replaying the same operation returned revision 1. Rolling back before new business traffic left the original record at revision 1.
+
+The separate [external reconciliation test](evidence/f3/amd64-recovery-20261226/diagnostics/p9-joint.json) used a race-enabled test executable built from the same sources with an overlay on the test driver. Both main stores ran twice. We interrupted a fresh target after each of 6 steps, giving 24 cuts. We checked ownership rotation, each SQL commit, fact publication, and both sides of publishing the bootstrap file independently. A nonpublished target could not pass the publication check. A published target failed if facts were unavailable or the proof was altered. No occupied target accepted another restore.
+
+In the 4 second restores, the first reconciliation proof was refused. Independent readback retained 2 settlements for unknown attempts, with no further claim or settlement. The external test process recorded exactly 2 send attempts per path. Both SQL results remained available. Each copy had 2 event effects and 1 task effect, with no unknown item left pending. Only disposable test services were involved.
+
+A [65,536-byte file limit](evidence/f3/amd64-recovery-20261226/diagnostics/linux-file-limit.json) interrupted backup and restore. Both returned `RESOURCE_EXHAUSTED` with `recovery.storage-limit`. The partial bundle lacked a valid manifest and the partial restore failed startup. A retry at the occupied target returned `CONFLICT`. In the [Redis diagnostic check](evidence/f3/amd64-recovery-20261226/diagnostics/redis-output.json), an unavailable fact service produced one `NOT_READY` error with reason `recovery.restored-facts` on each main store. Neither it nor a cache outage exposed the test endpoint. Each display fell back to authoritative SQL with no cache diagnostic on stderr.
+
+### Resolve a lost or delayed commit
+
+Each of 2 [PostgreSQL restart runs](evidence/f3/amd64-recovery-20261226/diagnostics/linux-cluster.json) used 8 interruption points and 9 separate transport faults. In the latter, [the test](../internal/workspace/recovery_cluster_linux_test.go) withheld an outgoing commit, lost the reply, or waited until after the recovery call returned to deliver the commit. All 18 calls returned `COMMIT_UNKNOWN` with `retry=reconcile`. None published a workspace. Each run verified the source and restored to a fresh target.
+
+The table shows committed targets found by independent checks. For delayed delivery we checked the pending state first and checked again after delivery. Both runs gave the same results. Seeing an empty target immediately after a timeout cannot justify reuse.
+
+| Interrupted commit | Request lost | Reply lost | After late delivery |
+| --- | --- | --- | --- |
+| Extra SQL | None | Extra | Extra |
+| Primary SQL | Extra | Both SQL stores | Both SQL stores |
+| Redis facts | Both SQL stores | SQL and facts | SQL and facts |
+
+### What survived each simulated power cut
+
+An [attempt at `e40f2b5`](evidence/f3/amd64-recovery-20261226/diagnostics/e40f2b5-control-failure.json) stopped at `pg-stage/extra`. The test disk had no volatile changes. A single repeat passed, with no explanation for the first failure. The old link between the direct control write and the serial signal allowed another flush. The [test disk](../tests/f3/media_disk.py) now acknowledges the control block and immediately stops servicing requests. This preserves earlier flushes and discards later queued requests. The [regression test](../tests/f3/media_disk_test.py) queues the same flush on both devices. We could reproduce the race in isolation. The original log lacked the final command sequence.
+
+In the [64 MiB image](evidence/f3/amd64-recovery-20261226/diagnostics/linux-media.json), 41 boots covered 11 hard cuts, 4 full filesystems and 5 device write refusals. Every reboot checked the source and a fresh restore. The acknowledged Redis update survived on the source at revision 2. A fresh restore returned revision 1. The truncated AOF copy could not start. The [separate CLI file limit](evidence/f3/amd64-recovery-20261226/diagnostics/linux-file-limit.json) exercised failure before publication for both backup and restore.
+
+The [384 MiB PostgreSQL and Redis image](evidence/f3/amd64-recovery-20261226/diagnostics/linux-postgres-media.json) used 23 boots. All 11 cases replayed WAL. At 7 hard cuts, partial commits and staged facts matched the selected boundary. Four write refusals exercised both databases. The two session checks failed with `NOT_READY` and the two commits with `COMMIT_UNKNOWN`. None of the 4 targets was published. All 18 hard cuts across the two images matched the write and flush counts at the control. Each inspection read the original 4 KiB. These results apply to the tested virtual device.
+
+<a id="new-windows"></a>
+
+### Windows remains pending
+
+GitHub Actions reported an account restriction before starting either Windows Server 2022 job at `6d5ddb2`. [Processor run 51900635692](https://github.com/molicherry/Fons/actions/runs/51900635692) and [workspace run 51900635517](https://github.com/molicherry/Fons/actions/runs/51900635517) recorded [zero steps](evidence/f3/amd64-recovery-20261226/diagnostics/windows-unstarted.json). [Both jobs for `636c960`](evidence/f3/amd64-recovery-20261226/diagnostics/636c960-windows-unstarted.json) and [both for `e40f2b5`](evidence/f3/amd64-recovery-20261226/diagnostics/e40f2b5-windows-unstarted.json) also stopped before the first step, as did [`c75ee01`](evidence/f3/amd64-recovery-20261226/diagnostics/c75ee01-windows-unstarted.json). The [earlier native run](#windows) applies only to `1478e69`.
+
+The [Windows amd64 cross-build](evidence/f3/amd64-recovery-20261226/diagnostics/windows-cross.json) used Go 1.26.0 with `CGO_ENABLED=1`. It passed vet, built 7 PE executables and compiled tests for 24 packages plus 2 Web-only suites. The default and processor binaries were identical to the earlier Windows executables. The other 5 changed. No Windows code ran here.
+
+When CI is available, run both jobs on the measured commit and check the exact outputs and dependency locks. Windows service shutdown, ACLs, locks, Web-only execution, recovery and load still require native results. ARM64 remains deferred. Virtual media failures do not cover physical power loss or a production controller.
 
 <a id="results"></a>
 
@@ -407,7 +655,7 @@ In the [follow-up](evidence/f3/amd64-stability-20261225/diagnostics/cache-lookup
 
 ### A single adapter deadline
 
-The longer nested timeout trial saw a lower median rate on both 8-client paths. In the next 2 tests the Redis adapter set its own timeout once. Each compared a 200 ms budget with [25 ms](evidence/f3/amd64-stability-20261225/diagnostics/cache-lookup-interleaved.json) or [75 ms](evidence/f3/amd64-stability-20261225/diagnostics/cache-lookup-75.json). For each store and concurrency level, 4 processes each warmed the pool with 128 reads. Each process ran 32 batches of 512 reads on the same pool, switching the budget between batches in both orders. The first process started with 200 ms, the next 2 with the candidate and the last with 200 ms. Only the test probe could switch budgets.
+The longer nested timeout trial saw a lower median rate on both 8-client paths. In the next 2 tests the Redis adapter set its own timeout once. Each compared a 200 ms budget with [25 ms](evidence/f3/amd64-stability-20261225/diagnostics/cache-lookup-interleaved.json) or [75 ms](evidence/f3/amd64-stability-20261225/diagnostics/cache-lookup-75.json). For each store and concurrency level, 4 processes each warmed the pool with 128 reads. Each process ran 32 batches of 512 reads on the same pool, switching the budget between batches in both orders. The first and last processes started with 200 ms. The middle 2 started with the candidate. Only the test probe could switch budgets.
 
 Arrows show 200 ms → candidate. Each side has 32,768 reads in 64 batches. The p99 pools all reads. Rate and CV use the per-batch rates. The paired change is the median relative rate change over 64 adjacent pairs. The last 2 columns count pairs with a higher candidate rate or a lower candidate p99. Each comparison has a separate control.
 

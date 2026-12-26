@@ -2,7 +2,7 @@
 
 [English](f3-stability.md) | 简体中文
 
-见 Linux amd64 [实测结果](#results)、[故障核对项](#faults)、[Windows 待验项](#windows)和[延迟对照](f3-latency.zh-CN.md)。[历史原生报告](f3-acceptance.zh-CN.md#results)对应较早版本。
+先看 [Linux 集成检查](#integrated)、[独立应用证据](#external-evidence)、[纯 Web 写入](f3-web-writes.zh-CN.md)和[Windows 待验项](#new-windows)。此前的[实测结果](#results)、[故障核对](#faults)、[延迟对照](f3-latency.zh-CN.md)与[原生报告](f3-acceptance.zh-CN.md#results)各自保留实测版本。
 
 实际恢复请使用[操作手册](f3-recovery.zh-CN.md)。以下实验需要隔离的测试服务，以受控对照和一次性虚拟机故障补充[原生套件](f3-acceptance.zh-CN.md)。默认 Host 不增加依赖包、守护进程或维护端点。沿用原有负载预算、处理器 ABI、Web SDK 锁和同步提交。
 
@@ -142,6 +142,254 @@ python3 -B tests/f3/windows_build.py --reference "$PREVIOUS_WINDOWS" --out "$OUT
 使用干净的 `7bfc51f` 源码树及其副本，副本中仅将 [PostgreSQL 存储](../internal/storage/postgres/store.go)换成候选版。锁连接、`pg_locks` 条件和超时保持一致。容量为正时仅预处理这一条语句。在候选版检出目录下，使用原生 PostgreSQL 夹具运行 `go test -race -count=10 -tags fons_data -run '^TestKeeperProbePlan$' ./internal/storage/postgres` 单独验证。启用预处理时，服务端报告的该语句执行次数须等于实际发起的探测数。零容量时保留直接执行。
 
 复用 [compare_workspace.py](../tests/f3/compare_workspace.py) 中加长 HTTP 发布负载和独立[时钟、设备观测](../tests/f3/wake.py)。仅执行 PostgreSQL 配置，先按 `previous, candidate, candidate, previous` 顺序，再交换版本。每个进程须核实 21,424 次效果。在读取探测计数前开始额外计时，到取得许可时记为 `keeper_wait`，真正执行的 `QueryRow` 和 `Scan` 合计耗时记为 `keeper_io`。释放许可后再提交这两个时长。两者均包含在 `verify` 内，计算其他阶段合计时须避免重复。报告标识了源码变更和测试计时。只运行在可信检出中审阅过的代码。离线复核器仅把报告值当作数据读取。
+
+<a id="integrated"></a>
+
+## 2026 年 12 月 26 日 `6d5ddb2` 的 Linux amd64 实测
+
+同一版本通过 Linux 原生短测和长测。[Windows 作业](#new-windows)未能启动，[证据索引](evidence/f3/amd64-recovery-20261226/index.json)仍为 `incomplete`。[独立应用核验](#external-evidence)覆盖部分建议项，单独记录。
+
+可按问题查阅[中断请求](#new-storage)、[工作区长测](#new-cycles)、[处理器流水线](#new-processor)、[离线恢复](#new-recovery)和[延迟对比](f3-latency.zh-CN.md#new-http)。新增 36 对纯 Web 持续负载的吞吐均提高，[合并 p99 下降，批速率变异系数升高](f3-web-writes.zh-CN.md#web-client)。默认程序逐字节一致，单独计时。
+
+| 检查 | 通过数（含子测试） | 范围 |
+| --- | --- | --- |
+| [F1](evidence/f3/amd64-recovery-20261226/linux/f1.json) | 306 | 默认无界面 Host |
+| [F2a](evidence/f3/amd64-recovery-20261226/linux/f2a.json) | 443 | 处理器、授权、升级与回退 |
+| [F2](evidence/f3/amd64-recovery-20261226/linux/f2.json) | 183 / 23 / 8 / 4 | 单元、纯 Web 写入、浏览器、SDK |
+| [F3](evidence/f3/amd64-recovery-20261226/linux/f3.json) | 295 / 4 / 4 | 维护、命令行、HTTP 中断。双 Host 另见 `peer`。 |
+| [组合竞态检查](evidence/f3/amd64-recovery-20261226/diagnostics/linux-combined-race.json) | 881 | 24 个包，零跳过。原生短测和生命周期计时另跑。 |
+
+表中测试有重叠，不能相加。[依赖清单](evidence/f3/amd64-recovery-20261226/notices-index.json)与原先 16 种 Go 配置和 3 个 Web 工程一致。F2a 和 F2 预算、Web SDK 锁与 3 个 Web 制品均匹配 `86c8014`。
+
+在含此报告的检出目录复核 123 个索引文件时，保留[上一版对照索引](evidence/f3/amd64-stability-20261225/index.json)与 Git 历史。复核器检查摘要和指定断言，拒绝篡改的输入，单独判定 Linux 诊断与双平台验收。
+
+```bash
+python3 -B scripts/review-f3.py --test-rejections --linux-diagnostics docs/evidence/f3/amd64-recovery-20261226
+```
+
+### 依赖与负载核对
+
+默认程序与 `86c8014` 的 [Linux 程序](evidence/f3/amd64-stability-20261225/linux/f2a.json)逐字节相同。[F2a](evidence/f3/amd64-recovery-20261226/linux/f2a.json) 和 [F2](evidence/f3/amd64-recovery-20261226/linux/f2.json) 均记录 8,122,633 字节、151 个包，包清单摘要相同。处理器版程序也没有变化，仍为 11,129,097 字节。相对该版本，纯 Web、数据、完整组合与恢复程序分别增加 24,576、28,672、24,576、24,576 字节，各自的包清单未变。默认 Host 未增加引擎、后台进程或监听端点。
+
+[默认 F1 客户端](evidence/f3/amd64-recovery-20261226/linux/f1-metrics.json)测得每秒 1,403.23 笔写入，p95 为 9.24 毫秒，p99 为 12.27 毫秒，错误数为 0。下表使用 F2 的独立进程。每行描述 32 并发时的 3 批数据，每批 192 笔。变异系数取批速率的总体标准差除以平均值。每进程 2,016 笔总写入数还含预热及 1 和 8 并发各组。
+
+| F2 配置 | 写入中位数/秒 | 速率变异系数 % | 最高 p99 毫秒 |
+| --- | --- | --- | --- |
+| `web` | 860.93 | 33.24 | 253.24 |
+| `sqlite-local` | 465.13 | 17.54 | 202.38 |
+| `sqlite-web` | 522.34 | 8.23 | 88.96 |
+| `postgres-local` | 574.32 | 10.44 | 165.13 |
+| `postgres-web` | 532.10 | 3.74 | 80.37 |
+
+[`e40f2b5` 的纯 Web 短测](evidence/f3/amd64-recovery-20261226/diagnostics/e40f2b5-f2.json)包含一次 263.79 毫秒的 p99。另见[短测复核](f3-web-writes.zh-CN.md#web-bursts)、[36 对持续写入](f3-web-writes.zh-CN.md#web-series)和[混合读写短测](f3-web-writes.zh-CN.md#web-mix)。32 并发下，持续写入合并 p99 从 52.91 降至 44.56 毫秒，速率变异系数从 10.21% 升至 10.87%。持续写入最慢一批 p99 达 744.42 毫秒。相同改动用于纯写短测时，合并 p99 上升。[线程与存储采样](f3-web-writes.zh-CN.md#web-thread)定位了部分剩余等待。
+
+[`c75ee01` 的另外 36 对实测](f3-web-writes.zh-CN.md#web-repeat)使用相同的两个纯 Web 程序。每对吞吐都有提高，增幅中位数为 19.22%。合并 p99 从 57.31 降至 51.43 毫秒。批速率变异系数从 11.29% 升至 12.42%。最高批次 p99 从 199.12 升至 359.98 毫秒。每版各有 3,456 批，其中每秒不足 800 笔的批次从 175 减至 56。以上只描述纯 Web 持续写入。
+
+使用 [`6d5ddb2` 客户端复测](f3-web-writes.zh-CN.md#web-client)时，两个纯 Web 程序不变。每秒速率为 950.87 → 1122.24，合并 p99 毫秒数为 61.35 → 53.01，批速率变异系数的百分数为 12.43 → 13.26。改善对数与配对变化中位数分别为吞吐 36/36 (+18.31%)、p99 27/36 (-13.17%)、变异系数 14/36 (+6.73%)。
+
+### 存储等待与背压
+
+[Linux 报告](evidence/f3/amd64-recovery-20261226/linux/f3.json)的 `maintenance.observations` 含两条 `A09 cache` 检查。缓存重启或连接池扩容时，若端点变为隔离的事实服务，新连接会在加载数据之前拒绝读写。事实库保留 0 个键。[早期试验](notes/implemented/architecture/2026-12-24-projection-refresh.zh-CN.md)中两种情况各误写 1 个键。切回缓存端点后可再次回填展示数据。
+
+将 Redis 暂停 2 秒后，[首次展示查询](../internal/workspace/cache_linux_test.go)在 SQLite 与 PostgreSQL 控制库组合下分别用时 77.55 和 79.88 毫秒，返回权威 SQL 数据。此后 3 次各用时 1.370～2.417 毫秒，重试时点保持不变。暂停期间仍能从 SQL 读到新提交的修订，恢复后更新缓存。另列的 `control_us` 计量 Redis 的 `CLIENT UNPAUSE` 命令用时。
+
+两项 [`A12 stall` 检查](../internal/workspace/stalled_publisher_linux_test.go)均在 PostgreSQL 提交受阻时占用 2 个发布名额。排队满 32 个后拒绝下一笔写入。取消 16 个后补入 16 个，再拒绝一笔超额请求。读取分别用时 4.64 和 5.57 毫秒，均未看到未提交记录。放行后 34 笔获准写入全部完成。计入初始记录和重试，每库核实 36 条记录、回执和事件效果。另在数据源和 Host 各 3 轮的满载检查中，取消后回收名额最长用时 178 微秒。
+
+<a id="external-evidence"></a>
+
+### 独立应用可以复用哪些结果
+
+[E01～E08 建议](acceptance-spec.zh-CN.md#external)给适用的 A 用例补充一个问题。哪些观测来自独立构建的应用？本次 Linux 报告能标明客户端、插件或 Host 的身份。[示例模块](../examples/headless/module.go)仍直接导入私有实现包。可用的公开 Go 装配接口缺失，E01 为 `blocked`，独立应用尚无整体结论。SDK 分发仍在 F4。
+
+下表引用同一组 [F2a](evidence/f3/amd64-recovery-20261226/linux/f2a.json)、[F2](evidence/f3/amd64-recovery-20261226/linux/f2.json) 和 [F3](evidence/f3/amd64-recovery-20261226/linux/f3.json) 报告。被测应用、版本、负载和断言一致时直接引用原观测。其他情况复用驱动，只补缺失的核验。E04 和 E06 在执行前声明支持范围。
+
+| 建议项 | 现有观测 | 仍需独立应用证明 |
+| --- | --- | --- |
+| E01 | F2a `abi` 和 F2 `artifacts` 标明独立构建的插件。 | 另建模块，仅用公开接口构建，完成注册、启停和升级。 |
+| E02 | F2 `smoke`、[混合请求](f3-web-writes.zh-CN.md#web-mix)、F3 `pressure` 和 `lifecycles` 覆盖单条命令、突发与队列恢复。 | 按应用的批量契约检查部分失败。并发单笔写入无法证明批次原子性。 |
+| E03 | F3 `maintenance` 包含 SQLite 和 PostgreSQL 迁移中断与回执保留。 | 核对应用自行设计的表、查询与索引在迁移、到期及回退后的结果，检查另一所有者。 |
+| E04 | F2 `browser_tests` 和 F3 `http_restart` 验证内置 Web 接口。 | 验证每个声明的接入端的身份映射、拒绝、撤权、截止时间及回执权限。 |
+| E05 | F3 `peer` 通过同一[外部客户端](../tests/f3/peer.py)核对重启时不同槽位的隔离。 | 用独立应用核对其自有配置和资源，保留同槽位排他。 |
+| E06 | F2 `browser_tests` 使用 React，F3 `peer` 使用无界面 CLI。 | 针对同一业务意图和身份，对照各个支持的客户端。 |
+| E07 | F2a 与 F2 `binaries` 标明默认与可选构建。F3 `lifecycles` 记录空闲开销。 | 按预先声明的资源预算实测应用启用与裁剪功能后的差异。 |
+| E08 | F2a `recovery`、F2 `web_v1_sha256` 和 F3 `upgrade` 标明特定历史路径。 | 用真实存量数据和插件配对应用与 SDK 版本，验证兼容组合、不兼容拒绝与回退。 |
+
+[独立构建检查](evidence/f3/amd64-recovery-20261226/diagnostics/external-repeat.json)使用 Go 模块 `example.org/consumer`，通过 `examples/headless` 读到 `example.transform.put@1.0.0` 和 1 项迁移。两次使用的调用方源码相同，基于 `86c8014` 和 `6d5ddb2` 构建的程序摘要一致。默认标签与组合标签下，根模块中含普通 Go 源文件的非内部库均只有该示例。将 `module.go` 和 `repository.go` 移至调用方后，构建在直接导入 `internal/core` 时失败。库自身可以使用私有依赖。调用方自定义模块仍需公开接口。
+
+复现时分别用 `git archive` 将对应提交导出到 `framework`，在同级 `app` 下写入报告中的 `main.go` 和 `go.mod`，复制相应的 `framework/go.sum`。缓存锁定依赖后设置 `GOWORK=off`、`GOPROXY=off`、`GOTOOLCHAIN=local` 和 `GOFLAGS=-buildvcs=false`。在 `app` 执行 `go list -mod=mod -deps .`，按报告的只读参数构建并执行 `./consumer`。将列出的两个文件从 `framework/examples/headless` 复制到 `app/own` 后执行第二次构建。通过本地替换选定源码，本次未验证 SDK 分发。
+
+### Redis 如何影响调用方的诊断
+
+双 Host 检查使用独立进程。[另一项测试](../internal/storage/redis/client_linux_test.go)在子进程安装应用自己的日志器。[此前的 12 个进程检查](evidence/f3/amd64-recovery-20261226/diagnostics/adapter-logging.json)中，所有无关客户端操作都返回预期错误。`c75ee01` 在打开不存在的缓存后，3 次均抑制了无关客户端的日志回调。省略适配器时，回调保持 1 次。无关客户端的连接池各有 2 个名额，以避免后台拨号。
+
+采用[修正方案](notes/implemented/architecture/2026-12-24-offline-storage-errors.zh-CN.md)后，打开失败、成功打开及关闭后均能收到回调。取消及到期的拨号保留原上下文状态。[试验构建](evidence/f3/amd64-recovery-20261226/diagnostics/adapter-logging-trial.json)与本轮 F2、F3 对应的 5 个 Linux 程序均逐字节相同。独立数据程序仍对自身整个进程关闭 go-redis 警告。其他调用方保留日志器的控制权。多个嵌入 Host 的全面隔离仍未验证。
+
+<a id="idle-features"></a>
+
+### 裁剪依赖与启动时停用功能
+
+[E07](acceptance-spec.zh-CN.md#external) 诊断复用 [F2a 驱动](../tests/f2a/native.py)及 [F3 客户端](../tests/f3/peer.py)。默认 Host 含主程序共 151 个包，`fons_wasm` 构建为 191 个包。两份清单均匹配 F2a 摘要。默认构建已排除 wazero 与内部插件包。两版均未链接 PostgreSQL 和 Redis 客户端或工作区。后两项配置使用同一个 11,129,097 字节的程序。仅最后一项加 `--processors`，仍使用内置提供者，未安装插件。
+
+[校准](evidence/f3/amd64-recovery-20261226/diagnostics/optional-idle-calibration.json)后，[空闲试验](evidence/f3/amd64-recovery-20261226/diagnostics/optional-idle.json)按 3 种配置的全部 6 种顺序执行。每个新进程完成 1 笔写入，在没有客户端请求的 30 秒内采样 31 次。复核身份、结果和回执后停机。下表先按进程取中位数，再按每种配置的 6 个进程计算中位数和范围。线程范围取全部样本。私有内存取 `smaps_rollup` 中的私有干净页与脏页之和。文件字节数为应用私有目录中普通文件的大小之和。
+
+| 配置 | 数据库版本 | RSS KiB | RSS 范围 KiB | 私有内存 KiB | 系统线程 | 文件字节数 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 默认 | 1 | 11232 | 11144–11388 | 10596 | 8–9 | 180602 |
+| Wasm 构建，未启用 | 1 | 12878 | 12644–13036 | 12242 | 8–9 | 180602 |
+| Wasm 构建，已启用 | 2 | 13446 | 13216–13592 | 12810 | 9 | 275362 |
+
+558 个样本均有 10 个描述符、1 个套接字和 5 个文件。18 个窗口内，文件大小、进程存储读写字节数、写调用数与 100 Hz CPU 计数均未变化。该精度无法证明 CPU 消耗为零。未带 `--processors` 的两种方式均未创建插件目录或改变数据库结构。
+
+处理器版未启用该功能时，常驻内存中位数比默认版高 1,646 KiB。另在[映射检查](evidence/f3/amd64-recovery-20261226/diagnostics/optional-idle-maps.json)里重复所有顺序，每个进程在 2 秒内采样 3 次。该次试验中两版常驻内存中位数相差 1,560 KiB，其中程序映射相差 1,516 KiB。程序映射列只计该程序文件的非匿名常驻页。匿名内存含私有副本。各列分别取中位数，映射页可能在进程间共享。
+
+| 配置 | 合计 KiB | 程序映射 KiB | 匿名内存 KiB | 其他 KiB |
+| --- | --- | --- | --- | --- |
+| 默认 | 11248 | 7360 | 3220 | 668 |
+| Wasm 构建，未启用 | 12808 | 8876 | 3264 | 668 |
+| Wasm 构建，已启用 | 13550 | 8876 | 3976 | 668 |
+
+需要裁掉处理器依赖时选用默认构建。已编译功能的体积与启用后创建的连接池或工作线程应分项核算。此次观测未设置新门槛，无法统计 Go 协程数量或判定拟议的独立应用是否满足空闲预算。
+
+<a id="new-storage"></a>
+
+### 找回中断请求，核查另一实例
+
+[标准运行](evidence/f3/amd64-recovery-20261226/linux/f3.json)使用了 2 种独立客户端。`http_restart` 中客户端发完 31 笔 HTTP 请求，扣留第 32 笔请求的最后一个字节。在看到指定数量的 HTTP 200 响应头时强制终止自己启动的 Host，丢弃响应体。每格 3 个数字依次为实际观察到的成功响应头数、重启后确认已提交的笔数、原样重发的笔数。每次中断后都使用原存储重启。
+
+| 程序和主库 | 1 个响应头后 | 8 个后 | 16 个后 | 每库最终写入数 |
+| --- | --- | --- | --- | --- |
+| 纯 Web、SQLite | 1 / 2 / 30 | 8 / 8 / 24 | 16 / 16 / 16 | 97 |
+| SQLite + PG | 1 / 1 / 31 | 8 / 8 / 24 | 16 / 16 / 16 | 97 |
+| PG | 1 / 1 / 31 | 8 / 8 / 24 | 16 / 16 / 16 | 97 |
+
+9 次重启中观察到 75 个成功响应头，查到 76 笔提交，只重发了 212 笔。每个库中有 1 笔事先确认的写入和 3 组各 32 笔请求，最终各有 97 条记录和 97 份回执。2 种数据组合各产生 97 次事件效果、1 次任务效果，Redis 事实保持修订 1。重发前已检查之前的全部编号及最后 1 个不完整请求。处置方法见[操作指南](f3-recovery.zh-CN.md#interrupted-http)。
+
+此前的 [8 轮复测](evidence/f3/amd64-recovery-20261226/diagnostics/http-interruptions.json)使用相同的测试源码和纯 Web 程序，当时的完整程序尚未改动 Redis 日志策略。在 24 个全新部署上强制退出 72 次，收到 600 个成功响应头，已提交 606 笔，2,304 笔操作中有 1,698 笔需要重发。这些数据与标准验收的 9 次重启分列。HTTP 效果检查未模拟物理断电。
+
+`peer` 使用[导出的客户端](../tests/f3/peer.py)、[已有 F2a 驱动](../tests/f2a/native.py)与锁定的默认程序，在临时目录中执行。2 个库使用相同的应用名、模块名、相对数据库文件名与记录键。一侧停用模块、强制退出、进入恢复模式、重新启用并停止时，另一侧继续提供服务。交换角色后核对新旧结果，每个槽位各有 8 份回执。4 次跨窗口请求均被拒绝且未产生目标记录。这支持 [E05](acceptance-spec.zh-CN.md#external) 的进程隔离场景。独立应用装配的 Go API 仍需公开入口才能验证。
+
+<a id="new-cycles"></a>
+
+### 工作区负载、清理与空闲窗口
+
+[标准](evidence/f3/amd64-recovery-20261226/linux/f3.json)与[长测](evidence/f3/amd64-recovery-20261226/linux/f3-extended.json)先写入 10,000 条记录，再按各档并发量分别运行 3 批。每批预热 32 笔，测量 192 笔。PG 的两个库均使用 PostgreSQL。SQLite + PG 使用 SQLite 控制库和 PostgreSQL 业务库。每档速率取 3 批中位数，最高 p99 取 9 批中的最大值。排空统计从这批流量结束开始，随后进入第 2 列所列活动阶段。
+
+| 组合 | 活动分钟 | 1 并发/秒 | 8 并发/秒 | 32 并发/秒 | 最高 p99 毫秒 | 排空毫秒 |
+| --- | --- | --- | --- | --- | --- | --- |
+| PG | 3 | 192.57 | 485.13 | 501.48 | 86.46 | 21712 |
+| SQLite + PG | 3 | 239.01 | 584.79 | 638.19 | 88.57 | 11136 |
+| PG | 30 | 214.23 | 552.62 | 472.85 | 93.75 | 20281 |
+| SQLite + PG | 30 | 289.66 | 694.04 | 703.20 | 66.00 | 10116 |
+
+随后每轮并发写入 8 笔，并停用和重新激活编辑器。下表的 p95、p99 及最大值按各库的全部周期写入计算。箭头从 [`86c8014` 的实测](#cycles)指向 `6d5ddb2`。两版实测时段不同。另见控制程序先后次序的[交替试验](f3-latency.zh-CN.md#new-http)。
+
+| 组合 | 活动分钟 | 请求数 | p95 毫秒 | p99 毫秒 | 最高毫秒 | 达到 100 毫秒的请求 | 停机毫秒 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PG | 3 | 720 | 27.57 | 57.67 → 50.59 | 63.93 | 0 | 6 |
+| SQLite + PG | 3 | 720 | 25.95 | 44.34 → 39.82 | 59.99 | 0 | 5 |
+| PG | 30 | 7200 | 28.78 | 34.95 → 37.96 | 228.61 | 13 | 7 |
+| SQLite + PG | 30 | 7200 | 23.78 | 32.44 → 35.24 | 224.53 | 16 | 46 |
+
+长测 1,800 轮中仅 4 轮出现达到 100 毫秒的请求，合计占 14,400 笔中的 29 笔。各自前后相邻一轮的 8 笔请求均在 27 毫秒内完成。下表以毫秒列出单笔耗时。该原生负载未插入阶段探针，[发布计时](f3-latency.zh-CN.md#permit-overlap)对应其他进程。
+
+| 组合 | 轮次 | 达到 100 毫秒的笔数 | 前一轮最高 | 本轮最低 | 本轮最高 | 后一轮最高 |
+| --- | --- | --- | --- | --- | --- | --- |
+| PG | 601 | 5 | 16.783 | 14.608 | 118.742 | 26.671 |
+| PG | 823 | 8 | 16.053 | 140.409 | 228.613 | 14.898 |
+| SQLite + PG | 61 | 8 | 26.848 | 157.767 | 224.534 | 20.909 |
+| SQLite + PG | 772 | 8 | 18.449 | 204.910 | 215.485 | 17.434 |
+
+混合与双 PostgreSQL 长测的清理分别用时 4,398 和 5,860 毫秒。两套配置各清理 19,216 条事件与 900 个任务，19,217 条业务记录全部保留。随后 30 分钟内，句柄分别保持在 30 和 22。
+
+90 轮后每库各有 12,737 条记录及等量事件效果。900 轮后分别增至 19,217 条。任务效果分别为 91 次和 901 次。清理后各库保留 1 份受保护回执及 1 个任务。4 组停机时会话、流及工作线程均为 0。
+
+每组空闲期与之前的活动期等长。峰值含测试进程。末 3 列只统计空闲样本，斜率单位为 MiB/分钟。结果仅适用于已观测的时间窗口。
+
+| 组合 | 空闲分钟 | RSS 峰值 MiB | 句柄 | PG 连接 | 样本 | RSS 斜率 | 磁盘斜率 | 协程峰值 / 末值 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PG | 3 | 33.45 | 22 | 9 | 19 | -0.3634 | -0.00740 | 9 / 9 |
+| SQLite + PG | 3 | 38.74 | 30 | 8 | 19 | 0.0335 | 0.00641 | 9 / 9 |
+| PG | 30 | 33.95 | 22 | 9 | 181 | -0.1624 | -0.00075 | 9 / 9 |
+| SQLite + PG | 30 | 39.54 | 30 | 8 | 181 | -0.2084 | 0.00003 | 42 / 9 |
+
+<a id="new-processor"></a>
+
+### 处理器突发请求与流水线重启
+
+[标准](evidence/f3/amd64-recovery-20261226/linux/processors.json)和[长测](evidence/f3/amd64-recovery-20261226/linux/processors-extended.json)先运行相同固定负载。分钟数指后续的流水线活动阶段。速率为各档并发 3 组每秒成功受理数的中位数。p99 一列取 9 组已受理请求的最高批次 p99。32 并发下的 576 次计时请求若被拒绝，须先确认无效果，再以同一编号重试。速率不含重试。回执数包含 1 笔已确认请求、预热、后续各轮和成功的重试。重启后核对记录与回执。末列取 2 次停机中较慢的一次。
+
+| 分钟 | 配置 | 1 并发/秒 | 8 并发/秒 | 32 并发/秒 | 最高 p99 毫秒 | 32 并发拒绝数 | 回执 | 停机毫秒 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3 | 内置 | 502.33 | 833.79 | 876.66 | 83.90 | 0 | 2017 | 13.36 |
+| 3 | 1 个插件 | 168.22 | 382.97 | 370.11 | 44.43 | 320 | 2017 | 20.72 |
+| 3 | 3 个插件 | 73.48 | 237.85 | 231.72 | 93.53 | 313 | 2785 | 42.68 |
+| 30 | 内置 | 548.04 | 870.89 | 971.26 | 45.05 | 0 | 2017 | 7.67 |
+| 30 | 1 个插件 | 155.93 | 409.16 | 374.08 | 64.99 | 326 | 2017 | 22.14 |
+| 30 | 3 个插件 | 61.68 | 222.56 | 225.67 | 98.19 | 345 | 9697 | 45.94 |
+
+三级插件链每次重新激活后以 8 并发受理 64 笔写入。箭头对比 [`86c8014`](#processor) 与 `6d5ddb2` 的重新激活中位耗时。速率变异系数和中位数使用各轮的速率。每轮只有 64 笔，最近秩 p99 与该轮最大值相同。另见[同一程序的多轮观测](f3-latency.zh-CN.md#processor-new)。
+
+| 轮次 | 代际 | 激活中位毫秒 | 激活最高毫秒 | 速率中位数/秒 | 速率变异系数 % | 最高 p99 毫秒 | 达到 100 毫秒的轮次 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 12 | 13 | 28.58 → 16.53 | 25.25 | 213.37 | 11.22 | 79.26 | 0 |
+| 120 | 121 | 17.35 → 18.95 | 41.92 | 217.04 | 9.24 | 87.12 | 0 |
+
+峰值覆盖流水线的活动期与空闲期。增长率只统计空闲期，单位为 MiB/分钟。
+
+| 空闲分钟 | 样本 | RSS 峰值 MiB | 句柄 | RSS 斜率 | 磁盘斜率 |
+| --- | --- | --- | --- | --- | --- |
+| 3 | 19 | 133.29 | 16 | -1.6716 | 0.00000 |
+| 30 | 181 | 132.17 | 16 | -1.0429 | 0.00000 |
+
+<a id="new-recovery"></a>
+
+### 离线恢复与回退
+
+两种主库均通过[原生核验](evidence/f3/amd64-recovery-20261226/linux/f3.json)，核对独立备份摘要、发布结果与 3 个 Web 制品。隔离副本推进到修订 2。在对该副本开放流量前回退到原部署，核对修订 1。升级副本拒绝旧窗口的新写入和不兼容程序。首次使用后，按未用副本核验时被拒绝。任务需要重新授权。
+
+有一个 HTTP 请求和一个控制帧尚未传完时，SIGTERM 停机用时 27 毫秒。重启后重放，修订从 1 变为 2，任务效果恰好 1 次。请求或命令结果不明时请按[恢复指南](f3-recovery.zh-CN.md)操作。
+
+### 找回丢失的发布结果并核对二次恢复
+
+[命令行演练](evidence/f3/amd64-recovery-20261226/diagnostics/cli-output-loss.json)中，旧 Host、新 Host 和恢复程序均匹配 F3 报告。驱动关闭输出管道的读端，24 次发布均确认收到 `SIGPIPE`。6 轮升级回退各含 2 次备份和 2 次恢复。备份需另存的摘要和 `verify` 核实，恢复需在尚未使用的原目标上执行 `check-restore`。共核对 12 份发布清单。操作 ID 错误、缺少服务或目标已使用时均核验失败。
+
+第 2 次恢复后，2 笔历史回执仍与原操作匹配，记录为修订 2，两个旧窗口都拒绝新写入。每条路径均保留 2 次事件效果和 1 次本地任务效果。Redis 仍需事实复核和显式接管。重放同一事实操作得到修订 1。新业务流量开放前回退，原记录仍为修订 1。
+
+单独的[外部对账测试](evidence/f3/amd64-recovery-20261226/diagnostics/p9-joint.json)以相同源码构建带竞态检测的测试程序，用 overlay 修改测试驱动。两种主库各运行 2 轮，6 个步骤各用全新目标中断，共 24 次。分别核验所有权轮换、两次 SQL 提交、事实写入、启动文件发布前后。未发布的目标无法通过发布核验。已发布后，事实库离线或证据被改动时核验失败。已占用目标均拒绝再次恢复。
+
+4 次二次恢复均拒绝使用首次对账证据。独立读取显示原 2 笔结果未知尝试的对账记录仍在，没有再次领取或对账。每条路径的测试外部进程只记录 2 次发送尝试。两个 SQL 结果均可读取。每个副本有 2 次事件效果和 1 次任务效果，未决项清零。演练只使用一次性测试服务。
+
+[65,536 字节文件上限](evidence/f3/amd64-recovery-20261226/diagnostics/linux-file-limit.json)分别中断备份与恢复。均返回 `RESOURCE_EXHAUSTED` 和 `recovery.storage-limit`。部分备份集缺少有效清单，部分恢复无法启动。在已占用目标重试返回 `CONFLICT`。[Redis 诊断检查](evidence/f3/amd64-recovery-20261226/diagnostics/redis-output.json)在两种主库上分别验证了事实服务离线时只返回 1 条 `NOT_READY` 错误，原因为 `recovery.restored-facts`。该故障与缓存中断均未泄露测试端点。展示读取都能回退到权威 SQL，标准错误流中没有缓存警告。
+
+### 核对提交途中丢失或迟到的消息
+
+在 2 轮 [PostgreSQL 重启测试](evidence/f3/amd64-recovery-20261226/diagnostics/linux-cluster.json)中，每轮包含 8 个中断点和 9 个独立的传输故障。[测试](../internal/workspace/recovery_cluster_linux_test.go)分别丢弃提交请求、丢弃确认响应，或将请求扣留至恢复调用返回后才送达。18 次调用均返回 `COMMIT_UNKNOWN` 和 `retry=reconcile`，均未发布工作区。每轮都核对了源并成功恢复到全新目标。
+
+表中列出独立核验已提交的目标。请求迟到时，先核对未决状态，送达后再次核对。两轮结果一致。超时后即刻查到空库，仍然不能据此复用目标。
+
+| 中断位置 | 请求丢失 | 响应丢失 | 请求迟到并送达后 |
+| --- | --- | --- | --- |
+| 附加 SQL 库 | 无 | 附加库 | 附加库 |
+| 主 SQL 库 | 附加库 | 两个 SQL 库 | 两个 SQL 库 |
+| Redis 事实库 | 两个 SQL 库 | 两个 SQL 库及事实库 | 两个 SQL 库及事实库 |
+
+### 模拟断电后保留下来的数据
+
+[`e40f2b5` 的一次试验](evidence/f3/amd64-recovery-20261226/diagnostics/e40f2b5-control-failure.json)在 `pg-stage/extra` 时因磁盘没有易失变更而停止。单例复跑通过，未能解释首次失败。原先直接写入对照块后到发出串口信号之间可能发生另一次刷新。[测试盘](../tests/f3/media_disk.py)现改为确认对照块后立即暂停处理请求。先前刷新仍然有效，后续排队的请求随停机丢弃。[回归测试](../tests/f3/media_disk_test.py)在两种设备上提交相同的排队请求。这个竞态可以单独复现，原始日志未记录最后几步的指令顺序。
+
+[64 MiB 镜像](evidence/f3/amd64-recovery-20261226/diagnostics/linux-media.json)共启动 41 次，覆盖 11 次突然停机、4 次文件系统写满和 5 次设备拒写。每次重启均核对原部署和全新恢复。已确认的 Redis 更新在原部署保留到修订 2，恢复副本处于修订 1。截短的 AOF 副本无法启动。[另设单文件限制](evidence/f3/amd64-recovery-20261226/diagnostics/linux-file-limit.json)分别验证备份与恢复在发布前失败。
+
+[384 MiB PostgreSQL 与 Redis 镜像](evidence/f3/amd64-recovery-20261226/diagnostics/linux-postgres-media.json)共启动 23 次，11 个场景均重放 WAL。7 个停点的各库提交与事实暂存状态均符合预期。4 次拒写分别作用于两个库，2 个会话检查返回 `NOT_READY`，2 次提交返回 `COMMIT_UNKNOWN`，均未发布目标。两组镜像的 18 次突然停机均核对了停点与最终写入和刷新计数，每次重启都读到原来的 4 KiB 内容。此结果只适用于所测的虚拟设备。
+
+<a id="new-windows"></a>
+
+### Windows 仍待原生验收
+
+GitHub Actions 在启动 `6d5ddb2` 的两项 Windows Server 2022 作业前报告账户限制。[处理器 51900635692](https://github.com/molicherry/Fons/actions/runs/51900635692)和[工作区 51900635517](https://github.com/molicherry/Fons/actions/runs/51900635517)均[未执行测试步骤](evidence/f3/amd64-recovery-20261226/diagnostics/windows-unstarted.json)。[`636c960` 的两项作业](evidence/f3/amd64-recovery-20261226/diagnostics/636c960-windows-unstarted.json)与 [`e40f2b5` 的两项作业](evidence/f3/amd64-recovery-20261226/diagnostics/e40f2b5-windows-unstarted.json)以及 [`c75ee01` 的两项作业](evidence/f3/amd64-recovery-20261226/diagnostics/c75ee01-windows-unstarted.json)均停在相同位置。[历史原生运行](#windows)只适用于 `1478e69`。
+
+[Windows amd64 交叉编译](evidence/f3/amd64-recovery-20261226/diagnostics/windows-cross.json)使用 Go 1.26.0 及 `CGO_ENABLED=1`。vet 通过，生成 7 个 PE 程序，编译了 24 个包的测试和 2 套纯 Web 测试。默认程序与处理器版同上次 Windows 程序逐字节相同，其余 5 个有变化。这里只编译，未执行 Windows 程序。
+
+CI 可用后，应在实测提交运行两项作业，核对产物与依赖锁。Windows 服务停机、ACL、锁、纯 Web 运行、恢复和负载仍需原生结果。ARM64 继续暂缓。虚拟设备故障无法覆盖物理断电或生产控制器行为。
 
 <a id="results"></a>
 
@@ -319,7 +567,7 @@ PG 表示两个库均为 PostgreSQL，SQLite + PG 表示 SQLite 控制库和 Pos
 
 1 表示该停点的 4 次检查均观察到对应结果。启用任何副本前，通过独立 SQL 连接检查。SQLite 的镜像与附属文件另取私有副本检查。主库提交前，SQLite 保留源快照和原所有权，已确认数为 0。PostgreSQL 主库此时没有应用表。主库提交后，两次确认都与原发送键、摘要和回执引用匹配。尝试记录仍为未知，任务标记为成功。Redis 使用新 SQL 所有权核验已存回执。
 
-24 个目标均拒绝在原处再次恢复。只有已发布的 4 份副本能通过 `check-restore`，重启 Redis 后仍能通过。事实服务不可用或改动导出时，核验失败。再次备份并恢复到全新服务时，待核效果为零，传入旧导出会被拒绝。每次运行结束时，测试目标调用总数恰为 2，无重复领取，保留两份原始确认、2 次事件效果、1 次本地任务效果和修订 1 的事实。实际操作仍须停止所有发送者并核查外部提供商记录。
+24 个目标均拒绝在原处再次恢复。只有已发布的 4 份副本能通过 `check-restore`，重启 Redis 后仍能通过。事实服务不可用或改动导出时，核验失败。再次备份并恢复到全新服务时，待核效果为零，传入旧导出会被拒绝。每次运行结束时，测试目标调用总数恰为 2，重复领取 0 次，保留两份原始确认、2 次事件效果、1 次本地任务效果和修订 1 的事实。实际操作仍须停止所有发送者并核查外部提供商记录。
 
 复测时在同一检出中审阅 `edits` 内的测试替换，用 `gofmt` 格式化并核对 `overlay_sha256`。使用 `-race -trimpath -buildvcs=false -tags fons_web,fons_data,fons_recovery` 与临时 Go overlay 构建工作区测试程序。准备匹配的 `FONS_F3_HOST` 和一次性测试服务，在 `internal/workspace` 执行 `TestRecoveryExternal`。
 
