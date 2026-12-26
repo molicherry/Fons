@@ -96,19 +96,31 @@ func (a actor) validate(action string) error {
 	}
 	return nil
 }
-func (h *Host) engine(d *core.Domain, revision int64, a actor, after func()) (*core.Engine, error) {
+func (h *Host) engine(d *core.Domain, revision int64, a actor, after func(json.RawMessage)) (*core.Engine, error) {
 	repo := businessControl{sqlite.NewControl(d.Borrow()), revision, d.Ownership().StorageIdentity}
-	e, err := d.Engine(h.recordControl(d, repo), headless.NewCommand(), core.Options{
+	// Every engine belongs to a single call. Notify with the target
+	// already validated and authorized by that invocation.
+	var committed json.RawMessage
+	// Keep the original owner plan with SQLite control and additional
+	// data sources. Its repeat runs had steadier batch rates there.
+	var owner core.Command = &headless.Replacement{}
+	if hasData && h.config.Driver == "sqlite" {
+		owner = headless.NewCommand()
+	}
+	e, err := d.Engine(h.recordControl(d, repo), owner, core.Options{
 		IdempotencyScope: scope, Queries: headless.Queries(), Repositories: headless.Repositories(),
 		Policy: func(c context.Context, action string, target json.RawMessage) error {
 			if err := a.validate(action); err != nil {
 				return err
 			}
+			if action == "command" {
+				committed = target
+			}
 			return headless.DeploymentPolicy(c, action, target)
 		},
 		Checkpoint: func(c context.Context, point string) error {
 			if point == "after-commit" && after != nil {
-				after()
+				after(committed)
 			}
 			return nil
 		},
@@ -160,10 +172,6 @@ func (h *Host) readFrom(c context.Context, d *core.Domain, rev int64, a actor, r
 	return
 }
 func (h *Host) invoke(ctx context.Context, a actor, op string, raw json.RawMessage) (result core.Result, err error) {
-	in, err := headless.NewCommand().Validate(raw)
-	if err != nil {
-		return result, err
-	}
 	// Serialize identical operation IDs before planning. Other records may
 	// proceed in parallel and still face the owner revision CAS.
 	key := sha256.Sum256([]byte(op))
@@ -174,12 +182,12 @@ func (h *Host) invoke(ctx context.Context, a actor, op string, raw json.RawMessa
 			return e
 		}
 		defer h.locks.release(key)
-		e, err := h.engine(h.recordWriter(d), rev, a, func() { h.committed(in.Target) })
+		e, err := h.engine(h.recordWriter(d), rev, a, h.committed)
 		if err != nil {
 			return err
 		}
 		if !hasData {
-			c = sqlite.ReuseStatements(c)
+			c = sqlite.RecordCommand(c)
 		}
 		result, err = e.Invoke(c, op, raw)
 		if err == nil {

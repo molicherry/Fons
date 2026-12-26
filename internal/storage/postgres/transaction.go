@@ -70,7 +70,7 @@ func (s *Store) run(ctx context.Context, epoch string, read, barrier bool, fn fu
 		s.lost.Store(true)
 		return storage.ErrOwnershipLost
 	}
-	tx := &transaction{raw: raw, identity: s.own.StorageIdentity, read: read}
+	tx := &transaction{raw: raw, identity: s.own.StorageIdentity, read: read, scope: new(byte)}
 	err = func() error {
 		defer tx.closed.Store(true)
 		return fn(context.WithValue(ctx, transactionKey{}, true), tx)
@@ -110,6 +110,7 @@ type transaction struct {
 	read     bool
 	receipt  bool
 	closed   atomic.Bool
+	scope    *byte
 }
 
 // ReceiptWritten only marks the transaction. An abort or an uncertain
@@ -118,6 +119,15 @@ func (t *transaction) ReceiptWritten() {
 	if !t.read && !t.closed.Load() {
 		t.receipt = true
 	}
+}
+
+// TransactionScope identifies a live repository callback. A caller that
+// remembers this opaque token cannot use it to access the transaction.
+func (t *transaction) TransactionScope() *byte {
+	if t.closed.Load() {
+		return nil
+	}
+	return t.scope
 }
 
 func (t *transaction) PostgresDialect() bool { return true }

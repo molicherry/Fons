@@ -51,6 +51,7 @@ func OpenWeb(ctx context.Context, path, appID string) (*WebStore, error) {
 	return &WebStore{
 		Store:   s,
 		readers: &Store{db: reads, own: s.own},
+		checks:  make(chan struct{}, 2),
 		loans:   make(chan struct{}, readCapacity),
 		closed:  make(chan struct{}),
 	}, nil
@@ -63,7 +64,9 @@ const readCapacity = 3
 // even if the flag does not change. Prefer the other connections for reads.
 type WebStore struct {
 	*Store
+	records recordQueue
 	readers *Store
+	checks  chan struct{}
 	loans   chan struct{}
 	closed  chan struct{}
 	once    sync.Once
@@ -80,6 +83,18 @@ func (s *WebStore) Read(ctx context.Context, fn func(context.Context, storage.Tx
 	case <-s.closed:
 		return sql.ErrConnDone
 	default:
+	}
+	// Leave one preferred reader available to ordinary queries when only
+	// record preflight reads are competing. Keep the fourth loan intact.
+	if ctx.Value(recordKey{}) == true {
+		select {
+		case s.checks <- struct{}{}:
+			defer func() { <-s.checks }()
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-s.closed:
+			return sql.ErrConnDone
+		}
 	}
 	select {
 	case s.loans <- struct{}{}:

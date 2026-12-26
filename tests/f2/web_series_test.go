@@ -36,7 +36,7 @@ func TestWebSeries(t *testing.T) {
 	p := prepare(t, site, fixture(t, "WEB_BIN"), "sqlite", svc, true, l)
 	before := bytesUsed(t, svc, site)
 	d := newDriver(t, p)
-	batches := []object{d.webBatch(t, l, 0, l.Warm)}
+	batches := []object{d.webBatch(t, l, 0, l.Warm, time.Time{}, nil)}
 	// Keep all completed groups including a failed one. Neither response
 	// bodies nor live credentials belong in a timing report.
 	defer func() {
@@ -44,15 +44,26 @@ func TestWebSeries(t *testing.T) {
 			save(t, filepath.Join(out, "rejected.json"), batches)
 		}
 	}()
+	// Reuse each latency's end timestamp. Keep partial intervals so the
+	// counts reconcile with all acknowledged operations after warm-up.
+	ends := make([]time.Duration, 96*l.Count)
 	started := time.Now()
 	for n := 1; n <= 96 && !t.Failed(); n++ {
-		batches = append(batches, d.webBatch(t, l, n, l.Count))
+		batches = append(batches, d.webBatch(t, l, n, l.Count, started, ends[(n-1)*l.Count:n*l.Count]))
 	}
 	elapsed := time.Since(started)
 	d.client.CloseIdleConnections()
 	if t.Failed() {
 		p.stop(t, l.Shutdown)
 		return
+	}
+	const interval = 100 * time.Millisecond
+	buckets := make([]int, elapsed/interval+1)
+	for _, end := range ends {
+		if end <= 0 || end > elapsed {
+			t.Fatal("response outside active interval")
+		}
+		buckets[end/interval]++
 	}
 	peakBytes := peak(t, p.cmd.Process.Pid)
 	growth := bytesUsed(t, svc, site) - before
@@ -80,7 +91,7 @@ func TestWebSeries(t *testing.T) {
 		t.Fatalf("mismatch after shutdown: %d rows, %d seeds, %d receipts, %d matches", rows, seeds, receipts, matched)
 	}
 	save(t, filepath.Join(out, "series.json"), object{
-		"clients": 32, "elapsed_ns": elapsed.Nanoseconds(), "batches": batches, "initial": seeds,
+		"completed_100ms": buckets, "clients": 32, "elapsed_ns": elapsed.Nanoseconds(), "batches": batches, "initial": seeds,
 		"records": rows, "receipts": receipts, "matched": matched, "peak_bytes": peakBytes,
 		"growth_bytes": growth, "shutdown_ms": p.shutdown,
 		"host_user_ms":   p.cmd.ProcessState.UserTime().Milliseconds(),
@@ -88,7 +99,7 @@ func TestWebSeries(t *testing.T) {
 	})
 }
 
-func (d driver) webBatch(t *testing.T, l limits, group, n int) object {
+func (d driver) webBatch(t *testing.T, l limits, group, n int, startSeries time.Time, ends []time.Duration) object {
 	t.Helper()
 	text, want := strings.Repeat("a", l.Size), strings.Repeat("A", l.Size)
 	latencies := make([]int64, n)
@@ -104,7 +115,11 @@ func (d driver) webBatch(t *testing.T, l limits, group, n int) object {
 				request, done := context.WithTimeout(ctx, 5*time.Second)
 				failures[i] = d.invoke(request, fmt.Sprintf("series-%d-%d", group, i), text, want)
 				done()
-				latencies[i] = time.Since(start).Nanoseconds()
+				end := time.Now()
+				latencies[i] = end.Sub(start).Nanoseconds()
+				if ends != nil {
+					ends[i] = end.Sub(startSeries)
+				}
 			}
 		})
 	}

@@ -132,8 +132,22 @@ func TestPreparedWriterReaderLoans(t *testing.T) {
 	// Keep the three preferred readers busy, then borrow the fourth
 	// connection. Check both the API and the driver's query_only guard.
 	for i := range 4 {
+		read := c
+		if i < 2 {
+			read = RecordCommand(c)
+		}
+		if i == 2 {
+			// Two write preflights are running. A third must cancel
+			// without borrowing either of the two idle connections.
+			wait, stop := context.WithTimeout(RecordCommand(c), 15*time.Millisecond)
+			err := w.Read(wait, func(context.Context, storage.Tx) error { return nil })
+			stop()
+			if !errors.Is(err, context.DeadlineExceeded) || len(w.checks) != 2 || len(w.loans) != 2 {
+				t.Fatal("record preflight limit", err)
+			}
+		}
 		go func() {
-			done <- w.Read(c, func(x context.Context, tx storage.Tx) error {
+			done <- w.Read(read, func(x context.Context, tx storage.Tx) error {
 				var guard, n int
 				if err := tx.(*transaction).conn.QueryRowContext(x, "PRAGMA query_only").Scan(&guard); err != nil || guard != 1 {
 					return fmt.Errorf("read guard %d: %v", guard, err)
@@ -205,8 +219,11 @@ func TestPreparedWriterReaderLoans(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if count(t, w.readers, "SELECT count(*) FROM item") != 1 || len(w.loans) != 0 || len(w.writer) != 0 {
+	if count(t, w.readers, "SELECT count(*) FROM item") != 1 || len(w.loans) != 0 || len(w.writer) != 0 || len(w.checks) != 0 {
 		t.Fatal("lost commit or leaked loan")
+	}
+	if err := w.Read(RecordCommand(c), func(context.Context, storage.Tx) error { return nil }); err != nil {
+		t.Fatal("preflight after cancellation", err)
 	}
 }
 

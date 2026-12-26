@@ -5,6 +5,7 @@ import math
 import re
 
 PRIOR = "3c13bccdaf9a6fa00e0d6ad626894e5a69ee24fa"
+RECOVERY = "a828c09b28583a789c6293afdeb77cafe96174e2"
 ORDER = ["previous", "candidate", "candidate", "previous"]
 INTERIM = "1478e693fab8f316e5a274c372c3f14065f42321"
 PG_TUNING = "1573e9a2e67382b22ab695912ee7b285ecc98aaf"
@@ -424,9 +425,9 @@ def wake_intervals(run, device=False):
                     (not rows or max(rows) == round(stats["max_ms"]*1e6)), "stage timing disagreement")
 
 
-def long_http(r, native, artifacts, control=None, patch=None):
+def long_http(r, native, artifacts, control=None, patch=None, *, recovery=False, inverted=False):
     publication = control == FIRST
-    clock = control == DISPLAY or publication
+    clock = control == DISPLAY or publication or recovery
     cache = control is not None
     if cache:
         schema = "fons.publication-trial/v1" if publication else "fons.cache-trial/v1"
@@ -434,10 +435,15 @@ def long_http(r, native, artifacts, control=None, patch=None):
                 and r["candidate_patch"] == patch, "trial sources")
     else:
         require(r["schema"] == "fons.http-repetitions/v1" and
-                r["builds"] == {"previous": PRIOR, "candidate": native["commit"]}, "HTTP series sources")
+                r["builds"] == {"previous": RECOVERY if recovery else PRIOR, "candidate": native["commit"]},
+                "HTTP series sources")
     sizes = {1: 3, 8: 24, 32: 24}
     runs = r["runs"]
     order = [("postgres", b) for b in ORDER] + [("sqlite", b) for b in ORDER[2:] + ORDER[:2]]
+    if recovery:
+        require(not cache and r["inverted"] is inverted, "recovery controls")
+        if inverted:
+            order = [(p, "previous" if b == "candidate" else "candidate") for p, b in order]
     require(r["artifacts"] == artifacts and r["repetitions"] == {str(k): v for k,v in sizes.items()}
             and r["budget_sha256"] == native["budget_sha256"] and
             [(s["profile"], s["build"]) for s in runs] == order, "HTTP series settings")
@@ -449,10 +455,10 @@ def long_http(r, native, artifacts, control=None, patch=None):
                 [(x["concurrency"], x["name"]) for x in rows] == groups and
                 all(run["shutdown"][k] == 0 for k in ("workers", "sessions", "streams")), "HTTP series cases")
         http_rates([run["seed"], *rows])
-        limited = cache or run["build"] == "candidate"
+        limited = cache or recovery or run["build"] == "candidate"
         require(("clock" in run) == clock, "independent clock coverage")
         if clock:
-            wake_intervals(run, publication)
+            wake_intervals(run, publication or recovery)
         require(set(run["phases"]) == {"seed", "c1", "c8", "c32", "drain"}, "HTTP series phases")
         for key, phase in run["phases"].items():
             stats = phase["timings"]
@@ -480,8 +486,9 @@ def long_http(r, native, artifacts, control=None, patch=None):
                 require((skipped > 0) == (publication or clock and run["build"] == "candidate") and
                         stats.get("publisher", {}).get("count", 0) == (total if clock else 0),
                         "first revisions and publisher holds")
-            if publication:
-                order = "stream_after_receipt" if run["build"] == "candidate" else "stream_before_receipt"
+            if publication or recovery:
+                require(stats["publisher"]["count"] == total, "publisher duration coverage")
+                order = "stream_after_receipt" if recovery or run["build"] == "candidate" else "stream_before_receipt"
                 require({n for n in stats if n.startswith("stream_")} == {order} and
                         stats[order]["count"] == stats["through_commit"]["count"] == total and
                         all(stats[order][k] <= stats["through_commit"][k] for k in
@@ -559,10 +566,11 @@ WEB_SERIES_ORDER = ("previous", "candidate", "candidate", "previous",
                     "candidate", "previous", "previous", "candidate") * 3
 
 
-def web_series(r, prior, current, inputs, budget, calibration=False):
+def web_series(r, prior, current, inputs, budget, calibration=False,
+               previous="ea8577e4134f46c741b38928c6e97106e0577ffb", intervals=False):
     """Validate uninterrupted groups on the two actual Web-only programs."""
     require(r["verdict"] == "passed" and r["schema"] == "fons.web-series/v1" and r["platform"] == "linux/amd64" and r["gomaxprocs"] == 4
-            and r["calibration"] is calibration and r["previous"] == "ea8577e4134f46c741b38928c6e97106e0577ffb"
+            and r["calibration"] is calibration and r["previous"] == previous
             and r["candidate"] == current["commit"] and r["artifacts"] == prior["artifacts"] == current["artifacts"]
             and r["budget_sha256"] == prior["budget_sha256"] == current["budget_sha256"]
             and r["inputs"] == {k: inputs[k] for k in WEB_SERIES_INPUTS}
@@ -598,6 +606,11 @@ def web_series(r, prior, current, inputs, budget, calibration=False):
                 require(values[math.ceil(n * p / 100) - 1] <= budget[f"p{p}_ms"] * 10**6, "Web series latency")
         require(sum(b["elapsed_ns"] for b in s["batches"][1:]) <= s["elapsed_ns"] <= 180 * 10**9,
                 "Web series active duration")
+        if intervals or "completed_100ms" in s:
+            counts = s["completed_100ms"]
+            require(len(counts) == s["elapsed_ns"] // 100_000_000 + 1 and
+                    all(type(n) is int and n >= 0 for n in counts) and
+                    sum(counts) == s["receipts"] - budget["warmup_requests"], "Web series completions")
 
 
 def web_preparation(r, trials):

@@ -12,6 +12,7 @@ import tempfile
 from compare_workspace import ROOT, REVIEW, archive, check, digest
 
 PREVIOUS = "ea8577e4134f46c741b38928c6e97106e0577ffb"
+RECOVERY = "a828c09b28583a789c6293afdeb77cafe96174e2"
 FLAGS = ["-trimpath", "-buildvcs=false"]
 CLIENT_TAGS = "fons_web,fons_data,fons_web_series"
 
@@ -33,7 +34,9 @@ def main():
     parser.add_argument("--out", type=Path, required=True, help="new external JSON file")
     parser.add_argument("--f2", type=Path, required=True, help="native F2 output directory for this checkout")
     parser.add_argument("--calibration", action="store_true", help="test the setup on one pair only")
+    parser.add_argument("--recovery-baseline", action="store_true", help="use the a828c09 recovery baseline")
     args = parser.parse_args()
+    previous = RECOVERY if args.recovery_baseline else PREVIOUS
     out = args.out.resolve()
     env = dict(os.environ, GOTOOLCHAIN="local", GOMAXPROCS="4", FONS_WEB_BUILDS="1", FONS_F2_ACCEPT="1")
     check(platform.system() == "Linux" and platform.machine() == "x86_64" and
@@ -47,20 +50,21 @@ def main():
           and current["budget_sha256"] == digest(budget), "run F2 first")
     # The last recorded Web executable was unchanged at PREVIOUS. Rebuild it
     # from that revision and check the digest before starting either Host.
-    prior = read(ROOT / "docs/evidence/f3/amd64-stability-20261225/linux/f2.json")
+    folder = "amd64-recovery-20261226" if args.recovery_baseline else "amd64-stability-20261225"
+    prior = read(ROOT / "docs/evidence/f3" / folder / "linux/f2.json")
     check(prior["artifacts"] == current["artifacts"] and
           prior["budget_sha256"] == current["budget_sha256"], "changed Web fixtures")
     for project, release in current["artifacts"].items():
         check(read(ROOT / project / "dist/pin.json")["release"] == release, "rebuild F2 artifacts")
     sources = {p: digest(ROOT / p) for p in REVIEW["WEB_SERIES_INPUTS"]}
     report = dict(schema="fons.web-series/v1", platform="linux/amd64", gomaxprocs=4,
-                  previous=PREVIOUS, candidate=head, calibration=args.calibration,
+                  previous=previous, candidate=head, calibration=args.calibration,
                   artifacts=current["artifacts"], budget_sha256=digest(budget),
                   inputs=sources, binaries={}, runs=[], verdict="incomplete")
     with tempfile.TemporaryDirectory(prefix="web-series-") as scratch:
         root = Path(scratch)
         old = root / "src"
-        archive(old, PREVIOUS)
+        archive(old, previous)
         for label, source, ref in (("previous", old, prior), ("candidate", ROOT, current)):
             binary = root / label
             run(source, ["go", "build", *FLAGS, "-tags", "fons_web", "-ldflags=-s -w",
@@ -92,7 +96,7 @@ def main():
             check(head == run(ROOT, ["git", "rev-parse", "HEAD"], env) and
                   not run(ROOT, ["git", "status", "--porcelain"], env), "checkout changed")
             REVIEW["web_series"](dict(report, verdict="passed"), prior, current, sources,
-                                 read(budget)["smoke"], args.calibration)
+                                 read(budget)["smoke"], args.calibration, previous, intervals=True)
             report["verdict"] = "passed"
         finally:
             with out.open("x") as f:

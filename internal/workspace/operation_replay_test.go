@@ -3,10 +3,16 @@
 package workspace
 
 import (
+	"context"
 	"sync"
 	"testing"
 
+	"fons.dev/fons/examples/headless"
+	"fons.dev/fons/internal/control"
 	"fons.dev/fons/internal/controlwire"
+	"fons.dev/fons/internal/fault"
+	"fons.dev/fons/internal/storage"
+	"fons.dev/fons/internal/storage/sqlite"
 	"fons.dev/fons/internal/testdb"
 )
 
@@ -54,6 +60,55 @@ func TestConcurrentRecordReplay(t *testing.T) {
 			for _, table := range []string{"example_transform_records", "fons_command_receipts", "outbox_events", "outbox_deliveries"} {
 				testdb.Count(t, o.h.primary, "SELECT count(*) FROM "+table, 1)
 			}
+			if driver == "postgres" {
+				verifyWindowProbe(t, o, shared["operation_id"].(string))
+			}
+			competeReplacements(t, o.h)
 		})
+	}
+}
+
+// Use the actual domain and its row and receipt from the replay fixture.
+// A successful miss may satisfy exactly one lookup in the same callback.
+func verifyWindowProbe(t *testing.T, o operator, saved string) {
+	t.Helper()
+	d := o.h.primary
+	r := windowProbe{Repository: sqlite.NewControl(d.Borrow()), app: d.AppID(), identity: d.Ownership().StorageIdentity}
+	key := control.ReceiptKey{CommandID: headless.CommandID, IdempotencyScope: scope, OperationID: o.newOp()}
+	if e := d.Read(t.Context(), func(c context.Context, tx storage.Tx) error {
+		miss := func() {
+			t.Helper()
+			if _, e := r.Receipt(c, tx, key); e == nil || fault.Public(e).Code != "NOT_FOUND" || r.pending == nil || r.window.RetryWindowMS != headless.RetryWindowMS {
+				t.Fatal("missing combined probe", e)
+			}
+		}
+		miss()
+		original := r.window
+		if w, e := r.Window(c, tx, key.CommandID); e != nil || w != original || r.pending != nil {
+			t.Fatal("window", e)
+		}
+		miss()
+		if _, e := r.Window(c, tx, "missing"); e == nil || fault.Public(e).Code != "NOT_FOUND" || r.pending != nil {
+			t.Fatal("crossed command boundary", e)
+		}
+		miss()
+		replay := key
+		replay.OperationID = saved
+		if x, e := r.Receipt(c, tx, replay); e != nil || x.Key != replay || x.Outcome != "succeeded" || r.pending != nil {
+			t.Fatal("miss hid replay", e)
+		}
+		miss()
+		r.window.RetryWindowMS = -1
+		return nil
+	}); e != nil {
+		t.Fatal(e)
+	}
+	if e := d.Update(t.Context(), func(c context.Context, tx storage.Tx) error {
+		if w, e := r.Window(c, tx, key.CommandID); e != nil || w.RetryWindowMS != headless.RetryWindowMS || r.pending != nil {
+			t.Fatal("crossed transaction boundary", e)
+		}
+		return nil
+	}); e != nil {
+		t.Fatal(e)
 	}
 }

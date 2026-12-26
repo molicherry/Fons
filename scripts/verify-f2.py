@@ -137,7 +137,12 @@ def check_browser(result, lock, profile, system):
 REDIS_LOG_TESTS = {'TestRedisApplicationLogger', 'TestRedisDialContext'}
 
 
-WEB_WRITER_TESTS = {
+GROUP_TESTS = {
+    'TestWebWriterCrash/group-before-commit', 'TestWebWriterCrash/group-after-commit',
+    'TestPreparedWriterGroup', 'TestPreparedWriterGroupAbort', 'TestPreparedWriterGroupUnknown',
+}
+
+WEB_WRITER_TESTS = GROUP_TESTS | {
     'TestSQLiteOpenFailure/cancelled-init', 'TestSQLiteOpenFailure/exhausted-term',
     'TestWebWriterCrash/before-commit', 'TestWebWriterCrash/after-commit',
     'TestPreparedWriterFull', 'TestPreparedWriterReaderShutdown',
@@ -164,9 +169,17 @@ def check_web_writer(report, windows, directory=None):
           'Web-only writer profile')
     summary = report.get('web_writer', {})
     passed = summary.get('passed', [])
-    check(summary.get('required') == sorted(WEB_WRITER_TESTS) and summary.get('skipped') == [] and
+    # Only archived reports from these exact builds predate shared commits.
+    # A native parent supplied to F3 always needs the full current test set.
+    needed = WEB_WRITER_TESTS
+    if directory is None and report.get('commit') in {
+        '636c96041d8f781d810a58c77240f6b0dfac5932', 'e40f2b5e424a1bc9b4a520ab17962fa525d217ad',
+        'c75ee01fee382bb3b61f2b8015d1f2b2e44e7e95', '6d5ddb279fd776552bafc847d93b51d80feea149'
+    }:
+        needed = needed - GROUP_TESTS
+    check(summary.get('required') == sorted(needed) and summary.get('skipped') == [] and
           summary.get('passed_including_subtests') == len(passed) == len(set(passed)) and
-          WEB_WRITER_TESTS <= set(passed), 'Web-only writer cases')
+          needed <= set(passed), 'Web-only writer cases')
     if directory is not None:
         log = directory / 'web-writer.log'
         check(sha(log) == commands[0]['sha256'] and require_tests(log, WEB_WRITER_TESTS) == summary,

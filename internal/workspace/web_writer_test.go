@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"fons.dev/fons/examples/headless"
 	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/fault"
+	"fons.dev/fons/internal/storage"
 	"fons.dev/fons/internal/storage/sqlite"
 )
 
@@ -86,6 +88,7 @@ func TestWebWriterReplay(t *testing.T) {
 	if e != nil || json.Unmarshal(body, &got) != nil || got["text"] != "SECOND" || got["revision"] != "2" {
 		t.Fatalf("unexpected record %s: %v", body, e)
 	}
+	competeReplacements(t, h)
 }
 
 // Stop without running cleanup, leaving SQLite to recover the live WAL.
@@ -95,6 +98,7 @@ func TestWebWriterCrash(t *testing.T) {
 	ctx := t.Context()
 	editor := actor{name: "test", edit: true}
 	next := json.RawMessage(`{"record_id":"one","expected_revision":"1","text":"second"}`)
+	peerInput := json.RawMessage(`{"record_id":"two","expected_revision":"0","text":"peer"}`)
 	if cut := os.Getenv("FONS_TEST_WEB_CUT"); cut != "" {
 		root := os.Getenv("FONS_TEST_WEB_ROOT")
 		var cfg Config
@@ -119,11 +123,11 @@ func TestWebWriterCrash(t *testing.T) {
 		op := key()
 		d := h.primary
 		repo := businessControl{sqlite.NewControl(d.Borrow()), 1, d.Ownership().StorageIdentity}
-		e, err := d.Engine(repo, headless.NewCommand(), core.Options{
+		e, err := d.Engine(repo, &headless.Replacement{}, core.Options{
 			IdempotencyScope: scope, Queries: headless.Queries(), Repositories: headless.Repositories(),
 			Policy: headless.DeploymentPolicy,
 			Checkpoint: func(_ context.Context, p string) error {
-				if p == cut {
+				if p == strings.TrimPrefix(cut, "group-") {
 					os.Exit(87)
 				}
 				return nil
@@ -133,11 +137,53 @@ func TestWebWriterCrash(t *testing.T) {
 			t.Fatal(err)
 		}
 		e.SetReady(true)
-		fmt.Println(op, d.Ownership().HostEpoch)
-		_, err = e.Invoke(sqlite.ReuseStatements(ctx), op, next)
-		t.Fatal("missed checkpoint", err)
+		if !strings.HasPrefix(cut, "group-") {
+			fmt.Println(op, d.Ownership().HostEpoch)
+			_, err = e.Invoke(sqlite.RecordCommand(ctx), op, next)
+			t.Fatal("missed checkpoint", err)
+		}
+		// Hold the current turn until both real invocations have reached
+		// Write. The first member seals its owner scope before the cut.
+		s := h.raw.(*sqlite.WebStore)
+		peer := key()
+		fmt.Println(op, d.Ownership().HostEpoch, peer)
+		exited := make(chan error, 2)
+		err = s.Write(sqlite.RecordCommand(ctx), d.Ownership().HostEpoch, func(c context.Context, _ storage.Tx) error {
+			for i := range 2 {
+				go func() {
+					var failure error
+					if i == 0 {
+						_, failure = h.invoke(ctx, editor, peer, peerInput)
+					} else {
+						_, failure = e.Invoke(sqlite.RecordCommand(ctx), op, next)
+					}
+					exited <- failure
+				}()
+				for s.PendingRecords() != i+1 {
+					select {
+					case failure := <-exited:
+						return fmt.Errorf("writer left queue: %v", failure)
+					case <-c.Done():
+						return c.Err()
+					default:
+						runtime.Gosched()
+					}
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Either response can win the post-commit race with process exit.
+		for range 2 {
+			if err := <-exited; err != nil {
+				t.Fatal(err)
+			}
+		}
+		t.Fatal("missed group checkpoint")
 	}
-	for _, cut := range []string{"before-commit", "after-commit"} {
+	for _, cut := range []string{"before-commit", "after-commit", "group-before-commit", "group-after-commit"} {
 		t.Run(cut, func(t *testing.T) {
 			root := t.TempDir()
 			cfg, err := Init(ctx, root, Config{App: "wal", Driver: "sqlite"})
@@ -149,7 +195,11 @@ func TestWebWriterCrash(t *testing.T) {
 			out, err := cmd.CombinedOutput()
 			var exit *exec.ExitError
 			fields := strings.Fields(string(out))
-			if !errors.As(err, &exit) || exit.ExitCode() != 87 || len(fields) != 2 {
+			want := 2
+			if strings.HasPrefix(cut, "group-") {
+				want++
+			}
+			if !errors.As(err, &exit) || exit.ExitCode() != 87 || len(fields) != want {
 				t.Fatalf("missed %s: %v %s", cut, err, out)
 			}
 			op, epoch := fields[0], fields[1]
@@ -164,25 +214,48 @@ func TestWebWriterCrash(t *testing.T) {
 			if h.primary.Ownership().HostEpoch == epoch {
 				t.Fatal("reused epoch")
 			}
-			verify := func(text, revision string) {
+			verify := func(id, text, revision string) {
 				t.Helper()
-				body, err := h.read(ctx, editor, json.RawMessage(`{"record_id":"one"}`))
+				body, err := h.read(ctx, editor, json.RawMessage(fmt.Sprintf(`{"record_id":%q}`, id)))
 				var got map[string]string
 				if err != nil || json.Unmarshal(body, &got) != nil || got["text"] != text || got["revision"] != revision {
 					t.Fatalf("recovered record %s: %v", body, err)
 				}
 			}
 			saved, err := h.result(ctx, editor, op)
-			if cut == "before-commit" {
+			if strings.HasSuffix(cut, "before-commit") {
 				if err == nil || fault.Public(err).Reason != "receipt.missing" {
 					t.Fatal("unexpected receipt", err)
 				}
-				verify("FIRST", "1")
+				verify("one", "FIRST", "1")
 			} else {
 				if err != nil || saved.OperationID != op || saved.Outcome != "succeeded" {
 					t.Fatal("missing receipt", err)
 				}
-				verify("SECOND", "2")
+				verify("one", "SECOND", "2")
+			}
+			if want == 3 {
+				peer := fields[2]
+				known, err := h.result(ctx, editor, peer)
+				if cut == "group-before-commit" {
+					if err == nil || fault.Public(err).Reason != "receipt.missing" {
+						t.Fatal("orphan peer receipt", err)
+					}
+					verify("two", "", "0")
+				} else {
+					if err != nil || known.OperationID != peer || known.Outcome != "succeeded" {
+						t.Fatal("lost peer receipt", err)
+					}
+					verify("two", "PEER", "1")
+				}
+				for range 2 {
+					result, err := h.invoke(ctx, editor, peer, peerInput)
+					if err != nil || result.OperationID != peer || result.Outcome != "succeeded" || known.Value != nil && string(known.Value) != string(result.Value) {
+						t.Fatal("peer replay", err)
+					}
+					known = result
+				}
+				verify("two", "PEER", "1")
 			}
 			for range 2 {
 				replay, err := h.invoke(ctx, editor, op, next)
@@ -192,7 +265,7 @@ func TestWebWriterCrash(t *testing.T) {
 				}
 				saved = replay
 			}
-			verify("SECOND", "2")
+			verify("one", "SECOND", "2")
 			receipt, err := h.result(ctx, editor, op)
 			if err != nil || receipt.OperationID != op || string(receipt.Value) != string(saved.Value) {
 				t.Fatal("changed receipt", err)

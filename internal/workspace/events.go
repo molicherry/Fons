@@ -50,6 +50,9 @@ func recordKey(id string) string {
 }
 
 func (h *Host) recordControl(d *core.Domain, repo businessControl) control.Repository {
+	if h.config.Driver == "postgres" {
+		repo.Repository = &windowProbe{Repository: repo.Repository, app: d.AppID(), identity: repo.identity}
+	}
 	if !h.config.Events {
 		return repo
 	}

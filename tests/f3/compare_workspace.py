@@ -130,7 +130,7 @@ def overlay(source, path, longer=False, projections=False, clock=False, device=N
         (call, '''switch {
  case strings.Contains(q,"SET last_sequence=last_sequence+1"):
   defer phaseprobe.Observe(c,"sequence",time.Now())
- case strings.Contains(q,"SELECT issued_at,window_epoch,contract_version"):
+ case strings.Contains(q,"SELECT issued_at,window_epoch,contract_version") || strings.Contains(q,"SELECT 1 FROM fons_command_receipts r"):
   defer phaseprobe.Observe(c,"receipt",time.Now())
  case strings.Contains(q,"JOIN outbox_events e ON")||strings.Contains(q,"JOIN LATERAL"):
   defer phaseprobe.Observe(c,"delivery",time.Now())
@@ -258,20 +258,26 @@ def main():
                        help="isolate one cache change in the longer workload")
     group.add_argument("--publication", metavar="DEVICE",
                        help="isolate event publication order and sample Linux block device stats")
+    group.add_argument("--recovery", metavar="DEVICE",
+                       help="repeat both recovery-baseline builds with event and block device timings")
+    parser.add_argument("--invert", action="store_true", help="reverse the two builds in the recovery series")
     args = parser.parse_args()
+    check(not args.invert or args.recovery, "--invert needs --recovery")
     trial = bool(args.cache or args.publication)
-    longer = args.longer or trial
+    longer = bool(args.longer or trial or args.recovery)
     out = args.out.resolve()
     check(platform.system() == "Linux" and platform.machine() == "x86_64" and
           not out.exists() and not out.is_relative_to(ROOT), "use Linux amd64 and a new external file")
     current = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=ROOT).strip()
-    builds = {"previous": BASE, "candidate": current}
+    builds = {"previous": REVIEW["RECOVERY"] if args.recovery else BASE, "candidate": current}
     pins = json.loads((ROOT / "docs/evidence/f3/amd64-20261224/linux/f2.json").read_bytes())["artifacts"]
     check(set(pins) == {"web", "examples/web/editor", "examples/web/inspector"}, "Web projects")
     report = dict(schema="fons.paired-http/v1", builds=builds, artifacts=pins,
                   budget_sha256=digest(ROOT / "tests/f3/budget.json"), runs=[])
     if longer:
         report.update(schema="fons.http-repetitions/v1", repetitions={str(k): v for k, v in EXTENDED.items()})
+    if args.recovery:
+        report["inverted"] = args.invert
     if trial:
         base, change, paths = {
             "concurrent": (REVIEW["PG_TUNING"], REVIEW["PROJECTION"], REVIEW["CONCURRENT_SOURCES"]),
@@ -299,20 +305,23 @@ def main():
                 check(json.loads((dist / "pin.json").read_bytes())["release"] == pin, "Web pin")
                 shutil.copytree(dist, tree / name / "dist")
         for driver in ("postgres", "sqlite"):
-            for build in (ORDER if driver == "postgres" else ORDER[2:] + ORDER[:2]):
+            order = ORDER if (driver == "postgres") != args.invert else ORDER[2:] + ORDER[:2]
+            for build in order:
                 number = len(report["runs"]) + 1
                 print(number, driver, build, flush=True)
                 folder = tmp / str(number)
                 try:
                     sample = run(tmp / build, folder, driver, longer, trial,
-                                 bool(args.publication) or args.cache == "first", args.publication)
+                                 bool(args.publication or args.recovery) or args.cache == "first",
+                                 args.publication or args.recovery)
                 except subprocess.CalledProcessError as error:
                     interrupted(out, report, folder, driver, build, error.returncode)
                     raise
                 report["runs"].append(dict(build=build, **sample))
     native = dict(commit=current, budget_sha256=digest(ROOT / "tests/f3/budget.json"))
     if longer:
-        REVIEW["long_http"](report, native, pins, report.get("baseline"), report.get("candidate_patch"))
+        REVIEW["long_http"](report, native, pins, report.get("baseline"), report.get("candidate_patch"),
+                            recovery=bool(args.recovery), inverted=args.invert)
     else:
         REVIEW["paired_http"](report, native, pins)
     with out.open("x") as file:
