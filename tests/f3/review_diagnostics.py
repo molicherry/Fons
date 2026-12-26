@@ -78,8 +78,24 @@ def pending_windows(report, commit):
             "pending native jobs")
 
 
+def check_canaries(report):
+    require(report.get("complete") is True and "pending" not in report and
+            report["seed"].get("canary", False) is None, "incomplete media run")
+    for case in report["cases"]:
+        device = case["interrupt"]
+        require(case["inspect"].get("canary", False) is None, "unexpected inspection cut")
+        if case["fault"] == "stop":
+            expected = {k: device.get(k) for k in ("writes", "flushes")}
+            cut = device.get("canary")
+            require(cut == expected and device.get("volatile") is True and
+                    all(type(n) is int and n > 0 for n in (*cut.values(), *expected.values())),
+                    "missing or misplaced terminal control write")
+        else:
+            require(device.get("canary", False) is None, "control write in fault injection")
+
+
 def media(r, native):
-    require(r["schema"] == "fons.media/v1" and r["complete"] and r["accel"] == "tcg" and
+    require(r["schema"] == "fons.media/v2" and r["complete"] and r["accel"] == "tcg" and
             r["disk_mib"] == 64 and r["filesystem"] == "ext4" and r["qemu"] and r["kernel"] and
             r["sha256"]["host"] == native["binaries"]["full"]["sha256"] and
             set(r["sha256"]) == {"host", "probe", "kernel", "module", "busybox", "mke2fs", "qemu", "bios", "redis"}
@@ -94,6 +110,7 @@ def media(r, native):
     expected.extend((p, "stop") for p in ("redis-ack", "redis-staged", "redis-published"))
     expected.append(("redis-commit", "eio"))
     require([(c["point"], c["fault"]) for c in r["cases"]] == expected, "missing device case")
+    check_canaries(r)
     require(r["seed"]["writes"] > 0 and r["seed"]["flushes"] > 0 and not r["seed"]["refused"], "seed")
     for row in r["cases"]:
         point, error = row["point"], row["fault"]
@@ -815,7 +832,7 @@ def keeper_trial(report, native, prior_inputs, inputs):
 def postgres_media(r, base, cluster):
     # The second image must use the same guest, probe and Redis, plus the
     # same server and initializer as the independent native crash test.
-    require(r["schema"] == "fons.media-postgres/v2" and r["complete"] and r["disk_mib"] == 384
+    require(r["schema"] == "fons.media-postgres/v3" and r["complete"] and r["disk_mib"] == 384
             and r["postgres"] == "17.12" and all(r[k]==base[k] for k in
               ("sha256","redis_runtime","accel","filesystem","kernel","qemu")), "PostgreSQL guest inputs")
     files, libs = r["postgres_files"], r["postgres_runtime"]
@@ -832,6 +849,7 @@ def postgres_media(r, base, cluster):
     failures = ("rotated", "commit/extra", "precheck/extra", "precheck/primary")
     expected = [("pg-" + p, "stop") for p in stops] + [("pg-" + p, "eio") for p in failures]
     require([(c["point"], c["fault"]) for c in r["cases"]] == expected, "missing PostgreSQL cut")
+    check_canaries(r)
     seed = r["seed"]
     require(seed["writes"] and seed["flushes"] and not seed["refused"], "PostgreSQL seed")
     for case in r["cases"]:

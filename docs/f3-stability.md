@@ -38,6 +38,7 @@ Use a dedicated Linux amd64 test account. The [controller](../tests/f3/media.py)
 ```bash
 go build -tags fons_web,fons_data -trimpath -buildvcs=false \
   -ldflags="-s -w" -o "$out/host" ./cmd/fons-workspace
+python3 -B tests/f3/media_disk_test.py -v
 CGO_ENABLED=0 go test -c -tags fons_data,fons_web,fons_recovery,fons_media \
   -trimpath -buildvcs=false -ldflags="-s -w" -o "$out/probe" ./internal/workspace
 redis_args=()
@@ -52,6 +53,10 @@ python3 -B tests/f3/media.py --redis "$FONS_TEST_REDIS_SERVER" "${redis_args[@]}
 ```
 
 There are no shared mounts, physical devices or guest network interfaces. Each case starts from the same verified snapshot. The [private test disk](../tests/f3/media_disk.py) has 64 MiB and is served over a private Unix socket. Only flushed or force-unit-access writes survive VM termination. Every abrupt cut includes an aligned, unflushed direct write to a separate file. The next boot must see the original bytes. An independent controller holds the trusted pin. Never fill a shared filesystem or stop a production system to run this test.
+
+The [device test](../tests/f3/media_disk_test.py) queues a flush behind the control write. In the unarmed comparison it persists the control. With the cut armed, the device acknowledges the aligned 4 KiB control once, then stops serving requests until the VM has exited. No later flush can complete. The next guest checks that all 4 KiB are still zero. Force-unit-access writes cannot trigger a cut. The `fons.media/v2` and `fons.media-postgres/v3` reports record the write and flush counts at the cut. These must match the final device counters.
+
+Use a new `--out` path on every run. A single `--case` is a diagnostic. When a boot or validation fails during the matrix, the controller saves the completed checks and pending step, including available device counters. Preserve that file. Only a complete run of each image qualifies for review.
 
 The [fact tests](../internal/workspace/recovery_fact_media_linux_test.go) add database and Redis cuts after a live acknowledgement, a staged fact commit and final publication. Another case refuses device writes during the restore of a fact. Redis uses private Unix sockets, no eviction, synchronous AOF and no truncated log loading. One restart uses a deliberately shortened copy of the target log. The intact log stays offline during that check. Each service has its own directory. Check operation receipts before changing writers. A successful restore still represents the original backup time.
 
@@ -122,7 +127,7 @@ python3 -B tests/f3/media.py --redis "$FONS_TEST_REDIS_SERVER" "${redis_args[@]}
 
 The [second guest](../internal/workspace/recovery_postgres_media_linux_test.go) uses a fresh 384 MiB ext4 test disk and 768 MiB of guest RAM. A separate WAL control commits before every interruption. Reboot must recover that row, replay WAL and confirm both the application records and their operation receipts. The source, partial target and fresh retry use separate database pairs and fact services. Facts require synchronous AOF. Every retry must restore into fresh stores and pass verification, with the new fact writer detached. The independent manifest pin stays with the controller.
 
-For each database the device rejects writes in 2 separate trials. The `pg-precheck/extra` and `pg-precheck/primary` cases use a new write to the independent control table to force the server to stop before checking the reserved session. That write must be absent on reboot. The `pg-rotated` and `pg-commit/extra` device errors are armed after the respective session check succeeds. The `fons.media-postgres/v2` report binds each failure to its target, phase, public code, reason and retry policy. A stop after the additional commit and an error on the following primary commit have the same durable SQL rows but require different diagnostics.
+For each database the device rejects writes in 2 separate trials. The `pg-precheck/extra` and `pg-precheck/primary` cases use a new write to the independent control table to force the server to stop before checking the reserved session. That write must be absent on reboot. The `pg-rotated` and `pg-commit/extra` device errors are armed after the respective session check succeeds. The `fons.media-postgres/v3` report binds each failure to its target, phase, public code, reason and retry policy. A stop after the additional commit and an error on the following primary commit have the same durable SQL rows but require different diagnostics.
 
 ## Check Windows compilation from Linux
 

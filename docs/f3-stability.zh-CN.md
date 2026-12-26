@@ -38,6 +38,7 @@ python3 -B tests/f3/compare_workspace.py --out "$out/paired-http.json"
 ```bash
 go build -tags fons_web,fons_data -trimpath -buildvcs=false \
   -ldflags="-s -w" -o "$out/host" ./cmd/fons-workspace
+python3 -B tests/f3/media_disk_test.py -v
 CGO_ENABLED=0 go test -c -tags fons_data,fons_web,fons_recovery,fons_media \
   -trimpath -buildvcs=false -ldflags="-s -w" -o "$out/probe" ./internal/workspace
 redis_args=()
@@ -52,6 +53,10 @@ python3 -B tests/f3/media.py --redis "$FONS_TEST_REDIS_SERVER" "${redis_args[@]}
 ```
 
 不共享挂载，不接入物理设备，不启用虚拟机网络接口。每个场景从同一份已验证快照开始。[专用测试盘](../tests/f3/media_disk.py)大小为 64 MiB，通过私有 Unix 套接字提供。关机后只保留已刷新或强制持久化的写入。每次突然停机之前都会向独立文件发出一次对齐的直接写入，不做同步。重启后必须读到原始字节。可信摘要由独立控制程序保存。禁止为此测试填满共享文件系统或中断生产系统。
+
+[设备单测](../tests/f3/media_disk_test.py)将刷新排在对照写入之后。未指定停点时，这次刷新会持久化对照块。指定停点时，设备确认本轮对齐的 4 KiB 对照写入一次，随即暂停处理请求，直至虚拟机退出。之后的刷新无法完成。下一次启动检查 4 KiB 仍全为零。强制持久化写入不能触发停点。`fons.media/v2` 和 `fons.media-postgres/v3` 报告中的停点写入和刷新计数必须与设备最终计数相同。
+
+每次执行应使用新的 `--out` 路径。`--case` 单例仅供排查。执行矩阵期间，客体启动或校验失败时，控制端会保存已完成项目、未完成步骤及已取得的设备计数。保留该文件。复核要求每组镜像完成全部用例。
 
 [事实测试](../internal/workspace/recovery_fact_media_linux_test.go)在在线确认、恢复事实提交和最终发布后中断 SQL 与 Redis。另一个场景在恢复事实时拒绝设备写入。Redis 使用私有 Unix 套接字、不淘汰、同步 AOF 和禁止载入截断日志的配置。一次重启特意使用截短的目标日志副本，原始日志在此期间保持离线。每个服务使用独立目录。切换写入者前先复核操作回执。成功恢复仍然只代表原备份时点。
 
@@ -122,7 +127,7 @@ python3 -B tests/f3/media.py --redis "$FONS_TEST_REDIS_SERVER" "${redis_args[@]}
 
 [第二组虚拟机](../internal/workspace/recovery_postgres_media_linux_test.go)使用新的 384 MiB ext4 测试盘与 768 MiB 客户机内存。每次中断前另行提交一条 WAL 对照记录，重启必须恢复该行、回放 WAL 并核对业务记录及其操作回执。源、部分完成的目标与全新重试分别使用独立数据库对和事实服务。事实使用同步 AOF。重试必须在全新存储上恢复并通过核验，新事实写入方仍未接管。由控制器独立保留清单摘要。
 
-每个数据库分别进行 2 次拒写试验。`pg-precheck/extra` 与 `pg-precheck/primary` 通过独立对照表上的新写入，让服务器在检查保留会话前停机。重启后该写入必须不存在。`pg-rotated` 和 `pg-commit/extra` 的设备拒写分别等到对应会话检查成功后才启用。`fons.media-postgres/v2` 报告将每项失败关联到目标、阶段、公开错误码、原因和重试策略。附加库提交后硬关机与随后主库提交报错会留下相同的持久化 SQL 行，两者的诊断不同。
+每个数据库分别进行 2 次拒写试验。`pg-precheck/extra` 与 `pg-precheck/primary` 通过独立对照表上的新写入，让服务器在检查保留会话前停机。重启后该写入必须不存在。`pg-rotated` 和 `pg-commit/extra` 的设备拒写分别等到对应会话检查成功后才启用。`fons.media-postgres/v3` 报告将每项失败关联到目标、阶段、公开错误码、原因和重试策略。附加库提交后硬关机与随后主库提交报错会留下相同的持久化 SQL 行，两者的诊断不同。
 
 ## 在 Linux 检查 Windows 编译
 

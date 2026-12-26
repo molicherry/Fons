@@ -1,6 +1,7 @@
 """Run the F3 offline recovery fault matrix on an isolated amd64 guest."""
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import lzma
 import os
@@ -41,8 +42,8 @@ export PATH=/bin
 export FONS_F3_HOST=/host GOMAXPROCS=1
 export FONS_RECOVERY_KEY=$($bb cat /fixture)
 echo F3_READY
-read -r MEDIA_MODE MEDIA_POINT MEDIA_FAULT MEDIA_PIN MEDIA_SECOND
-export MEDIA_MODE MEDIA_POINT MEDIA_FAULT MEDIA_PIN MEDIA_SECOND
+read -r MEDIA_MODE MEDIA_POINT MEDIA_FAULT MEDIA_PIN MEDIA_SECOND MEDIA_CANARY
+export MEDIA_MODE MEDIA_POINT MEDIA_FAULT MEDIA_PIN MEDIA_SECOND MEDIA_CANARY
 /probe -test.run '^TestRecoveryMediaGuest$' -test.v -test.timeout=150s
 echo F3_OK
 $bb poweroff -f
@@ -109,7 +110,20 @@ def console(proc):
             check(len(pending) < 65536, "unexpected console output")
 
 
-def boot(args, directory, stable, mode, point="-", fault="-", pin="-", second="-"):
+@contextmanager
+def observed_disk(sock, stable, canary, pending):
+    disk = Disk(sock, stable, canary)
+    try:
+        with disk:
+            yield disk
+    finally:
+        # Capture the terminal counters even when the guest fails to signal.
+        pending["device"] = disk.counts()
+
+
+def boot(args, directory, stable, pending, pin="-", second="-"):
+    mode = pending["mode"]
+    point, fault = pending.get("point", "-"), pending.get("fault", "-")
     sock = directory / "disk"
     kernel_flags = "console=ttyS0 quiet loglevel=0 panic=-1 fons.media=1"
     if args.postgres_bin:
@@ -127,14 +141,17 @@ def boot(args, directory, stable, mode, point="-", fault="-", pin="-", second="-
     reported = "-"
     evidence = {}
     log = []
-    with Disk(sock, stable) as disk:
+    stop = mode == "interrupt" and fault == "stop"
+    marker = secrets.token_hex(16) if stop else "-"
+    canary = marker.encode().ljust(4096, b"\0") if stop else None
+    with observed_disk(sock, stable, canary, pending) as disk:
         with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, bufsize=0) as proc:
             try:
                 for line in console(proc):
                     log.append(line)
                     if line == "F3_READY":
-                        proc.stdin.write(f"{mode} {point} {fault} {pin} {second}\n".encode())
+                        proc.stdin.write(f"{mode} {point} {fault} {pin} {second} {marker}\n".encode())
                     elif line == "F3_ARM":
                         check(mode == "interrupt" and fault == "eio", "unexpected fault request")
                         disk.fail.set()
@@ -182,8 +199,10 @@ def boot(args, directory, stable, mode, point="-", fault="-", pin="-", second="-
             finally:
                 proc.kill()
                 proc.wait(timeout=15)
-    evidence.update(disk.counts())
+    evidence.update(pending["device"])
     check(evidence["writes"] and evidence["flushes"], "missing device writes or barriers")
+    expected_cut = dict(writes=disk.writes, flushes=disk.flushes) if stop else None
+    check(evidence["canary"] == expected_cut, "missing or misplaced terminal control write")
     if mode == "interrupt":
         check((evidence["refused"] > 0) == (fault == "eio"), "missing or unexpected EIO")
         if fault == "stop":
@@ -235,7 +254,7 @@ def main():
     check(len(libs | pg_libs) == len(args.redis_lib) + len(args.postgres_lib) and
           all(re.fullmatch(r"[a-zA-Z0-9_+.-]+", n) for n in libs | pg_libs),
           "use unique runtime library names across both servers")
-    result = dict(schema="fons.media/v1", redis_runtime=libs, disk_mib=disk_mib, filesystem="ext4",
+    result = dict(schema="fons.media/v2", redis_runtime=libs, disk_mib=disk_mib, filesystem="ext4",
                   kernel=args.kernel.name, accel="tcg",
                   qemu=subprocess.check_output([args.qemu, "--version"], text=True).splitlines()[0],
                   sha256={name: digest(getattr(args, name)) for name in inputs},
@@ -249,26 +268,38 @@ def main():
         if args.postgres_bin:
             payload, files, pins = media_pg.fixture(root, args.postgres_bin)
             source = ["-d", payload]
-            result.update(schema="fons.media-postgres/v2", postgres="17.12",
+            result.update(schema="fons.media-postgres/v3", postgres="17.12",
                           postgres_files=pins, postgres_runtime=pg_libs)
         subprocess.run([args.mke2fs, "-q", "-t", "ext4", "-F", "-m", "0", "-b", "4096",
                         "-E", "lazy_itable_init=0,lazy_journal_init=0", *source, image], check=True)
         initial = bytearray(image.read_bytes())
         initramfs(root / "boot", args, files)
-        pin, result["seed"] = boot(args, root, initial, "seed")
+        exercise(args, root, initial, cases, result)
+
+
+def exercise(args, root, initial, cases, result):
+    # Preserve the last boundary and completed checks on a failed boot.
+    # No console text, credentials or guest data belong in this report.
+    result.update(complete=False, pending=dict(mode="seed"))
+    try:
+        pin, result["seed"] = boot(args, root, initial, result["pending"])
         print("Seed verified", flush=True)
         for point, fault in cases:
             if args.case and args.case != point + ":" + fault:
                 continue
             stable = initial.copy()
-            second, before = boot(args, root, stable, "interrupt", point, fault, pin)
-            _, after = boot(args, root, stable, "inspect", point, fault, pin, second)
+            result["pending"] = dict(point=point, fault=fault, mode="interrupt")
+            second, before = boot(args, root, stable, result["pending"], pin)
+            result["pending"] = dict(point=point, fault=fault, mode="inspect", interrupt=before)
+            _, after = boot(args, root, stable, result["pending"], pin, second)
             print(point, fault, "verified", flush=True)
             result["cases"].append(dict(point=point, fault=fault, interrupt=before, inspect=after))
-    result["complete"] = len(result["cases"]) == len(cases)
-    with args.out.open("x") as out:
-        json.dump(result, out, indent=2, sort_keys=True)
-        out.write("\n")
+        del result["pending"]
+        result["complete"] = len(result["cases"]) == len(cases)
+    finally:
+        with args.out.open("x") as out:
+            json.dump(result, out, indent=2, sort_keys=True)
+            out.write("\n")
 
 
 if __name__ == "__main__":

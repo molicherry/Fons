@@ -54,10 +54,13 @@ def negotiate(conn, size):
 class Disk:
     """One VM boot. Only the caller-owned stable image survives a cut."""
 
-    def __init__(self, path, stable):
+    def __init__(self, path, stable, canary=None):
+        require(canary is None or (len(canary) == 4096 and any(canary)))
         self.path = path
         self.stable = stable
         self.live = stable.copy()
+        self.canary = canary
+        self.cut = None
         self.dirty = []
         self.writes = self.flushes = self.fua = self.refused = 0
         self.fail = threading.Event()
@@ -96,7 +99,12 @@ class Disk:
             with conn:
                 negotiate(conn, len(self.live))
                 while self.request(conn):
-                    pass
+                    if self.cut is not None:
+                        # The direct write has been acknowledged. Do not
+                        # service even a queued flush while the controller
+                        # receives the guest's serial signal and kills it.
+                        self.stopping.wait()
+                        return
         except (EOFError, ConnectionError):
             # The VM is terminated without a disk disconnect.
             pass
@@ -126,6 +134,12 @@ class Disk:
                     self.fua += 1
                 else:
                     self.dirty.append(region)
+                    if self.canary is not None:
+                        index = block.find(self.canary)
+                        if index >= 0:
+                            at = offset + index
+                            require(at % 4096 == 0 and self.stable[at:at + 4096] == bytes(4096))
+                            self.cut = dict(writes=self.writes, flushes=self.flushes)
         elif op == 3:
             self.flushes += 1
             for pending in self.dirty:
@@ -138,4 +152,4 @@ class Disk:
 
     def counts(self):
         return dict(writes=self.writes, flushes=self.flushes, fua=self.fua,
-                    refused=self.refused, volatile=self.live != self.stable)
+                    refused=self.refused, volatile=self.live != self.stable, canary=self.cut)

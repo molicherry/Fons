@@ -444,6 +444,10 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
             (('checks', 0, 'authoritative_read'), False),
         ]),
         ('linux-media.json', 'media', (native,), [
+            (('cases', 0, 'interrupt', 'canary'), None),
+            (('cases', 1, 'interrupt', 'canary', 'flushes'), 0),
+            (('cases', 2, 'inspect', 'canary'), {}),
+            (('cases', -1, 'interrupt', 'canary'), {}),
             (('cases', 0, 'interrupt', 'volatile'), False),
             (('cases', 1, 'inspect', 'published'), True),
             (('cases', -1, 'interrupt', 'refused'), 0),
@@ -457,6 +461,10 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
         ]),
         ('linux-postgres-media.json', 'postgres_media', (read(folder/'diagnostics/linux-media.json'),
                                                          read(folder/'diagnostics/linux-cluster.json')), [
+            (('cases', 1, 'interrupt', 'canary', 'writes'), 0),
+            (('cases', 2, 'interrupt', 'canary', 'flushes'), 0),
+            (('cases', 5, 'interrupt', 'canary'), None),
+            (('seed', 'canary'), {}),
             (('cases', 0, 'inspect', 'later'), False),
             (('cases', 1, 'inspect', 'wal'), False),
             (('cases', 2, 'inspect', 'primary'), True),
@@ -570,13 +578,30 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
             (('runs', 3, 'phases', 'seed', 'tails_ms', 'seed', 'max', 'commit'), 1e9),
         ]),
     ]
-    # Retain the first complete series, including its higher batch rate CV.
-    # Only test and documentation changes separate these executable sets.
-    first_path = folder/'diagnostics/636c960-f2.json'
-    initial = read(first_path)
-    check(sha(first_path) == '3323c95f5318155c3bd690ae679ac251169bafa2087ee8936a36dc1d8b02289b' and
-          initial['commit'] == '636c96041d8f781d810a58c77240f6b0dfac5932' and
-          initial['binaries'] == web_apps[1]['binaries'], 'Web program identity')
+    # Test-only revisions must keep earlier Web runs, including outliers.
+    groups = ('web-series-calibration', 'web-series', 'web-series-2', 'web-series-3')
+    ordered = []
+    archived = {}
+    for revision, digest, batches in (
+        ('636c96041d8f781d810a58c77240f6b0dfac5932',
+         '3323c95f5318155c3bd690ae679ac251169bafa2087ee8936a36dc1d8b02289b', groups[:2]),
+        ('e40f2b5e424a1bc9b4a520ab17962fa525d217ad',
+         'e0c420dd8bbb42457d2c18dea28d9a507712c61ef9ee523f5968ee816a9651aa', groups),
+    ):
+        label = revision[:7]
+        path = folder/'diagnostics'/f'{label}-f2.json'
+        earlier = read(path)
+        check(sha(path) == digest and earlier['commit'] == revision and
+              earlier['binaries'] == web_apps[1]['binaries'], 'Web program identity')
+        archived[label] = earlier
+        for group in batches:
+            is_calibration = group == groups[0]
+            args = (web_apps[0], earlier, inputs, web_args[-1], is_calibration)
+            bad = (('calibration',), False) if is_calibration else (('runs',23,'result','matched'), 0)
+            group_name = f'{label}-{group}'
+            ordered.append(group_name)
+            reports.append((group_name+'.json', 'web_series', args, [bad]))
+    initial = archived['636c960']
     tools['interrupted_trials'] = interrupted_trials
     reports.append(('http-interruptions.json', 'interrupted_trials', (initial, inputs), [
         (('trials',0,'source'), '0'*64),
@@ -584,21 +609,15 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
         (('trials',2,'program_commit'), '0'*40),
         (('trials',7,'result','profiles','postgres','rounds',2,'effects','acknowledged'), '0'),
     ]))
-    first_args = (web_apps[0], initial, inputs, web_args[-1])
-    reports.extend([
-        ('636c960-web-series-calibration.json', 'web_series', (*first_args, True), [(('calibration',), False)]),
-        ('636c960-web-series.json', 'web_series', first_args, [(('runs',23,'result','matched'), 0)]),
-    ])
-    for name in ('web-series-2.json', 'web-series-3.json'):
-        reports.append((name, 'web_series', series_args, [
+    for group in groups[2:]:
+        reports.append((group+'.json', 'web_series', series_args, [
             (('calibration',), True),
             (('runs',0,'result','batches',1,'errors'), 1),
             (('runs',23,'result','receipts'), 1),
         ]))
     previous_end = ''
     samples = set()
-    for name in ('636c960-web-series-calibration', '636c960-web-series', 'web-series-calibration',
-                 'web-series', 'web-series-2', 'web-series-3'):
+    for name in (*ordered, *groups):
         trial = read(folder/'diagnostics'/(name+'.json'))
         check(trial['client_sha256'] == calibration['client_sha256'] and
               previous_end < trial['runs'][0]['started'], 'Web series order or client')

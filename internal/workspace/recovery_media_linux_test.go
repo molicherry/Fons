@@ -71,7 +71,13 @@ func dirtyCanary(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer unix.Munmap(buf)
-	buf[0] = 1
+	// Only this boot's direct write may stop the test disk. In particular,
+	// a dirty database page is not evidence that the control was lost.
+	marker := os.Getenv("MEDIA_CANARY")
+	if len(marker) != 32 {
+		t.Fatal("missing device control")
+	}
+	copy(buf, marker)
 	if n, err := unix.Pwrite(fd, buf, 0); n != len(buf) || err != nil {
 		t.Fatal("canary", n, err)
 	}
