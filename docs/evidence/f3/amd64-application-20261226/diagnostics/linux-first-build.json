@@ -1,0 +1,102 @@
+{
+  "commit": "63a764f9b12f7c6c95ec0658fba828908f03025d",
+  "result": "failed",
+  "stage": "F2a default Go client repeats",
+  "report_sha256": "f8283a4eebe07263c471e05c7b5fdf1c509c67cdc7015c8ab80593f38a315e99",
+  "attempts": [
+    {
+      "ordinal": 1,
+      "budgets_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+      "measured_seconds": 0.110837084,
+      "p50_ms": 4.173049,
+      "p95_ms": 7.087537,
+      "p99_ms": 8.81957,
+      "throughput_per_second": 1804.4502145148458,
+      "max_rss_kib": 18476,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "ordinal": 2,
+      "budgets_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+      "measured_seconds": 0.264777627,
+      "p50_ms": 5.11401,
+      "p95_ms": 40.565955,
+      "p99_ms": 126.618757,
+      "throughput_per_second": 755.3508287918903,
+      "max_rss_kib": 18088,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "ordinal": 3,
+      "stage": "build foreground CLI",
+      "reason": "error obtaining VCS status: exit status 128",
+      "measured": false
+    },
+    {
+      "ordinal": 4,
+      "stage": "build foreground CLI",
+      "reason": "error obtaining VCS status: exit status 128",
+      "measured": false
+    },
+    {
+      "ordinal": 5,
+      "budgets_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+      "measured_seconds": 0.127859408,
+      "p50_ms": 4.830688,
+      "p95_ms": 7.37428,
+      "p99_ms": 9.903853,
+      "throughput_per_second": 1564.2180980534495,
+      "max_rss_kib": 18296,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "ordinal": 6,
+      "budgets_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+      "measured_seconds": 0.112511893,
+      "p50_ms": 4.293277,
+      "p95_ms": 6.090924,
+      "p99_ms": 8.122769,
+      "throughput_per_second": 1777.5898588782966,
+      "max_rss_kib": 18204,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "ordinal": 7,
+      "budgets_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+      "measured_seconds": 0.10870895,
+      "p50_ms": 4.091714,
+      "p95_ms": 6.181898,
+      "p99_ms": 7.883477,
+      "throughput_per_second": 1839.7749219360503,
+      "max_rss_kib": 18376,
+      "errors": 0,
+      "passed": true
+    }
+  ],
+  "diagnosis": "A subsequent go build -x traced git status in a parent folder that was not a Git work tree. Go 1.26.0 looks for a .git directory. The detached worktree had a .git file. Both failed builds stopped before starting a Host. The transient directory state at those instants was not recorded.",
+  "remedy": "Fresh full local clone of the same commit. Checked the VCS stamp before rerunning F1 and F2a from the beginning with the same Go toolchain and commands.",
+  "earlier_f1": {
+    "report_sha256": "ebe99a85aa3d4b68a566693c89f3cceda6e11c71da13c66bbba83a7161db36c0",
+    "metrics_sha256": "78429a8f6d480852b7909287670b87b2a3c076d2baa613098fa1affb1bbaf582",
+    "tests": {
+      "passed": 310,
+      "failed": 0,
+      "skipped": 0
+    },
+    "metrics": {
+      "budgets_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+      "measured_seconds": 0.148668247,
+      "p50_ms": 5.668733,
+      "p95_ms": 9.000515,
+      "p99_ms": 11.580099,
+      "throughput_per_second": 1345.2771794638838,
+      "max_rss_kib": 18196,
+      "errors": 0,
+      "passed": true
+    }
+  }
+}

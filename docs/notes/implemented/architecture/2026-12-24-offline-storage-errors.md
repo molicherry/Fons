@@ -50,7 +50,7 @@ The extra Linux Redis observer measures the same two endpoints before and after 
 
 ## Separate the executable's output policy from the adapter
 
-A [process-level check](../../proposed/testing/2026-12-26-external-application.md) found that even an unsuccessful attempt to open a Redis cache in `c75ee01` silenced an unrelated client's logger. The driver has a single logger. A dedicated program controls its own stderr, but a storage constructor should not replace the caller’s logger. Reinstalling a previous logger on shutdown would also race other users. Simply deleting suppression could disclose a connection address or corrupt the recovery error stream.
+A [process-level check](../testing/2026-12-26-external-application.md) found that even an unsuccessful attempt to open a Redis cache in `c75ee01` silenced an unrelated client's logger. The driver has a single logger. A dedicated program controls its own stderr, but a storage constructor should not replace the caller’s logger. Reinstalling a previous logger on shutdown would also race other users. Simply deleting suppression could disclose a connection address or corrupt the recovery error stream.
 
 First test a private build. Limit process-wide driver logging choices to the dedicated workspace, recovery and service executables with the data tag. Keep raw dial errors out of the logger in direct adapter use by replacing them at the client dial boundary. Retain the driver's original transport, TLS, timeouts, pool settings and the context cancellation and deadline classifications. Keep the default program and pure Web program unchanged. Do not add global state to the adapter, package dependencies to the default Host or new settings to stored data.
 

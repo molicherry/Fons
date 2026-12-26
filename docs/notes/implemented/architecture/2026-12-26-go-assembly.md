@@ -6,7 +6,7 @@ English | [简体中文](2026-12-26-go-assembly.zh-CN.md)
 
 ## Problem
 
-The [E01 probe](../../proposed/testing/2026-12-26-external-application.md) can read metadata but cannot define a module and open a real Host outside this module path. F3 now needs to exercise E01–E08. Existing Host, CLI and plugin tests retain their own scopes.
+The [E01 probe](../testing/2026-12-26-external-application.md) can read metadata but cannot define a module and open a real Host outside this module path. F3 now needs to exercise E01–E08. Existing Host, CLI and plugin tests retain their own scopes.
 
 ## Decision
 
@@ -24,7 +24,7 @@ Exporting aliases of private implementations would bind clients to the concrete 
 
 ## Verification
 
-Four Linux amd64 race passes of [the Host tests](../../../../sdk/host/host_test.go) covered invalid registration before touching storage, partial startup, timed-out drain, retained dependencies and an injected uncertain outcome. The [consumer](../../../../examples/notebook/go.mod) and its [tests](../../../../examples/notebook/notebook_test.go) built in separate directories with the network proxy and workspace off. Three race passes and an uninstrumented [load](../../../../examples/notebook/load_test.go) completed. Read-only inspection found 5,904 journal rows, 1,872 receipts, 33 writes after pressure and only the one authorized effect in the access fixture. The first checks compared JSON member order. Decoding resolved both false failures. These are development checks. The [independent evidence plan](../../proposed/testing/2026-12-26-external-application.md) also requires pinned revisions, an upgrade, resource sampling and client checks.
+Four Linux amd64 race passes of [the Host tests](../../../../sdk/host/host_test.go) covered invalid registration before touching storage, partial startup, timed-out drain, retained dependencies and an injected uncertain outcome. The [consumer](../../../../examples/notebook/go.mod) and its [tests](../../../../examples/notebook/notebook_test.go) built in separate directories with the network proxy and workspace off. Three race passes and an uninstrumented [load](../../../../examples/notebook/load_test.go) completed. Read-only inspection found 5,904 journal rows, 1,872 receipts, 33 writes after pressure and only the one authorized effect in the access fixture. The first checks compared JSON member order. Decoding resolved both false failures. These are development checks. The [independent evidence plan](../testing/2026-12-26-external-application.md) also requires pinned revisions, an upgrade, resource sampling and client checks.
 
 ## Consequences
 
@@ -34,4 +34,10 @@ A scoped SQL adapter for trusted owner code cannot isolate malicious native Go c
 
 The [assembly layer](../../../../sdk/host/web.go) supplies an optional loopback handler under `fons_web`. It reuses the existing React manager and request server and checks the slot assignment and selection before a replacement. The application owns listener setup, identity and shutdown. It supplies the exact expected revision on every Web startup and keeps the corresponding artifact directory with the slot. `Open` continues accepting `go/preview.1` applications. The [public types](../../../../sdk/go/module.go) depend only on the standard library. No UI or database driver is added to that package.
 
-Linux amd64 development checks ran the assembly and consumer under the race detector, including the Web-tagged consumer. On an offline copy, a forced second-selection failure committed the new schema while preserving both old selections. The same upgrade resumed. A separate copy reopened with the first binary. Two browser releases shared four revisions with the CLI. Cross-process sessions, stale revisions, a damaged slot and an incompatible editor failed closed. The [independent application checks](../../proposed/testing/2026-12-26-external-application.md) pin the actual releases separately.
+Linux amd64 development checks ran the assembly and consumer under the race detector, including the Web-tagged consumer. On an offline copy, a forced second-selection failure committed the new schema while preserving both old selections. The same upgrade resumed. A separate copy reopened with the first binary. Two browser releases shared four revisions with the CLI. Cross-process sessions, stale revisions, a damaged slot and an incompatible editor failed closed. The [independent application checks](../testing/2026-12-26-external-application.md) pin the actual releases separately.
+
+## Pinned consumer evidence
+
+On Linux amd64 the [independent consumer](../../../f3-application.md#external-app) built three application versions with both SDK previews. The SDK 2 export matched `386a352` byte for byte. The two newer callers built with SDK 1 refused startup before touching storage. The four valid pairs completed the same load. Running the [offline build](../../../go-preview.md) in a fresh directory reproduced the exact headless executable and module checksum. Two sequential migrations survived interrupted selection. Replaying receipts after trimming old records preserved the original responses. Each old program reopened its matching backup. On Windows Server 2022 the native smoke test passed four Host and four consumer cases.
+
+The example’s third migration drops the redundant body index. The table’s existing primary key can serve the same query in reverse. This decision belongs to the owner and leaves the SDK, default CLI and the two prior migration checksums unchanged. The preview remains limited to trusted local modules, one SQLite slot per Host and opt-in loopback Web. SDK distribution and compatibility guarantees remain open in F4.

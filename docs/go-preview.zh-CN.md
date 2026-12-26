@@ -4,6 +4,8 @@
 
 [笔记应用](../examples/notebook/go.mod)是独立 Go 项目。它只从 Fons 导入[契约](../sdk/go/module.go)与[装配包](../sdk/host/host.go)。F3 预览使用 Go 1.26.0，每个 Host 使用一个本机 SQLite 文件。构建时固定源码版本。SDK 分发和 API 冻结仍在 F4。
 
+[Linux 证据](f3-application.zh-CN.md#external-app)涵盖兼容配对、拒绝、背压、清理和资源开销。复现时使用[独立应用验收命令](f3-acceptance.zh-CN.md#application-run)。仅空闲诊断设置 `NOTEBOOK_IDLE_REPORT=1`，在输入 EOF 之后、排空之前额外读取一次任务数。
+
 ## 运行笔记应用
 
 在已缓存依赖的临时检出目录中运行。开发时 `go.mod` 的替换项指向本地仓库。以下 Linux 示例使用私有目录。两个临时凭据只在本机环境和管道中传递。真实部署应使用凭据提供方。
@@ -21,6 +23,40 @@ unset NOTEBOOK_EDITOR NOTEBOOK_READER
 ```
 
 第一行报告就绪，之后每个请求行对应一个响应。输入结束后排空 Host。重开时省略 `-create`。`new` 接收命令名和输入并返回操作号。`invoke` 接收相同字段并加上 `operation_id`。`result` 接收命令名、操作号和目标。`query` 接收投影名和目标。每行单独携带 `token`，可设置不超过 3,000 的 `timeout_ms`。适配器拒绝达到扫描器 64 KiB 限制的消息。示例授权期限为一小时。参阅[处理器](../examples/notebook/main.go)及[输入契约](../examples/notebook/journal.go)。
+
+### 在框架检出目录之外构建
+
+在 Linux 离线构建第三版应用与第二版 SDK 时，从仓库根目录开始。需要完整 Git 历史、Go 1.26.0、Python 3.12，Go 下载缓存应已包含锁定的第三方模块。临时目录须为仓库外的绝对路径。[导出工具](../tests/f3/notebook_build.py)还原实测源码和独立模块缓存，并删除开发用替换。应用使用自己的模块路径，从 Fons 只导入 `sdk/go` 和 `sdk/host`。
+
+```sh
+set -eu
+notebook_dir=$(mktemp -d)
+python3 -B - "$notebook_dir" <<'PY'
+from pathlib import Path
+import sys
+
+sys.path.insert(0, "tests/f3")
+from notebook_build import Consumer
+from review_notebook import SECOND, export_identity
+
+app = "386a352fb22c9d4cf43e39b197d38a81a12b569b"
+bundle = Consumer(Path(sys.argv[1]), app, SECOND)
+pin = bundle.record["sdk"]
+if export_identity(app, pin["version"]) != export_identity(SECOND, pin["version"]):
+    raise SystemExit("SDK export changed")
+print(pin["version"], pin["zip_sha256"])
+PY
+(
+  cd "$notebook_dir/consumer"
+  export GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS= GOPROXY=off
+  export GOMODCACHE="$notebook_dir/modules"
+  go mod verify
+  go build -mod=readonly -trimpath -buildvcs=false -ldflags="-s -w" -o "$notebook_dir/notebook" .
+)
+go version -m "$notebook_dir/notebook"
+```
+
+输出中可核对 `fons.dev/fons` 的版本与校验和。运行前面的示例时可使用 `$notebook_dir/notebook` 和新数据库。预览缓存应保持隔离。测试导出仅含仓库的部分内容，不能装入共享 Go 缓存。实际部署时请随槽位保留原程序及摘要。本次实测无界面程序的 SHA-256 为 `d2a3bfc5b78807161c4d38706a08399356a5a999a2f4017f5603c0e9c30c6e17`。摘要仅在 Linux amd64 相同工具链和参数下可比。
 
 ## 构建应用
 

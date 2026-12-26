@@ -150,7 +150,7 @@ Both verifiers also measure [direct calls](../internal/plugin/wasm/cost_test.go)
 
 The optional Windows amd64 build uses local NTFS, private account and SYSTEM access, explicit flushing and same-volume no-replace directory moves. [The native workflow](../.github/workflows/f2a-processors.yml) provisions a throwaway ordinary account and a second volume for the negative cases. It runs the default checks and `npm run verify:f2a:windows -- --out PATH` with Go 1.26.0, Python 3.12 and Node 24. The runner blocks on the wrong platform or missing fixtures. The [native report](evidence/f2a/amd64-20261223/windows.json) records the tested scope. Process termination tests do not establish physical power-loss behavior.
 
-For the Windows processor performance comparison the workflow selects `--runner-data` before the run. F2a and F3 place only the measured Host stores on the same separate, fixed NTFS runner volume. The [paired probe](../tests/f2a/volumes.py) reuses both workloads on both volumes outside acceptance. Local runs retain their original placement without the option. See [the storage decision](notes/proposed/testing/2026-12-26-windows-writes.md).
+For the Windows processor performance comparison the workflow selects `--runner-data` before the run. F2a and F3 place only the measured Host stores on the same separate, fixed NTFS runner volume. The [paired probe](../tests/f2a/volumes.py) reuses both workloads on both volumes outside acceptance. Local runs retain their original placement without the option. See [the storage decision](notes/implemented/testing/2026-12-26-windows-writes.md).
 
 ## Verification and boundaries
 

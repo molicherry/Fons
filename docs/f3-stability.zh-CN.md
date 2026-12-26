@@ -2,7 +2,7 @@
 
 [English](f3-stability.md) | 简体中文
 
-先看 [Linux 集成检查](#integrated)、[独立应用证据](#external-evidence)、[纯 Web 写入](f3-web-writes.zh-CN.md)和[Windows 待验项](#new-windows)。此前的[实测结果](#results)、[故障核对](#faults)、[延迟对照](f3-latency.zh-CN.md)与[原生报告](f3-acceptance.zh-CN.md#results)各自保留实测版本。
+`386a352` 见 [E01～E08、竞争写入和恢复](f3-application.zh-CN.md)。本页保留 [`6d5ddb2` 实测](#integrated)、[原独立应用缺口](#external-evidence)、[纯 Web 写入](f3-web-writes.zh-CN.md)和 [Windows 状态](#new-windows)。更早的[结果](#results)、[故障检查](#faults)、[延迟比较](f3-latency.zh-CN.md)和[原生报告](f3-acceptance.zh-CN.md#results)仍对应各自修订。
 
 实际恢复请使用[操作手册](f3-recovery.zh-CN.md)。以下实验需要隔离的测试服务，以受控对照和一次性虚拟机故障补充[原生套件](f3-acceptance.zh-CN.md)。默认 Host 不增加依赖包、守护进程或维护端点。沿用原有负载预算、处理器 ABI、Web SDK 锁和同步提交。
 

@@ -2,7 +2,7 @@
 
 English | [简体中文](f3-stability.zh-CN.md)
 
-Start with the [integrated Linux checks](#integrated), [external application evidence](#external-evidence), [Web-only writes](f3-web-writes.md) and [pending Windows work](#new-windows). Earlier [results](#results), [failure checks](#faults), [latency comparisons](f3-latency.md) and [native reports](f3-acceptance.md#results) retain their own revisions.
+For `386a352` see [E01–E08, contended writes and recovery](f3-application.md). This page keeps the [`6d5ddb2` results](#integrated), [original consumer gaps](#external-evidence), [Web-only writes](f3-web-writes.md) and [Windows status](#new-windows). Earlier [results](#results), [failure checks](#faults), [latency comparisons](f3-latency.md) and [native reports](f3-acceptance.md#results) retain their own revisions.
 
 Use the [operator guide](f3-recovery.md) for a real recovery. The following experiments require isolated test services. They supplement the [native suites](f3-acceptance.md) with controlled comparisons and disposable machine failures. No new package, daemon or maintenance endpoint runs in the default Host. The original workload budgets, processor ABI, Web SDK lock and synchronous commits apply throughout.
 

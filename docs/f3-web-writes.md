@@ -2,6 +2,8 @@
 
 English | [简体中文](f3-web-writes.zh-CN.md)
 
+See [`386a352` against `a828c09`](f3-application.md#writes) for grouped SQLite commits, load, fixed-time windows and the remaining variation.
+
 The [Linux amd64 results](f3-stability.md#integrated) include a Web-only Host that reuses SQLite statements. Use the [evidence index](evidence/f3/amd64-recovery-20261226/index.json) for exact source and program digests. The [standard sustained comparison](f3-acceptance.md#sustained-web) is separate from the exploratory runs. For PostgreSQL profiles, the default application and processor Hosts see [other F3 measurements](f3-latency.md).
 
 The Web Host improved sustained throughput in all 36 pairs per revision at `e40f2b5` and `c75ee01`. See the [separate check with the rebuilt client](#web-client). In the [second series](#web-repeat), pooled p99 fell from 57.31 to 51.43 ms and the fraction of batches below 800 writes per second fell from 5.06% to 1.62%. The coefficient of variation of batch rates rose from 11.29% to 12.42%. The slowest batch and short write bursts still warrant investigation.

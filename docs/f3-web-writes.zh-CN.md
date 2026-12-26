@@ -2,6 +2,8 @@
 
 [English](f3-web-writes.md) | 简体中文
 
+`386a352` 与 `a828c09` 的比较见[合并 SQLite 提交、负载、固定时长窗口及剩余波动](f3-application.zh-CN.md#writes)。
+
 [Linux amd64 集成实测](f3-stability.zh-CN.md#integrated)涵盖纯 Web Host 复用 SQLite 语句后的表现。确切源码和程序摘要见[证据索引](evidence/f3/amd64-recovery-20261226/index.json)。[标准持续写入对照](f3-acceptance.zh-CN.md#sustained-web)与探索性试验分开运行。PostgreSQL 组合、默认应用和处理器 Host 见[其他 F3 实测](f3-latency.zh-CN.md)。
 
 在 `e40f2b5` 与 `c75ee01` 分别进行的 36 对持续写入中，新 Web Host 每对吞吐均提高。另见[重建客户端后的实测](#web-client)。[第二次实测](#web-repeat)的合并 p99 从 57.31 降至 51.43 毫秒，每秒不足 800 笔的批次占比从 5.06% 降至 1.62%。批速率变异系数从 11.29% 增至 12.42%。最慢批次和短时写入尖峰仍需排查。

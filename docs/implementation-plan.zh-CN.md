@@ -72,7 +72,7 @@ F3 运行 headless 与 Web 独立样例，以及 SQLite+PG+Redis、PG+Redis 组�
 
 在原生门槛之外单独进行[延迟与恢复对照](f3-stability.zh-CN.md)。覆盖离线发布标记前后的中断、SQL 会话丢失、虚拟机文件系统耗尽和设备拒绝写入。恢复响应丢失时，在激活副本前核验。保留失败观测、上一版本和独立备份摘要。
 
-[`6d5ddb2` 的 Linux amd64 结果](f3-stability.zh-CN.md#integrated)包含 HTTP 写入中断、Host 实例独立性、迟到提交、PostgreSQL 与 Redis 协同恢复和[纯 Web 持续写入](f3-web-writes.zh-CN.md)。保留 [`86c8014` 实测](f3-stability.zh-CN.md#results)供对照。两个版本的 Windows Server 2022 作业均未启动。账户限制解除后，在 `6d5ddb2` 上执行两项 Windows 作业。ARM64 继续暂缓。虚拟磁盘结果无法覆盖物理断电和实机设备行为。
+[`386a352` 的 amd64 实测](f3-application.zh-CN.md)覆盖独立 Go 应用、并发写入、恢复和两项原生 Windows 作业。[Windows 处理器测量](f3-application.zh-CN.md#systems)使用独立 NTFS 数据卷。更早的 [`6d5ddb2`](f3-stability.zh-CN.md#integrated)、[持续 Web 写入](f3-web-writes.zh-CN.md)和 [`86c8014`](f3-stability.zh-CN.md#results) 实测保留各自适用范围。ARM64 继续暂缓。物理断电和真实设备行为仍在虚拟磁盘证据范围之外。
 
 [E01～E08 检查](acceptance-spec.zh-CN.md#external)向 A01～A12 补充独立应用证据。使用 [Go 装配预览](go-preview.zh-CN.md)与[独立调用方](../examples/notebook/go.mod)。匹配的用例复用原生 A 报告，[早期导入结论](f3-stability.zh-CN.md#external-evidence)仅对应原有版本。
 

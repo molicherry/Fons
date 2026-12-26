@@ -2,7 +2,7 @@
 
 English | [简体中文](f3-acceptance.zh-CN.md)
 
-The [2026-12-26 Linux amd64 results](f3-stability.md#integrated) cover `6d5ddb2`, including [sustained Web writes](f3-web-writes.md), interrupted client recovery and [the external application proposal](f3-stability.md#external-evidence). See the [2026-12-25 results](f3-stability.md#results) for `86c8014`. The Windows jobs did not start for either revision. Dual-platform results below apply to an earlier build. Review each set on its own source revision.
+The [amd64 results for `386a352`](f3-application.md) cover E01–E08 on Linux, contended writes, recovery and native Windows checks. Run the [independent checks](#application-run) on the measured revision. See [`6d5ddb2`](f3-stability.md#integrated) for [sustained Web writes](f3-web-writes.md) and [the original application gaps](f3-stability.md#external-evidence). The [earlier Linux results](f3-stability.md#results) cover `86c8014`. Verify each evidence set on its own source revision.
 
 [The measured results](#results) cover the default Host, processors and workspaces on Linux and Windows Server 2022 amd64. The Linux results include 30 minutes of activity followed by 30 minutes of idle time for the pipeline and each workspace configuration. Earlier deadline misses and instrumented repeats are listed separately below.
 
@@ -40,11 +40,13 @@ npm run verify:f3 -- --extended --f2 "$out/f2" --out "$out/f3-extended"
 
 Use the [processor workflow](../.github/workflows/f2a-processors.yml) for the native default client, a previous Windows processor build at `f6bcafa`, named pipes, two NTFS volumes and a temporary unprivileged account. The [workspace workflow](../.github/workflows/f2-workspace.yml) starts a private PostgreSQL server, runs Chrome and uses temporary services on the same Windows runner. The controller may read the public manifest. The service owns the private Web files, recovery set and restored state. Only the short phases run on Windows. Redis process testing and Linux signals run separately on Linux.
 
+For F2a and A12 processor measurements on Windows, `--runner-data` creates fresh Host directories under `RUNNER_TEMP`. The runner requires a fixed local NTFS volume outside the checkout and separate from the system volume. Use the same option for both stages. It has no fallback. Local invocations without it continue to use the usual temporary directory. Keep both volumes for the ACL and cross-volume cases. The [storage comparison](../tests/f2a/volumes.py) runs after native measurement. It never replaces the measured result. See the [qualifications and failed attempts](f3-application.md#systems).
+
 ## What the measurements mean
 
 The F2 gate also runs the Web-only SQLite tests with `-tags fons_web` and enables the race detector on Linux. The separate run exercises the exact command path used by the standalone Web executable, including child exits before and after COMMIT. The tests also check an SQLite page limit, shutdown with four active readers and a fifth waiting, and the ability to serve reads and resume writes after an error. The combined Web and data profile still tests its own storage path. F3 checks the command arguments, required cases and skipped tests in the saved F2 report.
 
-The standard Linux run also exports the [peer client](../tests/f3/peer.py) and the [existing CLI driver](../tests/f2a/native.py) next to the pinned default program in a private directory. It starts 2 processes with the same application name on different slots. Each keeps serving while the other is disabled, killed, restarted for recovery, reactivated and stopped. Inspect the live file handles, control sockets, module selection, operation windows and per-operation results. Both swap roles on the original stores. This covers the process case in [E05](acceptance-spec.md#external). A separately built Go application still needs a public assembly API.
+The standard Linux run exports the [peer client](../tests/f3/peer.py) and [CLI driver](../tests/f2a/native.py) next to the pinned default program. Two processes use the same application name on different slots. Each keeps serving while the other is disabled, killed, restarted for recovery, reactivated and stopped. Both swap roles on the original stores. Inspect file handles, control sockets, module selection, operation windows and results. [E05](acceptance-spec.md#external) also uses the [notebook](go-preview.md) to exercise the process and embedded Host cases with independent credentials.
 
 The [HTTP interruption exercise](../tests/f2/http_restart_linux_test.go) runs under the race detector with the F2 Web and full binaries. It covers Web with SQLite alone, SQLite control with a PostgreSQL business database, and PostgreSQL as primary. Both data profiles use separate Redis services. For each profile, 3 forced exits interrupt 32 clients after 1, 8 and 16 successful response headers. The client discards bodies and checks for additional commits on restart. Only an authenticated `NOT_FOUND` for the exact operation after ownership reconciliation and an independent SQL check allow a retry. Verify 97 results and receipts per store after the final shutdown, including 1 confirmed write before the interruptions. These fault exercises run outside all timed traffic.
 
@@ -253,6 +255,8 @@ The supported evidence is limited to the measured amd64 OS, binaries, service ve
 
 Process interruption and file limits leave the physical failure matrix open. External writers must remain fenced and unresolved effects require independent reconciliation. Native ARM64 remains [deferred](implementation-plan.md) and the four-target release gate remains open. The [release plan](design.md) also requires separate licensing and distribution decisions.
 
+<a id="application-run"></a>
+
 ## Independent application and contended writes
 
 Use the same clean Linux amd64 checkout, a local Chromium executable in `FONS_F2_BROWSER`, the F2 artifacts and the output directory from the standard commands. Keep the histories at `4eb3179`, `fb0f0cd` and the measured revision, and cache the locked third-party Go modules. The six builds combine three independent application versions with two SDK exports. The driver checks that the measured SDK still exports the same bytes with the second version prefix. Run the commands serially. Use the name of the whole Linux block device backing the disposable databases in place of `vda`. The observer reads counters only. No data is sent to the device by the observer.
@@ -270,8 +274,16 @@ python3 -B tests/f3/compare_workspace.py --recovery vda --invert --out "$out/htt
 python3 -B tests/f3/summarize_writes.py --native "$out" \
   --web "$out/web-calibration.json" "$out"/web-series-*.json \
   --http "$out/http.json" "$out/http-inverted.json" > "$out/writes.json"
+python3 -B tests/f3/repeat_notebook.py --application "$out/application.json" --out "$out/application-repeats.json"
+python3 -B tests/f3/notebook_phases.py --application "$out/application.json" \
+  --repeats "$out/application-repeats.json" --out "$out/application-phases.json"
+python3 -B tests/f3/combined_race.py --native "$out" --out "$out/race"
 ```
 
 [E01–E08](acceptance-spec.md#external) exercise the [notebook](go-preview.md) in temporary directories outside the repository. The driver exports a local Go module proxy, checks its archive and sums, removes the developer replacement and disables dependency resolution for the consumer build. Only aggregate observations, public identifiers, digests and timings are needed for review. The runner does not export the temporary credentials. Linux process counters are specific to this diagnostic. Windows adds an embedded application smoke test to the standard native run.
+
+The [E02 repeat](../tests/f3/repeat_notebook.py) runs the existing consumer load test alone. It calibrates each of four compatible application and SDK pairs, then runs all 24 orders with a fresh store and a separate process per case. It verifies 5,904 rows per store. Keep calibration outside the summaries and keep the original application report.
+
+The [queue diagnostic](../tests/f3/notebook_phases.py) uses the original test binary for pair 32 and a separate timed build in an isolated module cache. It checks one calibration pair and 12 alternating measured pairs. The [combined Linux pass](../tests/f3/combined_race.py) checks five deployment binaries and reuses the existing Go tests under the race detector. Its raw logs stay in the private directory. Retain only `checked.json` for [the case index](f3-application.md#external-app). For an assembled archive use the [offline review commands](f3-application.md#verify-app).
 
 Both paired measurements compare against `a828c09`. The Web-only series excludes its calibration from the estimates. It records every measured latency and the number of completed responses per 100 ms. Combine complete intervals separately within each process before calculating rate variation. The HTTP diagnostic uses the A12 load with temporary probes on both builds and drains the original events. Keep the results separate from uninstrumented lifecycle measurements.

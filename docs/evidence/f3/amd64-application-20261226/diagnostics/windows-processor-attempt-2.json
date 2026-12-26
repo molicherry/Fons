@@ -1,0 +1,69 @@
+{
+  "suite": "processors",
+  "run": 51950540626,
+  "job": 160623034704,
+  "attempt": 2,
+  "commit": "6d00409ad288b70d9e7d0099bda55e5ef249b109",
+  "platform": "windows/amd64",
+  "url": "https://github.com/molicherry/Fons/actions/runs/51950540626/attempts/2",
+  "conclusion": "failure",
+  "reason": "A12-03 p95 exceeded the limit during the builtin c8-r3-warm group.",
+  "stage": "Measure native processor pressure, reactivation and idle resources",
+  "threshold_ms": 250,
+  "observed": {
+    "name": "c8-r3-warm",
+    "clients": 8,
+    "requests": 32,
+    "seconds": 1.0444466000000148,
+    "accepted": 32,
+    "timing": {
+      "user_ms": 15.625,
+      "kernel_ms": 0.0,
+      "slowest_wave": 2,
+      "reply_offsets_ms": [
+        5.575000000021646,
+        8.492600000010952,
+        27.9529000000025,
+        30.953699999997752,
+        34.018900000035046,
+        37.854299999992236,
+        213.13200000003008,
+        562.1481000000017
+      ]
+    },
+    "accepted_per_second": 30.638234640238714,
+    "wave_accepted": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "success_ms": {
+      "p50_ms": 24.766999999997097,
+      "p95_ms": 420.2645999999959,
+      "p99_ms": 562.0442000000025,
+      "p100_ms": 562.0442000000025
+    },
+    "denied_ms": {},
+    "rejected": 0,
+    "reasons": {},
+    "retried": 0,
+    "retry_ms": {},
+    "errors": 0,
+    "passed": false
+  },
+  "artifacts": [
+    {
+      "id": 17913580844,
+      "name": "f2a-windows-amd64-native-evidence",
+      "size_in_bytes": 96676,
+      "created_at": "2026-12-26T13:03:09Z",
+      "digest": "sha256:c3a7bf2e6d54e489321e38ca74161a6cb54c51de0ad201085b9ca616c48b2c3b"
+    }
+  ],
+  "earlier": "docs/evidence/f3/amd64-stability-20261225/diagnostics/native-1478e69/windows/f2a.json",
+  "f1_sha256": "7eb0a6ac5ec172a7c302ce78d1679d6d4cc8700c68f6821c4a3d46c7f0ce3f5e",
+  "f2a_sha256": "d4508d0c0bce3e3ae97f80624253c0a4099f80c1e71e4fc096313010a3661670",
+  "processors_sha256": "a8e16167fba1e4191c38c1cac8c59b472a3d80870c8fb56ba4451b96ab12e7bf",
+  "same_programs_as_1478e69": true
+}

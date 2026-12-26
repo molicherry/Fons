@@ -22,7 +22,7 @@ Fons 是使用 Go 开发的应用与插件框架，数据库保存权威状态�
 - [F1 无界面应用](f1-headless.zh-CN.md)：当前 SQLite 应用的构建、初始化、调用、恢复和验证。
 - [F2a 可选处理器](f2a-processors.zh-CN.md)介绍版本固定、排序与授权。[备份和回退手册](f2a-recovery.zh-CN.md)介绍数据库与插件制品的协同恢复和升级。另见[原生验收结果](f2a-acceptance.zh-CN.md)。
 - 按 [F2 工作区指南](f2-workspace.zh-CN.md)运行 Web 和数据服务，安装两个插件并演练恢复。[F2 验收报告](f2-acceptance.zh-CN.md)收录 Linux 与 Windows 证据。
-- [工作区恢复](f3-recovery.zh-CN.md)涵盖联合备份、隔离升级和回退。[F3 验收](f3-acceptance.zh-CN.md)说明原生检查和资源预算。[本轮 Linux amd64 实测](f3-stability.zh-CN.md#integrated)列出[纯 Web 写入](f3-web-writes.zh-CN.md)、崩溃恢复、[独立应用证据](f3-stability.zh-CN.md#external-evidence)与 Windows 待验项。依赖锁定情况见[第三方清单](third-party.zh-CN.md)。
+- [工作区恢复](f3-recovery.zh-CN.md)涵盖协同备份、离线升级和回退。[F3 验收](f3-acceptance.zh-CN.md)说明原生验证方法和预算。[amd64 实测](f3-application.zh-CN.md)列出[独立 Go 应用](go-preview.zh-CN.md)、E01～E08、写入性能、Linux 恢复和 Windows 覆盖范围。另见[早期测量](f3-stability.zh-CN.md#integrated)和[依赖清单](third-party.zh-CN.md)。
 - [F0 原型执行](f0-prototypes.zh-CN.md)：一次性实验、用例覆盖、复现命令与原生平台阻塞。
 - [工程开发与决策记录规范](development.zh-CN.md)：人类维护者与不同 coding harness 共用的开发规则、笔记状态及验证边界。
 - [贡献指南](CONTRIBUTING.zh-CN.md)：开发入口、提交要求和统一检查命令。

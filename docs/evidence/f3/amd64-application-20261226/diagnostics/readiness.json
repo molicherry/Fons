@@ -1,0 +1,117 @@
+{
+  "schema": "fons.idle-startup/v1",
+  "candidate": "d65f8562a81b810d50053d45c5abbceab9669ba2",
+  "report_sha256": "355d602d1f1475ec13e01adec47d78bb0d6264993f1efeaed612834f52d9e858",
+  "verdict": "incomplete",
+  "phase": "E07",
+  "error": "optional resource overhead",
+  "trigger": "The startup goroutine and database handle counts were required to be identical in all six processes. Per-process observations were not written after rejection.",
+  "follow_up": "80 fresh starts on the same executables and six extra launches with a temporary stack probe. Only worker origins and counts retained. No exact attribution to a particular rejected process.",
+  "uninstrumented": {
+    "headless": {
+      "sha256": "b2640f006da2a903d415c52d80bb2525d7d5e996fb82733f3b79528ddb4dfc24",
+      "observations": [
+        {
+          "goroutines": 2,
+          "descriptors": 9,
+          "sqlite_handles": 4,
+          "count": 1
+        },
+        {
+          "goroutines": 3,
+          "descriptors": 9,
+          "sqlite_handles": 4,
+          "count": 39
+        }
+      ]
+    },
+    "web": {
+      "sha256": "b55ef6d66272030e4b1cb6844007020dcd413b318f008ed1e8fd5dd353490b5a",
+      "observations": [
+        {
+          "goroutines": 3,
+          "descriptors": 9,
+          "sqlite_handles": 4,
+          "count": 40
+        }
+      ]
+    }
+  },
+  "diagnostic": [
+    {
+      "profile": "headless",
+      "delay_ms": 5000,
+      "at_ready": {
+        "database/sql.OpenDB": 1,
+        "self": 1
+      },
+      "at_eof": {
+        "database/sql.OpenDB": 1,
+        "self": 1
+      }
+    },
+    {
+      "profile": "headless",
+      "delay_ms": 150,
+      "at_ready": {
+        "database/sql.OpenDB": 1,
+        "self": 1
+      },
+      "at_eof": {
+        "database/sql.OpenDB": 1,
+        "self": 1
+      }
+    },
+    {
+      "profile": "headless",
+      "delay_ms": 150,
+      "at_ready": {
+        "database/sql.(*Rows).initContextClose": 4,
+        "database/sql.OpenDB": 1,
+        "self": 1,
+        "modernc.org/sqlite.interruptOnDone": 8
+      },
+      "at_eof": {
+        "database/sql.OpenDB": 1,
+        "self": 1
+      }
+    },
+    {
+      "profile": "web",
+      "delay_ms": 5000,
+      "at_ready": {
+        "database/sql.OpenDB": 1,
+        "self": 1
+      },
+      "at_eof": {
+        "database/sql.OpenDB": 1,
+        "self": 1
+      }
+    },
+    {
+      "profile": "web",
+      "delay_ms": 150,
+      "at_ready": {
+        "database/sql.OpenDB": 1,
+        "self": 1,
+        "modernc.org/sqlite.interruptOnDone": 1
+      },
+      "at_eof": {
+        "database/sql.OpenDB": 1,
+        "self": 1
+      }
+    },
+    {
+      "profile": "web",
+      "delay_ms": 150,
+      "at_ready": {
+        "database/sql.OpenDB": 1,
+        "self": 1
+      },
+      "at_eof": {
+        "database/sql.OpenDB": 1,
+        "self": 1
+      }
+    }
+  ]
+}

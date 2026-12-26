@@ -6,7 +6,7 @@ Status: implemented
 
 ## Problem
 
-[E01 试验](../../proposed/testing/2026-12-26-external-application.zh-CN.md)可以读取元数据，但其他模块路径下的调用方无法定义模块并打开真实 Host。F3 现需实际执行 E01～E08。保留已有 Host、CLI 与插件测试各自的适用范围。
+[E01 试验](../testing/2026-12-26-external-application.zh-CN.md)可以读取元数据，但其他模块路径下的调用方无法定义模块并打开真实 Host。F3 现需实际执行 E01～E08。保留已有 Host、CLI 与插件测试各自的适用范围。
 
 ## Decision
 
@@ -24,7 +24,7 @@ Status: implemented
 
 ## Verification
 
-[Host 测试](../../../../sdk/host/host_test.go)在 Linux amd64 通过四轮竞态检查，覆盖打开存储前的注册失败、部分启动、排空超时、依赖保留和注入的未决结果。[调用方](../../../../examples/notebook/go.mod)及其[测试](../../../../examples/notebook/notebook_test.go)在独立目录内禁用网络代理和工作区构建。三轮竞态与无插桩[负载](../../../../examples/notebook/load_test.go)均通过。只读核对发现 5,904 行历史、1,872 条回执、背压后 33 笔写入，鉴权夹具只有一次获准写入。最初按 JSON 成员顺序比较导致两处误报，已改为解码后比较。这些是开发检查。[独立验收计划](../../proposed/testing/2026-12-26-external-application.zh-CN.md)还要求锁定版本、实测升级、资源采样和客户端检查。
+[Host 测试](../../../../sdk/host/host_test.go)在 Linux amd64 通过四轮竞态检查，覆盖打开存储前的注册失败、部分启动、排空超时、依赖保留和注入的未决结果。[调用方](../../../../examples/notebook/go.mod)及其[测试](../../../../examples/notebook/notebook_test.go)在独立目录内禁用网络代理和工作区构建。三轮竞态与无插桩[负载](../../../../examples/notebook/load_test.go)均通过。只读核对发现 5,904 行历史、1,872 条回执、背压后 33 笔写入，鉴权夹具只有一次获准写入。最初按 JSON 成员顺序比较导致两处误报，已改为解码后比较。这些是开发检查。[独立验收计划](../testing/2026-12-26-external-application.zh-CN.md)还要求锁定版本、实测升级、资源采样和客户端检查。
 
 ## Consequences
 
@@ -34,4 +34,10 @@ Status: implemented
 
 [装配层](../../../../sdk/host/web.go)通过 `fons_web` 标签提供可选回环处理器，复用原 React 管理器和请求服务，替换制品前核验槽位绑定和选中版本。监听、身份和停机由应用负责。每次启动 Web 时传入准确的当前激活修订号，为槽位保留相应的制品目录。`Open` 继续支持 `go/preview.1` 应用。[公开类型](../../../../sdk/go/module.go)仅依赖标准库，该包不引入界面和数据库驱动。
 
-Linux amd64 开发检查对装配包与调用方运行竞态检测，包含带 Web 标签的调用方。离线副本在第二项选择切换时注入失败，新结构已经提交，两项选择仍为旧版，同一升级可继续。另一副本能用首版程序打开。两版浏览器编辑器和 CLI 共享四次修订。跨进程会话、过期修订、损坏槽位和不兼容编辑器均被拒绝。[独立应用检查](../../proposed/testing/2026-12-26-external-application.zh-CN.md)另行锁定实际版本。
+Linux amd64 开发检查对装配包与调用方运行竞态检测，包含带 Web 标签的调用方。离线副本在第二项选择切换时注入失败，新结构已经提交，两项选择仍为旧版，同一升级可继续。另一副本能用首版程序打开。两版浏览器编辑器和 CLI 共享四次修订。跨进程会话、过期修订、损坏槽位和不兼容编辑器均被拒绝。[独立应用检查](../testing/2026-12-26-external-application.zh-CN.md)另行锁定实际版本。
+
+## 锁定版本的独立应用证据
+
+Linux amd64 的[独立调用方](../../../f3-application.zh-CN.md#external-app)使用两个 SDK 预览版分别构建三版应用。SDK 2 的导出与 `386a352` 逐字节一致。两版新应用使用 SDK 1 构建后，在访问存储前拒绝启动。四种兼容配对均完成相同负载。在新目录[离线构建](../../../go-preview.zh-CN.md)复现了无界面程序和模块校验值。两步迁移均从选择中断处恢复。裁剪旧记录后重放回执仍得到原始响应。每个旧程序都重新打开了对应备份。Windows Server 2022 的原生冒烟检查通过四个 Host 及四个调用方用例。
+
+示例的第三次迁移删除冗余正文索引。原表的主键支持反向读取同一查询。该选择由业务所有者作出，SDK、默认 CLI 和前两次迁移校验和均未改变。预览仍限于可信本机模块，每个 Host 使用一个 SQLite 槽位，按需启用回环 Web。SDK 分发与兼容性承诺仍留在 F4。

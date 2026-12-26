@@ -2,7 +2,7 @@
 
 [English](f3-latency.md) | 简体中文
 
-`6d5ddb2` 见[本轮恢复检查](f3-stability.zh-CN.md#integrated)、[纯 Web 持续写入](f3-web-writes.zh-CN.md)、[本轮负载对照](#new-http)、[处理器复测](#processor-new)与[默认客户端计时](#client-history)。
+[`386a352` 对照](f3-application.zh-CN.md#writes)包括 PostgreSQL 控制库改动和 Web 固定时长速率。`6d5ddb2` 见[恢复结果](f3-stability.zh-CN.md#integrated)、[持续 Web 写入](f3-web-writes.zh-CN.md)、[负载对照](#new-http)、[处理器复测](#processor-new)和[默认客户端计时](#client-history)。
 
 先看[原生结果与恢复核验](f3-stability.zh-CN.md#results)。以下对照在共享机器使用[相同的固定输入](f3-stability.zh-CN.md)，交替运行以减小长时间漂移。慢请求仍可能与机器上其他工作重叠。[证据索引](evidence/f3/amd64-stability-20261225/index.json)分别保留历史样本与失败轮次。结果只覆盖 Linux amd64，`86c8014` 的 Windows 原生检查仍待执行。原生基线使用 `b9aefc4`。HTTP 插桩对照从 `3c13bcc` 开始，该提交只更新了文档和证据，这两个版本的应用和测试源码一致。
 

@@ -96,7 +96,7 @@ F3 reruns every promised combination; early single-database prototypes do not re
 <a id="external"></a>
 ### 2.1 F3 evidence from an independent application
 
-The [application checks](notes/proposed/testing/2026-12-26-external-application.md) reuse the executable A01–A12 cases. Cite a matching observation once with the application revision, dependency lock, capabilities, platform, workload, case ID and report location. Add only the missing assertions. Require E01, E02, E03, E05, E07 and E08. Apply E04 and E06 to each declared capability. Document excluded variants and the reason before testing.
+The [application checks](notes/implemented/testing/2026-12-26-external-application.md) reuse the executable A01–A12 cases. Cite a matching observation once with the application revision, dependency lock, capabilities, platform, workload, case ID and report location. Add only the missing assertions. Require E01, E02, E03, E05, E07 and E08. Apply E04 and E06 to each declared capability. Document excluded variants and the reason before testing.
 
 | ID and capability | Starting cases | Evidence specific to the independent application |
 | --- | --- | --- |

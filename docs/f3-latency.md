@@ -2,7 +2,7 @@
 
 English | [简体中文](f3-latency.zh-CN.md)
 
-For `6d5ddb2` see [the latest recovery results](f3-stability.md#integrated), [sustained Web writes](f3-web-writes.md), [the current workload comparisons](#new-http), [processor repetitions](#processor-new) and [default client timing](#client-history).
+For the [`386a352` comparisons](f3-application.md#writes) see the PostgreSQL control change and fixed-duration Web rates. For `6d5ddb2` see [the recovery results](f3-stability.md#integrated), [sustained Web writes](f3-web-writes.md), [workload comparisons](#new-http), [processor repetitions](#processor-new) and [default client timing](#client-history).
 
 Start with the [native results and recovery checks](f3-stability.md#results). The comparisons here use the [same locked inputs](f3-stability.md) on a shared machine. Interleaving process order limits long-term drift. A slow request can still overlap other work on the host. The [evidence index](evidence/f3/amd64-stability-20261225/index.json) keeps earlier and failed trials separate. It covers Linux amd64. Windows native results remain pending for `86c8014`. The earlier native run used `b9aefc4`. The HTTP overlay starts from `3c13bcc`, which changed documentation and evidence only. These two revisions have the same application and test sources.
 

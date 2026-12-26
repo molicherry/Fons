@@ -4,6 +4,8 @@ English | [简体中文](go-preview.zh-CN.md)
 
 The [notebook](../examples/notebook/go.mod) is a separate Go project. It imports only [the contracts](../sdk/go/module.go) and [the assembly package](../sdk/host/host.go) from Fons. This F3 preview uses Go 1.26.0 and one local SQLite file per Host. Pin the source revision in your build. SDK distribution and freezing the API remain in F4.
 
+[Linux evidence](f3-application.md#external-app) covers the compatible pairs, rejection cases, pressure, cleanup and resource use. To reproduce it use [the independent application commands](f3-acceptance.md#application-run). Only the idle diagnostic sets `NOTEBOOK_IDLE_REPORT=1` to request one last worker count at EOF before draining.
+
 ## Try the notebook
 
 Run in a disposable checkout with the dependencies cached. The developer replacement in `go.mod` points at the local repository. This Linux example uses a private directory. The two ephemeral credentials stay in the local environment and the pipe. Use a secret provider for a real deployment.
@@ -21,6 +23,40 @@ unset NOTEBOOK_EDITOR NOTEBOOK_READER
 ```
 
 The first line reports readiness. One response follows each request line. End of input drains the Host. Omit `-create` when reopening. `new` takes a command name and input and returns an operation ID. `invoke` takes the same fields and `operation_id`. `result` takes the command name, operation ID and target. `query` takes the projection name and target. Each line carries its own `token` and may set `timeout_ms` up to 3,000. The adapter refuses messages reaching its 64 KiB scanner limit. The sample grants last an hour. See [the handler](../examples/notebook/main.go) and [the input contracts](../examples/notebook/journal.go).
+
+### Build outside the framework checkout
+
+For an offline Linux build of application 3 with SDK 2, start at the repository root with full Git history, Go 1.26.0, Python 3.12 and the locked third-party modules already in the Go download cache. Use an absolute temporary directory outside the repository. The [export helper](../tests/f3/notebook_build.py) reconstructs the measured sources and a private module cache. It removes the development replacement. The application has its own module path and imports only `sdk/go` and `sdk/host` from Fons.
+
+```sh
+set -eu
+notebook_dir=$(mktemp -d)
+python3 -B - "$notebook_dir" <<'PY'
+from pathlib import Path
+import sys
+
+sys.path.insert(0, "tests/f3")
+from notebook_build import Consumer
+from review_notebook import SECOND, export_identity
+
+app = "386a352fb22c9d4cf43e39b197d38a81a12b569b"
+bundle = Consumer(Path(sys.argv[1]), app, SECOND)
+pin = bundle.record["sdk"]
+if export_identity(app, pin["version"]) != export_identity(SECOND, pin["version"]):
+    raise SystemExit("SDK export changed")
+print(pin["version"], pin["zip_sha256"])
+PY
+(
+  cd "$notebook_dir/consumer"
+  export GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS= GOPROXY=off
+  export GOMODCACHE="$notebook_dir/modules"
+  go mod verify
+  go build -mod=readonly -trimpath -buildvcs=false -ldflags="-s -w" -o "$notebook_dir/notebook" .
+)
+go version -m "$notebook_dir/notebook"
+```
+
+Look for `fons.dev/fons` with its version and checksum in the output. Use `$notebook_dir/notebook` in the earlier launch example with a new database. Keep the preview cache isolated. This test export includes a subset of the repository. Do not install it in a shared Go cache. For an actual deployment, retain the original binary and digest along with the slot. The measured headless binary SHA-256 is `d2a3bfc5b78807161c4d38706a08399356a5a999a2f4017f5603c0e9c30c6e17`. Compare only under the same Linux amd64 toolchain and flags.
 
 ## Build an application
 

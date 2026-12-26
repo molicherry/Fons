@@ -2,7 +2,7 @@
 
 [English](f3-acceptance.md) | 简体中文
 
-[2026 年 12 月 26 日 Linux amd64 实测](f3-stability.zh-CN.md#integrated)对应 `6d5ddb2`，包含[纯 Web 持续写入](f3-web-writes.zh-CN.md)、中断请求恢复和[独立应用建议](f3-stability.zh-CN.md#external-evidence)。`86c8014` 见[12 月 25 日实测](f3-stability.zh-CN.md#results)。这两个版本的 Windows 作业均未能启动。下文双平台结果对应较早版本。复核时使用各证据集记录的源码版本。
+[`386a352` 的 amd64 结果](f3-application.zh-CN.md)涵盖 Linux 上的 E01～E08、并发写入、恢复和 Windows 原生检查。在实测版本运行[独立应用检查](#application-run)。[`6d5ddb2`](f3-stability.zh-CN.md#integrated)包括[持续 Web 写入](f3-web-writes.zh-CN.md)和[原独立应用缺口](f3-stability.zh-CN.md#external-evidence)。`86c8014` 见[早期 Linux 结果](f3-stability.zh-CN.md#results)。每组证据在对应源码版本复核。
 
 [实测结果](#results)包括 Linux 和 Windows Server 2022 amd64 上的默认 Host、处理器和工作区。Linux 还对三级流水线和两种工作区配置分别进行了 30 分钟活动和 30 分钟空闲测试。前期超时与带采样的诊断复测在下文单独列出。
 
@@ -40,11 +40,13 @@ npm run verify:f3 -- --extended --f2 "$out/f2" --out "$out/f3-extended"
 
 [处理器工作流](../.github/workflows/f2a-processors.yml)运行默认原生客户端、`f6bcafa` 的 Windows 处理器旧版、命名管道、两个 NTFS 卷和临时低权限账户测试。[工作区工作流](../.github/workflows/f2-workspace.yml)启动私有 PostgreSQL，在同一 Windows 运行器上使用 Chrome 和临时服务。控制端可读取公开清单，服务身份拥有私有 Web 文件、恢复集和还原状态。Windows 只跑短测。Redis 进程和 Linux 信号用例在 Linux 单独执行。
 
+Windows F2a 和 A12 处理器验收通过 `--runner-data` 在 `RUNNER_TEMP` 下创建全新 Host 目录。该目录须位于检出目录外，所属本地固定 NTFS 卷必须与系统卷独立。两阶段必须使用一致的选项，无回退逻辑。本地未指定时仍使用默认临时目录。保留两个卷的 ACL 和跨卷用例。[存储对照](../tests/f2a/volumes.py)放在原生测量之后，不能替代原测量结果。见[适用条件与失败记录](f3-application.zh-CN.md#systems)。
+
 ## 如何解读测量
 
 F2 门槛另以 `-tags fons_web` 运行纯 Web 的 SQLite 测试，Linux 启用竞态检测。单独运行覆盖独立 Web 程序实际使用的命令路径，包括提交前后子进程直接退出。用例还检查 SQLite 页数上限、4 个读取占用连接且第 5 个等待时停机，以及出错后继续读取和恢复写入的能力。Web 与数据组合继续核验自身的存储路径。F3 会检查所存 F2 报告中的命令参数、必测用例与跳过记录。
 
-Linux 标准运行还会把[双实例客户端](../tests/f3/peer.py)、[已有 CLI 驱动](../tests/f2a/native.py)和锁定的默认程序导出到私有目录。2 个进程的应用名相同，存储槽位不同。一侧停用模块、被强制终止、进入恢复模式、重新启用并停机时，另一侧持续提供服务。核查已打开文件、控制端点、模块选择、操作窗口和逐笔结果。在原存储上交换角色。这覆盖 [E05](acceptance-spec.zh-CN.md#external) 的独立进程场景。另行构建 Go 应用仍需公开装配 API。
+标准 Linux 运行将[对等客户端](../tests/f3/peer.py)与 [CLI 驱动](../tests/f2a/native.py)导出到固定的默认程序旁。两个进程使用相同应用名和不同槽位。一侧禁用、被终止、重启恢复、重新激活并停止时，另一侧持续服务，随后在原库交换角色。检查文件句柄、控制套接字、模块选择、操作窗口和结果。[E05](acceptance-spec.zh-CN.md#external)还使用[笔记应用](go-preview.zh-CN.md)及独立凭据验证进程和内嵌 Host 两种情形。
 
 [HTTP 中断演练](../tests/f2/http_restart_linux_test.go)使用 F2 的纯 Web 与完整程序，驱动开启竞态检测。覆盖纯 Web 加 SQLite、SQLite 控制库加 PostgreSQL 业务库和 PostgreSQL 主库。两种数据组合均使用分开的 Redis 服务。每种组合以 32 并发在看到 1、8、16 个成功响应头后分别强制退出，共 3 次。客户端丢弃响应体，重启后查询额外提交。先核对所有权，通过鉴权按原操作查询得到 `NOT_FOUND` 并用独立 SQL 连接核对，才能重发。最终停机后每库核验 97 份结果及回执，含中断前已确认的 1 笔写入。故障演练与全部计时负载分开运行。
 
@@ -253,6 +255,8 @@ Linux [有序投递基准](evidence/f3/amd64-20261224/diagnostics/event-drain.js
 
 进程中断及文件大小限制测试无法覆盖全部物理故障。外部写入者须持续隔离，未决效果须独立核对。ARM64 原生验收仍按[实施计划](implementation-plan.zh-CN.md)暂缓，四平台发行门槛尚未满足。[发布计划](design.zh-CN.md)还要求单独决定许可和分发方式。
 
+<a id="application-run"></a>
+
 ## 独立应用和并发写入
 
 沿用运行标准命令的干净 Linux amd64 检出、`FONS_F2_BROWSER` 指定的本机 Chromium、F2 制品和输出目录。保留 `4eb3179`、`fb0f0cd` 及实测修订的 Git 历史，并在 Go 缓存中备好锁定的第三方依赖。三版独立应用与两份 SDK 导出组成六个构建。驱动按第二版的版本前缀重新导出实测修订的 SDK，核对字节一致。依次执行以下命令。将 `vda` 换成临时数据库所在 Linux 整块设备名。观察器只读取计数，不写设备。
@@ -270,8 +274,16 @@ python3 -B tests/f3/compare_workspace.py --recovery vda --invert --out "$out/htt
 python3 -B tests/f3/summarize_writes.py --native "$out" \
   --web "$out/web-calibration.json" "$out"/web-series-*.json \
   --http "$out/http.json" "$out/http-inverted.json" > "$out/writes.json"
+python3 -B tests/f3/repeat_notebook.py --application "$out/application.json" --out "$out/application-repeats.json"
+python3 -B tests/f3/notebook_phases.py --application "$out/application.json" \
+  --repeats "$out/application-repeats.json" --out "$out/application-phases.json"
+python3 -B tests/f3/combined_race.py --native "$out" --out "$out/race"
 ```
 
 [E01～E08](acceptance-spec.zh-CN.md#external)在仓库外的临时目录运行[笔记应用](go-preview.zh-CN.md)。驱动导出本地 Go 模块代理，核对归档和校验值，移除开发用依赖替换，构建调用方时禁用联网解析。复核只需要汇总观测、公开标识、摘要与计时。驱动不导出临时凭据。Linux 进程计数仅用于本项诊断。Windows 在标准原生验收中另运行嵌入式应用冒烟测试。
+
+[E02 复测](../tests/f3/repeat_notebook.py)单独调用已有负载测试。对四种兼容的应用和 SDK 配对各校准一次，再遍历 24 种排列。每次使用新进程、新库，逐库检查 5,904 行。统计不计校准轮，原始应用报告单独保留。
+
+[排队诊断](../tests/f3/notebook_phases.py)使用配对 32 的原测试程序和隔离模块缓存中的独立计时版本。先校准一对，再交替测量 12 对。[Linux 组合检查](../tests/f3/combined_race.py)核对五个部署程序，再以竞态检测方式复用现有 Go 用例。原始日志保存在私有目录中，[用例索引](f3-application.zh-CN.md#external-app)只需其中的 `checked.json`。完整归档可使用[离线复核命令](f3-application.zh-CN.md#verify-app)。
 
 两项配对测量都以 `a828c09` 为基线。纯 Web 序列的估计不计入校准轮，记录每次实测延迟和每 100 毫秒的响应完成量。在各进程内分别合并完整区间后计算吞吐波动。HTTP 诊断在两版程序上用临时探针观测 A12 负载，排空原有事件。结果与未插桩的生命周期测量分别记录。
