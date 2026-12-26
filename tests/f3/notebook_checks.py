@@ -275,34 +275,48 @@ def process_sample(book):
                 rss_kib=int(status["VmRSS"].split()[0]), threads=int(status["Threads"]))
 
 
-def idle(root, binaries):
-    observations = []
+def idle_facts(samples, hz):
+    require(len(samples) == 11 and 0 < hz <= 10000, "sampling clock")
+    first, last = samples[0], samples[-1]
+    cpu = 1000 * (last["cpu_ticks"] - first["cpu_ticks"]) / hz
+    require(0 <= cpu <= 150 and all(
+        0 < r["sqlite_handles"] <= r["handles"] <= 24 and r["sockets"] == 0 and 0 < r["threads"] <= 32
+        and 0 < r["rss_kib"] <= 40 * 1024 and r["write_bytes"] == first["write_bytes"]
+        and r["files"] == first["files"] and r["sqlite_handles"] == first["sqlite_handles"]
+        for r in samples), "idle budgets")
+    require(all(a[k] <= b[k] for a, b in zip(samples, samples[1:]) for k in ("cpu_ticks", "read_bytes")),
+            "counter reset")
+    return dict(count=len(samples), cpu_ms=cpu, files=first["files"], sockets=0,
+                read_bytes=last["read_bytes"] - first["read_bytes"], write_bytes=0,
+                database_handles=first["sqlite_handles"],
+                peaks={k: max(v[k] for v in samples) for k in ("rss_kib", "handles", "threads")})
+
+
+def idle(root, binaries, observations):
     for number, name in enumerate(("headless", "web", "web", "headless", "headless", "web")):
         db = root / str(number) / "book.db"
-        with Book(binaries[name], db, create=True) as b:
+        with Book(binaries[name], db, create=True, idle_report=True) as b:
             require(not b.info.get("url") and 0 < b.info["goroutines"] <= 14, "idle workers")
             start = time.monotonic()
-            first = process_sample(b)
-            samples = [first]
+            samples = [process_sample(b)]
+            row = dict(profile=name, goroutines_at_ready=b.info["goroutines"],
+                       hz=os.sysconf("SC_CLK_TCK"), samples=samples)
+            observations.append(row)
             for i in range(1, 11):
                 time.sleep(max(0, start + i * .5 - time.monotonic()))
                 samples.append(process_sample(b))
             elapsed = time.monotonic() - start
-            last = samples[-1]
-            cpu = 1000 * (last["cpu_ticks"] - first["cpu_ticks"]) / os.sysconf("SC_CLK_TCK")
-            require(5 <= elapsed < 6 and 0 <= cpu <= 150 and all(
-                0 < r["handles"] <= 24 and r["sockets"] == 0 and 0 < r["threads"] <= 32
-                and 0 < r["rss_kib"] <= 40 * 1024 and r["write_bytes"] == first["write_bytes"]
-                and r["files"] == first["files"] and r["sqlite_handles"] == first["sqlite_handles"]
-                for r in samples), "idle budgets")
-            observations.append(dict(profile=name, count=len(samples), seconds=elapsed, cpu_ms=cpu,
-                goroutines_at_ready=b.info["goroutines"], files=first["files"], sockets=0,
-                read_bytes=last["read_bytes"] - first["read_bytes"], write_bytes=0,
-                database_handles=first["sqlite_handles"],
-                peaks={k: max(v[k] for v in samples) for k in ("rss_kib", "handles", "threads")}))
+            row["seconds"] = elapsed
+            require(5 <= elapsed < 6, "idle duration")
+            row.update(idle_facts(samples, row["hz"]))
+            # The process stays alive until EOF. Observe it just before
+            # shutdown, without sending a command during the idle window.
+            b.proc.stdin.close()
+            eof = b.receive()
+            row["goroutines_at_eof"] = eof["goroutines"]
+            require(eof == {"goroutines": 2}, "unexpected persistent worker")
     require(len({row["database_handles"] for row in observations}) ==
-            len({row["goroutines_at_ready"] for row in observations}) == 1, "optional resource overhead")
-    return observations
+            len({row["goroutines_at_eof"] for row in observations}) == 1, "optional resource overhead")
 
 
 def inspect_effects(root):

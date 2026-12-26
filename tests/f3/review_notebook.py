@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 from notebook_build import APP, MODULE, PUBLIC, ROOT, digest, git, require
-from notebook_checks import summary
+from notebook_checks import idle_facts, summary
 
 PREVIOUS = "4eb31799c42c0c9d3fee3567f5981db8b0cddfc5"
 BASELINE = dict(bytes=8122633, packages=151,
@@ -136,14 +136,12 @@ def review(report, head):
                 "shared API")
     quiet = r["idle"]
     require([s["profile"] for s in quiet] == ["headless", "web", "web", "headless", "headless", "web"]
-            and len({s["database_handles"] for s in quiet}) == len({s["goroutines_at_ready"] for s in quiet}) == 1,
+            and len({s["database_handles"] for s in quiet}) == len({s["goroutines_at_eof"] for s in quiet}) == 1,
             "idle pair order and resources")
     for s in quiet:
-        p = s["peaks"]
-        require(s["count"] == 11 and 5 <= s["seconds"] < 6 and 0 <= s["cpu_ms"] <= 150
-                and s["sockets"] == s["write_bytes"] == 0 and 0 < s["goroutines_at_ready"] <= 14
-                and 0 < s["database_handles"] <= p["handles"] <= 24 and 0 < p["threads"] <= 32
-                and 0 < p["rss_kib"] <= 40960 and "book.db" in s["files"]
+        facts = idle_facts(s["samples"], s["hz"])
+        require(all(s[k] == v for k, v in facts.items()) and 5 <= s["seconds"] < 6
+                and s["goroutines_at_eof"] == 2 and 2 <= s["goroutines_at_ready"] <= 14 and "book.db" in s["files"]
                 and set(s["files"]) <= {"book.db", "book.db-wal", "book.db-shm", "book.db.lock"}, "idle profile")
 
 

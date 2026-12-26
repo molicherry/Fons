@@ -89,3 +89,11 @@ Let the existing Windows Server 2022 job exercise the same SDK and application t
 ## Reviewing this evidence
 
 Run the existing [F3 reviewer](../../../../scripts/review-f3.py) against the measured source inventory. Reuse the platform, recovery, processor, browser and negative checks unchanged. For the added consumer, join the same-commit native reports and Web pins to its own report, check the executable’s SDK checksum and dependency graph and recompute summaries from individual timings. Reject altered evidence in memory. Pin the previous investigation by its inventory digest. Earlier diagnostics retain their own build, failures and scope. Include the current paired write series and interrupted trials separately. A partial platform index cannot certify both amd64 targets.
+
+## Readiness and idle workers
+
+In the first `d65f856` run each idle budget passed, then the assertion of equal worker or database handle counts across all six processes failed. Its report is incomplete. In a separate 80-start repeat using the same builds, all processes had four database handles. At readiness one headless process reported two goroutines and 79 processes reported three. Check the user goroutine stacks at readiness and after idling in a disposable diagnostic build. Do not save paths, arguments or stack data.
+
+Keep the original budgets including the readiness limit and the two profiles' identical database handle counts. In the consumer only, on explicit request record the worker count at input EOF after the full idle window and before closing the Host. This keeps the window free of requests. Check the same settled count across all six processes and reject any additional persistent worker beyond the main loop and the SQL pool. Retain both counts in the independent evidence and include the original failure.
+
+In six traced launches, transient workers originated in `database/sql.(*Rows).initContextClose` and `modernc.org/sqlite.interruptOnDone`. All six reached EOF with just the main loop and one `database/sql.OpenDB` worker. This explains why a single startup snapshot is unsuitable to detect retained workers. The original run did not record the individual idle rows before rejection, so the exact startup value of each original process remains unknown. Test the correction again with the real binaries and the full five seconds per process.

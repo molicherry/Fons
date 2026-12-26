@@ -804,6 +804,8 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             (('presentation','clients',1,'revoked_status'), 200),
             (('presentation','denied_peer_sessions'), 0),
             (('idle',1,'sockets'), 1),
+            (('idle',0,'goroutines_at_eof'), 3),
+            (('idle',3,'samples',5,'sockets'), 1),
             (('default','packages'), 152),
         ]
         for path, bad in cases:

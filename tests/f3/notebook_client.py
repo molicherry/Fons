@@ -69,7 +69,7 @@ def credentials():
 
 
 class Book:
-    def __init__(self, binary, db, *, create=False, upgrade=None, web=None, refuse=None):
+    def __init__(self, binary, db, *, create=False, upgrade=None, web=None, refuse=None, idle_report=False):
         self.keys = credentials()
         self.db = db
         db.parent.mkdir(exist_ok=True, mode=0o700)
@@ -79,6 +79,9 @@ class Book:
         if upgrade:
             cmd.extend(("-upgrade-from", upgrade))
         env = dict(self.keys, GOMAXPROCS="4", PATH=os.environ["PATH"])
+        if idle_report:
+            require(not web and not refuse, "idle observation needs a live headless consumer")
+            env["NOTEBOOK_IDLE_REPORT"] = "1"
         if web:
             env["NOTEBOOK_WEB"] = json.dumps(web)
         if refuse:

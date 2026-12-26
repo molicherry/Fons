@@ -109,7 +109,8 @@ def measure(root, report, browser):
     report["peers"] = isolation(area("peers"), programs["headless"])
     report["presentation"] = browser_trial(root / "react", programs["web"], browser)
     print("Measuring three quiet pairs", flush=True)
-    report["idle"] = idle(area("quiet"), programs)
+    report["idle"] = []
+    idle(area("quiet"), programs, report["idle"])
 
 
 def main():

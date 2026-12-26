@@ -171,7 +171,15 @@ func serve(ctx context.Context, h *host.Host, in io.Reader, out io.Writer, web p
 			return err
 		}
 	}
-	return scan.Err()
+	if err := scan.Err(); err != nil {
+		return err
+	}
+	// Only the idle probe opts into a final observation. Readiness may
+	// still include short-lived SQL cancellation watchers from startup.
+	if web.url == "" && os.Getenv("NOTEBOOK_IDLE_REPORT") == "1" {
+		return enc.Encode(map[string]int{"goroutines": runtime.NumGoroutine()})
+	}
+	return nil
 }
 
 func run(ctx context.Context) error {
