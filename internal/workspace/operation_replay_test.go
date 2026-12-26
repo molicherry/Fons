@@ -10,6 +10,7 @@ import (
 	"fons.dev/fons/examples/headless"
 	"fons.dev/fons/internal/control"
 	"fons.dev/fons/internal/controlwire"
+	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/fault"
 	"fons.dev/fons/internal/storage"
 	"fons.dev/fons/internal/storage/sqlite"
@@ -17,19 +18,32 @@ import (
 )
 
 func TestConcurrentRecordReplay(t *testing.T) {
-	for _, driver := range []string{"sqlite", "postgres"} {
-		t.Run(driver, func(t *testing.T) {
+	for _, profile := range []string{"sqlite", "postgres", "sqlite-attached"} {
+		t.Run(profile, func(t *testing.T) {
 			ctx := t.Context()
-			if driver == "postgres" {
+			driver, attached := profile, profile == "sqlite-attached"
+			if attached {
+				driver = "sqlite"
+				t.Setenv("FONS_SOURCE_RECORDS", testdb.Postgres(t))
+			} else if driver == "postgres" {
 				t.Setenv("FONS_PRIMARY", testdb.Postgres(t))
 			}
 			root := t.TempDir()
-			cfg, err := Init(ctx, root, Config{App: "overlap", Driver: driver, Events: true})
+			cfg, err := Init(ctx, root, Config{App: "overlap", Driver: driver, Sources: attached, Events: true})
 			if err != nil {
 				t.Fatal(err)
 			}
 			o, stop := start(t, root, cfg)
 			defer stop()
+			d := o.h.primary
+			if attached {
+				o.call("source.register", args{"source_id": "records", "connection_ref": "FONS_SOURCE_RECORDS", "operation_id": "register"})
+				o.bind(records.Owner, records.ID, "records", "1")
+				d, err = o.h.eventSource(ctx, "records")
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
 			input := args{"record_id": "one", "expected_revision": "0", "text": "value"}
 			shared := args{"operation_id": o.newOp(), "input": input}
 			req := controlwire.Request{Method: "record.put", Params: encoded(shared)}
@@ -58,22 +72,31 @@ func TestConcurrentRecordReplay(t *testing.T) {
 				t.Fatal("effect changed", current)
 			}
 			for _, table := range []string{"example_transform_records", "fons_command_receipts", "outbox_events", "outbox_deliveries"} {
-				testdb.Count(t, o.h.primary, "SELECT count(*) FROM "+table, 1)
+				testdb.Count(t, d, "SELECT count(*) FROM "+table, 1)
 			}
-			if driver == "postgres" {
-				verifyWindowProbe(t, o, shared["operation_id"].(string))
-			}
+			verifyWindowProbe(t, o, d, shared["operation_id"].(string), attached || driver == "postgres")
 			competeReplacements(t, o.h)
+			if attached {
+				testdb.Count(t, o.h.primary, "SELECT count(*) FROM example_transform_records", 0)
+				testdb.Count(t, o.h.primary, "SELECT count(*) FROM outbox_events", 0)
+			}
 		})
 	}
 }
 
 // Use the actual domain and its row and receipt from the replay fixture.
 // A successful miss may satisfy exactly one lookup in the same callback.
-func verifyWindowProbe(t *testing.T, o operator, saved string) {
+func verifyWindowProbe(t *testing.T, o operator, d *core.Domain, saved string, postgres bool) {
 	t.Helper()
-	d := o.h.primary
-	r := windowProbe{Repository: sqlite.NewControl(d.Borrow()), app: d.AppID(), identity: d.Ownership().StorageIdentity}
+	repo := businessControl{Repository: sqlite.NewControl(d.Borrow()), identity: d.Ownership().StorageIdentity}
+	controlRepo := o.h.recordControl(d, repo).(publishingControl)
+	r, ok := controlRepo.Repository.(*windowProbe)
+	if ok != postgres {
+		t.Fatalf("combined receipt check enabled = %v, want %v", ok, postgres)
+	}
+	if !ok {
+		return
+	}
 	key := control.ReceiptKey{CommandID: headless.CommandID, IdempotencyScope: scope, OperationID: o.newOp()}
 	if e := d.Read(t.Context(), func(c context.Context, tx storage.Tx) error {
 		miss := func() {

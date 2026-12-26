@@ -29,6 +29,22 @@ def run(root, args, env):
     return subprocess.check_output(args, cwd=root, env=env, text=True).strip()
 
 
+def build_pair(root, report, prior, current, env, *, profile, tags, client_tags):
+    """Build both pinned workspace programs and a single shared load client."""
+    old = root / "src"
+    archive(old, report["previous"])
+    for label, source, ref in (("previous", old, prior), ("candidate", ROOT, current)):
+        binary = root / label
+        run(source, ["go", "build", *FLAGS, "-tags", tags, "-ldflags=-s -w",
+                     "-o", binary, "./cmd/fons-workspace"], env)
+        report["binaries"][label] = digest(binary)
+        check(report["binaries"][label] == ref["binaries"][profile]["sha256"], label + " executable")
+    client = root / "client"
+    run(ROOT, ["go", "test", "-c", *FLAGS, "-tags", client_tags, "-o", client, "./tests/f2"], env)
+    report["client_sha256"] = digest(client)
+    return client
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="new external JSON file")
@@ -63,17 +79,8 @@ def main():
                   inputs=sources, binaries={}, runs=[], verdict="incomplete")
     with tempfile.TemporaryDirectory(prefix="web-series-") as scratch:
         root = Path(scratch)
-        old = root / "src"
-        archive(old, previous)
-        for label, source, ref in (("previous", old, prior), ("candidate", ROOT, current)):
-            binary = root / label
-            run(source, ["go", "build", *FLAGS, "-tags", "fons_web", "-ldflags=-s -w",
-                         "-o", binary, "./cmd/fons-workspace"], env)
-            report["binaries"][label] = digest(binary)
-            check(digest(binary) == ref["binaries"]["web"]["sha256"], label + " Web executable")
-        client = root / "client"
-        run(ROOT, ["go", "test", "-c", *FLAGS, "-tags", CLIENT_TAGS, "-o", client, "./tests/f2"], env)
-        report["client_sha256"] = digest(client)
+        client = build_pair(root, report, prior, current, env, profile="web",
+                            tags="fons_web", client_tags=CLIENT_TAGS)
         order = REVIEW["WEB_SERIES_ORDER"]
         if args.calibration:
             order = order[:2]

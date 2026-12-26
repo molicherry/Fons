@@ -171,3 +171,11 @@ In the [first 12 processes](../../../evidence/f3/amd64-recovery-20261226/diagnos
 The [12-process repeat](../../../evidence/f3/amd64-recovery-20261226/diagnostics/adapter-logging.json) produced exactly one attempted connection per independent operation. The log counts matched the first run. All operations still returned the expected error. These are synthetic failures in separate instrumented processes. They demonstrate shared driver state on `c75ee01`. They do not affect the two-process result.
 
 The correction moves the process-wide choice to dedicated programs and sanitizes each adapter dial failure before logging. The [regression](../../../../internal/storage/redis/client_linux_test.go) checks the same application logger after failure, after a successful open and after closing a real cache connection. This proves a specific logger interaction. E05 still needs independent application evidence for any broader claim.
+
+## Pin the current export when internal sources change
+
+The offline Go module archive includes the internal workspace sources even though the notebook excludes that package from its dependency graph. The attached-store change therefore changes the export. A new consumer must test the exported module of its measured candidate. Keep application 1 and 2, SDK 1, and the earlier SDK 2 export as immutable references. If an export with a common version prefix is byte-identical to the earlier SDK 2 module, reuse the earlier pin. Otherwise build all three callers against the measured commit as SDK 2. The protocol stays `go/preview.2`. Verify the complete zip, both module checksums, the lock files and actual builds as before. Reject stale pins and archive substitutions. Keep the [old evidence](../../../f3-application.md#external-app) reproducible.
+
+Narrowing the archive or ignoring changes to unused code would change the release inputs. Always using a new version would change the historical binary even for a documentation-only edit to the recorded release. Reuse the same six-pair matrix and do not add a runtime comparison.
+
+Preflight reproduced the earlier six archive pins and case references. With the staged source tree, all SDK 2 builds select the new export. SDK 1 remains at `4eb3179`. The platform reviewer now also rejects substituting the previous SDK 2 pin and matching locks into all three new builds.

@@ -91,3 +91,19 @@ Use the same three batches at each concurrency and keep every result. Review eac
 ## Results on the attached store
 
 All 200 [test processes](../../../f3-application.md#attached) across the two orders completed. At 32 clients D improved throughput in 36 of 48 pairs and reduced median batch p99 in 34. Across 144 batches per program throughput rose from 514.87 to 558.11 calls/s. The fifth percentile rose from 354.89 to 392.67. Median batch p99 fell from 75.68 to 66.82 ms. Pooled rate CV fell from 16.27% to 15.99%. Median within-process CV rose from 5.17% to 5.51%. At eight clients throughput rose from 498.47 to 546.75 calls/s, with median batch p99 down from 23.40 to 21.61 ms. Single changes did not sustain the same benefit across the two orders. A later release can apply both changes together to the PostgreSQL source and retain the existing SQLite behavior. `386a352` remains the control for that comparison.
+
+## Choose the actual records database
+
+A request can use SQLite for control and PostgreSQL for records. The caller can also rebind the records source. Use the database identity of the active records domain at admission. Apply the [two optimizations together](../../../f3-application.md#attached) for a PostgreSQL primary or an attached PostgreSQL database. Reuse the condition that controls the two ordered publisher permits. Attachments are always PostgreSQL in this workspace. A SQLite primary used for business writes in a data build keeps its existing owner plan. The Web-only build retains the bounded SQLite queue. No additional connection, goroutine, published capability or default import is needed.
+
+Reusing only the receipt check or only the replacement plan had a worse slow tail or rate in the controlled series. Increasing the publisher limit would allow more writers to contend for the same sequence. Keep commit and recovery semantics unchanged. Extend the same concurrent replay, CAS and window tests to the attached domain. Require the original native, race and independent application checks on the integrated commit. Compare it both with the recovery baseline and with the matched `386a352` program using the unchanged F2 client. Keep the prior results separate.
+
+## Reproduce the full HTTP comparison
+
+Keep the F2 subtests as the only workload and their platform review function as the only budget check. Put the balanced launch order and report comparison in the repository. Share the pinned pair builder with the Web-only comparison. The integrated version runs twice, against `a828c09` and `386a352`. Each comparison uses the same client and its own 24 permutations and calibration. The unchanged PostgreSQL primary is also measured to expose variation unrelated to the attached-store change. Require identical candidate and client digests, ordered process records, no skipped samples and independently recomputed summaries.
+
+## Attached-store preflight
+
+The added `TestConcurrentRecordReplay/sqlite-attached` subcase initially failed after verifying the single row, receipt, event and delivery. It found the old query selection. With selection based on the active binding, four race-detector runs passed on all three paths. Another three rounds of seven workspace tests under the Web and data tags passed 54 tests including subtests. They cover cancellation, blocked publication, receipt replay and source management. Web and data builds passed vet individually and together. Both native platforms now require the added subcase.
+
+Replaying the archived 100-process uninstrumented comparison through the new summary code reproduced all 12 earlier rate and batch p99 summaries. Six altered inputs, ordering records, drain results, batch counts or summaries were rejected. These preflight checks do not qualify the new program.

@@ -62,12 +62,20 @@ def export_identity(commit, version):
     return sha(raw), (MODULE + " " + version + " " + full, MODULE + " " + version + "/go.mod " + mod)
 
 
+@lru_cache(maxsize=2)
+def second_preview(head):
+    # The sparse module includes internal sources, even those a particular
+    # consumer never links. Reuse the release pin only for an identical
+    # export. The common prefix here is never installed in the module cache.
+    prefix = "v0.0.0"
+    return SECOND if archive_bytes(head, prefix) == archive_bytes(SECOND, prefix) else head
+
+
 def pairs(head):
-    # Keep both earlier application binaries reproducible. This owner-only
-    # revision uses the exact SDK that shipped with the second application.
     apps = (PREVIOUS, SECOND, head)
+    sdks = (PREVIOUS, second_preview(head))
     return {f"{i}{j}": (app, sdk) for i, app in enumerate(apps, 1)
-            for j, sdk in enumerate((PREVIOUS, SECOND), 1)}
+            for j, sdk in enumerate(sdks, 1)}
 
 
 def inspect_builds(builds, head):

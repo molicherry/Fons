@@ -259,7 +259,7 @@ Linux [有序投递基准](evidence/f3/amd64-20261224/diagnostics/event-drain.js
 
 ## 独立应用和并发写入
 
-沿用运行标准命令的干净 Linux amd64 检出、`FONS_F2_BROWSER` 指定的本机 Chromium、F2 制品和输出目录。保留 `4eb3179`、`fb0f0cd` 及实测修订的 Git 历史，并在 Go 缓存中备好锁定的第三方依赖。三版独立应用与两份 SDK 导出组成六个构建。驱动按第二版的版本前缀重新导出实测修订的 SDK，核对字节一致。依次执行以下命令。将 `vda` 换成临时数据库所在 Linux 整块设备名。观察器只读取计数，不写设备。
+沿用运行标准命令的干净 Linux amd64 检出、`FONS_F2_BROWSER` 指定的本机 Chromium、F2 制品和输出目录。保留 `4eb3179`、`fb0f0cd` 及实测修订的 Git 历史，并在 Go 缓存中备好锁定的第三方依赖。三版独立应用与两份 SDK 导出组成六个构建。SDK 2 使用实测提交。[构建检查](../tests/f3/review_notebook.py)仅在使用相同前缀时完整导出归档逐字节相同的情况下沿用 `fb0f0cd`，并为三版调用方核验归档及模块校验和。依次执行以下命令。将 `vda` 换成临时数据库所在 Linux 整块设备名。观察器只读取计数，不写设备。
 
 ```bash
 npm run verify:f3:application -- --out "$out/application.json"
@@ -277,6 +277,11 @@ python3 -B tests/f3/summarize_writes.py --native "$out" \
 python3 -B tests/f3/repeat_notebook.py --application "$out/application.json" --out "$out/application-repeats.json"
 python3 -B tests/f3/notebook_phases.py --application "$out/application.json" \
   --repeats "$out/application-repeats.json" --out "$out/application-phases.json"
+for baseline in recovery application
+do
+  python3 -B tests/f3/compare_data.py --f2 "$out/f2" --baseline "$baseline" \
+    --out "$out/full-http-$baseline.json"
+done
 python3 -B tests/f3/combined_race.py --native "$out" --out "$out/race"
 ```
 
@@ -286,4 +291,6 @@ python3 -B tests/f3/combined_race.py --native "$out" --out "$out/race"
 
 [排队诊断](../tests/f3/notebook_phases.py)使用配对 32 的原测试程序和隔离模块缓存中的独立计时版本。先校准一对，再交替测量 12 对。[Linux 组合检查](../tests/f3/combined_race.py)核对五个部署程序，再以竞态检测方式复用现有 Go 用例。原始日志保存在私有目录中，[用例索引](f3-application.zh-CN.md#external-app)只需其中的 `checked.json`。完整归档可使用[离线复核命令](f3-application.zh-CN.md#verify-app)。
 
-两项配对测量都以 `a828c09` 为基线。纯 Web 序列的估计不计入校准轮，记录每次实测延迟和每 100 毫秒的响应完成量。在各进程内分别合并完整区间后计算吞吐波动。HTTP 诊断在两版程序上用临时探针观测 A12 负载，排空原有事件。结果与未插桩的生命周期测量分别记录。
+[完整 HTTP 对照](../tests/f3/compare_data.py)只用 F2 原有 `TestNativeSmoke` 驱动的 `postgres-web` 与 `sqlite-web`。每次锁定未插桩候选及一个基准。`recovery` 对应 `a828c09`，`application` 对应 `386a352`。保留原预算，等待所有事件和任务排空。每组先校准一次，再按 24 种均衡顺序运行四种组合。两组使用同一个测试客户端并保留原始结果。
+
+纯 Web 及插桩 HTTP 测量均以 `a828c09` 为基线。纯 Web 序列的估计不计入校准轮，记录每次实测延迟和每 100 毫秒的响应完成量。在各进程内分别合并完整区间后计算吞吐波动。HTTP 诊断在两版程序上用临时探针观测 A12 负载，排空原有事件。结果与未插桩的生命周期测量分别记录。

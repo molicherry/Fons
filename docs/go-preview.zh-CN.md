@@ -37,12 +37,13 @@ import sys
 
 sys.path.insert(0, "tests/f3")
 from notebook_build import Consumer
-from review_notebook import SECOND, export_identity
+from review_notebook import export_identity, second_preview
 
 app = "386a352fb22c9d4cf43e39b197d38a81a12b569b"
-bundle = Consumer(Path(sys.argv[1]), app, SECOND)
+sdk = second_preview(app)
+bundle = Consumer(Path(sys.argv[1]), app, sdk)
 pin = bundle.record["sdk"]
-if export_identity(app, pin["version"]) != export_identity(SECOND, pin["version"]):
+if export_identity(app, pin["version"]) != export_identity(sdk, pin["version"]):
     raise SystemExit("SDK export changed")
 print(pin["version"], pin["zip_sha256"])
 PY

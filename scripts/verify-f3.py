@@ -48,6 +48,7 @@ def cases(windows):
     if not windows:
         tests.add('TestStalledPublication')
     required = tests.copy()
+    required.add('TestConcurrentRecordReplay/sqlite-attached')
     required.update({'TestInterruptedPublisher/cancel', 'TestInterruptedPublisher/disconnect'})
     for name in ('TestRecordPublication', 'TestConcurrentRecordReplay','TestOrderedDeliveryPlans','TestDeliverySequenceHole','TestRecoveryPublication',
                  'TestConcurrentInboxCreation','TestEventAllocation','TestTaskWorkerProbe','TestDeliveryWorkerProbe','TestWorkerTransactions',

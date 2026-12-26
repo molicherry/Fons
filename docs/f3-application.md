@@ -535,7 +535,7 @@ Single-provider worst p99 fell from 105.24 to 31.18 ms on the runner volume. Pip
 
 ## Recheck this evidence
 
-Use the full repository history at the documentation revision containing this [index](evidence/f3/amd64-application-20261226/index.json). The code and scripts must match the recorded source hashes. The independent check below reads the existing archive and writes a comparison file outside the checkout. It does not launch any services. Python needs the same schema validator as F2.
+Use full Git history and check out [`fc03401`](https://github.com/molicherry/Fons/commit/fc034011e0accc5c8257a88ec9813507acc3e22a) for the code and documentation containing this [index](evidence/f3/amd64-application-20261226/index.json). The code and scripts must match the recorded source hashes. The independent check below reads the existing archive and writes a comparison file outside the checkout. It does not launch any services. Python needs the same schema validator as F2.
 
 The index covers 108 files. The reviewer rejected 50 altered application and comparison reports, 62 altered platform reports and a mismatched scope. It checks the extra timing series by digest. The independent calculations below use their detailed rows.
 

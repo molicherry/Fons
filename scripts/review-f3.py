@@ -300,6 +300,9 @@ def negative_checks(folder, inputs):
         ('f3.json', ('http_restart','profiles','web','data'), True),
         ('f3.json', ('http_restart','profiles','web','shutdown_ms'), 5001),
     ])
+    recovery_tests = read(folder/'f3.json')['maintenance']['required']
+    cases.append(('f3.json', ('maintenance','required'),
+                  [t for t in recovery_tests if t != 'TestConcurrentRecordReplay/sqlite-attached']))
     required = read(folder/'f2.json')['unit']['required']
     for test in sorted(F2['REDIS_LOG_TESTS']):
         cases.append(('f2.json', ('unit', 'required'), [name for name in required if name != test]))
@@ -780,12 +783,17 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
     import notebook_phases as phases
     import review_diagnostics as tools
     import summarize_writes as series
+    import compare_data as data
     import windows_build as cross
 
     prior = ROOT/'docs/evidence/f3/amd64-recovery-20261226'
     check(sha(prior/'index.json') == index['history_index_sha256'] ==
           'd2009b49255965ae54b370e265b5234561c47209c5012832489f0fb95347324e', 'wrong investigation')
     check_inventory(prior, read(prior/'index.json'))
+    previous_app = data.parent("application").parents[1]
+    check(sha(previous_app/'index.json') == 'e44f1329bfacac92a0f8f1635beda4529ab40b9b15f487da4d66997f15ce6c43',
+          'application comparison baseline')
+    check_inventory(previous_app, read(previous_app/'index.json'))
     check(sha(folder/'notices-index.json') == sha(ROOT/'docs/third-party.json'), 'notice inventory')
     head = index['candidate']
     linux, records = folder/'linux', folder/'diagnostics'
@@ -801,6 +809,10 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
     check(len(web) >= 3, 'paired measurements missing')
     http = [records/'http.json', records/'http-inverted.json']
     check(read(records/'writes.json') == series.analyze(linux, web, http), 'paired summaries')
+    comparisons = {k: read(records/f'full-http-{k}.json') for k in data.BASELINES}
+    for name, report in comparisons.items():
+        data.validate(report, name, linux/'f2.json', smoke)
+    check(len({rpt['client_sha256'] for rpt in comparisons.values()}) == 1, 'different smoke clients')
     reference = ROOT/'docs/evidence/f3/amd64-stability-20261225/diagnostics/native-1478e69/windows'
     packages = set(read(prior/'diagnostics/windows-cross.json')['test_builds']) | {'fons.dev/fons/sdk/host'}
     cross.validate(read(records/'windows-cross.json'), head, tools.INTERIM,
@@ -856,6 +868,18 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             (('idle',3,'samples',5,'sockets'), 1),
             (('default','packages'), 152),
         ]
+        # A complete earlier pin and its matching locks must still fail
+        # when the measured export has changed.
+        if app.second_preview(head) != app.SECOND:
+            earlier = read(previous_app/'linux/application.json')
+            stale = deepcopy(r['builds'])
+            for key in ('12', '22', '32'):
+                old = earlier['builds'][key]
+                check(old['sdk']['commit'] == app.SECOND, 'wrong prior SDK')
+                for field in ('sdk', 'sdk_checksums', 'locks'):
+                    stale[key][field] = old[field]
+            cases.append((('builds',), stale))
+
         # Change all references to the same SDK. Comparing them with
         # one another alone would miss the substituted export.
         for field in ('archive', 'module', 'go.mod'):
@@ -887,6 +911,15 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             return len(changes)
 
         total = reject(r, lambda doc: app.review(doc, head), cases)
+        for baseline, report in comparisons.items():
+            total += reject(report, lambda doc: data.validate(doc, baseline, linux/'f2.json', smoke), [
+                (('binaries','previous'), '0'*64),
+                (('runs',4,'iteration'), 0),
+                (('runs',5,'started'), report['started']),
+                (('runs',7,'result','execution','event_effects'), '0'),
+                (('runs',8,'result','measured',5,'count'), 191),
+                (('summary','sqlite-web','32','candidate','rates','samples'), 71),
+            ])
         total += reject(repeats, lambda doc: repeat.validate(doc, r, checksum), [
             (('runs',1,'pair'), '21'),
             (('runs',2,'samples',3,'latencies_ns',190), 0),

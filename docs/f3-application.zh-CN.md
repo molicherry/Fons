@@ -535,7 +535,7 @@ Windows Server 2022 [处理器作业 51977874073](https://github.com/molicherry/
 
 ## 复核本轮证据
 
-使用包含本[索引](evidence/f3/amd64-application-20261226/index.json)的文档修订及完整仓库历史。代码与脚本必须匹配记录的源码摘要。以下命令读取已有归档，仅在检出目录之外写入一份对照文件，不启动任何服务。Python 需要与 F2 相同的模式校验库。
+使用完整 Git 历史，检出 [`fc03401`](https://github.com/molicherry/Fons/commit/fc034011e0accc5c8257a88ec9813507acc3e22a)，其中包含本[索引](evidence/f3/amd64-application-20261226/index.json)及对应代码。复核脚本必须匹配记录的源码摘要。以下命令读取已有归档，仅在检出目录之外写入一份对照文件，不启动任何服务。Python 需要与 F2 相同的模式校验库。
 
 索引覆盖 108 个文件。复核程序拒绝了 50 份被篡改的应用及对照报告、62 份被篡改的平台报告以及错误的验收范围。补充计时系列由摘要校验，下面的独立计算还读取了其明细。
 

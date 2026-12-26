@@ -96,15 +96,21 @@ func (a actor) validate(action string) error {
 	}
 	return nil
 }
+
+// The active binding can select a PostgreSQL database even with SQLite
+// control. All attached databases currently use the PostgreSQL driver.
+func (h *Host) recordsOnPostgres(d *core.Domain) bool {
+	return h.config.Driver == "postgres" || d.Ownership().StorageIdentity != h.config.StorageID
+}
+
 func (h *Host) engine(d *core.Domain, revision int64, a actor, after func(json.RawMessage)) (*core.Engine, error) {
 	repo := businessControl{sqlite.NewControl(d.Borrow()), revision, d.Ownership().StorageIdentity}
 	// Every engine belongs to a single call. Notify with the target
 	// already validated and authorized by that invocation.
 	var committed json.RawMessage
-	// Keep the original owner plan with SQLite control and additional
-	// data sources. Its repeat runs had steadier batch rates there.
+	// The data build keeps the original plan for an actual SQLite writer.
 	var owner core.Command = &headless.Replacement{}
-	if hasData && h.config.Driver == "sqlite" {
+	if hasData && !h.recordsOnPostgres(d) {
 		owner = headless.NewCommand()
 	}
 	e, err := d.Engine(h.recordControl(d, repo), owner, core.Options{

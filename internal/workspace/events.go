@@ -38,7 +38,7 @@ func (h *Host) attachStream(ctx context.Context, d *core.Domain) error {
 // PostgreSQL command writes contend for the same ordered stream. Attached
 // sources are PostgreSQL, even when the primary uses SQLite.
 func (h *Host) recordWriter(d *core.Domain) *core.Domain {
-	if h.data.publishers != nil && (h.config.Driver == "postgres" || d.Ownership().StorageIdentity != h.config.StorageID) {
+	if h.data.publishers != nil && h.recordsOnPostgres(d) {
 		return d.WithWriteLimit(h.data.publishers)
 	}
 	return d
@@ -50,7 +50,7 @@ func recordKey(id string) string {
 }
 
 func (h *Host) recordControl(d *core.Domain, repo businessControl) control.Repository {
-	if h.config.Driver == "postgres" {
+	if h.recordsOnPostgres(d) {
 		repo.Repository = &windowProbe{Repository: repo.Repository, app: d.AppID(), identity: repo.identity}
 	}
 	if !h.config.Events {

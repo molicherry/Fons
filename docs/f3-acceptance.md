@@ -259,7 +259,7 @@ Process interruption and file limits leave the physical failure matrix open. Ext
 
 ## Independent application and contended writes
 
-Use the same clean Linux amd64 checkout, a local Chromium executable in `FONS_F2_BROWSER`, the F2 artifacts and the output directory from the standard commands. Keep the histories at `4eb3179`, `fb0f0cd` and the measured revision, and cache the locked third-party Go modules. The six builds combine three independent application versions with two SDK exports. The driver checks that the measured SDK still exports the same bytes with the second version prefix. Run the commands serially. Use the name of the whole Linux block device backing the disposable databases in place of `vda`. The observer reads counters only. No data is sent to the device by the observer.
+Use the same clean Linux amd64 checkout, a local Chromium executable in `FONS_F2_BROWSER`, the F2 artifacts and the output directory from the standard commands. Keep the histories at `4eb3179`, `fb0f0cd` and the measured revision, and cache the locked third-party Go modules. The six builds combine three independent application versions with two SDK exports. SDK 2 uses the measured commit. The [build check](../tests/f3/review_notebook.py) reuses `fb0f0cd` only when the complete exported archive has the same bytes under a common prefix. It verifies the archive and module checksums for all three consumers. Run the commands serially. Use the name of the whole Linux block device backing the disposable databases in place of `vda`. The observer reads counters only. No data is sent to the device by the observer.
 
 ```bash
 npm run verify:f3:application -- --out "$out/application.json"
@@ -277,6 +277,11 @@ python3 -B tests/f3/summarize_writes.py --native "$out" \
 python3 -B tests/f3/repeat_notebook.py --application "$out/application.json" --out "$out/application-repeats.json"
 python3 -B tests/f3/notebook_phases.py --application "$out/application.json" \
   --repeats "$out/application-repeats.json" --out "$out/application-phases.json"
+for baseline in recovery application
+do
+  python3 -B tests/f3/compare_data.py --f2 "$out/f2" --baseline "$baseline" \
+    --out "$out/full-http-$baseline.json"
+done
 python3 -B tests/f3/combined_race.py --native "$out" --out "$out/race"
 ```
 
@@ -286,4 +291,6 @@ The [E02 repeat](../tests/f3/repeat_notebook.py) runs the existing consumer load
 
 The [queue diagnostic](../tests/f3/notebook_phases.py) uses the original test binary for pair 32 and a separate timed build in an isolated module cache. It checks one calibration pair and 12 alternating measured pairs. The [combined Linux pass](../tests/f3/combined_race.py) checks five deployment binaries and reuses the existing Go tests under the race detector. Its raw logs stay in the private directory. Retain only `checked.json` for [the case index](f3-application.md#external-app). For an assembled archive use the [offline review commands](f3-application.md#verify-app).
 
-Both paired measurements compare against `a828c09`. The Web-only series excludes its calibration from the estimates. It records every measured latency and the number of completed responses per 100 ms. Combine complete intervals separately within each process before calculating rate variation. The HTTP diagnostic uses the A12 load with temporary probes on both builds and drains the original events. Keep the results separate from uninstrumented lifecycle measurements.
+The [full HTTP comparison](../tests/f3/compare_data.py) uses the existing F2 `TestNativeSmoke` driver with `postgres-web` and `sqlite-web`. Each run pins the uninstrumented candidate and one of two controls, `a828c09` (`recovery`) and `386a352` (`application`). Keep the original budget and wait for all events and tasks. Each comparison uses a calibration group then 24 balanced permutations of the four combinations. Check both sets with the same test client and keep the original results.
+
+The Web-only and instrumented HTTP measurements compare against `a828c09`. The Web-only series excludes its calibration from the estimates. It records every measured latency and the number of completed responses per 100 ms. Combine complete intervals separately within each process before calculating rate variation. The HTTP diagnostic uses the A12 load with temporary probes on both builds and drains the original events. Keep the results separate from uninstrumented lifecycle measurements.
