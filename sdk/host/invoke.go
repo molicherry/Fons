@@ -18,6 +18,7 @@ var operationID = regexp.MustCompile(`^[a-f0-9]{32}\.[0-9]{13}\.[a-f0-9]{32}$`)
 type invocationKey struct{}
 type invocation struct {
 	host         *Host
+	target       json.RawMessage
 	principal    fons.Principal
 	authenticate func(context.Context) (fons.Principal, error)
 }
@@ -63,7 +64,11 @@ func (h *Host) call(ctx context.Context, auth func(context.Context) (fons.Princi
 	if err = c.Err(); err != nil {
 		return err
 	}
-	return fn(context.WithValue(c, invocationKey{}, invocation{h, p, auth}))
+	err = fn(context.WithValue(c, invocationKey{}, &invocation{host: h, principal: p, authenticate: auth}))
+	if h.store.blocked.Load() && h.reset != nil {
+		h.reset()
+	}
+	return err
 }
 
 func (h *Host) policy(command string) core.Policy {
@@ -77,7 +82,7 @@ func (h *Host) policy(command string) core.Policy {
 		if err := h.store.check(ctx); err != nil {
 			return err
 		}
-		v, ok := ctx.Value(invocationKey{}).(invocation)
+		v, ok := ctx.Value(invocationKey{}).(*invocation)
 		if !ok || v.host != h {
 			return fault.New("UNAUTHENTICATED", "assembly.context")
 		}
@@ -87,6 +92,9 @@ func (h *Host) policy(command string) core.Policy {
 		}
 		if h.authorize(ctx, p, fons.Action{Command: command, Kind: kind, Target: bytes.Clone(target)}) != nil {
 			return fault.New("FORBIDDEN", "assembly.access")
+		}
+		if h.committed != nil && kind == "command" && ctx.Value(writing{}) == h.store {
+			v.target = target
 		}
 		return ctx.Err()
 	}
@@ -111,6 +119,9 @@ func (h *Host) ChangeAccess(ctx context.Context, apply func()) error {
 		return public(err, "")
 	}
 	apply()
+	if h.reset != nil {
+		h.reset()
+	}
 	return nil
 }
 

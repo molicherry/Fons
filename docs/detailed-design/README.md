@@ -10,7 +10,7 @@ This index separates the design targets for the first release from the implement
 
 The main design and engineering rules establish the direction. Use this directory, architecture constraints and acceptance specification for fields, timing, failure behavior and evaluation criteria.
 
-The amd64 reference applications exercise selected core, Wasm, Web, data and recovery flows. The public Go SDK, distribution license and full platform matrix remain open. The acceptance specification defines expected outcomes independently of measurements.
+The amd64 reference applications exercise selected core, Wasm, Web, data and recovery flows. The [Go assembly preview](../go-preview.md) supports trusted local modules. SDK freeze, distribution license and the full platform matrix remain open. The acceptance specification defines expected outcomes independently of measurements.
 
 | Order | Document | Sole responsibility |
 | --- | --- | --- |

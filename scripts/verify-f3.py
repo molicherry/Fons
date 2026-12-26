@@ -481,6 +481,22 @@ def main():
             flags=['test','-p','1','-json','-count=1','-tags',TAGS]
             if not args.extended:
                 run('vet',go,'vet','-tags',TAGS+',fons_service','./...')
+                if windows:
+                    # Exercise the developer checkout on the native runner.
+                    # The offline two-version application evidence stays separate.
+                    env.update(GOWORK='off')
+                    env.pop('NOTEBOOK_EVIDENCE', None)
+                    sdk={'TestBeforeOpen','TestPartialStartAndDrain','TestSharedUncertainCommit',
+                         'TestDrainRetainedProvider'}
+                    app={'TestIndependent'+case for case in ('Hosts','Ingress','Batch','Pressure')}
+                    report['application_smoke']={}
+                    for name, module, tests, target in (
+                            ('assembly', '.', sdk, './sdk/host'),
+                            ('notebook', 'examples/notebook', app, '.')):
+                        profile='^('+'|'.join(sorted(tests))+')$'
+                        log=run(name,go,'-C',module,'test','-mod=readonly','-tags=fons_web',
+                                '-json','-count=1','-run',profile,target)
+                        report['application_smoke'][name]=f2['require_tests'](log,tests)
                 regex,required=cases(windows)
                 native=run('maintenance',go,*flags,*([] if windows else ['-race']),'-run',regex,
                            '-timeout=12m','./internal/core','./internal/modules/events','./internal/modules/tasks','./internal/workspace','./internal/storage/redis','./internal/storage/sqlite','./internal/storage/postgres')

@@ -15,6 +15,7 @@ ENV = dict(GOOS="windows", GOARCH="amd64", CGO_ENABLED="1", GOMAXPROCS="2")
 FLAGS = ["-trimpath", "-buildvcs=false", "-ldflags=-s -w"]
 TAGS = "fons_web,fons_data,fons_recovery,fons_service,fons_wasm"
 WEB_TESTS = ("fons.dev/fons/internal/storage/sqlite", "fons.dev/fons/internal/workspace")
+APPLICATIONS = {"headless": "", "web": "fons_web"}
 PROFILES = {
     "default": ("fons", ""),
     "processors": ("fons", "fons_wasm"),
@@ -45,7 +46,9 @@ def reference(folder, commit):
 
 
 def validate(r, commit, baseline, windows, packages):
-    check(r["schema"] == "fons.cross-build/v3" and r["commit"] == commit and
+    consumer = "fons.dev/fons/sdk/host" in packages
+    version = "v4" if consumer else "v3"
+    check(r["schema"] == "fons.cross-build/" + version and r["commit"] == commit and
           r["platform"] == "linux/amd64" and r["target"] == "windows/amd64" and
           r["reference"] == baseline and r["native_tests"] is False and
           r["go"] == "go version go1.26.0 linux/amd64" and r["env"] == ENV and
@@ -56,7 +59,13 @@ def validate(r, commit, baseline, windows, packages):
     web = r["web_writer"]
     check(web["tags"] == PROFILES["web"][1] and web["vet"] == "passed" and
           set(web["tests"]) == set(WEB_TESTS), "Web-only test coverage")
-    for item in [*r["binaries"].values(), *r["test_builds"].values(), *web["tests"].values()]:
+    apps = r.get("notebook", {})
+    check(set(apps) == (set(APPLICATIONS) if consumer else set()), "application coverage")
+    extra = []
+    for name, app in apps.items():
+        check(app["tags"] == APPLICATIONS[name] and app["vet"] == "passed", "application flags")
+        extra.extend([app["binary"], app["tests"]])
+    for item in [*r["binaries"].values(), *r["test_builds"].values(), *web["tests"].values(), *extra]:
         check(item["machine"] == 0x8664 and item["bytes"] > 0 and
               re.fullmatch("[0-9a-f]{64}", item["sha256"]), "Windows amd64 executable")
     for key, (name, tags) in PROFILES.items():
@@ -94,7 +103,7 @@ def now():
 
 
 def build(root, commit, baseline, windows):
-    r = dict(schema="fons.cross-build/v3", commit=commit, reference=baseline, platform="linux/amd64",
+    r = dict(schema="fons.cross-build/v4", commit=commit, reference=baseline, platform="linux/amd64",
              target="windows/amd64", native_tests=False, started_at=now(), go=go("version").decode().strip(),
              env=ENV, flags=FLAGS, tags=TAGS, binaries={}, test_builds={})
     check(not go("list", "-deps", "-f", "{{if .CgoFiles}}{{.ImportPath}}{{end}}",
@@ -123,6 +132,15 @@ def build(root, commit, baseline, windows):
             path = root / "suite.test.exe"
             go("test", "-c", "-trimpath", "-buildvcs=false", "-tags", tags, "-o", path, pkg)
             results[pkg] = pe(path)
+    r["notebook"] = {}
+    for name, tags in APPLICATIONS.items():
+        opts = ["-mod=readonly"] + (["-tags", tags] if tags else [])
+        module = ["-C", "examples/notebook"]
+        go(*module, "vet", *opts, ".")
+        app, suite = root / (name + "-app.exe"), root / (name + "-test.exe")
+        go(*module, "build", *FLAGS, *opts, "-o", app, ".")
+        go(*module, "test", "-c", "-trimpath", "-buildvcs=false", *opts, "-o", suite, ".")
+        r["notebook"][name] = dict(tags=tags, vet="passed", binary=pe(app), tests=pe(suite))
     r["finished_at"] = now()
     validate(r, revision(), baseline, windows, packages)
     print("Compiled", len(packages), "test packages and", len(WEB_TESTS), "Web-only suites without execution")

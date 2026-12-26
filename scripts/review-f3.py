@@ -751,6 +751,75 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
         print('Rejected', rejected, 'altered diagnostics')
 
 
+def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
+    """Reuse the complete platform review and add only the independent evidence."""
+    import sys
+    sys.path.insert(0, str(ROOT/'tests/f3'))
+    import review_notebook as app
+    import review_diagnostics as tools
+    import summarize_writes as series
+    import windows_build as cross
+
+    prior = ROOT/'docs/evidence/f3/amd64-recovery-20261226'
+    check(sha(prior/'index.json') == index['history_index_sha256'] ==
+          'd2009b49255965ae54b370e265b5234561c47209c5012832489f0fb95347324e', 'wrong investigation')
+    check_inventory(prior, read(prior/'index.json'))
+    check(sha(folder/'notices-index.json') == sha(ROOT/'docs/third-party.json'), 'notice inventory')
+    head = index['candidate']
+    linux, records = folder/'linux', folder/'diagnostics'
+    r = read(linux/'application.json')
+    app.review(r, head)
+    app.native(r, linux)
+    web = [records/'web-calibration.json', *sorted(records.glob('web-series-*.json'))]
+    check(len(web) >= 3, 'paired measurements missing')
+    http = [records/'http.json', records/'http-inverted.json']
+    check(read(records/'writes.json') == series.analyze(linux, web, http), 'paired summaries')
+    reference = ROOT/'docs/evidence/f3/amd64-stability-20261225/diagnostics/native-1478e69/windows'
+    packages = set(read(prior/'diagnostics/windows-cross.json')['test_builds']) | {'fons.dev/fons/sdk/host'}
+    cross.validate(read(records/'windows-cross.json'), head, tools.INTERIM,
+                   cross.reference(reference, tools.INTERIM), packages)
+    if linux_diagnostics:
+        if (records/'windows-unstarted.json').is_file():
+            tools.pending_windows(read(records/'windows-unstarted.json'), head)
+    else:
+        smoke = read(folder/'windows/f3.json')['application_smoke']
+        passed(smoke['assembly'], ['TestBeforeOpen', 'TestPartialStartAndDrain', 'TestSharedUncertainCommit',
+                                   'TestDrainRetainedProvider'])
+        passed(smoke['notebook'], list(r['tests']['race']))
+    if test_rejections:
+        from copy import deepcopy
+        cases = [
+            (('cases','E01','reuse'), []),
+            (('builds','21','startup'), 'reopened'),
+            (('builds','12','sdk','commit'), app.PREVIOUS),
+            (('builds','22','locks','go.sum'), '0'*64),
+            (('builds','22','profiles','headless','linked'), {}),
+            (('samples',0,'rows'), 0),
+            (('workload','final','rows'), 5903),
+            (('tests','pressure','rejected'), 0),
+            (('tests','race','TestIndependentIngress'), 0),
+            (('upgrade','atomic_selection_cut'), False),
+            (('upgrade','old_binary_refused'), False),
+            (('peers','confirmed_replay'), False),
+            (('presentation','clients',1,'revoked_status'), 200),
+            (('presentation','denied_peer_sessions'), 0),
+            (('idle',1,'sockets'), 1),
+            (('default','packages'), 152),
+        ]
+        for path, bad in cases:
+            value = target = deepcopy(r)
+            for key in path[:-1]:
+                target = target[key]
+            check(target[path[-1]] != bad, 'unchanged application control')
+            target[path[-1]] = bad
+            try:
+                app.review(value, head)
+            except ValueError:
+                continue
+            raise AssertionError('accepted altered application field ' + str(path))
+        print('Rejected', len(cases), 'altered application reports')
+
+
 def review_scope(index, linux_diagnostics):
     if linux_diagnostics:
         check(index['schema'] == 'fons.f3-linux-diagnostics/v1' and
@@ -775,7 +844,10 @@ def review(folder, test_rejections=False, linux_diagnostics=False):
     pins = [platform(folder/system, commit, original, inputs) for system in systems]
     if not linux_diagnostics:
         check(pins[0] == pins[1], 'guest pins differ')
-    diagnostics(folder, test_rejections, inputs, linux_diagnostics)
+    if 'tests/f3/notebook.py' in inputs:
+        application_diagnostics(folder, index, test_rejections, linux_diagnostics)
+    else:
+        diagnostics(folder, test_rejections, inputs, linux_diagnostics)
     if test_rejections:
         negative_checks(folder/'linux', inputs)
         try:

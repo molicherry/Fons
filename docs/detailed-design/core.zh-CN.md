@@ -26,6 +26,7 @@ F1 运行一个 Application、一个 Host、一个本地 SQLite 主库，一条�
 | `storage/contracts` | 事务域身份、受限事务句柄、epoch/迁移/回执能力 | 要求 Redis 模拟 SQL 事务 |
 | `storage/sqlite` | 物理连接、SQLite 锁/事务/DDL、控制仓储与回执实现 | 自行决定业务授权、跨模块选择或插件 grant |
 | `sdk/go` | 经验证后发布的模块、命令、查询、资源作用域和调用类型 | 暴露原始控制表、运行协调器、数据库凭据 |
+| `sdk/host` | [预览装配接口](../go-preview.zh-CN.md)，每个 Host 使用独立的本地 SQLite 槽位。各实例独立持有模块图、准入、授权回调并校验版本。 | 在 Host 之间共享可变注册信息，或默认链接 Web 适配器 |
 | `examples/headless` | `example.transform` owner 的命令、处理器、业务表与迁移 | 被内核导入，成为所有应用的强制数据模型 |
 
 接口由使用者一侧定义，适配器实现接口；组合根注入实现。初期类型可留在 `core`/`control` 内部包，只有经过独立应用验证、列入兼容清单的类型才进入公开 SDK。示例目录是目标布局，不能以创建目录或导出符号作为功能完成。
@@ -311,7 +312,7 @@ CLI 默认输出人类可读文本；`--json` 输出一份响应 JSON，诊断�
 | `stop --timeout-ms N` | `host.stop` / `{timeout_ms}`，十进制正整数，服务端受部署最大值限制 |
 | `status [--module ID]` | `host.status` / `{module_id?}` |
 | `doctor` | `host.doctor` / `{}`；输出脱敏版本、时间与健康 |
-| `module set --module ID --desired enabled|disabled --expected-revision R --operation-id ID [--cascade-input PATH] [--wait-ms N]` | `module.set` / `{module_id,desired,expected_revision,operation_id,cascade?}`；cascade 只包含 preview 返回的影响集与版本；wait 仅控制 CLI 轮询 |
+| `module set --module ID --desired enabled\|disabled --expected-revision R --operation-id ID [--cascade-input PATH] [--wait-ms N]` | `module.set` / `{module_id,desired,expected_revision,operation_id,cascade?}`；cascade 只包含 preview 返回的影响集与版本；wait 仅控制 CLI 轮询 |
 | `module preview --module ID --desired disabled` | `module.preview` / `{module_id,desired}`；只读计算级联集合及版本，不修改选择 |
 | `operation get --operation-id ID` | `operation.get` / `{operation_id}` |
 | `command window --command ID --contract-version V --input PATH` | `command.window` / `{command_id,contract_version,input}`；验证目标 scope 后返回窗口元数据；不执行命令 |

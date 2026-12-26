@@ -9,7 +9,7 @@ import (
 )
 
 // SDK is the assembly protocol accepted by this preview.
-const SDK = "go/preview.1"
+const SDK = "go/preview.2"
 
 // Module owns its migrations, data, services and runtime resources. The Host
 // registers all modules before starting any. All dependencies are required.

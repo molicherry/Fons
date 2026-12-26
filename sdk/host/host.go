@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"os"
 	"sync"
@@ -57,6 +58,8 @@ type Host struct {
 	slots, management chan struct{}
 	done              chan struct{}
 	closeErr          error
+	committed         func(string, json.RawMessage)
+	reset, interrupt  func()
 }
 
 func id() string {
@@ -137,8 +140,22 @@ func open(ctx context.Context, c Config, i *inventory) (*Host, error) {
 	if err = i.prepare(ctx, db, c); err != nil {
 		return nil, err
 	}
+	if i.attach != nil {
+		if err = i.attach(ctx, h); err != nil {
+			return nil, err
+		}
+	}
 	for _, v := range i.commands {
-		e, err := core.NewEngine(h.store, h.repo, v, v.options(h.policy(v.ID)))
+		opts := v.options(h.policy(v.ID))
+		if h.committed != nil {
+			opts.Checkpoint = func(ctx context.Context, point string) error {
+				if point == "after-commit" {
+					h.committed(v.ID, ctx.Value(invocationKey{}).(*invocation).target)
+				}
+				return nil
+			}
+		}
+		e, err := core.NewEngine(h.store, h.repo, v, opts)
 		if err != nil {
 			return nil, err
 		}
@@ -197,6 +214,9 @@ func (h *Host) observe(ctx context.Context) error {
 
 func (h *Host) shutdown() {
 	defer close(h.done)
+	if h.interrupt != nil {
+		h.interrupt()
+	}
 	h.active.Wait()
 	for _, e := range h.commands {
 		e.SetReady(false)

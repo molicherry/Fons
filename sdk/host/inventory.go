@@ -67,10 +67,12 @@ func (m *module) Stop(ctx context.Context) error {
 
 type inventory struct {
 	control.Seed
-	migrations []storage.Migration
-	commands   []command
-	manager    *lifecycle.Manager
-	started    []*module
+	migrations    []storage.Migration
+	commands      []command
+	manager       *lifecycle.Manager
+	started       []*module
+	attach        func(context.Context, *Host) error
+	extraBindings func(context.Context, storage.Tx) (int, error)
 }
 
 type contract struct {
@@ -104,7 +106,7 @@ func artifact() (string, error) {
 func unsupported(reason string) error { return fault.New("UNSUPPORTED_VERSION", "assembly."+reason) }
 
 func register(c Config) (*inventory, error) {
-	if c.SDK != fons.SDK {
+	if c.SDK != fons.SDK && c.SDK != "go/preview.1" {
 		return nil, unsupported("sdk")
 	}
 	if !identifier.MatchString(c.AppID) || c.Database == "" || c.Revision == 0 || c.Authenticate == nil || c.Authorize == nil || len(c.Modules) == 0 || len(c.Modules) > 64 || c.UpgradeFrom != "" && (c.Create || !releasePin.MatchString(c.UpgradeFrom)) {
@@ -180,7 +182,15 @@ func (i *inventory) verify(ctx context.Context, db storage.Database, repo *sqlit
 		byID[m.ID] = m
 	}
 	return db.Read(ctx, func(ctx context.Context, tx storage.Tx) error {
-		for table, want := range map[string]int{"module_selections": len(rows), "module_configs": len(rows), "extension_bindings": len(i.Bindings), "fons_idempotency_windows": len(i.Windows)} {
+		extra := 0
+		if i.extraBindings != nil {
+			n, err := i.extraBindings(ctx, tx)
+			if err != nil {
+				return err
+			}
+			extra = n
+		}
+		for table, want := range map[string]int{"module_selections": len(rows), "module_configs": len(rows), "extension_bindings": len(i.Bindings) + extra, "fons_idempotency_windows": len(i.Windows)} {
 			var count int
 			if tx.QueryRow(ctx, "SELECT count(*) FROM "+table).Scan(&count) != nil || count != want {
 				return unsupported("counts")

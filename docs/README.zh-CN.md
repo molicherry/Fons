@@ -4,7 +4,7 @@
 
 Fons 是使用 Go 开发的应用与插件框架，数据库保存权威状态。应用可以无界面运行，也可以启用 React 前端。
 
-**默认使用 `go build ./cmd/fons` 构建本地 SQLite 与 CLI 程序。** 可选功能需要显式构建标签。[processor/v1](processor-v1.zh-CN.md) 与 [Web SDK v1](web-v1.zh-CN.md) 已在 Linux amd64 和 Windows Server 2022 amd64 上建立限定范围的兼容基线。通用 Go SDK 与 ARM64 资格验收仍待完成。
+**默认使用 `go build ./cmd/fons` 构建本地 SQLite 与 CLI 程序。** 可选功能需要显式构建标签。[processor/v1](processor-v1.zh-CN.md) 与 [Web SDK v1](web-v1.zh-CN.md) 已在 Linux amd64 和 Windows Server 2022 amd64 上建立限定范围的兼容基线。[Go 装配预览](go-preview.zh-CN.md)支持独立应用注册可信模块并按需启用 React。SDK 冻结与 ARM64 资格验收仍待完成。
 
 - `fons_wasm` 增加有序 Go/WASI 处理器、限定范围的授权和本地协同备份回退。
 - 独立的 `cmd/fons-workspace` 通过 `fons_web` 提供独立 React 插件，通过 `fons_data` 提供 PostgreSQL、命名数据源、事件、持久任务和可选 Redis。两个标签可单选或合用。

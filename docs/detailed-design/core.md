@@ -26,6 +26,7 @@ F1 runs one Application, one Host, one local SQLite primary database, one built-
 | `storage/contracts` | Transaction-domain identity, restricted transaction handles, epoch/migration/receipt capabilities | Require Redis to simulate SQL transactions |
 | `storage/sqlite` | Physical connections, SQLite locks/transactions/DDL, control repository and receipt implementations | Decide business authorization, cross-module selections, or plugin grants |
 | `sdk/go` | Module, command, query, resource-scope, and invocation types published after validation | Expose raw control tables, runtime coordinators, or database credentials |
+| `sdk/host` | [Preview assembly](../go-preview.md) for one local SQLite slot per Host. Each instance owns its graph, admission, authorization callbacks and release checks. | Share mutable registration across Hosts or link the Web bridge by default |
 | `examples/headless` | Commands, processor, business tables, and migrations owned by `example.transform` | Be imported by the kernel or become a mandatory data model for every application |
 
 Interfaces are defined on the consumer side, adapters implement them, and the composition root injects implementations. Early types may stay in internal `core`/`control` packages. Only types validated by independent applications and listed in the compatibility inventory enter the public SDK. Example directories describe the target layout; creating a directory or exporting a symbol does not complete a feature.
@@ -311,7 +312,7 @@ The CLI defaults to human-readable output. `--json` emits one response JSON docu
 | `stop --timeout-ms N` | `host.stop` / `{timeout_ms}`, a positive decimal integer bounded by deployment maximums |
 | `status [--module ID]` | `host.status` / `{module_id?}` |
 | `doctor` | `host.doctor` / `{}`; sanitized versions, time, and health |
-| `module set --module ID --desired enabled|disabled --expected-revision R --operation-id ID [--cascade-input PATH] [--wait-ms N]` | `module.set` / `{module_id,desired,expected_revision,operation_id,cascade?}`; cascade contains only preview's impact set and versions; wait controls CLI polling only |
+| `module set --module ID --desired enabled\|disabled --expected-revision R --operation-id ID [--cascade-input PATH] [--wait-ms N]` | `module.set` / `{module_id,desired,expected_revision,operation_id,cascade?}`; cascade contains only preview's impact set and versions; wait controls CLI polling only |
 | `module preview --module ID --desired disabled` | `module.preview` / `{module_id,desired}`; read-only cascade set/version calculation without selection changes |
 | `operation get --operation-id ID` | `operation.get` / `{operation_id}` |
 | `command window --command ID --contract-version V --input PATH` | `command.window` / `{command_id,contract_version,input}`; validate target scope and return window metadata without executing the command |

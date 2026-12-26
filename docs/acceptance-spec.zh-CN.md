@@ -94,9 +94,9 @@ A10 在两种数据库上均提交字段恰好达到字节上限的事件、任�
 F3 重跑所有承诺组合，不以早期单库原型替代。四个客户端目标为 linux/amd64、linux/arm64、windows/amd64、windows/arm64；PG/Redis 服务可以部署于外部受控主机，这不意味着在 Windows 原生发行这些服务。
 
 <a id="external"></a>
-### 2.1 F3 独立应用验收建议
+### 2.1 F3 独立应用验收
 
-[本建议](notes/proposed/testing/2026-12-26-external-application.zh-CN.md)用于核对独立应用能证明的能力。沿用 A01～A12 的可执行用例。对匹配的结果只引用一次，关联应用版本、依赖锁、能力声明、平台、负载、用例编号和报告位置。缺少观测时才扩展夹具或补断言。建议必测 E01、E02、E03、E05、E07、E08。E04、E06 按声明的能力逐项必测。执行前列明排除的变体和依据。
+[独立应用验收](notes/proposed/testing/2026-12-26-external-application.zh-CN.md)复用 A01～A12 的可执行用例。对匹配的结果只引用一次，关联应用版本、依赖锁、能力声明、平台、负载、用例编号和报告位置。只补缺失的断言。必测 E01、E02、E03、E05、E07、E08。E04、E06 按声明的能力逐项必测。执行前列明排除的变体和依据。
 
 | 编号与能力 | 优先复用的用例 | 独立应用需要提供的证据 |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ F3 重跑所有承诺组合，不以早期单库原型替代。四个客户端�
 
 一条观测可通过同一报告字段供多个 E 项引用。例如，[双 Host 试验](f3-stability.zh-CN.md#new-storage)能核对默认程序的隔离性，无法证明独立应用自行注册模块。E02 或 E03 涉及异步效果时，另引用适用的 A10 用例，如 A10-01 的消费原子性或 A10-05 的保留窗口。保留 A 用例原判定，缺少前提记为 `blocked`，具备前提但尚未执行记为 `not-run`。
 
-E01 因缺少可用的公开 Go 装配 API 暂记 `blocked`。[无界面模块](../examples/headless/module.go)直接导入私有包。[WASI 示例](../examples/processors/go.mod)、[Web SDK](web-v1.zh-CN.md)及外部客户端可以支撑部分断言。独立应用整体验收仍待执行。参见[可复用的观测与缺口](f3-stability.zh-CN.md#external-evidence)及[构建和空闲开销对照](f3-stability.zh-CN.md#idle-features)。SDK 分发仍属于 F4。
+本组合采用 [Go 装配预览](go-preview.zh-CN.md)及独立的[笔记应用模块](../examples/notebook/go.mod)。E04（逐行 JSON 独立认证）和 E06（无界面、CLI、可选 React）均适用。[早期导入核验](f3-stability.zh-CN.md#external-evidence)保留此前受阻的证据。SDK 分发和稳定性承诺仍属于 F4。
 
 ## 3. A01：启动与所有权
 

@@ -39,6 +39,7 @@ These constraints describe the target source layout; they do not require creatin
 | --- | --- | --- | --- |
 | `cmd/fons` / Application composition layer | Startup parameters, module selection, adapter injection, CLI | Public composition entry points below | Implementing business rules or bypassing the management coordinator |
 | `sdk/go` | Stable types and service contracts for applications and trusted modules | Go standard library and explicitly defined lightweight shared types | Importing Host implementations, drivers, or private application models |
+| `sdk/host` (composition) | [Local Go preview](go-preview.md), required module graph and explicit presentation | `sdk/go`, core, control, local lock and SQLite adapter, Web only under its build tag | Adding concrete drivers to `sdk/go`, process-wide registration, returning transactions or credentials |
 | `storage/contracts` | Source capabilities, transaction and migration interfaces | Public identity/error types in `sdk/go` | Providing a default global SQL executor or simulated cross-database transaction |
 | `control` | Control-record model, CAS, and operation-recovery contracts | `sdk/go`, `storage/contracts` | Depending directly on a concrete SQL driver or business table |
 | `core` | Dependency graph, lifecycle, gate, call admission, recovery coordination | `sdk/go`, `control`, `storage/contracts` | Importing Wasm, Web, or business-module implementations |

@@ -199,7 +199,7 @@ Both [`A12 stall` checks](../internal/workspace/stalled_publisher_linux_test.go)
 
 ### Which results can an external application reuse?
 
-The [E01–E08 proposal](acceptance-spec.md#external) adds a question to each applicable A test. Which observations came from the independently built application? These Linux reports identify a client, a plugin or a Host. The [example module](../examples/headless/module.go) still imports private implementation packages. Until there is a public Go assembly API, E01 is `blocked` and there is no full application verdict. SDK distribution remains in F4.
+At `6d5ddb2` the [E01–E08 mapping](acceptance-spec.md#external) identified the following gaps. The [built-in example](../examples/headless/module.go) imported private packages and E01 was `blocked` on that revision. The [Go preview](go-preview.md) now supplies a public assembly path and an independent module. SDK distribution remains in F4.
 
 Use the fields below in the same [F2a](evidence/f3/amd64-recovery-20261226/linux/f2a.json), [F2](evidence/f3/amd64-recovery-20261226/linux/f2.json) and [F3](evidence/f3/amd64-recovery-20261226/linux/f3.json) reports. Link the original observation whenever the tested application, versions, workload and assertion match. Otherwise reuse the driver and add only the missing checks. Declare E04 and E06 support before running them.
 

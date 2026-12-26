@@ -51,6 +51,9 @@ func (p *policy) authenticate(ctx context.Context) (fons.Principal, error) {
 }
 
 func (p *policy) authorize(_ context.Context, user fons.Principal, a fons.Action) error {
+	if !time.Now().Before(p.expires) {
+		return denied
+	}
 	if user.Role == "editor" && !p.revoked.Load() {
 		return nil
 	}
@@ -105,10 +108,22 @@ func failure(err error) response {
 	}
 	var b [16]byte
 	rand.Read(b[:])
-	return response{Error: &fons.Error{Code: "INVALID_ARGUMENT", Message: "Invalid request", RequestID: hex.EncodeToString(b[:]), Retry: "never"}}
+	code, msg := "INVALID_ARGUMENT", "Invalid request"
+	if errors.Is(err, denied) {
+		code, msg = "UNAUTHENTICATED", "Identity required"
+	}
+	return response{Error: &fons.Error{Code: code, Message: msg, RequestID: hex.EncodeToString(b[:]), Retry: "never"}}
+}
+
+type presentation struct {
+	url     string
+	session func(context.Context, request) (any, error)
 }
 
 func handle(ctx context.Context, h *host.Host, line []byte) response {
+	return dispatch(ctx, h, line, presentation{})
+}
+func dispatch(ctx context.Context, h *host.Host, line []byte, web presentation) response {
 	var r request
 	if err := host.Decode(line, &r); err != nil || r.Timeout < 0 || r.Timeout > 3000 {
 		return failure(invalid())
@@ -122,6 +137,11 @@ func handle(ctx context.Context, h *host.Host, line []byte) response {
 	var value any
 	var err error
 	switch r.Action {
+	case "session", "revoke":
+		if web.session == nil {
+			return failure(invalid())
+		}
+		value, err = web.session(ctx, r)
 	case "new":
 		value, err = h.NewOperation(ctx, r.Name, r.Data)
 	case "invoke":
@@ -139,15 +159,15 @@ func handle(ctx context.Context, h *host.Host, line []byte) response {
 	return response{Value: value}
 }
 
-func serve(ctx context.Context, h *host.Host, in io.Reader, out io.Writer) error {
+func serve(ctx context.Context, h *host.Host, in io.Reader, out io.Writer, web presentation) error {
 	enc := json.NewEncoder(out)
-	if err := enc.Encode(map[string]any{"ready": true, "revision": appRevision, "sdk": fons.SDK, "goroutines": runtime.NumGoroutine()}); err != nil {
+	if err := enc.Encode(map[string]any{"ready": true, "url": web.url, "revision": appRevision, "sdk": fons.SDK, "goroutines": runtime.NumGoroutine()}); err != nil {
 		return err
 	}
 	scan := bufio.NewScanner(in)
 	scan.Buffer(make([]byte, 4096), 64<<10)
 	for scan.Scan() {
-		if err := enc.Encode(handle(ctx, h, scan.Bytes())); err != nil {
+		if err := enc.Encode(dispatch(ctx, h, scan.Bytes(), web)); err != nil {
 			return err
 		}
 	}
@@ -165,11 +185,15 @@ func run(ctx context.Context) error {
 	}
 	c := config(*db, p)
 	c.Create, c.UpgradeFrom = *create, *upgrade
+	return start(ctx, c, p)
+}
+
+func headless(ctx context.Context, c host.Config) error {
 	h, err := host.Open(ctx, c)
 	if err != nil {
 		return err
 	}
-	err = serve(ctx, h, os.Stdin, os.Stdout)
+	err = serve(ctx, h, os.Stdin, os.Stdout, presentation{})
 	return errors.Join(err, h.Close(context.Background()))
 }
 

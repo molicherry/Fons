@@ -199,7 +199,7 @@ python3 -B scripts/review-f3.py --test-rejections --linux-diagnostics docs/evide
 
 ### 独立应用可以复用哪些结果
 
-[E01～E08 建议](acceptance-spec.zh-CN.md#external)给适用的 A 用例补充一个问题。哪些观测来自独立构建的应用？本次 Linux 报告能标明客户端、插件或 Host 的身份。[示例模块](../examples/headless/module.go)仍直接导入私有实现包。可用的公开 Go 装配接口缺失，E01 为 `blocked`，独立应用尚无整体结论。SDK 分发仍在 F4。
+在 `6d5ddb2` 上，[E01～E08 映射](acceptance-spec.zh-CN.md#external)指出以下证据缺口。当时[内置示例](../examples/headless/module.go)直接导入私有包，E01 记为 `blocked`。[Go 预览](go-preview.zh-CN.md)现已提供公开装配入口和独立模块。SDK 分发仍在 F4。
 
 下表引用同一组 [F2a](evidence/f3/amd64-recovery-20261226/linux/f2a.json)、[F2](evidence/f3/amd64-recovery-20261226/linux/f2.json) 和 [F3](evidence/f3/amd64-recovery-20261226/linux/f3.json) 报告。被测应用、版本、负载和断言一致时直接引用原观测。其他情况复用驱动，只补缺失的核验。E04 和 E06 在执行前声明支持范围。
 

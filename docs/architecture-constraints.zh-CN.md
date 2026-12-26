@@ -39,6 +39,7 @@
 | --- | --- | --- | --- |
 | `cmd/fons` / Application 装配层 | 启动参数、选模块、注入适配器、CLI | 下述公开装配入口 | 写入业务规则或绕过管理协调器 |
 | `sdk/go` | 应用/可信模块使用的稳定类型与服务契约 | Go 标准库及明确的轻量公共类型 | 导入 Host 实现、驱动、应用私有模型 |
+| `sdk/host`（装配） | [本地 Go 预览](go-preview.zh-CN.md)、必需模块图、显式选择展示层 | `sdk/go`、内核、控制、本机锁和 SQLite 适配器，Web 需单独构建标签 | 让 `sdk/go` 引入具体驱动、进程级注册、返回事务或凭据 |
 | `storage/contracts` | 数据源能力、事务、迁移接口 | `sdk/go` 中的公共身份/错误类型 | 提供默认全局 SQL 执行器或伪跨库事务 |
 | `control` | 控制记录模型、CAS 与操作恢复契约 | `sdk/go`、`storage/contracts` | 直接依赖具体 SQL 驱动或业务表 |
 | `core` | 依赖图、生命周期、gate、调用准入、恢复协调 | `sdk/go`、`control`、`storage/contracts` | 导入 Wasm/Web/业务模块的实现 |

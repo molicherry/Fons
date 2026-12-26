@@ -74,7 +74,7 @@ Keep [the latency and recovery comparisons](f3-stability.md) separate from the n
 
 The [`6d5ddb2` Linux amd64 results](f3-stability.md#integrated) include interrupted HTTP writes, separate Host instances, delayed commits, joint PostgreSQL and Redis recovery and [sustained Web writes](f3-web-writes.md). The [`86c8014` run](f3-stability.md#results) remains available for comparison. Windows Server 2022 did not start for either revision. Run the two Windows jobs on `6d5ddb2` when the account restriction is lifted. ARM64 remains deferred. Physical power loss and device behavior remain outside the virtual disk results.
 
-The [E01–E08 proposal](acceptance-spec.md#external) maps external application evidence to A01–A12. [Partial checks](f3-stability.md#external-evidence) distinguish an independently built application from clients and plugins. The public Go assembly API needed for E01 is still missing.
+The [E01–E08 checks](acceptance-spec.md#external) extend A01–A12 with evidence from a separate application. Use the [Go assembly preview](go-preview.md) and [the independent consumer](../examples/notebook/go.mod). Reuse native A reports for matching cases and keep the [earlier import findings](f3-stability.md#external-evidence) tied to their original revisions.
 
 F4 delivers SDKs, templates, binaries, optional images, upgrade tools, dependency locks, license information, and support matrices. Completion of first-release support may be claimed only after every gate for all four targets passes. Capabilities without evidence remain unverified. Formal Talus migration follows F4 and separately completes data, authorization, key, Agent/terminal-protocol, and cutover drills.
 

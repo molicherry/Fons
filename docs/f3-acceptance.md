@@ -252,3 +252,26 @@ On Linux, [the ordered delivery benchmark](evidence/f3/amd64-20261224/diagnostic
 The supported evidence is limited to the measured amd64 OS, binaries, service versions, input sizes and time windows. Windows used a private PostgreSQL instance. Redis process checks and extended phases ran on Linux only. Queue saturation and explicit denial remain possible under load. Earlier latency failures remain relevant for sizing and deployment tests.
 
 Process interruption and file limits leave the physical failure matrix open. External writers must remain fenced and unresolved effects require independent reconciliation. Native ARM64 remains [deferred](implementation-plan.md) and the four-target release gate remains open. The [release plan](design.md) also requires separate licensing and distribution decisions.
+
+## Independent application and contended writes
+
+Use the same clean Linux amd64 checkout, a local Chromium executable in `FONS_F2_BROWSER`, the F2 artifacts and the output directory from the standard commands. The application also needs the two Go module histories at `4eb3179` and the measured revision and the locked third-party modules in the Go cache. Run the commands serially. Use the name of the whole Linux block device backing the disposable databases in place of `vda`. The observer reads counters only. No data is sent to the device by the observer.
+
+```bash
+npm run verify:f3:application -- --out "$out/application.json"
+python3 -B tests/f3/review_notebook.py --report "$out/application.json" --native "$out"
+python3 -B tests/f3/compare_web.py --f2 "$out/f2" --recovery-baseline --calibration --out "$out/web-calibration.json"
+for i in 1 2
+do
+  python3 -B tests/f3/compare_web.py --f2 "$out/f2" --recovery-baseline --out "$out/web-series-$i.json"
+done
+python3 -B tests/f3/compare_workspace.py --recovery vda --out "$out/http.json"
+python3 -B tests/f3/compare_workspace.py --recovery vda --invert --out "$out/http-inverted.json"
+python3 -B tests/f3/summarize_writes.py --native "$out" \
+  --web "$out/web-calibration.json" "$out"/web-series-*.json \
+  --http "$out/http.json" "$out/http-inverted.json" > "$out/writes.json"
+```
+
+[E01–E08](acceptance-spec.md#external) exercise the [notebook](go-preview.md) in temporary directories outside the repository. The driver exports a local Go module proxy, checks its archive and sums, removes the developer replacement and disables dependency resolution for the consumer build. Only aggregate observations, public identifiers, digests and timings are needed for review. The runner does not export the temporary credentials. Linux process counters are specific to this diagnostic. Windows adds an embedded application smoke test to the standard native run.
+
+Both paired measurements compare against `a828c09`. The Web-only series excludes its calibration from the estimates. It records every measured latency and the number of completed responses per 100 ms. Combine complete intervals separately within each process before calculating rate variation. The HTTP diagnostic uses the A12 load with temporary probes on both builds and drains the original events. Keep the results separate from uninstrumented lifecycle measurements.

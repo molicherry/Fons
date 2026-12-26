@@ -94,9 +94,9 @@ For A10 in both databases, submit an event, a task and a schedule with fields ex
 F3 reruns every promised combination; early single-database prototypes do not replace this work. The four client targets are linux/amd64, linux/arm64, windows/amd64, and windows/arm64. PG/Redis services may run on external controlled hosts; this does not imply that those services are distributed natively for Windows.
 
 <a id="external"></a>
-### 2.1 Proposed F3 evidence from an independent application
+### 2.1 F3 evidence from an independent application
 
-The [proposal](notes/proposed/testing/2026-12-26-external-application.md) tracks what a separate application can demonstrate. Keep A01–A12 as the executable cases. Cite a matching result once with the application revision, dependency lock, capabilities, platform, workload, case ID and report location. Extend the fixture or add an assertion for an uncovered observation. Require E01, E02, E03, E05, E07 and E08 in this proposal. Apply E04 and E06 to each declared capability. Document excluded variants and the reason before testing.
+The [application checks](notes/proposed/testing/2026-12-26-external-application.md) reuse the executable A01–A12 cases. Cite a matching observation once with the application revision, dependency lock, capabilities, platform, workload, case ID and report location. Add only the missing assertions. Require E01, E02, E03, E05, E07 and E08. Apply E04 and E06 to each declared capability. Document excluded variants and the reason before testing.
 
 | ID and capability | Starting cases | Evidence specific to the independent application |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ The [proposal](notes/proposed/testing/2026-12-26-external-application.md) tracks
 
 Reuse one observation for multiple E items by pointing to the same report field. For example, the [two-Host trial](f3-stability.md#new-storage) checks isolation of the default program. It cannot prove registration by an external application. For E02 or E03 with asynchronous effects, also cite the applicable A10 cases, including A10-01 for atomic consumption or A10-05 for retention. Preserve the original A verdict. Mark a missing prerequisite `blocked` and an applicable check still awaiting execution `not-run`.
 
-E01 is `blocked` pending a usable public Go assembly API. The [headless module](../examples/headless/module.go) imports private packages. The [WASI example](../examples/processors/go.mod), [Web SDK](web-v1.md) and external clients can support individual assertions. Their results leave the independent application verdict open. See the [observations and open checks](f3-stability.md#external-evidence) and [build and idle comparison](f3-stability.md#idle-features). SDK distribution remains in F4.
+Use the [Go assembly preview](go-preview.md) and the separate [notebook module](../examples/notebook/go.mod) for this profile. Both E04 (authenticated JSON lines) and E06 (headless, CLI and opt-in React) apply. The [earlier import probe](f3-stability.md#external-evidence) records the previous blocker. Keep SDK distribution and stability guarantees in F4.
 
 ## 3. A01: Startup and Ownership
 

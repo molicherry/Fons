@@ -2,14 +2,15 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as wait } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
-import { buildPlugin, shared } from '@fons/web/build'
+import { buildNext, incompatible } from './editor-fixtures.mjs'
+import { shared } from '@fons/web/build'
 
 const { values } = parseArgs({ options: {
   binary: { type:'string' }, browser: { type:'string' }, out: { type:'string' },
@@ -96,33 +97,6 @@ async function stop(){
     if(child.exitCode===null){child.kill('SIGKILL');await exit}
     throw e
   }finally{ clearTimeout(timer);child=null }
-}
-
-async function buildNext(){
-  const from=new URL('../examples/web/editor/',import.meta.url)
-  const manifest=await read(new URL('plugin.json',from))
-  const project=join(root,'editor2')
-  await mkdir(project)
-  manifest.version='1.1.0'
-  await write(join(project,'plugin.json'),manifest)
-  const code=await readFile(new URL('index.tsx',from),'utf8')
-  await writeFile(join(project,'index.tsx'),code.replace('填入示例','载入示例'))
-  await cp(new URL('editor.css',from),join(project,'editor.css'))
-  const cwd=process.cwd()
-  try{ process.chdir(project); return await buildPlugin('dist') }
-  finally{ process.chdir(cwd) }
-}
-async function incompatible(){
-  const candidate=join(root,'incompatible')
-  await cp(editor.path,candidate,{recursive:true})
-  const file=join(candidate,'plugin.json')
-  const m=await read(file)
-  m.contributions[0].ui.shared_runtime.react='18.3.1'
-  await write(file,m)
-  const index=join(candidate,'integrity.json'), inventory=await read(index), bytes=await readFile(file)
-  inventory.files['plugin.json']={sha256:sha(bytes),size:String(bytes.byteLength)}
-  await write(index,inventory)
-  return {path:candidate,release:'sha256:'+sha(await readFile(index))}
 }
 
 function issue(role='editor',subject='alice'){
@@ -507,7 +481,7 @@ async function damage(grant,next){
 }
 
 async function main(){
-  const next=await buildNext()
+  const next=await buildNext(root)
   assert.notEqual(next.release,editor.release)
   report.upgrade=next.release
   run(['init','-root',site],{
@@ -519,7 +493,7 @@ async function main(){
     call('source.register',{operation_id:'register.records',source_id:'store',connection_ref:'FONS_SOURCE_RECORDS'})
     call('source.rebind',{operation_id:'bind.records',owner_id:'example.transform',binding_id:'records',source_id:'store',expected_revision:'1'})
   }
-  change('install','editor',await incompatible(),0,'UNSUPPORTED_VERSION')
+  change('install','editor',await incompatible(root,editor),0,'UNSUPPORTED_VERSION')
   assert.equal(pluginStatus().plugins.length,0)
   for(const [name,pin] of [['editor',editor],['inspector',inspector]]){
     change('install',name,pin)

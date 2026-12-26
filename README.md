@@ -4,7 +4,7 @@ English | [简体中文](docs/README.zh-CN.md)
 
 Fons is a Go application and plugin framework. A database holds authoritative state. Applications can run headless or enable a React frontend.
 
-**The default `go build ./cmd/fons` runs locally with SQLite and a CLI.** Optional features require explicit build tags. [Processor/v1](docs/processor-v1.md) and [Web SDK v1](docs/web-v1.md) have scoped compatibility baselines on Linux amd64 and Windows Server 2022 amd64. The public Go SDK and ARM64 qualification remain open.
+**The default `go build ./cmd/fons` runs locally with SQLite and a CLI.** Optional features require explicit build tags. [Processor/v1](docs/processor-v1.md) and [Web SDK v1](docs/web-v1.md) have scoped compatibility baselines on Linux amd64 and Windows Server 2022 amd64. The [Go assembly preview](docs/go-preview.md) lets a separate application register trusted modules and opt into React. SDK freeze and ARM64 qualification remain open.
 
 - The `fons_wasm` tag adds ordered Go/WASI processors, scoped grants and coordinated local backup and rollback.
 - The separate `cmd/fons-workspace` accepts `fons_web` for independent React plugins and `fons_data` for PostgreSQL, named sources, events, durable tasks and optional Redis. Choose either tag or both.

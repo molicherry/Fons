@@ -252,3 +252,26 @@ Linux [有序投递基准](evidence/f3/amd64-20261224/diagnostics/event-drain.js
 证据只覆盖实测的 amd64 系统、程序、服务版本、输入规模和时段。Windows 使用私有 PostgreSQL 实例。Redis 进程和加长负载仅在 Linux 执行。高负载下队列可能满载，请求仍可能被明确拒绝。评估容量和部署时需要考虑已记录的尾延迟超标。
 
 进程中断及文件大小限制测试无法覆盖全部物理故障。外部写入者须持续隔离，未决效果须独立核对。ARM64 原生验收仍按[实施计划](implementation-plan.zh-CN.md)暂缓，四平台发行门槛尚未满足。[发布计划](design.zh-CN.md)还要求单独决定许可和分发方式。
+
+## 独立应用和并发写入
+
+沿用运行标准命令的干净 Linux amd64 检出、`FONS_F2_BROWSER` 指定的本机 Chromium、F2 制品和输出目录。需要能从 Git 读取 `4eb3179` 和实测版本上的两个 Go 模块，并在 Go 缓存中备好锁定的第三方依赖。依次执行以下命令。将 `vda` 换成临时数据库所在 Linux 整块设备名。观察器只读取计数，不写设备。
+
+```bash
+npm run verify:f3:application -- --out "$out/application.json"
+python3 -B tests/f3/review_notebook.py --report "$out/application.json" --native "$out"
+python3 -B tests/f3/compare_web.py --f2 "$out/f2" --recovery-baseline --calibration --out "$out/web-calibration.json"
+for i in 1 2
+do
+  python3 -B tests/f3/compare_web.py --f2 "$out/f2" --recovery-baseline --out "$out/web-series-$i.json"
+done
+python3 -B tests/f3/compare_workspace.py --recovery vda --out "$out/http.json"
+python3 -B tests/f3/compare_workspace.py --recovery vda --invert --out "$out/http-inverted.json"
+python3 -B tests/f3/summarize_writes.py --native "$out" \
+  --web "$out/web-calibration.json" "$out"/web-series-*.json \
+  --http "$out/http.json" "$out/http-inverted.json" > "$out/writes.json"
+```
+
+[E01～E08](acceptance-spec.zh-CN.md#external)在仓库外的临时目录运行[笔记应用](go-preview.zh-CN.md)。驱动导出本地 Go 模块代理，核对归档和校验值，移除开发用依赖替换，构建调用方时禁用联网解析。复核只需要汇总观测、公开标识、摘要与计时。驱动不导出临时凭据。Linux 进程计数仅用于本项诊断。Windows 在标准原生验收中另运行嵌入式应用冒烟测试。
+
+两项配对测量都以 `a828c09` 为基线。纯 Web 序列的估计不计入校准轮，记录每次实测延迟和每 100 毫秒的响应完成量。在各进程内分别合并完整区间后计算吞吐波动。HTTP 诊断在两版程序上用临时探针观测 A12 负载，排空原有事件。结果与未插桩的生命周期测量分别记录。

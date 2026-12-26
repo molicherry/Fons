@@ -29,3 +29,9 @@ Four Linux amd64 race passes of [the Host tests](../../../../sdk/host/host_test.
 ## Consequences
 
 A scoped SQL adapter for trusted owner code cannot isolate malicious native Go code. Callback lifetimes, ambiguous commits and release transitions need explicit tests. A UI plugin or client alone cannot establish application composition. A finite load or a locally pinned SDK does not establish a general performance guarantee or a published release.
+
+## Second preview and one Web slot
+
+The [assembly layer](../../../../sdk/host/web.go) supplies an optional loopback handler under `fons_web`. It reuses the existing React manager and request server and checks the slot assignment and selection before a replacement. The application owns listener setup, identity and shutdown. It supplies the exact expected revision on every Web startup and keeps the corresponding artifact directory with the slot. `Open` continues accepting `go/preview.1` applications. The [public types](../../../../sdk/go/module.go) depend only on the standard library. No UI or database driver is added to that package.
+
+Linux amd64 development checks ran the assembly and consumer under the race detector, including the Web-tagged consumer. On an offline copy, a forced second-selection failure committed the new schema while preserving both old selections. The same upgrade resumed. A separate copy reopened with the first binary. Two browser releases shared four revisions with the CLI. Cross-process sessions, stale revisions, a damaged slot and an incompatible editor failed closed. The [independent application checks](../../proposed/testing/2026-12-26-external-application.md) pin the actual releases separately.
