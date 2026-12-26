@@ -1,5 +1,6 @@
 """Native F3 workspace exercises. Requires the matching successful F2 run."""
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -91,6 +92,70 @@ def cases(windows):
     for layer in ('host','source'):
         required.update(f'TestNativeAdmissionRecovery/{layer}-{i}' for i in range(1,4))
     return '^('+'|'.join(sorted(tests))+')$', required
+
+
+HTTP_RESTART_PROFILES = ('web', 'sqlite', 'postgres')
+HTTP_RESTART_TESTS = {'TestNativeHTTPRestart/' + name for name in HTTP_RESTART_PROFILES}
+HTTP_RESTART_ARGS = ['test', '-p', '1', '-json', '-count=1', '-tags', TAGS, '-race',
+                     '-run', '^TestNativeHTTPRestart$', '-timeout=5m', './tests/f2']
+
+
+def check_peer(report, parent, inputs):
+    runs = [c for c in report['commands'] if c['name'] == 'peer']
+    if report['system'] != 'linux' or report['mode'] != 'standard':
+        check('peer' not in report and not runs, 'unexpected peer scope')
+        return
+    phases = ['both', 'disabled', 'killed', 'recovery', 'resumed', 'stopped']
+    hashes = {'fons': parent['binaries']['default']['sha256'],
+              'native.py': inputs['tests/f2a/native.py'], 'peer.py': inputs['tests/f3/peer.py']}
+    trials = [dict(interrupted=side, peer_phases=phases, peer_receipts=live, recovered_receipts=other,
+                   foreign_rejections=2, peer_restarted=True)
+              for side, live, other in [('left', 6, 2), ('right', 8, 8)]]
+    expected = dict(schema='fons.peer-client/v1', sha256=hashes, trials=trials)
+    raw = json.dumps(expected, sort_keys=True) + '\n'
+    check(json.dumps(report.get('peer'), sort_keys=True) + '\n' == raw
+          and len(runs) == 1 and runs[0]['cwd'] == 'client' and runs[0]['exit_code'] == 0
+          and runs[0]['argv'][1:] == ['-I', '-B', 'peer.py']
+          and runs[0]['sha256'] == hashlib.sha256(raw.encode()).hexdigest(), 'independent peer')
+
+
+def check_http_restart(report, parent):
+    """Review the Linux interruption run separately from graceful stop and timing."""
+    commands = [c for c in report['commands'] if c['name'] == 'http-restart']
+    if report['system'] != 'linux' or report['mode'] != 'standard':
+        check('http_restart' not in report and not commands, 'unexpected interruption scope')
+        return
+    result = report.get('http_restart', {})
+    programs = {k: parent['binaries'][k]['sha256'] for k in ('web', 'full')}
+    check(result.get('programs') == programs, 'interruption executables')
+    tests = result['tests']
+    expected = sorted(HTTP_RESTART_TESTS | {'TestNativeHTTPRestart'})
+    check(tests['required'] == sorted(HTTP_RESTART_TESTS) and tests['skipped'] == []
+          and tests['passed'] == expected and tests['passed_including_subtests'] == len(expected),
+          'HTTP restart cases')
+    check(len(commands) == 1 and commands[0]['argv'] == ['go', *HTTP_RESTART_ARGS]
+          and re.fullmatch('[a-f0-9]{64}', commands[0]['sha256'])
+          and commands[0]['exit_code'] == 0 and commands[0]['cwd'] == 'candidate',
+          'HTTP restart command')
+    check(set(result['profiles']) == set(HTTP_RESTART_PROFILES), 'HTTP restart profiles')
+    limits = read(ROOT / 'tests/f2/budget.json')['smoke']
+    for profile, row in result['profiles'].items():
+        check(row['profile'] == profile and row['data'] is (profile != 'web')
+              and len(row['rounds']) == 3 and type(row['shutdown_ms']) is int
+              and 0 <= row['shutdown_ms'] <= limits['shutdown_ms'],
+              'HTTP restart configuration')
+        total = 1
+        for r, cut in zip(row['rounds'], (1, 8, 16), strict=True):
+            check(all(type(r[k]) is int for k in ('cut','success_headers','prior','committed','retried','final'))
+                  and r['cut'] == cut and cut <= r['success_headers'] <= r['committed'] <= 31
+                  and r['prior'] == total and r['retried'] == 32 - r['committed']
+                  and r['final'] == total + 32, 'HTTP reconciliation counts')
+            total += 32
+            effects = None if profile == 'web' else dict(
+                acknowledged=str(total), events=str(total), tasks='1', fact_revision='1')
+            check(r.get('effects') == effects, 'effects after HTTP restart')
+        check(type(row['records']) is int and row['records'] == limits['initial_records'] + total,
+              'HTTP restart record count')
 
 
 def check_stalled_publication(observations, windows):
@@ -329,7 +394,8 @@ def main():
         if '-o' in args:
             pos=args.index('-o')+1
             args[pos]='<temporary>/'+Path(args[pos]).name
-        report['commands'].append(dict(name=name,argv=args,cwd='candidate' if cwd==ROOT else 'previous',
+        location = 'candidate' if cwd==ROOT else ('client' if name=='peer' else 'previous')
+        report['commands'].append(dict(name=name,argv=args,cwd=location,
             exit_code=result.returncode,seconds=round(time.monotonic()-began,3),
             sha256=sha(log),stderr_sha256=sha(errors)))
         if result.returncode:
@@ -416,6 +482,28 @@ def main():
                 required={'TestNativeUpgrade/sqlite','TestNativeUpgrade/postgres'}
                 if not windows:
                     required.add('TestNativeSignal')
+                    client = temp/'client'
+                    client.mkdir()
+                    default = client/'fons'
+                    run('build-default',go,'build','-trimpath','-buildvcs=false','-ldflags=-s -w',
+                        '-o',default,'./cmd/fons')
+                    check(sha(default)==parent['binaries']['default']['sha256'],'peer binary mismatch')
+                    for file in ('tests/f2a/native.py','tests/f3/peer.py'):
+                        shutil.copyfile(ROOT/file,client/Path(file).name)
+                    report['peer'] = read(run('peer',sys.executable,'-I','-B','peer.py',cwd=client))
+                    check_peer(report,parent,sources)
+                    web = temp/'web'
+                    run('build-web',go,'build','-trimpath','-buildvcs=false','-ldflags=-s -w',
+                        '-tags',f2['PROFILES']['web'],'-o',web,'./cmd/fons-workspace')
+                    programs = {'web':sha(web), 'full':report['binaries']['full']['sha256']}
+                    check(programs['web']==parent['binaries']['web']['sha256'],'Web binary mismatch')
+                    env.update(FONS_F2_REPORT=str(out),FONS_F2_WEB_BIN=str(web),FONS_F2_FULL_BIN=str(temp/'full'))
+                    result = run('http-restart',go,*HTTP_RESTART_ARGS)
+                    report['http_restart'] = {
+                        'programs':programs,
+                        'tests':f2['require_tests'](result,HTTP_RESTART_TESTS),
+                        'profiles':{k:read(out/f'interrupted-{k}.json') for k in HTTP_RESTART_PROFILES}}
+                    check_http_restart(report,parent)
                 report['cli']=f2['require_tests'](run('upgrade',go,*flags,'-timeout=8m','./tests/f3'),required)
                 stop=read(out/('scm.json' if windows else 'signal.json'))
                 check_stop(stop,windows)

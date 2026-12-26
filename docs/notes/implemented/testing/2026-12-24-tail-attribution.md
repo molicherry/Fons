@@ -240,3 +240,9 @@ The diagnostic client retained 416 request intervals and the corresponding Host 
 ### Do not add a planning queue
 
 The 32 processes in each experiment ran eight balanced blocks. For the short mixed traffic at 32 clients, pooled p99 rose from 38.37 ms without an extra limit to 50.63, 52.14 and 45.96 ms with 2, 4 and 8 slots. In the separate continuous write trial, eight slots lowered p99 from 63.74 to 59.13 ms and rate CV from 14.45% to 12.23%. Yet p99.9 rose from 111.98 to 115.76 ms and the count of requests taking at least 100 ms rose from 206 to 245 in 147,456 measured writes per build. Four slots reduced this count to 161 but slowed the short mixed work. Keep existing admission. Additional slots or limits would require a workload that justifies the tradeoff.
+
+## Check variation on repeated sustained runs
+
+The first 12 pairs with the production Web build at `636c960` showed both a higher fifth percentile batch rate and a higher coefficient of variation. Keep those runs and the earlier short mixed and write-only trials. Use the same two Web executable digests, client, 32 clients and 96 measured groups. Run one calibration pair and 3 independent sets of 12 balanced pairs on the integrated revision, one process at a time. Preserve every set, including any interrupted trial. Verify the client and executable digests, sample order, non-overlap, batch timings and record and receipt counts for each set.
+
+Compare the distribution across all requests, the paired changes per process and the slowest batches. Report the spread of durations as well as rates. Separate variation within each process from differences across restarts. Use independent instrumented runs to estimate how much of the batch duration tracks SQL execution, durable synchronization, checkpoints and unmeasured time. Do not treat correlated measurements as a causal explanation of an unobserved stall. Preserve synchronous FULL and the existing limits.

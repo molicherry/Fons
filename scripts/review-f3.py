@@ -170,6 +170,8 @@ def recovery(folder, r, p, windows, extended, inputs):
     check(set(r['lifecycles']) == expected, 'missing lifecycle')
     for key, row in r['lifecycles'].items():
         F3['check_life'](row, key, BUDGET, extended, windows)
+    F3['check_peer'](r, p, inputs)
+    F3['check_http_restart'](r, p)
     if extended:
         return
     passed(r['maintenance'], F3['cases'](windows)[1])
@@ -273,6 +275,31 @@ def negative_checks(folder, inputs):
     pos = next(i for i, cmd in enumerate(commands) if cmd['name'] == 'web-writer')
     cases.append(('f2.json', ('commands',pos,'argv'), ['go','test','-tags','fons_web,fons_data']))
     cases.append(('f2.json', ('commands',pos,'cwd'), 'web'))
+    pos = next(i for i, cmd in enumerate(read(folder/'f3.json')['commands']) if cmd['name'] == 'http-restart')
+    cases.extend([
+        ('f3.json', ('peer','sha256','fons'), '0'*64),
+        ('f3.json', ('peer','sha256','native.py'), '0'*64),
+        ('f3.json', ('peer','sha256','peer.py'), '0'*64),
+        ('f3.json', ('peer','trials',0,'peer_phases'), []),
+        ('f3.json', ('peer','trials',1,'interrupted'), 'left'),
+        ('f3.json', ('peer','trials',1,'foreign_rejections'), 0),
+        ('f3.json', ('peer','trials',1,'peer_receipts'), 6),
+        ('f3.json', ('peer','trials',1,'recovered_receipts'), 2),
+        ('f3.json', ('commands',pos,'argv'), ['go','test','./tests/f2']),
+        ('f3.json', ('http_restart','programs','web'), '0'*64),
+        ('f3.json', ('http_restart','tests','skipped'), ['TestNativeHTTPRestart/web']),
+        ('f3.json', ('http_restart','tests','required'), []),
+        ('f3.json', ('http_restart','profiles','web','rounds',0,'success_headers'), 0),
+        ('f3.json', ('http_restart','profiles','sqlite','rounds',1,'committed'), 32),
+        ('f3.json', ('http_restart','profiles','postgres','rounds',2,'retried'), 0),
+        ('f3.json', ('http_restart','profiles','sqlite','rounds',1,'effects','events'), '1'),
+        ('f3.json', ('http_restart','profiles','postgres','rounds',2,'effects','tasks'), '2'),
+        ('f3.json', ('http_restart','profiles','postgres','rounds',0,'effects','fact_revision'), '2'),
+        ('f3.json', ('http_restart','profiles','postgres','rounds',1,'cut'), 1),
+        ('f3.json', ('http_restart','profiles','sqlite','records'), 10096),
+        ('f3.json', ('http_restart','profiles','web','data'), True),
+        ('f3.json', ('http_restart','profiles','web','shutdown_ms'), 5001),
+    ])
     for name, keys, bad in cases:
         doc = read(folder/name)
         parent = doc
@@ -320,6 +347,24 @@ def comparison_folder(folder, index):
     return previous
 
 
+def interrupted_trials(report, parent, inputs):
+    """Replay the same reconciliation checks on the separate HTTP crash series."""
+    trials = report['trials']
+    check(report['schema'] == 'fons.http-interruptions/v1' and len(trials) == 8,
+          'HTTP interruption trials')
+    end, seen = '', set()
+    for row in trials:
+        command = row['command']
+        check(row['role'] == 'controller' and row['program_commit'] == parent['commit'] and
+              row['source'] == inputs['tests/f2/http_restart_linux_test.go'] and
+              end < row['started'] < row['ended'] and command['sha256'] not in seen,
+              'HTTP interruption inputs')
+        end = row['ended']
+        seen.add(command['sha256'])
+        F3['check_http_restart'](dict(system='linux', mode='standard', commands=[command],
+                                      http_restart=row['result']), parent)
+
+
 def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
     history = comparison_folder(folder, read(folder/'index.json'))
     historical_inputs = inputs if history == folder else sources(read(history/'index.json')['candidate'])[1]
@@ -342,9 +387,6 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
     web_args = (*web_apps, inputs, smoke, read(ROOT/'tests/f2/budget.json')['smoke'])
     series_args = (*web_apps, inputs, web_args[-1])
     calibration = read(folder/'diagnostics/web-series-calibration.json')
-    series = read(folder/'diagnostics/web-series.json')
-    check(series['client_sha256'] == calibration['client_sha256'] and
-          calibration['runs'][-1]['ended'] < series['runs'][0]['started'], 'Web series calibration')
     reports = [
         ('web-series-calibration.json', 'web_series', (*series_args, True), [(('calibration',), False)]),
         ('web-series.json', 'web_series', series_args, [
@@ -528,6 +570,42 @@ def diagnostics(folder, test_rejections, inputs, linux_diagnostics):
             (('runs', 3, 'phases', 'seed', 'tails_ms', 'seed', 'max', 'commit'), 1e9),
         ]),
     ]
+    # Retain the first complete series, including its higher batch rate CV.
+    # Only test and documentation changes separate these executable sets.
+    first_path = folder/'diagnostics/636c960-f2.json'
+    initial = read(first_path)
+    check(sha(first_path) == '3323c95f5318155c3bd690ae679ac251169bafa2087ee8936a36dc1d8b02289b' and
+          initial['commit'] == '636c96041d8f781d810a58c77240f6b0dfac5932' and
+          initial['binaries'] == web_apps[1]['binaries'], 'Web program identity')
+    tools['interrupted_trials'] = interrupted_trials
+    reports.append(('http-interruptions.json', 'interrupted_trials', (initial, inputs), [
+        (('trials',0,'source'), '0'*64),
+        (('trials',1,'started'), ''),
+        (('trials',2,'program_commit'), '0'*40),
+        (('trials',7,'result','profiles','postgres','rounds',2,'effects','acknowledged'), '0'),
+    ]))
+    first_args = (web_apps[0], initial, inputs, web_args[-1])
+    reports.extend([
+        ('636c960-web-series-calibration.json', 'web_series', (*first_args, True), [(('calibration',), False)]),
+        ('636c960-web-series.json', 'web_series', first_args, [(('runs',23,'result','matched'), 0)]),
+    ])
+    for name in ('web-series-2.json', 'web-series-3.json'):
+        reports.append((name, 'web_series', series_args, [
+            (('calibration',), True),
+            (('runs',0,'result','batches',1,'errors'), 1),
+            (('runs',23,'result','receipts'), 1),
+        ]))
+    previous_end = ''
+    samples = set()
+    for name in ('636c960-web-series-calibration', '636c960-web-series', 'web-series-calibration',
+                 'web-series', 'web-series-2', 'web-series-3'):
+        trial = read(folder/'diagnostics'/(name+'.json'))
+        check(trial['client_sha256'] == calibration['client_sha256'] and
+              previous_end < trial['runs'][0]['started'], 'Web series order or client')
+        previous_end = trial['runs'][-1]['ended']
+        for run in trial['runs']:
+            check(run['sha256'] not in samples, 'repeated Web series sample')
+            samples.add(run['sha256'])
     previous_trial = 'web-mixed.json'
     for name in ('web-mixed-2.json', 'web-mixed-3.json'):
         earlier = read(folder/'diagnostics'/previous_trial)

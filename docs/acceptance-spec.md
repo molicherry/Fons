@@ -7,7 +7,7 @@ See the [F1](f1-acceptance.md), [F2a](f2a-acceptance.md), [F2](f2-acceptance.md)
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-ACCEPTANCE |
-| Version / date | 0.3 / 2026-12-24 |
+| Version / date | 0.4 / 2026-12-26 |
 | Status | Executable amd64 profiles cover F1–F3. ARM64 and release acceptance require independent qualification. |
 | Responsibilities | The design team specifies experiments, expected results, and evidence; the implementation team provides test entry points; the acceptance team independently reproduces and judges the results |
 
@@ -93,6 +93,24 @@ For A10 in both databases, submit an event, a task and a schedule with fields ex
 
 F3 reruns every promised combination; early single-database prototypes do not replace this work. The four client targets are linux/amd64, linux/arm64, windows/amd64, and windows/arm64. PG/Redis services may run on external controlled hosts; this does not imply that those services are distributed natively for Windows.
 
+<a id="external"></a>
+### 2.1 Proposed F3 evidence from an independent application
+
+The [proposal](notes/proposed/testing/2026-12-26-external-application.md) tracks what a separate application can demonstrate. Keep A01–A12 as the executable cases. Cite a matching result once with the application revision, dependency lock, capabilities, platform, workload, case ID and report location. Extend the fixture or add an assertion for an uncovered observation. Require E01, E02, E03, E05, E07 and E08 in this proposal. Apply E04 and E06 to each declared capability. Document excluded variants and the reason before testing.
+
+| ID and capability | Reuse | Evidence specific to the independent application |
+| --- | --- | --- |
+| E01 Composition | A02, A11 | Build in a clean directory with a separate module path, a pinned public SDK and documented assembly APIs. Check direct imports, including tests and generated code. Register a module, start, execute a command, stop, restart and upgrade the application. |
+| E02 Workload | A03, A05, A12 | Use the application's own single transactions, batches, mixed reads and writes and bursts. Specify batch atomicity, input sizes, rates and limits first. Report committed operations and rows, latency percentiles, rate variation, explicit overload, drain and final effects. |
+| E03 Data ownership | A03, A09, A11, A12 | Define a table and index outside the sample model. Query it, migrate it and run the owner's retention policy. Verify retained and expired rows, retry windows and unchanged data for a second owner. |
+| E04 Custom ingress | A04, A05 | For each advertised adapter, authenticate a caller and carry identity, cancellation and deadline to the same protected operation. Test a denied, revoked and expired caller with no business effect or receipt disclosure. |
+| E05 Isolation | A01, A02, A12 | Run separate processes on different storage slots with colliding names. Check values, selection, sessions where present, resources and shutdown across interruption and recovery of one side. Same-slot exclusion stays in A01-01. |
+| E06 Client choice | A03, A04, A08 | Use the same command and projection through supported headless, React and external Web or CLI clients. Match results, revisions and access decisions. Verify the headless profile with the UI absent. |
+| E07 Minimal composition | A12 | Compare the same toolchain and build flags. Inspect the linked package graph, executable bytes, listeners, workers, pools, handles and idle memory against the declared baseline and limits. Identify any resources owned by disabled capabilities. |
+| E08 Compatibility | A06, A07, A08, A11 | Record the old and new application, SDK, independent plugin and schema versions separately. Check every declared upgrade path with old data and receipts. Reject incompatible combinations before activation and demonstrate the stated rollback or restore procedure. |
+
+E01 is `blocked` pending a usable public Go assembly API. The [headless module](../examples/headless/module.go) imports private packages. The [WASI example](../examples/processors/go.mod), [Web SDK](web-v1.md) and external clients can support individual assertions. Their results leave the independent application verdict open. F4 still owns SDK distribution.
+
 ## 3. A01: Startup and Ownership
 
 | Case | Prerequisites, steps, and fault points | Allowed results and required state checks |
@@ -103,6 +121,8 @@ F3 reruns every promised combination; early single-database prototypes do not re
 | A01-04 Uncertain takeover | Issue business requests during epoch-handover lock timeout, at P4 with the epoch COMMIT confirmation hidden, and before recovery reconciliation has finished | The takeover Host remains unready; acquiring the instance lock does not prove takeover completion. After reconciliation it runs only with the epoch actually confirmed in the database; the ownership record has exactly one current value. Affected capabilities remain blocked until pending operations are resolved |
 
 On a disposable SQLite workspace, cancel initialization and separately exhaust the ownership term before reopening. Check that startup fails without a panic, preserves existing ownership and releases the local lock. For cancellation before creation, verify clean initialization in the same directory. Repeat using the Web-only build.
+
+On Linux amd64, supplement A01-01 and A02-04 using 2 default Host processes on separate slots. Reuse the same application name, module, relative file and record keys. Disable a module, kill its Host and restart in recovery mode, then normally. Change roles on the same stores. The peer must retain its control endpoint, ownership, module selection and ability to commit. Reject operations from the other window with no new record. Check both sets of receipts across restart.
 
 ## 4. A02: Lifecycle and Control Changes
 
@@ -124,6 +144,8 @@ On a disposable SQLite workspace, cancel initialization and separately exhaust t
 | A03-04 Short transactions and complete dependencies | Make the processor wait on a barrier outside the transaction; concurrently write an unrelated record; let the processor read A and B but modify only A, and change B during computation; attempt to make the processor wait for network access inside a write transaction | Long computation holds neither a write transaction nor the commit gate; an unrelated valid command can complete. When B is a constraining dependency, the old plan fails even if A is unchanged; guest omission of B does not weaken checks. Invocation timelines and transaction/lock observations prove that computation is not wrapped in a long transaction |
 | A03-05 Fixed F1 business flow | As the local deployment identity, invoke `example.transform.put@1.0.0` with op-001, record_id=r-1, expected_revision=`"0"`, text=`"  ab中 c  "`; replay the same request, then change its content under the same ID; finally make op-002/op-003 both read revision=1 and compete through a barrier to write `"x"`/`"y"` | The initial request and replay both return `"AB中 C"`, revision=`"1"`; the record and `fons_command_receipts` commit once on the same source. Different content gives `CONFLICT`. Exactly one concurrent update succeeds; final text is `"X"` or `"Y"`, revision=`"2"`, never 3. Restart returns the same query result |
 | A03-06 Expired keys, clock rollback, and recovery | Obtain window_epoch under CORE-04 and encode valid timestamped operation IDs; complete one command and retain another unused old ID; advance retired_before and clean the first receipt according to protocol, then roll the clock back to the old IDs' time and resend both; after backup restoration creates a new window_epoch, submit an old-window request without a receipt; query a retained receipt with current authorization | retired_before never decreases with clock rollback. Expired or old-window_epoch requests without receipts are rejected: completed business effects do not recur, and an unused old ID cannot bypass the window as a new command. Restoration does not reuse the old window. Existing receipts can return their prior results under current authorization; revoked access is still denied. Cleanup and rejection rely on durable watermarks/window identity, not client time or mere lookup absence |
+
+Supplement A03-03 with the Linux amd64 HTTP client. On each of 3 deployments, interrupt the Host during 32 overlapping writes after 1, 8 and 16 successful response headers in turn. Keep 1 request incomplete each time. Verify ownership and admission after restart. Inspect every operation in the original window on the authoritative store before retry. Every observed success must exist and the incomplete request must be absent. Only after reconciliation may a missing operation be retried unchanged. Check all results, revisions and receipts and, where enabled, delivery, task and fact effects.
 
 ## 6. A04: Identity, Capabilities, and Access Boundaries
 

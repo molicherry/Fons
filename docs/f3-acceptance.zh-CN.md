@@ -44,6 +44,10 @@ npm run verify:f3 -- --extended --f2 "$out/f2" --out "$out/f3-extended"
 
 F2 门槛另以 `-tags fons_web` 运行纯 Web 的 SQLite 测试，Linux 启用竞态检测。单独运行覆盖独立 Web 程序实际使用的命令路径，包括提交前后子进程直接退出。用例还检查 SQLite 页数上限、4 个读取占用连接且第 5 个等待时停机，以及出错后继续读取和恢复写入的能力。Web 与数据组合继续核验自身的存储路径。F3 会检查所存 F2 报告中的命令参数、必测用例与跳过记录。
 
+Linux 标准运行还会把[双实例客户端](../tests/f3/peer.py)、[已有 CLI 驱动](../tests/f2a/native.py)和锁定的默认程序导出到私有目录。2 个进程的应用名相同，存储槽位不同。一侧停用模块、被强制终止、进入恢复模式、重新启用并停机时，另一侧持续提供服务。核查已打开文件、控制端点、模块选择、操作窗口和逐笔结果。在原存储上交换角色。这覆盖 [E05](acceptance-spec.zh-CN.md#external) 的独立进程场景。另行构建 Go 应用仍需公开装配 API。
+
+[HTTP 中断演练](../tests/f2/http_restart_linux_test.go)使用 F2 的纯 Web 与完整程序，驱动开启竞态检测。覆盖纯 Web 加 SQLite、SQLite 控制库加 PostgreSQL 业务库和 PostgreSQL 主库。两种数据组合均使用分开的 Redis 服务。每种组合以 32 并发在看到 1、8、16 个成功响应头后分别强制退出，共 3 次。客户端丢弃响应体，重启后查询额外提交。先核对所有权，通过鉴权按原操作查询得到 `NOT_FOUND` 并用独立 SQL 连接核对，才能重发。最终停机后每库核验 97 份结果及回执，含中断前已确认的 1 笔写入。故障演练与全部计时负载分开运行。
+
 [工作区验收器](../scripts/verify-f3.py)重建 `9b9991a` 的完整 Host，并与 [F2 归档摘要](evidence/f2/amd64-20261223/index.json)比对。两种主库均要求隔离恢复后拒绝旧写入与不兼容程序。新副本应推进至修订 2，开放流量前启动原部署应仍为修订 1。验收器按 [backup/v1](contracts/backup-v1.schema.json)检查全部公开清单。
 
 [工作区预算](../tests/f3/budget.json)覆盖两种配置。一种使用 SQLite 控制库和 PostgreSQL 业务库，另一种由 PostgreSQL 兼任两者。Linux 还启用独立的缓存与事实 Redis 进程。初始 10,000 次写入走 HTTP。每轮预热 32 次后测量 192 次，1、8、32 并发各重复三轮。驱动和 Host 处于同一原生 Go 测试进程，常驻内存和句柄含驱动。磁盘统计包含工作区、Redis 目录与数据库大小，排除集群级 WAL。
@@ -65,9 +69,11 @@ F2 门槛另以 `-tags fons_web` 运行纯 Web 的 SQLite 测试，Linux 启用�
 ```bash
 python3 -B tests/f3/compare_web.py --f2 "$f2" --calibration --out "$out/web-series-calibration.json"
 python3 -B tests/f3/compare_web.py --f2 "$f2" --out "$out/web-series.json"
+python3 -B tests/f3/compare_web.py --f2 "$f2" --out "$out/web-series-2.json"
+python3 -B tests/f3/compare_web.py --f2 "$f2" --out "$out/web-series-3.json"
 ```
 
-这项 Linux 专项检查重新构建 `ea8577e` 和候选版的纯 Web Host。两个可执行文件的摘要须分别匹配历史对照和原生运行。客户端沿用 Web 测试驱动。先单独校准一对，再按均衡顺序运行 12 对正式样本。每个全新 Host 有 10,000 条起始记录，只预热一批 32 次，随后以 32 并发通过 HTTP 连续写入 96 批，每批 192 次。每条输入 1 KiB。所有批次沿用原 F2 上限。客户端逐条检查响应，最终快照中所有 18,464 条新增记录都要匹配回执。计时结束后退出进程、离线核对。中断的序列视为不完整，保留原文件，复测使用新的输出路径。
+这项 Linux 专项检查重新构建 `ea8577e` 和候选版的纯 Web Host。两个可执行文件的摘要须分别匹配历史对照和原生运行。客户端沿用 Web 测试驱动。先单独校准一对，再串行运行 3 组，每组按均衡顺序运行 12 对正式样本。每个全新 Host 有 10,000 条起始记录，只预热一批 32 次，随后以 32 并发通过 HTTP 连续写入 96 批，每批 192 次。每条输入 1 KiB。所有批次沿用原 F2 上限。客户端逐条检查响应，最终快照中所有 18,464 条新增记录都要匹配回执。计时结束后退出进程、离线核对。中断的序列视为不完整，保留原文件，复测使用新的输出路径。
 
 ## 单独对比有序投递成本
 
