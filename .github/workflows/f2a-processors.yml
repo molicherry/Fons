@@ -95,6 +95,7 @@ jobs:
             Remove-LocalUser -Name $env:FONS_WINDOWS_TEST_USERNAME -ErrorAction Stop
           }
       - name: Measure native processor pressure, reactivation and idle resources
+        id: pressure
         env:
           FONS_WINDOWS_TEST_PASSWORD: ''
           FONS_WINDOWS_TEST_USERNAME: ''
@@ -102,6 +103,13 @@ jobs:
         run: |
           npm run verify:f3:processors:windows -- --f2a "$env:RUNNER_TEMP/f2a-windows-evidence" `
             --out "$env:RUNNER_TEMP/f2a-windows-evidence/processor-load.json"
+      - name: Compare NTFS write latency outside native acceptance
+        if: ${{ !cancelled() && (steps.pressure.outcome == 'success' || steps.pressure.outcome == 'failure') }}
+        shell: pwsh
+        env:
+          FONS_WINDOWS_TEST_PASSWORD: ''
+          FONS_WINDOWS_TEST_USERNAME: ''
+        run: python -B tests/f2a/volumes.py --f2a "$env:RUNNER_TEMP/f2a-windows-evidence"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
