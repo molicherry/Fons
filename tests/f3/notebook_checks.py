@@ -319,7 +319,7 @@ def idle(root, binaries, observations):
             len({row["goroutines_at_eof"] for row in observations}) == 1, "optional resource overhead")
 
 
-def inspect_effects(root):
+def inspect_load(root):
     load = root / "load/book.db"
     with snapshot(load) as cx:
         receipts = cx.execute("SELECT command_id,operation_id,result_json FROM fons_command_receipts").fetchall()
@@ -334,6 +334,11 @@ def inspect_effects(root):
                 require(item["text"] == "X"*1024 and item["revision"] == "1", "load input")
                 expected.add((item["record_id"], 1, item["text"], op))
         require(set(rows) == expected, "owner/receipt mismatch")
+    return dict(rows=5904, receipts=1872, reads=432, errors=0, reconciled=True)
+
+
+def inspect_effects(root):
+    facts = inspect_load(root)
     expected = {"access": (1, 1), "batch": (3, 2), "left": (1, 1), "right": (1, 1), "pressure": (33, 33)}
     for folder, counts in expected.items():
         result = state(root / folder / "book.db")
@@ -343,7 +348,7 @@ def inspect_effects(root):
                     "retry did not commit all rows")
         if folder == "access":
             require(result["records"] == [("private", 1, "CONFIDENTIAL")], "late or forbidden mutation")
-    return dict(rows=5904, receipts=1872, reads=432, errors=0, reconciled=True, fixture_counts={name: list(v) for name, v in expected.items()})
+    return dict(facts, fixture_counts={name: list(v) for name, v in expected.items()})
 
 
 def workload(root):

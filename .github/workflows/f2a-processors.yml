@@ -9,6 +9,8 @@ on:
       - 'cmd/**'
       - 'internal/**'
       - 'examples/**'
+      - 'sdk/go/**'
+      - 'sdk/host/**'
       - 'tests/**'
       - 'scripts/**'
       - 'docs/contracts/**'
@@ -101,7 +103,7 @@ jobs:
           FONS_WINDOWS_TEST_USERNAME: ''
         shell: pwsh
         run: |
-          npm run verify:f3:processors:windows -- --f2a "$env:RUNNER_TEMP/f2a-windows-evidence" `
+          npm run verify:f3:processors:windows -- --runner-data --f2a "$env:RUNNER_TEMP/f2a-windows-evidence" `
             --out "$env:RUNNER_TEMP/f2a-windows-evidence/processor-load.json"
       - name: Compare NTFS write latency outside native acceptance
         if: ${{ !cancelled() && (steps.pressure.outcome == 'success' || steps.pressure.outcome == 'failure') }}

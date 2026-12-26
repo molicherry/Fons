@@ -1,7 +1,5 @@
 """Diagnose Windows A12 write stalls on the same runner, outside acceptance timings."""
 import argparse
-import ctypes as ct
-from ctypes import wintypes as w
 import json
 import os
 from pathlib import Path
@@ -18,22 +16,15 @@ native, check, digest = (A12[k] for k in ('native', 'check', 'digest'))
 ORDER = ('temp', 'other', 'other', 'temp', 'other', 'temp', 'temp', 'other')
 
 
+ROLES = dict(temp=dict(filesystem='NTFS', system=True, runner=False), other=A12['RUNNER_VOLUME'])
+
+
 def volumes():
-    win = native.winclient
-    drive = win.api(win.kernel, 'GetDriveTypeW', w.UINT, w.LPCWSTR)
-    volume = win.api(win.kernel, 'GetVolumeInformationW', w.BOOL, w.LPCWSTR, w.LPWSTR, w.DWORD,
-                     *([ct.POINTER(w.DWORD)] * 3), w.LPWSTR, w.DWORD)
     roots = dict(temp=Path(tempfile.gettempdir()).resolve(),
                  other=Path(os.environ['FONS_OTHER_VOLUME']).resolve(strict=True))
     check(roots['temp'].drive.lower() != roots['other'].drive.lower(), 'two volumes required')
-    labels = {}
-    for k, path in roots.items():
-        fs = ct.create_unicode_buffer(32)
-        win.require(volume(path.anchor, None, 0, None, None, None, fs, len(fs)))
-        check(drive(path.anchor) == 3 and fs.value == 'NTFS' and path.is_dir(), 'local NTFS required')
-        labels[k] = dict(filesystem=fs.value, system=path.drive.lower() == os.environ['SystemDrive'].lower(),
-                         runner=path.drive.lower() == Path(os.environ['RUNNER_TEMP']).drive.lower())
-    check(sum(v['runner'] for v in labels.values()) == 1, 'runner drive missing')
+    labels = {k: native.winclient.volume_role(path) for k, path in roots.items()}
+    check(labels == ROLES, 'system and separate runner drive required')
     return roots, labels
 
 
@@ -63,7 +54,6 @@ class Observed(native.Host):
 
 
 def exercise(binary, directory, result):
-    spec = A12['LOAD']
     result['write_and_sync_ns'] = sync_probe(directory)
     db = directory / 'test'
     db.mkdir()
@@ -76,23 +66,45 @@ def exercise(binary, directory, result):
         first = host.window() + secrets.token_hex(16)
         A12['save'](host, first, 'replay')
         expected['replay'] = first
-        for clients in spec['concurrency']:
-            for n in range(1, spec['repetitions'] + 1):
-                for suffix, size in (('-warm', 'warmup_requests'), ('', 'measured_requests')):
-                    host.traces = []
-                    row = A12['burst'](host, f'c{clients}-r{n}{suffix}', clients, spec[size], expected)
-                    traces, host.traces = host.traces, None
-                    check(len(traces) == row['requests'] + row['retried'], 'command sample count')
-                    if A12['WINDOWS']:
-                        row['pipe_ms'] = {key: A12['percentiles']([s[key] for s in traces])
-                                          for key in ('connect', 'write', 'response')}
-                    result['groups'].append(row)
+        for name, clients, count in A12['workload_plan']():
+            host.traces = []
+            row = A12['burst'](host, name, clients, count, expected)
+            traces, host.traces = host.traces, None
+            check(len(traces) == row['requests'] + row['retried'], 'command sample count')
+            if A12['WINDOWS']:
+                row['pipe_ms'] = {key: A12['percentiles']([s[key] for s in traces])
+                                  for key in ('connect', 'write', 'response')}
+            result['groups'].append(row)
         result['committed'] = A12['effects'](host, expected)
         A12['save'](host, first, 'replay')
     with host.running():
         result['reopened'] = A12['effects'](host, expected)
     check(result['committed'] == result['reopened'] and len(expected) == 2017, 'effects or replay')
     result['within_limits'] = all(row['passed'] for row in result['groups'])
+
+
+def validate(report, commit, parent_hash, program):
+    """Check the separate probe without turning it into a second pass criterion for latency."""
+    check(report['schema'] == 'fons.windows-store-comparison/v1' and report['complete'] and
+          report['commit'] == commit and report['budget_sha256'] == digest(A12['SPEC']) and
+          report['f2a_sha256'] == parent_hash and report['program'] == program and
+          report['volumes'] == ROLES and tuple(report['order']) == ORDER, 'volume comparison inputs')
+    plan = A12['workload_plan']()
+    expected = 1 + sum(n for _, _, n in plan)
+    end = report['started']
+    for arm, run in zip(ORDER, report['runs'], strict=True):
+        check(run['arm'] == arm and end <= run['started'] < run['ended'] <= report['ended'],
+              'volume order or timing')
+        end = run['ended']
+        samples = run['write_and_sync_ns']
+        check(len(samples) == 256 and all(type(n) is int and n > 0 for n in samples), 'sync sample')
+        check(run['oversized'] == A12['OVERSIZED'] and run['seed'] == A12['counts'](0) and
+              run['committed'] == run['reopened'] == A12['counts'](expected), 'volume effects')
+        A12['check_rounds'](run['groups'], plan, diagnostic=True)
+        check(run['within_limits'] is all(g['passed'] for g in run['groups']), 'hidden violation')
+        for g in run['groups']:
+            check(set(g['pipe_ms']) == {'connect', 'write', 'response'} and
+                  all(A12['ordered_ms'](t) for t in g['pipe_ms'].values()), 'pipe telemetry')
 
 
 def main():
@@ -129,9 +141,12 @@ def main():
                 result['ended'] = A12['now']()
                 print(n + 1, arm, 'late groups', [r['name'] for r in result['groups'] if not r['passed']],
                       flush=True)
-        report['complete'] = True
+        report.update(complete=True, ended=A12['now']())
+        validate(report, revision, digest(parent / 'run.json'), ref['binaries']['default'])
+    except BaseException:
+        report.update(complete=False, ended=A12['now']())
+        raise
     finally:
-        report['ended'] = A12['now']()
         A12['F2A']['save'](out, report)
 
 

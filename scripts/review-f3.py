@@ -756,6 +756,7 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
     import sys
     sys.path.insert(0, str(ROOT/'tests/f3'))
     import review_notebook as app
+    import repeat_notebook as repeat
     import review_diagnostics as tools
     import summarize_writes as series
     import windows_build as cross
@@ -770,6 +771,9 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
     r = read(linux/'application.json')
     app.review(r, head)
     app.native(r, linux)
+    checksum = sha(linux/'application.json')
+    repeats = read(records/'application-repeats.json')
+    repeat.validate(repeats, r, checksum)
     web = [records/'web-calibration.json', *sorted(records.glob('web-series-*.json'))]
     check(len(web) >= 3, 'paired measurements missing')
     http = [records/'http.json', records/'http-inverted.json']
@@ -782,7 +786,14 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
         if (records/'windows-unstarted.json').is_file():
             tools.pending_windows(read(records/'windows-unstarted.json'), head)
     else:
-        smoke = read(folder/'windows/f3.json')['application_smoke']
+        win = folder/'windows'
+        probe = runpy.run_path(str(ROOT/'tests/f2a/volumes.py'))
+        pressure = read(win/'processors.json')
+        volumes = read(win/'volumes.json')
+        check(pressure.get('data_volume') == LOAD['RUNNER_VOLUME'] and
+              pressure['finished_at'] <= volumes['started'], 'Windows processor data volume')
+        probe['validate'](volumes, head, sha(win/'f2a.json'), pressure['binaries']['default'])
+        smoke = read(win/'f3.json')['application_smoke']
         passed(smoke['assembly'], ['TestBeforeOpen', 'TestPartialStartAndDrain', 'TestSharedUncertainCommit',
                                    'TestDrainRetainedProvider'])
         passed(smoke['notebook'], list(r['tests']['race']))
@@ -808,18 +819,37 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             (('idle',3,'samples',5,'sockets'), 1),
             (('default','packages'), 152),
         ]
-        for path, bad in cases:
-            value = target = deepcopy(r)
-            for key in path[:-1]:
-                target = target[key]
-            check(target[path[-1]] != bad, 'unchanged application control')
-            target[path[-1]] = bad
-            try:
-                app.review(value, head)
-            except ValueError:
-                continue
-            raise AssertionError('accepted altered application field ' + str(path))
-        print('Rejected', len(cases), 'altered application reports')
+        def reject(original, validator, changes):
+            for path, bad in changes:
+                value = target = deepcopy(original)
+                for key in path[:-1]:
+                    target = target[key]
+                check(target[path[-1]] != bad, 'unchanged control')
+                target[path[-1]] = bad
+                try:
+                    validator(value)
+                except (AssertionError, ValueError):
+                    continue
+                raise AssertionError('accepted altered field ' + str(path))
+            return len(changes)
+
+        total = reject(r, lambda doc: app.review(doc, head), cases)
+        total += reject(repeats, lambda doc: repeat.validate(doc, r, checksum), [
+            (('runs',1,'pair'), '21'),
+            (('runs',2,'samples',3,'latencies_ns',190), 0),
+            (('runs',3,'verified','receipts'), 1871),
+            (('comparisons','22','batch','rates','samples'), 35),
+        ])
+        if not linux_diagnostics:
+            total += reject(volumes, lambda doc: probe['validate'](
+                doc, head, sha(win/'f2a.json'), pressure['binaries']['default']), [
+                (('volumes','other','system'), True),
+                (('runs',1,'reopened','receipts'), 2016),
+                (('runs',3,'write_and_sync_ns'), [1]),
+                (('runs',5,'groups',0,'passed'), not volumes['runs'][5]['groups'][0]['passed']),
+                (('runs',7,'groups',1,'pipe_ms','connect','p99_ms'), 0),
+            ])
+        print('Rejected', total, 'altered application and comparison reports')
 
 
 def review_scope(index, linux_diagnostics):

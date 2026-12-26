@@ -2,7 +2,7 @@
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, ExitStack
 import json
 import math
 import os
@@ -31,6 +31,7 @@ F1 = json.loads((ROOT / 'tests/f1/budgets.json').read_bytes())
 # can exceed the entire request. perf_counter uses QueryPerformanceCounter.
 CLOCK = time.perf_counter
 WINDOWS = sys.platform == 'win32'
+RUNNER_VOLUME = dict(filesystem='NTFS', system=False, runner=True)
 PAYLOAD = 'a' * LOAD['payload_bytes']
 OVERSIZED = {'65536': 'example.input', '1048576': 'cli.input-size'}
 
@@ -432,6 +433,59 @@ def run_profile(root, binary, profile, packages, seconds, result):
     result['passed'] = True
 
 
+def counts(total):
+    seeds = LOAD['initial_records']
+    return dict(records=seeds + total, receipts=total, matching=total, checked_seeds=seeds, checked_intents=total)
+
+
+def workload_plan():
+    return [(f'c{c}-r{r+1}'+suffix, c, LOAD[count])
+            for c in LOAD['concurrency'] for r in range(LOAD['repetitions'])
+            for suffix,count in [('-warm','warmup_requests'), ('','measured_requests')]]
+
+
+def ordered_ms(times):
+    return (0 < times['p50_ms'] <= times['p95_ms'] <= times['p99_ms'] <= times['p100_ms']
+            and math.isfinite(times['p100_ms']))
+
+
+def check_rounds(rows, expected, *, diagnostic=False):
+    """Diagnostics must retain actual failed groups. The native gate requires every group to pass."""
+    for (name, clients, count), r in zip(expected, rows, strict=True):
+        check((r['name'],r['clients'],r['requests']) == (name, clients, count) and
+              len(r['wave_accepted']) * clients == count and
+              all(LOAD['burst']['minimum_accepted_per_wave'] <= n <= clients
+                  for n in r['wave_accepted']) and sum(r['wave_accepted']) == r['accepted'] and
+              r['accepted'] + r['rejected'] == count and
+              bool(r['rejected']) == bool(r['denied_ms']) == bool(r['retry_ms']) and
+              all(n > 0 for n in r['reasons'].values()) and
+              r['rejected'] == r['retried'] == sum(r['reasons'].values()) and
+              (not r['rejected'] or clients == LOAD['burst']['concurrency'] and
+               set(r['reasons']) <= set(LOAD['burst']['allowed_reasons'])) and
+              r['errors'] == LOAD['unexpected_errors'], name)
+        timing = r['timing']
+        offsets = timing['reply_offsets_ms']
+        check(all(0 <= timing[k] < math.inf for k in ('user_ms','kernel_ms')) and
+              1 <= timing['slowest_wave'] <= len(r['wave_accepted']) and
+              len(offsets) == clients and offsets == sorted(offsets) and
+              0 < offsets[0] <= offsets[-1] <= r['seconds']*1000 and
+              offsets[-1] >= max(r['success_ms']['p100_ms'], r['denied_ms'].get('p100_ms', 0)),
+              'wave timing')
+        limit = LOAD['burst'] if clients == LOAD['burst']['concurrency'] else LOAD
+        check(0 < r['seconds'] < math.inf and r['accepted'] / r['seconds'] == r['accepted_per_second'],
+              'accepted throughput')
+        within = (r['seconds'] <= LOAD['maximum_seconds'] and
+                  r['accepted_per_second'] >= LOAD['throughput_accepted_per_second'])
+        for k in ('success_ms', 'denied_ms', 'retry_ms'):
+            times = r[k]
+            if not times and k != 'success_ms':
+                continue
+            check(ordered_ms(times), 'latency order')
+            if k != 'retry_ms':
+                within = within and times['p95_ms'] <= limit['p95_ms'] and times['p99_ms'] <= limit['p99_ms']
+        check(r['passed'] is within and (within or diagnostic), 'load budget ' + name)
+
+
 def validate(report):
     """Cross-check the recorded workload, including every rejected intent."""
     check(report['receipt_controls'] == receipt_controls(), 'receipt controls')
@@ -445,9 +499,7 @@ def validate(report):
           (report['system'] == 'linux' or report['mode'] == 'short') and
           set(report['profiles']) == set(CHAIN) and report['mode'] in ('short', 'extended') and
           report['budget_sha256'] == digest(SPEC), 'report identity')
-    plan = [(f'c{c}-r{r+1}'+suffix, c, LOAD[count])
-            for c in LOAD['concurrency'] for r in range(LOAD['repetitions'])
-            for suffix,count in [('-warm','warmup_requests'), ('','measured_requests')]]
+    plan = workload_plan()
     for profile, v in report['profiles'].items():
         check(v['passed'] and v['providers'] == CHAIN[profile] and
               v['oversized'] == OVERSIZED and (profile == 'pipeline') == ('lifecycle' in v) and
@@ -479,45 +531,11 @@ def validate(report):
             check_idle(life['idle'], period, life['idle_growth_per_minute'])
             expected.extend((f'cycle-{i+1}', LIFE['concurrency'], LIFE['requests_per_cycle']) for i in range(n))
         check(len(v['requests']) == len(plan) and len(rows) == len(expected), 'missing load round')
-        for (name, clients, count), r in zip(expected, rows, strict=True):
-            check((r['name'],r['clients'],r['requests']) == (name, clients, count) and
-                  len(r['wave_accepted']) * clients == count and
-                  all(LOAD['burst']['minimum_accepted_per_wave'] <= n <= clients
-                      for n in r['wave_accepted']) and sum(r['wave_accepted']) == r['accepted'] and
-                  r['accepted'] + r['rejected'] == count and
-                  bool(r['rejected']) == bool(r['denied_ms']) == bool(r['retry_ms']) and
-                  all(n > 0 for n in r['reasons'].values()) and
-                  r['rejected'] == r['retried'] == sum(r['reasons'].values()) and
-                  (not r['rejected'] or clients == LOAD['burst']['concurrency'] and
-                   set(r['reasons']) <= set(LOAD['burst']['allowed_reasons'])) and
-                  r['errors'] == LOAD['unexpected_errors'] and r['passed'], name)
-            timing = r['timing']
-            offsets = timing['reply_offsets_ms']
-            check(all(0 <= timing[k] < math.inf for k in ('user_ms','kernel_ms')) and
-                  1 <= timing['slowest_wave'] <= len(r['wave_accepted']) and
-                  len(offsets) == clients and offsets == sorted(offsets) and
-                  0 < offsets[0] <= offsets[-1] <= r['seconds']*1000 and
-                  offsets[-1] >= max(r['success_ms']['p100_ms'], r['denied_ms'].get('p100_ms', 0)),
-                  'wave timing')
-            limit = LOAD['burst'] if clients == LOAD['burst']['concurrency'] else LOAD
-            check(0 < r['seconds'] <= LOAD['maximum_seconds'] and
-                  r['accepted'] / r['seconds'] == r['accepted_per_second'] >= LOAD['throughput_accepted_per_second'],
-                  'accepted throughput')
-            for k in ('success_ms', 'denied_ms', 'retry_ms'):
-                times = r[k]
-                if not times and k != 'success_ms':
-                    continue
-                check(0 < times['p50_ms'] <= times['p95_ms'] <= times['p99_ms'] <= times['p100_ms']
-                      and math.isfinite(times['p100_ms']), 'latency order')
-                if k != 'retry_ms':
-                    check(times['p95_ms'] <= limit['p95_ms'] and times['p99_ms'] <= limit['p99_ms'],
-                          'latency')
+        check_rounds(rows, expected)
         for phase, total in [('seed',0), ('after_load',1+sum(row[2] for row in plan)),
                              ('after_replay',1+sum(row[2] for row in expected)),
                              ('after_restart',1+sum(row[2] for row in expected))]:
-            check(v[phase] == dict(records=LOAD['initial_records']+total, receipts=total, matching=total,
-                                   checked_seeds=LOAD['initial_records'], checked_intents=total),
-                  'record counts')
+            check(v[phase] == counts(total), 'record counts')
 
 
 def main():
@@ -526,7 +544,11 @@ def main():
     parser.add_argument('--f2a', type=Path, required=True, help='successful F2a output directory')
     parser.add_argument('--out', type=Path, required=True, help='new file outside the working tree')
     parser.add_argument('--extended', action='store_true', help='30 min active, 30 min idle on Linux')
+    parser.add_argument('--runner-data', action='store_true',
+                        help='place new Host data on the separate Windows runner NTFS volume')
     args = parser.parse_args()
+    if args.runner_data and not WINDOWS:
+        parser.error('--runner-data requires a Windows runner')
     source, out = args.f2a.resolve(), args.out.resolve()
     go = shutil.which(args.go)
     if (not go or out.is_relative_to(ROOT) or not out.parent.is_dir() or
@@ -573,8 +595,15 @@ def main():
     out.touch(exist_ok=False)
     try:
         report['receipt_controls'] = receipt_controls()
-        with tempfile.TemporaryDirectory(prefix='p3-') as directory:
-            path = Path(directory).resolve()
+        with ExitStack() as stack:
+            path = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='p3-'))).resolve()
+            data = path
+            if args.runner_data:
+                root = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+                report['data_volume'] = native.winclient.volume_role(root)
+                check(not root.is_relative_to(ROOT) and report['data_volume'] == RUNNER_VOLUME,
+                      'separate NTFS runner directory outside checkout required')
+                data = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='p3-data-', dir=root)))
             bins = {}
             for key, flags in [('default', []), ('processors', ['-tags','fons_wasm'])]:
                 bins[key] = path / (key + ('.exe' if WINDOWS else ''))
@@ -588,7 +617,7 @@ def main():
                 print('Running native processor load', name, flush=True)
                 report['profiles'][name] = {}
                 binary = bins['default' if name == 'builtin' else 'processors']
-                run_profile(path/name, binary, name, packages, seconds, report['profiles'][name])
+                run_profile(data/name, binary, name, packages, seconds, report['profiles'][name])
                 F2A['save'](out, report)
         check(inputs == F2A['source_index']() and not output('git','status','--porcelain'), 'source drift')
         validate(report)

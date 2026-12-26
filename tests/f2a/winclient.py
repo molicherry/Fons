@@ -1,6 +1,8 @@
 """Independent native Windows client for the one-frame management protocol."""
 import ctypes as ct
 from ctypes import wintypes as w
+import os
+from pathlib import Path
 import struct
 import time
 
@@ -32,6 +34,19 @@ def check_native():
     machine, native = w.WORD(), w.WORD()
     require(arch(w.HANDLE(-1), ct.byref(machine), ct.byref(native)))
     return machine.value == 0 and native.value == 0x8664 and ct.sizeof(ct.c_void_p) == 8
+
+
+def volume_role(path):
+    """Describe an existing fixed NTFS directory without publishing its location."""
+    drive = api(kernel, 'GetDriveTypeW', w.UINT, w.LPCWSTR)
+    volume = api(kernel, 'GetVolumeInformationW', w.BOOL, w.LPCWSTR, w.LPWSTR, w.DWORD,
+                 *([ct.POINTER(w.DWORD)] * 3), w.LPWSTR, w.DWORD)
+    fs = ct.create_unicode_buffer(32)
+    require(volume(path.anchor, None, 0, None, None, None, fs, len(fs)))
+    if drive(path.anchor) != 3 or fs.value != 'NTFS' or not path.is_dir():
+        raise ValueError('fixed local NTFS directory required')
+    return dict(filesystem=fs.value, system=path.drive.lower() == os.environ['SystemDrive'].lower(),
+                runner=path.drive.lower() == Path(os.environ['RUNNER_TEMP']).drive.lower())
 
 
 def exchange(address, pid, frame, timeout, timings=None):
