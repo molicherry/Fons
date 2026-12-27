@@ -179,3 +179,9 @@ The offline Go module archive includes the internal workspace sources even thoug
 Narrowing the archive or ignoring changes to unused code would change the release inputs. Always using a new version would change the historical binary even for a documentation-only edit to the recorded release. Reuse the same six-pair matrix and do not add a runtime comparison.
 
 Preflight reproduced the earlier six archive pins and case references. With the staged source tree, all SDK 2 builds select the new export. SDK 1 remains at `4eb3179`. The platform reviewer now also rejects substituting the previous SDK 2 pin and matching locks into all three new builds.
+
+## Recheck both platforms and the independent client
+
+The [integrated run](../../../f3-attached.md#external-app) used `68dabfc`. E01–E08 passed on Linux, including the two conditional capabilities. The joined index matched 43 references to 32 A cases and 78 named tests in a race suite of 889 passing tests, with no failures or skips. Windows ran four assembly and four embedded client cases. The preflight on `6a9c11b` lacked the two extended Linux reports and supplies no complete case index.
+
+The [E02 repeat](../../../f3-attached.md#app-load) reconciled 100 stores. The timer comparison reconciled another 26. The initial 249.85 ms batch p99 remains separate. In the timed groups all eight writes taking at least 100 ms spent more than half of their time in the queue. The comparisons support keeping the primary key for revision 3. Batch rate CV and burst p99 still rose relative to revision 2 on this run.

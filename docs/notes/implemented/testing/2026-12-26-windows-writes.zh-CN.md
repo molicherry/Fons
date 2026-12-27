@@ -53,3 +53,9 @@ Windows 两项任务都记录被测提交、运行编号以及三个已下载制
 `386a352` 的[处理器](https://github.com/molicherry/Fons/actions/runs/51977874073)和[工作区](https://github.com/molicherry/Fons/actions/runs/51977874084)原生作业均通过。[作业清单](../../../evidence/f3/amd64-application-20261226/diagnostics/windows-runs.json)记录了三份已核验的归档摘要。独立数据卷上三轮 F2a 必测中，默认、单处理器和流水线配置的最差 p95 分别为 16.44、31.14 和 77.67 毫秒。[A12 负载](../../../evidence/f3/amd64-application-20261226/windows/processors.json)的 32 并发计时组中，流水线 127 次明确拒绝均以原操作号重试一次后成功。重启后 2,785 个意图全部匹配。
 
 本轮[双卷对照](../../../evidence/f3/amd64-application-20261226/windows/volumes.json)的 144 组 A12 与 24 组 F2a 均达标。流水线速率 CV 在数据卷上从 0.74% 升至 1.28%，最差 p99 从 121.03 升至 124.79 毫秒。A12 在八并发下的速率中位数从 174.24 增至 539.92 次/秒，最差组 p99 从 104.47 降至 20.11 毫秒。保留两个方向的观测和之前的失败。执行机通过验收不能推及任意系统盘或持久化卷。
+
+## Windows 上的业务记录方案验收
+
+`68dabfc` 的[处理器](https://github.com/molicherry/Fons/actions/runs/52019748054)和[工作区](https://github.com/molicherry/Fons/actions/runs/52019748062)作业通过。两份源码清单和处理器摘要都与 Linux 一致。F2a 三轮预算均通过，单处理器最差 p95 为 28.34 毫秒。32 并发的流水线实测组共拒绝 142 次，全部沿用原操作 ID 重试成功。
+
+[双卷诊断](../../../f3-attached.zh-CN.md#systems)的 144 组 A12 和 24 组 F2a 均在门槛内。4 KiB 写入并同步的 p99 在系统卷为 9.57 毫秒，在独立数据卷为 0.50 毫秒。32 并发下含预热的 A12 最差组 p99 分别为 304.80 和 69.27 毫秒。验收继续限定在独立固定 NTFS 卷，并保留先前的失败记录。

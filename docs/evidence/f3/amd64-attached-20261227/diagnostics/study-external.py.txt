@@ -1,0 +1,266 @@
+"""Collect an external observation of the pinned F2 HTTP client and full Host.
+
+Run from the measured checkout. This is a one-off F3 study, separate from
+native acceptance. The observer is never loaded into either program.
+"""
+
+import contextlib
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import selectors
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path.cwd().resolve()
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "tests/f3"))
+
+import wake
+from compare_data import ARMS, PLAN, TAGS, parent, summary
+from compare_web import build_pair, now, read, run
+from compare_workspace import check, digest
+
+HEAD = "68dabfc12f7382daa72334c3b805b9c1ee97c842"
+NATIVE = HERE / ("native-" + HEAD[:7])
+DEVICE = "vda"
+smoke = runpy.run_path("scripts/review-f3.py")["smoke"]
+SHAPE = [(n, j, count) for n in (1, 8, 32) for j in range(1, 4) for count in (32, 192)]
+ARMS_BY_MODE = {key: ("plain" if a == "previous" else "watched", p) for key, (a, p) in ARMS.items()}
+REGEX = re.compile(
+    rb"smoke_test\.go:\d+: c(1|8|32)-r(\d)(-warm)? n=(32|192) c=(1|8|32) "
+    rb"p95=(\d+\.\d+)ms p99=(\d+\.\d+)ms t=(\d+\.\d+)s errors=map\[\]"
+)
+
+
+def order(reverse):
+    groups = PLAN if not reverse else [PLAN[0][::-1], *[x[::-1] for x in PLAN[:0:-1]]]
+    return [(i, *ARMS_BY_MODE[key]) for i, group in enumerate(groups) for key in group]
+
+
+def monitor(row, cmd, env, folder, watched):
+    """Time the arrival of t.Logf output. Keep no credentials or raw console text."""
+    child = dict(env, FONS_F2_REPORT=str(folder), FONS_F2_FULL_BIN=str(folder.parent / "candidate"))
+    ticks = time.monotonic_ns
+    start = ticks()
+    stamps, output = [], []
+    if watched:
+        count, us = wake.counter()
+        prev = wake.disk(DEVICE)
+        gaps, throttles, busy = [], [], []
+        io_total = [0] * 4
+        last = sampled = checked = start
+    with subprocess.Popen(cmd, cwd=ROOT / "tests/f2", env=child, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT) as test:
+        with selectors.DefaultSelector() as sel:
+            sel.register(test.stdout, selectors.EVENT_READ)
+            carry = b""
+            while True:
+                ready = sel.select(.002 if watched else .5)
+                t = ticks()
+                if t - start > 200_000_000_000:
+                    test.kill()
+                    raise TimeoutError("timed out waiting for smoke test")
+                if watched:
+                    # Same thresholds and counter meanings as tests/f3/wake.py.
+                    if t - last >= 10_000_000:
+                        gaps.append([last - start, t - start])
+                    if t - sampled >= 20_000_000:
+                        n, current = wake.counter()
+                        if n != count or current != us:
+                            throttles.append([sampled - start, ticks() - start, n - count, current - us])
+                        count, us, sampled = n, current, t
+                    if t - checked >= 10_000_000:
+                        current = wake.disk(DEVICE)
+                        delta = [a - b for a, b in zip(current, prev, strict=True)]
+                        io_total = [a + b for a, b in zip(io_total, delta, strict=True)]
+                        if delta[1] >= 20 or delta[3] >= 10:
+                            busy.append([checked - start, ticks() - start, *delta])
+                        checked, prev = t, current
+                    last = t
+                if not ready:
+                    continue
+                part = os.read(test.stdout.fileno(), 65536)
+                received = ticks() - start
+                if not part:
+                    break
+                output.append(part)
+                lines = (carry + part).split(b"\n")
+                carry = lines.pop()
+                for line in lines:
+                    m = REGEX.search(line)
+                    if not m:
+                        continue
+                    n, rep, warm, batch, cc, p95, p99, elapsed = m.groups()
+                    check(n == cc and bool(warm) == (batch == b"32"), "client output format")
+                    stamps.append([int(n), int(rep), int(batch), received, float(p95), float(p99), float(elapsed)])
+        code = test.wait(timeout=10)
+    raw = b"".join(output)
+    row.update(exit=code, clock_ns=ticks() - start, stamps=stamps)
+    check(code == 0 and b"SKIP:" not in raw and
+          ("--- PASS: TestNativeSmoke/" + row["profile"] + " ").encode() in raw, "original F2 smoke failed")
+    check([tuple(s[:3]) for s in stamps] == SHAPE, "missing or unexpected batch")
+    if watched:
+        row["external"] = dict(gaps=gaps, throttles=throttles, busy=busy, io_totals=io_total)
+    return start
+
+
+def trial(client, observer, env, tmp, row, budget):
+    profile = row["profile"]
+    watched = row["arm"] == "watched"
+    pg = tmp / "samples.json"
+    cmd = [client, "-test.run=^TestNativeSmoke$/^" + profile + "$", "-test.count=1", "-test.timeout=3m", "-test.v"]
+    with contextlib.ExitStack() as stack:
+        if watched:
+            proc = stack.enter_context(subprocess.Popen(
+                [observer, pg], cwd=ROOT, env=dict(env, GOMAXPROCS="1"),
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.PIPE))
+            stack.callback(proc.stdin.close)
+            check(proc.stdout.readline() == b"ready\n", "read-only observer startup failed")
+        origin = monitor(row, cmd, env, tmp, watched)
+        if watched:
+            proc.stdin.close()
+            check(proc.wait(timeout=10) == 0, "read-only observer failed")
+            row["external"]["postgres"] = [
+                [a - origin, b - origin, *values] for a, b, *values in read(pg)
+                if a >= origin and b <= origin + row["clock_ns"]
+            ]
+    row["result"] = read(tmp / ("smoke-" + profile + ".json"))
+    row["ended"] = now()
+    validate_row(row, budget)
+
+
+def validate_row(row, budget):
+    result = row["result"]
+    name = row["profile"]
+    smoke({name: result}, budget, {name})
+    check(row["exit"] == 0 and row["ended"] > row["started"] and len(row["stamps"]) == 18, "process")
+    end = 0
+    for (n, j, b), stamp in zip(SHAPE, row["stamps"], strict=True):
+        check(tuple(stamp[:3]) == (n, j, b) and end <= stamp[3] <= row["clock_ns"], "batch timestamp")
+        end = stamp[3]
+    for (_, _, _, _, p95, p99, elapsed), m in zip(row["stamps"][1::2], result["measured"], strict=True):
+        check(max(abs(m["elapsed_s"] - elapsed), abs(m["p95_ms"] - p95),
+                  abs(m["p99_ms"] - p99)) <= .00500001, "log values")
+    if row["arm"] == "plain":
+        check("external" not in row, "unexpected external observations")
+        return
+    external = row["external"]
+    lengths = {"postgres": 10, "gaps": 2, "throttles": 4, "busy": 6}
+    for kind, size in lengths.items():
+        prev = 0
+        for interval in external[kind]:
+            check(len(interval) == size, "counter fields")
+            a, b, *values = interval
+            check(0 <= a < b <= row["clock_ns"] and a >= prev and all(v >= 0 for v in values), "counter order")
+            if kind == "postgres":
+                n, active, *wait = values
+                check(n in (0, 1) and sum(wait) <= active and (n or not active), "PG counts")
+            if kind == "gaps":
+                check(b - a >= 10_000_000, "waking interval")
+            if kind == "busy":
+                check(values[1] >= 20 or values[3] >= 10, "disk threshold")
+            if kind == "throttles":
+                check(any(values), "throttling")
+            prev = b if kind == "postgres" else a
+    check(any(x[3] for x in external["postgres"]) and len(external["io_totals"]) == 4, "no active test session")
+    for i, n in enumerate(external["io_totals"]):
+        check(n >= sum(g[i+2] for g in external["busy"]), "disk totals")
+
+
+def measures(runs):
+    # Only this adapter uses the build labels expected by the existing comparison.
+    rows = [dict(x, build="candidate" if x["arm"] == "watched" else "previous") for x in runs]
+    return summary(rows)
+
+
+def validate(report, reverse, limited=False):
+    original = NATIVE / "full-http-application.json"
+    q = read(original)
+    check(report["schema"] == "fons.f3-external-observation/v1" and report["verdict"] == "passed"
+          and report["candidate"] == q["candidate"] == HEAD and report["client_sha256"] == q["client_sha256"]
+          and report["binary_sha256"] == q["binaries"]["candidate"] and report["budget_sha256"] == q["budget_sha256"]
+          and report["artifacts"] == q["artifacts"] and report["parent_sha256"] == digest(original)
+          and report["observer"]["watch_sha256"] == digest(HERE / "wait-observer.go")
+          and report["observer"]["study_sha256"] == digest(HERE / "study-external.py")
+          and report["observer"]["wake_sha256"] == digest(ROOT / "tests/f3/wake.py")
+          and report["reversed"] == reverse and report["calibration_only"] == limited, "study configuration")
+    t = report["started"]
+    plan = order(reverse)
+    for (i, a, p), r in zip(plan[:4] if limited else plan, report["runs"], strict=True):
+        check((r["iteration"], r["arm"], r["profile"]) == (i, a, p)
+              and t <= r["started"] < r["ended"] <= report["ended"], "launch order")
+        validate_row(r, report["budget_sha256"])
+        t = r["ended"]
+    if not limited:
+        check(report["comparisons"] == measures(report["runs"]), "inconsistent summaries")
+
+
+def submit(reverse=False, limited=False):
+    env = dict(os.environ, GOTOOLCHAIN="local", GOMAXPROCS="4", GOFLAGS="", GOWORK="off",
+               FONS_F2_ACCEPT="1", FONS_WEB_BUILDS="1")
+    check(run(ROOT, ["git", "rev-parse", "HEAD"], env) == HEAD and
+          not run(ROOT, ["git", "status", "--porcelain"], env), "clean measured revision required")
+    check(run(ROOT, ["go", "version"], env) == "go version go1.26.0 linux/amd64", "toolchain")
+    original = NATIVE / "full-http-application.json"
+    q = read(original)
+    baseline = read(parent("application"))
+    current = read(NATIVE / "f2/report.json")
+    for name, pin in current["artifacts"].items():
+        check(read(ROOT / name / "dist/pin.json")["release"] == pin, "Web pins")
+    check(current["commit"] == q["candidate"] == HEAD and q["verdict"] == "passed"
+          and q["f2_sha256"] == digest(NATIVE / "f2/report.json"), "F2 parents")
+    stem = "http-observation-" + ("calibration" if limited else "reverse" if reverse else "forward")
+    target = NATIVE / "retained" / (stem + ".json")
+    check(not target.exists() and target.parent.is_dir(), "fresh path required")
+    helper = HERE / "wait-observer.go"
+    obs = dict(poll_ms=10, read_only=True, client_log_gap_us=5000, device=DEVICE,
+               classification=["started_ns", "ended_ns", "databases", "active", "wal_sync", "wal_write",
+                               "other_io", "lock", "lwlock_or_bufferpin", "other_wait"],
+               watch_sha256=digest(helper), study_sha256=digest(Path(__file__)),
+               wake_sha256=digest(ROOT / "tests/f3/wake.py"))
+    report = dict(schema="fons.f3-external-observation/v1", started=now(), candidate=HEAD, reversed=reverse,
+                  calibration_only=limited, observer=obs, budget_sha256=q["budget_sha256"], artifacts=q["artifacts"],
+                  parent_sha256=digest(original), runs=[], verdict="incomplete")
+    with tempfile.TemporaryDirectory(prefix="http-observed-") as wd:
+        tmp = Path(wd)
+        spec = dict(previous=q["previous"], binaries={})
+        driver = build_pair(tmp, spec, baseline, current, env, profile="full", tags=TAGS, client_tags=TAGS)
+        check(spec["client_sha256"] == q["client_sha256"] and spec["binaries"] == q["binaries"],
+              "pinned client and Host required")
+        report.update(binary_sha256=spec["binaries"]["candidate"], client_sha256=spec["client_sha256"])
+        observer = tmp / "pg-waits"
+        run(ROOT, ["go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-ldflags=-s -w",
+                   "-o", observer, helper], env)
+        obs["binary_sha256"] = digest(observer)
+        try:
+            for i, arm, profile in order(reverse):
+                if limited and i > 0:
+                    break
+                folder = tmp / str(len(report["runs"]))
+                folder.mkdir()
+                print(i, arm, profile, flush=True)
+                row = dict(iteration=i, arm=arm, profile=profile, started=now())
+                report["runs"].append(row)
+                trial(driver, observer, env, folder, row, report["budget_sha256"])
+            check(run(ROOT, ["git", "rev-parse", "HEAD"], env) == HEAD and
+                  not run(ROOT, ["git", "status", "--porcelain"], env), "checkout changed")
+            report["ended"] = now()
+            if not limited:
+                report["comparisons"] = measures(report["runs"])
+            validate(dict(report, verdict="passed"), reverse, limited)
+            report["verdict"] = "passed"
+        finally:
+            with target.open("x") as fp:
+                json.dump(report, fp, separators=(",", ":"))
+                fp.write("\n")
+    print(stem, report["verdict"], flush=True)
+
+
+if __name__ == "__main__":
+    check(sys.argv[1:] in [["forward"], ["reverse"], ["calibration"]], "mode")
+    submit(sys.argv[1] == "reverse", sys.argv[1] == "calibration")

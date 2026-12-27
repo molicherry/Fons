@@ -1,0 +1,201 @@
+{
+  "additional": {
+    "application_reference": "386a352fb22c9d4cf43e39b197d38a81a12b569b",
+    "cases": [
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "E06",
+      "E07",
+      "E08"
+    ],
+    "consumer": "linux/application.json",
+    "linked_A_cases": [
+      "A01-01",
+      "A01-02",
+      "A02-01",
+      "A02-02",
+      "A02-03",
+      "A02-04",
+      "A03-01",
+      "A03-02",
+      "A03-03",
+      "A03-06",
+      "A04-01",
+      "A04-02",
+      "A04-03",
+      "A04-04",
+      "A05-02",
+      "A05-04",
+      "A06-01",
+      "A06-02",
+      "A07-03",
+      "A07-04",
+      "A08-01",
+      "A08-02",
+      "A08-03",
+      "A08-04",
+      "A09-04",
+      "A11-01",
+      "A11-02",
+      "A11-04",
+      "A12-01",
+      "A12-02",
+      "A12-03",
+      "A12-04"
+    ],
+    "native_parents": [
+      "linux/f1.json",
+      "linux/f2a.json",
+      "linux/processors.json",
+      "linux/f2.json",
+      "linux/f3.json"
+    ],
+    "observer_sources": [
+      "study-external.py.txt",
+      "study-pg17.py.txt",
+      "wait-observer.go.txt",
+      "wait-pg17.go.txt"
+    ],
+    "previous_application_index_sha256": "e44f1329bfacac92a0f8f1635beda4529ab40b9b15f487da4d66997f15ce6c43",
+    "reference": "a828c09b28583a789c6293afdeb77cafe96174e2",
+    "reports": [
+      "6a9c11b-preflight.json",
+      "application-phases.json",
+      "application-repeats.json",
+      "consumer-reuse.json",
+      "full-http-application.json",
+      "full-http-recovery.json",
+      "http-checkpoints.json",
+      "http-inverted.json",
+      "http-observation-calibration.json",
+      "http-observation-forward.json",
+      "http-observation-pg17-calibration.json",
+      "http-observation-pg17-forward.json",
+      "http-observation-pg17-reverse.json",
+      "http-observation-reverse.json",
+      "http.json",
+      "linux-combined-race.json",
+      "web-calibration.json",
+      "web-series-1.json",
+      "web-series-2.json",
+      "windows-cross.json",
+      "windows-runs.json",
+      "writes.json"
+    ]
+  },
+  "branch": "feat/f2a-acceptance",
+  "candidate": "68dabfc12f7382daa72334c3b805b9c1ee97c842",
+  "earlier_processor_hosts": {
+    "linux": {
+      "commit": "71cac1ecdb11ae846a94fd0aa662e20a4c44b551",
+      "pin": "sha256:7e8edfa9a77e5dcb77dfef6a00cf6b2105a0f5f9912cae63f9197148c799200b"
+    },
+    "windows": {
+      "commit": "f6bcafa6e1a0ceb568bfb22c4a26014a4d688fbc",
+      "pin": "sha256:19c7a335fecd57914630ef3512c1f904a6561f9ae5012d8df0435b60d2f1ce0e"
+    }
+  },
+  "history_index_sha256": "d2009b49255965ae54b370e265b5234561c47209c5012832489f0fb95347324e",
+  "limitations": [
+    "Windows does not include extended profiles or Linux resource probes",
+    "Windows F2a and A12 processor budgets are qualified for a separate fixed NTFS runner volume. Previous system volume budget failures remain in the earlier application archive.",
+    "ARM64 deferred",
+    "Tests of trusted local code and explicit offline version pairs only. No general SDK compatibility or performance claim.",
+    "The earlier application results and 6a9c11b preflight keep their own build and scope. Physical power loss and storage controller behavior remain unverified.",
+    "The headless consumer uses local SQLite. Multi-source and processor results belong to the separate native suites."
+  ],
+  "previous_workspace": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+  "representation": "F1 metadata uses tool and output placeholders. Its original report hash is retained. Native reports and manifests are byte copies. Checksums cover the other files relative to this index. Private credentials and deployment backups are excluded.",
+  "schema": "fons.f3-evidence/v1",
+  "scope": "Linux amd64 and Windows Server 2022 amd64 with attached-store replay, CAS and receipt windows. Linux covered six notebook builds, browser handoff, both uninstrumented F2 HTTP controls, instrumented A12, Web-only paired loads and three extended profiles. Windows verified the SDK and embedded notebook smoke cases.",
+  "sha256": {
+    "diagnostics/6a9c11b-preflight.json": "b25c82048f0f7bd2c8a670433277b7f3ee84c2a405df651cd7f096580258724d",
+    "diagnostics/application-phases.json": "6bb962ed110792886b881101e75333d1d8ac8843fa84a9e22b472ddf7a2c8102",
+    "diagnostics/application-repeats.json": "934d63aedf113250be42cf6fb971dd0e25f606bf0dab5107076181c7a8d37afb",
+    "diagnostics/consumer-reuse.json": "d0c09e09a6e97be9bc835d6180c949402561b722828431f4116c83287be83437",
+    "diagnostics/full-http-application.json": "66858cc9f8d031889d961ed5dc21584b3a7023ea46c75a4d758f031ab4e97c95",
+    "diagnostics/full-http-recovery.json": "a6f1a47d54a26496f151e56f95bb41383359be68deb08e22340dfacfa39473c6",
+    "diagnostics/http-checkpoints.json": "1351c6ca7e96f5c5c50d7c295804638f4f34463ebf5c154fd5df1f902047b5b4",
+    "diagnostics/http-inverted.json": "72eec4a55000f8a5bccd36dada9d0c3224b5c0d3de9273b1afa558bceccc64b1",
+    "diagnostics/http-observation-calibration.json": "52828fac9e727fc9aa2038f9216ff0899565a5e770c1dcacce83c46e3c24e1a1",
+    "diagnostics/http-observation-forward.json": "e873ea56580bfa5ebf8bf2bc58857e8cd18e5331ba4825873e7b7ec9bc35dcfa",
+    "diagnostics/http-observation-pg17-calibration.json": "25e74427c283f7e80891f50dee6c1ea113c62a9580e8804d362210bde1cace53",
+    "diagnostics/http-observation-pg17-forward.json": "bc4baf089401652ea2f9416412ef17640b50f7e6db023acad2b215437feefd3d",
+    "diagnostics/http-observation-pg17-reverse.json": "d30f779a411ff10700bbe8c3c8c85abcbada47be333d5c12f83c3889009bc0f5",
+    "diagnostics/http-observation-reverse.json": "ac1547def40d87007bb57d9c4ddc08624951082765988cbc3bf35232a23472ce",
+    "diagnostics/http.json": "e869f766053169f656b05223d22689132d2096d4dcb77d761454202c85ae11f8",
+    "diagnostics/linux-combined-race.json": "d8decbd93dd88fcace41f0196a4a0eb38a8f426a4239af1d8ffc74a049b64439",
+    "diagnostics/study-external.py.txt": "51f96050d199de4b68818221f5c814ab4bba62e363fa34478ae61562ed33b81d",
+    "diagnostics/study-pg17.py.txt": "0447ad56cd8c05621a53ccdf37ca30ba485250b4b08289fe0100dec1c0df25ea",
+    "diagnostics/wait-observer.go.txt": "be426bfe55e2600b5e87b5fa40349931f60becd1f640d7c5571010c3c4a87947",
+    "diagnostics/wait-pg17.go.txt": "122930c6515d9890358faa3c7d23e76103fc108e738dd97524ef0ab5134530b5",
+    "diagnostics/web-calibration.json": "a97f4e4b4dc2d3899464d6df0244b798dc88b4db1d6d5667db2c2e7057e388cf",
+    "diagnostics/web-series-1.json": "bae6d26cc6431ddb2b0107ce7114c165e4b9dd2615e0b8cecfb3082dc8d26e7a",
+    "diagnostics/web-series-2.json": "fe7f7ed21db4fdebbcc3468465a8e43a464457d41fd86cc2a467e696243155c9",
+    "diagnostics/windows-cross.json": "957e2eafcedfdb05f4e39379ed3eed8482da78d221e505562179616484f84e9d",
+    "diagnostics/windows-runs.json": "2c946773f2b5f7b4ed679212fc1a07200255014d46701e6ea5ff90a610c889cf",
+    "diagnostics/writes.json": "c1dcaabddc57c204bae8486672f66687568f71b0866476632f63a33a2e72d765",
+    "linux/application.json": "91009fe9ff3a6cdb181b79028c0be63148a188ea82c2e45940f59ef6f55942eb",
+    "linux/f1-metrics.json": "368aeb6f6b84992b250b654c1cdedfbb4d0fff51bc98fb365557868d9122c8ea",
+    "linux/f1.json": "f7743fa2a1f905b655ba1259726a1f102d286605356e7ad179a1c47912d8ad3f",
+    "linux/f2.json": "2c215ab7d5689db0c0328ddd2fed6693e3649d95619693d577cf3c6e2f79a0b5",
+    "linux/f2a.json": "95c3e8aa0f24882d727695871af490aa53fd84595ba49432fd71d57aa67cf4f3",
+    "linux/f3-extended.json": "475a10eeaf9a68d36f7f894304f984c56a305da93379a2c8f5e286416b03a7e3",
+    "linux/f3.json": "4e3f42b6150204f0a12a4e86f6e9dcab3d88150464eaef93fabf14207fcb8f99",
+    "linux/manifest-postgres-original.json": "2b167f01e711f7af5e3290a0f1d23ee67ddfa61ba63318ed79b995b3306f382a",
+    "linux/manifest-postgres-updated.json": "5862632fc6bee5abba3a114b239f1d4ee0e8e7fc3dc587fd71df88f7f6e99b6e",
+    "linux/manifest-sqlite-original.json": "cdd96c98704b23d02d4f7340e87bacad75e2e3cb5b9dda467561a9c0d8211b51",
+    "linux/manifest-sqlite-updated.json": "56ce499b2f894092b7c1a063e3e667a35d7c9fce42c9a6298fe877cd27fdf5eb",
+    "linux/processors-extended.json": "364191bdde40a49fd97b01d7c41c264f2c1d70906940b65185f5eba266d45de6",
+    "linux/processors.json": "b1dc864b90cded9b127b847bf839aa2f02b1a6e049941681bcc37bd366212baf",
+    "notices-index.json": "3c065753f7a5e24cdfc3f3b4d1bc03790040623b79fd2e1b4f72fe4a9c66f52d",
+    "processor-sources.json": "6b604ebf21652288b716656a2121003cec6bae59fdfcf56b84524eaff293e24e",
+    "sources.json": "33f098a9f86603f4601862339bad0412a7fcdbfaf4076786b4a2056a974c0c62",
+    "windows/f1.json": "b89c9ce7a80c269399dfdd932349179a7cd67a9c92abaf68c43a14b503665220",
+    "windows/f2.json": "fbac1cb1fdec07bec80321c1af8495e6a599c10f53cbc47ea4ae0936ff6bbb04",
+    "windows/f2a.json": "02720945b9fcbc3b558d5428230196aa2eb3ea0d3ed68e3caf409532c4b63801",
+    "windows/f3.json": "9df1e916d642e728d1578d7e6bc866d71ff6de680489f043dc5b547ba9149b07",
+    "windows/manifest-postgres-original.json": "0b5b85ce35350721c9c977b7d6a5c2b6f1658cfd9434ba392776e5c22f13846a",
+    "windows/manifest-postgres-updated.json": "e252f79917d614bec2c63a7d35335d09b94a4417816353e438753a80c9fb4b07",
+    "windows/manifest-service.json": "60b7ace4cddc2ac44f62086a19eae44bfabc8bb98ec8bec79d63f8c43a406b98",
+    "windows/manifest-sqlite-original.json": "33618c0af281cdb934e3130516fda7e98a748d7b4d9e26580609a273309a431a",
+    "windows/manifest-sqlite-updated.json": "28bb265e48e94da191321b83dfbcb2bad193ac3033af736c2ba6c15377e93efe",
+    "windows/processors.json": "ba1febc88ee1c294c174c6bf73e318acbc77eb4aae18bb02d3ec202a64d8cb49",
+    "windows/volumes.json": "7ba7fc714b00dd454de63a4966b0ccfd5511b5791f1391160da770b51e3e0fb8"
+  },
+  "targets": {
+    "linux": {
+      "native_target": "linux/amd64",
+      "phases": [
+        "short",
+        "extended"
+      ],
+      "raw_f1_sha256": "bf0763d59fae0cac5071eb5b29b8f0512af8b53abbaff2a9f5ebd8f539b6571b",
+      "services": {
+        "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+        "redis": "Redis server v=8.0.2 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=b843bbd074c0e1da",
+        "sqlite": "3.54.1",
+        "sqlite_source_id": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76"
+      }
+    },
+    "windows": {
+      "native_target": "windows/amd64",
+      "phases": [
+        "short"
+      ],
+      "processor_run": 52019748054,
+      "raw_f1_sha256": "f4d78f8f8f8834352cce5fa0cfd17adac6cf8e73f2a80cea6cfbf8514d62c442",
+      "services": {
+        "postgres": "17.12",
+        "sqlite": "3.54.1",
+        "sqlite_source_id": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76"
+      },
+      "workspace_run": 52019748062
+    }
+  },
+  "verdict": "passed",
+  "verification": "python3 -B scripts/review-f3.py --test-rejections <evidence-folder>"
+}

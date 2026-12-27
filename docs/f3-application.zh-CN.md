@@ -2,6 +2,8 @@
 
 [English](f3-application.md) | 简体中文
 
+后续挂接业务库修正及 amd64 验收见 [`68dabfc` 的报告](f3-attached.zh-CN.md)。复核本页结果时使用[原文档提交](https://github.com/molicherry/Fons/tree/fc034011e0accc5c8257a88ec9813507acc3e22a)及匹配的复核脚本。下文实测仍对应 `386a352`。
+
 **Linux amd64，提交 `386a352`**。[独立笔记应用](go-preview.zh-CN.md)验收了全部八项 [E 能力](acceptance-spec.zh-CN.md#external)，包括两项按能力必测的内容。[默认 CLI](evidence/f3/amd64-application-20261226/linux/f2a.json) 的字节和依赖与 `a828c09` 一致。可查看[写入对照](#writes)、[恢复和负载检查](#native)、[平台覆盖范围](#systems)和[报告复核方法](#verify-app)。
 
 最稳定的改善出现在[纯 Web 的 SQLite 写入](#writes)。两次对照各有 24 对进程，每对的吞吐和 p99 均改善。最近一次的吞吐中位数由每秒 1,033.42 升至 1,921.26 次，合并 p99 从 64.68 降至 36.60 毫秒。一秒窗口的吞吐波动下降，固定 192 次调用的批速率波动上升。[笔记应用突发](#app-load)和[多数据源 HTTP 对照](#http-native)仍能观察到间歇停顿。

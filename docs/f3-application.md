@@ -2,6 +2,8 @@
 
 English | [简体中文](f3-application.zh-CN.md)
 
+For the subsequent [attached-store fix and amd64 verification](f3-attached.md), see `68dabfc`. To reproduce the results on this page, check out [the original documentation commit](https://github.com/molicherry/Fons/tree/fc034011e0accc5c8257a88ec9813507acc3e22a) with the matching review scripts. The measurements below still describe `386a352`.
+
 **Linux amd64 at `386a352`**. The [independent notebook](go-preview.md) exercised all eight [E capabilities](acceptance-spec.md#external), including both conditional ones. The [default CLI](evidence/f3/amd64-application-20261226/linux/f2a.json) still has the same bytes and dependencies as `a828c09`. See [the write comparison](#writes), [the recovery and load checks](#native), [coverage by platform](#systems) and [how to verify the reports](#verify-app).
 
 The largest repeatable gain was in [Web-only SQLite writes](#writes). All 24 pairs in each of two independent series improved both throughput and p99. In the latest one, median throughput rose from 1,033.42 to 1,921.26 calls/s and pooled p99 fell from 64.68 to 36.60 ms. One-second rate variation decreased. Fixed 192-call batch rate variation increased. The [notebook bursts](#app-load) and [mixed storage HTTP comparisons](#http-native) still show intermittent stalls.

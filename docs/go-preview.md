@@ -4,7 +4,7 @@ English | [简体中文](go-preview.zh-CN.md)
 
 The [notebook](../examples/notebook/go.mod) is a separate Go project. It imports only [the contracts](../sdk/go/module.go) and [the assembly package](../sdk/host/host.go) from Fons. This F3 preview uses Go 1.26.0 and one local SQLite file per Host. Pin the source revision in your build. SDK distribution and freezing the API remain in F4.
 
-[Linux evidence](f3-application.md#external-app) covers the compatible pairs, rejection cases, pressure, cleanup and resource use. To reproduce it use [the independent application commands](f3-acceptance.md#application-run). Only the idle diagnostic sets `NOTEBOOK_IDLE_REPORT=1` to request one last worker count at EOF before draining.
+[Linux evidence](f3-attached.md#external-app) covers the compatible pairs, rejection cases, pressure, cleanup and resource use. To reproduce it use [the independent application commands](f3-acceptance.md#application-run). Only the idle diagnostic sets `NOTEBOOK_IDLE_REPORT=1` to request one last worker count at EOF before draining.
 
 ## Try the notebook
 
@@ -39,7 +39,7 @@ sys.path.insert(0, "tests/f3")
 from notebook_build import Consumer
 from review_notebook import export_identity, second_preview
 
-app = "386a352fb22c9d4cf43e39b197d38a81a12b569b"
+app = "68dabfc12f7382daa72334c3b805b9c1ee97c842"
 sdk = second_preview(app)
 bundle = Consumer(Path(sys.argv[1]), app, sdk)
 pin = bundle.record["sdk"]
@@ -57,7 +57,7 @@ PY
 go version -m "$notebook_dir/notebook"
 ```
 
-Look for `fons.dev/fons` with its version and checksum in the output. Use `$notebook_dir/notebook` in the earlier launch example with a new database. Keep the preview cache isolated. This test export includes a subset of the repository. Do not install it in a shared Go cache. For an actual deployment, retain the original binary and digest along with the slot. The measured headless binary SHA-256 is `d2a3bfc5b78807161c4d38706a08399356a5a999a2f4017f5603c0e9c30c6e17`. Compare only under the same Linux amd64 toolchain and flags.
+Look for `fons.dev/fons` with its version and checksum in the output. Use `$notebook_dir/notebook` in the earlier launch example with a new database. Keep the preview cache isolated. This test export includes a subset of the repository. Do not install it in a shared Go cache. For an actual deployment, retain the original binary and digest along with the slot. The measured headless binary SHA-256 is `182ef796570c78f076b7e8b8bde2bb8913c06ee40bb1c029aa42991285fd1b33`. Compare only under the same Linux amd64 toolchain and flags.
 
 ## Build an application
 
