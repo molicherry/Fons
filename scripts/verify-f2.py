@@ -142,7 +142,8 @@ GROUP_TESTS = {
     'TestPreparedWriterGroup', 'TestPreparedWriterGroupAbort', 'TestPreparedWriterGroupUnknown',
 }
 
-WEB_WRITER_TESTS = GROUP_TESTS | {
+READER_TESTS = {'TestPreparedWriterFixedReaders'}
+WEB_WRITER_TESTS = GROUP_TESTS | READER_TESTS | {
     'TestSQLiteOpenFailure/cancelled-init', 'TestSQLiteOpenFailure/exhausted-term',
     'TestWebWriterCrash/before-commit', 'TestWebWriterCrash/after-commit',
     'TestPreparedWriterFull', 'TestPreparedWriterReaderShutdown',
@@ -176,7 +177,14 @@ def check_web_writer(report, windows, directory=None):
         '636c96041d8f781d810a58c77240f6b0dfac5932', 'e40f2b5e424a1bc9b4a520ab17962fa525d217ad',
         'c75ee01fee382bb3b61f2b8015d1f2b2e44e7e95', '6d5ddb279fd776552bafc847d93b51d80feea149'
     }:
-        needed = needed - GROUP_TESTS
+        needed = needed - GROUP_TESTS - READER_TESTS
+    elif directory is None and report.get('commit') in {
+        '198754a76313228eed5fc933532aef8dc7154463', '386a352fb22c9d4cf43e39b197d38a81a12b569b',
+        '63a764f9b12f7c6c95ec0658fba828908f03025d', '68dabfc12f7382daa72334c3b805b9c1ee97c842',
+        'fb0f0cd04a5cb40487ca2fe545e236ee9f498100',
+    }:
+        # These trials had shared commits but no fixed read-only handles.
+        needed = needed - READER_TESTS
     check(summary.get('required') == sorted(needed) and summary.get('skipped') == [] and
           summary.get('passed_including_subtests') == len(passed) == len(set(passed)) and
           needed <= set(passed), 'Web-only writer cases')

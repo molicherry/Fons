@@ -1,0 +1,47 @@
+# Local Go preview delivery
+
+English | [简体中文](f4-preview.zh-CN.md)
+
+F4 begins with an offline Linux amd64 rehearsal for `go/preview.2`. The inputs are a reviewed F3 revision, the [independent notebook](go-preview.md) and the [third-party inventory](third-party.md). A local build does not establish a public release. No SDK tag, public feed, signing or license grant is part of this procedure.
+
+## Check the public API
+
+With Go 1.26.0 and the locked modules available locally, run from the repository root.
+
+```sh
+npm run verify:f4:api
+go test -count=1 ./tests/f4/api
+```
+
+The [checker](../tests/f4/api/main.go) reads compiler export data for `sdk/go` and `sdk/host`, first with default tags and then with `fons_web`. The [inventory](../tests/f4/go-preview.json) records package and symbol names, constants, signatures, field order, tags, struct comparability and the Web additions. The tool intentionally records parameter names for review. Print a candidate with `go run ./tests/f4/api -print`. Examine any change with the SDK version, migration policy and external builds before accepting an inventory update. The check alone cannot prove source or behavioral compatibility. The native suites run it on Linux amd64 and Windows Server 2022 amd64.
+
+## Stage and verify
+
+Use a clean checkout with full history, Python 3.12, the pinned validators and the same Linux Go download cache as [F3](f3-acceptance.md#application-run). Rebuild the pinned Web assets and install the locked modules as described in [the notice procedure](third-party.md). Set `evidence` to the absolute path of the corresponding two-system F3 evidence directory. It must include the API results on both systems and the independent application measurements. The older `68dabfc` archive supplies the comparison, so it cannot serve as the candidate itself.
+
+```bash
+set -eu
+umask 077
+trial=$(mktemp -d)
+npm run verify:f4 -- --evidence "$evidence" --out "$trial/rehearsal"
+```
+
+The [builder](../scripts/verify-f4.py) checks the existing A and E reports and compares both Go API profiles with `68dabfc`. It regenerates the reviewed notices and uses the E01 file proxy to create an independent template. Two separate directories must produce identical ZIP bytes. Then an empty module cache and build cache must reproduce the measured headless and Web programs, including imports and module sums, without changing the template locks. The packaged notebook upgrades an isolated copy made by the archived revision 3 executable. It replays the earlier batch and writes a new entry. The rebuilt notebook must reopen the slot, retrieve the earlier receipt and read all three entries. The retained database must be byte-identical to the original. E08 supplies the earlier binary digests and the migration and rollback observations.
+
+The output contains `candidate.zip` and `report.json`. Keep them private. Obtain the expected SHA-256 via a trusted channel independent of the package. Set `pin` to that 64-character digest. The [inspector](../tests/f4/delivery.py) needs only Python's standard library and never executes the archive. Omit `--extract` for read-only inspection.
+
+```bash
+python3 -B tests/f4/delivery.py "$trial/rehearsal/candidate.zip" \
+  --sha256 "$pin" --extract "$trial/unpacked"
+```
+
+See the [included guide](f4-guide.md) for offline use and rollback. The template has no `replace` directive. The sparse SDK export shares a pseudo-version with the tested source commit and must stay in a private cache. Third-party downloads remain separate. The bundle includes the default CLI, headless notebook, both guides, SDK proxy, template, API inventory, notices and manifest. The optional Web executable is rebuilt for comparison only.
+
+## Scope and remaining decisions
+
+| Target | Evidence used | Open items |
+| --- | --- | --- |
+| Linux amd64 | F3 native checks, two API profiles, candidate rebuild and handoff | Deployment OS range, storage faults on physical devices |
+| Windows Server 2022 amd64 | Native workspace and processor cases, two API profiles, independent builds and SDK and application smoke tests | Candidate staging, full application upgrade matrix, other Windows versions |
+| Linux and Windows ARM64 | Deferred | Native testing and packaging |
+| Public delivery | Local verification only | Distribution license, naming, provenance, signing and revocation, supported release matrix |

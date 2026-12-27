@@ -163,6 +163,11 @@ func (h *Host) readFrom(c context.Context, d *core.Domain, rev int64, a actor, r
 	if err != nil {
 		return nil, err
 	}
+	// Only this built-in projection has fixed SQL on the Web read pool.
+	// Queries still use all four loans, including the idle writer.
+	if !hasData {
+		c = sqlite.ReuseStatements(c)
+	}
 	value, err = e.Query(c, raw)
 	if err != nil && fault.Public(err).Reason == "example.record" {
 		// The workspace projection makes first creation observable through

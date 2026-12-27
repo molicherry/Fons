@@ -16,7 +16,8 @@ import (
 )
 
 const (
-	appRevision = 3
+	// Revision 4 updates the executable and SDK while retaining the three migrations.
+	appRevision = 4
 	requiredSDK = "go/preview.2"
 	put         = "example.transform.put"
 	get         = "example.workspace.get"

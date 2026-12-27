@@ -46,11 +46,8 @@ def build_set(root, head, report):
         project = projects[key] = Consumer(root / key, app, sdk, cache=cache)
         report["builds"][key] = project.record
         for profile in PROFILES if key == LATEST else ("headless",):
-            path, deps = project.build(profile)
-            binaries[key, profile] = path
-            # Retain package names from go list, independent of indirect requirements.
-            project.record["profiles"][profile]["packages"] = deps
-        if key in ("21", "31"):
+            binaries[key, profile] = project.build(profile)
+        if key in ("21", "31", "41"):
             db = root / ("incompatible-" + key) / "book.db"
             Book(path, db, create=True, refuse="UNSUPPORTED_VERSION")
             require(not list(db.parent.iterdir()), "incompatible SDK took ownership")
@@ -95,7 +92,7 @@ def measure(root, report, browser):
         p.mkdir(mode=0o700)
         return p
 
-    print("Checking the six application and SDK pairs", flush=True)
+    print("Checking four applications with both SDKs and the previous deployed executable", flush=True)
     project, paths = build_set(root, report["commit"], report)
     report["default"] = default_program(root)
     programs = {p: paths[LATEST, p] for p in PROFILES}
@@ -106,7 +103,7 @@ def measure(root, report, browser):
     report["samples"] = json.loads((work / "load.json").read_bytes())
     print("Checking interrupted upgrades, isolation and client handoff", flush=True)
     report["upgrade"] = upgrade(area("upgrade"), paths["11", "headless"], paths["22", "headless"],
-                                programs["headless"])
+                                paths["3p", "headless"], paths["32", "headless"], programs["headless"])
     report["peers"] = isolation(area("peers"), programs["headless"])
     report["presentation"] = browser_trial(root / "react", programs["web"], browser)
     print("Measuring three quiet pairs", flush=True)
@@ -128,7 +125,7 @@ def main():
     require(not git("status", "--porcelain"), "clean checkout required")
     go = subprocess.check_output(["go", "version"], cwd=ROOT, text=True).strip()
     require(go == "go version go1.26.0 linux/amd64", "Go toolchain")
-    report = dict(schema="fons.independent/v2", commit=head, platform="linux/amd64", go=go, gomaxprocs=4,
+    report = dict(schema="fons.independent/v3", commit=head, platform="linux/amd64", go=go, gomaxprocs=4,
                   module=APP, builds={}, cases=cases(), started=now(), verdict="incomplete")
     try:
         with tempfile.TemporaryDirectory(prefix="independent-") as scratch:

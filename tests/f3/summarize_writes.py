@@ -7,6 +7,7 @@ from pathlib import Path
 import statistics as st
 
 from compare_workspace import ROOT, digest
+from compare_web import ATTACHED, ATTACHED_DIR
 from review_diagnostics import RECOVERY, WEB_SERIES_INPUTS, long_http, require, web_series
 
 
@@ -74,17 +75,20 @@ def http(runs):
 def analyze(native, series, repetitions):
     f2, f3 = (read(native / (k + ".json") if (native / (k + ".json")).exists()
                     else native / k / "report.json") for k in ("f2", "f3"))
-    prior = read(ROOT / "docs/evidence/f3/amd64-recovery-20261226/linux/f2.json")
+    require(len(series) >= 2 and len(repetitions) == 2, "calibration and both orders required")
+    web_previous = read(series[0])["previous"]
+    require(web_previous in (RECOVERY, ATTACHED), "unknown Web comparison")
+    folder = ATTACHED_DIR if web_previous == ATTACHED else "amd64-recovery-20261226"
+    prior = read(ROOT / "docs/evidence/f3" / folder / "linux/f2.json")
     require(f2["commit"] == f3["commit"] and f2["verdict"] == f3["verdict"] == "passed"
             and f3["system"] == f2["system"] == "linux", "native checks")
     inputs = {p: digest(ROOT / p) for p in WEB_SERIES_INPUTS}
     budget = read(ROOT / "tests/f2/budget.json")["smoke"]
     seen, programs, loads = set(), [], []
     client = None
-    require(len(series) >= 2 and len(repetitions) == 2, "calibration and both orders required")
     for i, path in enumerate(series):
         s = read(path)
-        web_series(s, prior, f2, inputs, budget, not i, RECOVERY, intervals=True)
+        web_series(s, prior, f2, inputs, budget, not i, web_previous, intervals=True)
         if not i:
             client = s["client_sha256"]
         require(s["client_sha256"] == client, "different clients")
@@ -99,7 +103,8 @@ def analyze(native, series, repetitions):
         loads.extend(s["runs"])
     require(len({p["started_at"] for p in loads}) == len(loads), "reused HTTP process")
     builds = ("previous", "candidate")
-    return dict(previous=RECOVERY, candidate=f3["commit"], inputs={p.name: digest(p) for p in series+repetitions},
+    return dict(previous=RECOVERY, web_previous=web_previous, candidate=f3["commit"],
+                inputs={p.name: digest(p) for p in series+repetitions},
                 web={k: web([p["result"] for p in programs if p["build"] == k]) for k in builds},
                 workspace={d: {k: http([s for s in loads if s["profile"] == d and s["build"] == k])
                                for k in builds} for d in ("postgres", "sqlite")})

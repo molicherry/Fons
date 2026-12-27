@@ -1,7 +1,6 @@
 """Repeat the same E02 fixture in every valid application / SDK pairing on Linux amd64."""
 
 import argparse
-from itertools import permutations
 import json
 import os
 from pathlib import Path
@@ -14,16 +13,17 @@ from notebook_checks import inspect_load, summary
 from review_notebook import LATEST, hexadecimal, review, sha
 from summarize_writes import quantile, spread
 
-PAIRS = ["11", "12", "22", LATEST]
+PAIRS = ["11", "12", "22", "32", LATEST]
 
 
 def orders():
-    # All 24 permutations. In each block of four, each profile occupies
-    # every position once, even if storage slows down over the experiment.
-    for others in permutations(PAIRS[1:]):
-        base = [PAIRS[0], *others]
-        for i in range(len(base)):
-            yield base[i:] + base[:i]
+    # Thirty orders. Each pair occupies every position six times, precedes
+    # each other pair 15 times and immediately precedes it six times.
+    for sequence in ((0, 1, 2, 3, 4), (0, 2, 4, 1, 3), (0, 1, 4, 2, 3)):
+        for offset in range(len(PAIRS)):
+            row = [PAIRS[(i+offset) % len(PAIRS)] for i in sequence]
+            yield row
+            yield row[::-1]
 
 
 PLAN = [PAIRS, *orders()]
@@ -80,7 +80,7 @@ def compare(rows):
 
 
 def validate(report, app, checksum):
-    require(report["schema"] == "fons.notebook-repeats/v2" and report["commit"] == app["commit"]
+    require(report["schema"] == "fons.notebook-repeats/v3" and report["commit"] == app["commit"]
             and report["verdict"] == "passed" and report["application_sha256"] == checksum
             and report["order"] == PLAN and report["calibration"] == 1 and report["args"] == ARGS
             and set(report["programs"]) == set(PAIRS), "E02 comparison inputs")
@@ -119,7 +119,7 @@ def main():
     require(not git("status", "--porcelain") and
             subprocess.check_output(["go", "version"], text=True).strip() == app["go"], "clean pinned build")
     review(app, head)
-    report = dict(schema="fons.notebook-repeats/v2", commit=head, application_sha256=digest(args.application),
+    report = dict(schema="fons.notebook-repeats/v3", commit=head, application_sha256=digest(args.application),
                   started=now(), order=PLAN, calibration=1, args=ARGS, programs={}, runs=[], verdict="incomplete")
     try:
         with tempfile.TemporaryDirectory(prefix="e02-paired-") as tmp:

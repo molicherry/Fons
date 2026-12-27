@@ -2,7 +2,7 @@
 
 English | [简体中文](go-preview.zh-CN.md)
 
-The [notebook](../examples/notebook/go.mod) is a separate Go project. It imports only [the contracts](../sdk/go/module.go) and [the assembly package](../sdk/host/host.go) from Fons. This F3 preview uses Go 1.26.0 and one local SQLite file per Host. Pin the source revision in your build. SDK distribution and freezing the API remain in F4.
+The [notebook](../examples/notebook/go.mod) is a separate Go project. It imports only [the contracts](../sdk/go/module.go) and [the assembly package](../sdk/host/host.go) from Fons. This F3 preview uses Go 1.26.0 and one local SQLite file per Host. Pin the source revision in your build. Check [the F4 staging procedure](f4-preview.md) for the API inventory and offline template. Public SDK distribution and API freeze remain open.
 
 [Linux evidence](f3-attached.md#external-app) covers the compatible pairs, rejection cases, pressure, cleanup and resource use. To reproduce it use [the independent application commands](f3-acceptance.md#application-run). Only the idle diagnostic sets `NOTEBOOK_IDLE_REPORT=1` to request one last worker count at EOF before draining.
 
@@ -71,11 +71,17 @@ Look for `fons.dev/fons` with its version and checksum in the output. Use `$note
 
 5. Keep the same operation ID and input for retries. Use the original target for receipt lookup. Inspect `*fons.Error` for the retry instruction. After an unknown commit, drain and reopen the same slot, then check the receipt. Never regenerate a missing window. Inputs and results are bounded at 64 KiB. Each Host accepts 32 concurrent calls with a three-second deadline and rejects excess work explicitly.
 
+## Module work and shutdown
+
+Each module generation supports up to 32 concurrent `Scope.Go` tasks and 128 `Scope.OnClose` registrations. Use names of 1–127 UTF-8 bytes without NUL. Check each return value. Dispose of any resource whose registration failed. A worker slot becomes available after the function returns.
+
+A worker can complete successfully. Any failure except cancellation during shutdown blocks new calls on this Host and ends its Web streams. `Close` still waits for registered work and reports the failure without exposing the worker's error. Drain and reopen the Host. These limits cover registered work only. Native code is trusted.
+
 ## Offline upgrades
 
-Stop the old process. Preserve its immutable executable and a consistent closed database, including any remaining WAL. Keep the original offline. Work on a separate copy. Advance `Revision` by one, provide `UpgradeFrom` as `sha256:` plus the previous executable digest and retain the same module, dependency, command, projection and window declarations. Only append owner migrations. An interrupted upgrade may leave the new schema with the previous selection. Reopen that copy with the same candidate and pin. If selection already advanced, reopen without the pin. Verify data and receipts before switching traffic. On failure discard the candidate and restart the intact old pair. An offline copy cannot recover later writes made after cutover.
+Stop the old process. Preserve its immutable executable and a consistent closed database, including any remaining WAL. Keep the original offline. Work on a separate copy. Advance `Revision` by one, provide `UpgradeFrom` as `sha256:` plus the previous executable digest and retain the same module, dependency, command, projection and window declarations. Only append owner migrations. All changed owners must show either the old schemas together or the complete new schemas together. Mixed positions are rejected. For Web, supply the exact current activation revision. The Host checks it before migrations and again at activation. An interrupted upgrade may leave the new schema with the previous selection. Reopen that copy with the same candidate and pin. If selection already advanced, reopen without the pin. Verify data and receipts before switching traffic. On failure discard the candidate and restart the intact old pair. An offline copy cannot recover later writes made after cutover.
 
-[Notebook revision 1](https://github.com/molicherry/Fons/tree/4eb31799c42c0c9d3fee3567f5981db8b0cddfc5/examples/notebook) stores the journal. [Revision 2](https://github.com/molicherry/Fons/tree/fb0f0cd04a5cb40487ca2fe545e236ee9f498100/examples/notebook) adds a virtual byte count and a covering index. Revision 3 retains the count and drops the extra index. The `(item, revision)` primary key already supports reading the newest entry for an item. Freed pages are reusable and the file may keep its size. Upgrade 1 → 2 → 3 in order. Keep a stopped copy and its matching binary at each step. Pass `-upgrade-from sha256:<old-binary-digest>` to the next executable on its copy.
+[Notebook revision 1](https://github.com/molicherry/Fons/tree/4eb31799c42c0c9d3fee3567f5981db8b0cddfc5/examples/notebook) stores the journal. [Revision 2](https://github.com/molicherry/Fons/tree/fb0f0cd04a5cb40487ca2fe545e236ee9f498100/examples/notebook) adds a virtual byte count and a covering index. Revision 3 retains the count and drops the extra index. The `(item, revision)` primary key already supports reading the newest entry for an item. Freed pages are reusable and the file may keep its size. Revision 4 changes the program without adding migrations. Upgrade 1 → 2 → 3 → 4 in order. The [measured revision 3](f3-attached.md#external-app) and a rebuild of application 3 against today's SDK have different digests. A same-revision rebuild cannot replace the selected program. Keep a stopped copy and its matching binary at each step. Pass `-upgrade-from sha256:<old-binary-digest>` to the next executable on its copy.
 
 ## Choosing the presentation layer
 

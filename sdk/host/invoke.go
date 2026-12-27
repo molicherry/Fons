@@ -32,7 +32,7 @@ func (h *Host) enter(ctx context.Context, slots chan struct{}) (context.Context,
 	if h.closing {
 		return nil, nil, fault.New("NOT_READY", "assembly.closing")
 	}
-	if err := h.store.check(ctx); err != nil {
+	if err := h.check(ctx); err != nil {
 		return nil, nil, err
 	}
 	select {
@@ -79,7 +79,7 @@ func (h *Host) policy(command string) core.Policy {
 			}
 			defer h.store.gate.RUnlock()
 		}
-		if err := h.store.check(ctx); err != nil {
+		if err := h.check(ctx); err != nil {
 			return err
 		}
 		v, ok := ctx.Value(invocationKey{}).(*invocation)
@@ -115,7 +115,7 @@ func (h *Host) ChangeAccess(ctx context.Context, apply func()) error {
 		return public(err, "")
 	}
 	defer h.store.gate.Unlock()
-	if err = h.store.check(c); err != nil {
+	if err = h.check(c); err != nil {
 		return public(err, "")
 	}
 	apply()

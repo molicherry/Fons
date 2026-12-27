@@ -170,7 +170,7 @@ def main():
     validate_repeats(repeats, app, digest(args.application))
     report = dict(schema="fons.notebook-phases/v2", commit=head, pair=LATEST, started=now(), args=ARGS, phase_order=EVENTS,
                   application_sha256=digest(args.application), order=PLAN, calibration=1, builds={}, runs=[],
-                  scope="E02 pair 32 only. The overlay records monotonic nanoseconds after ID allocation. "
+                  scope=f"E02 pair {LATEST} only. The overlay records monotonic nanoseconds after ID allocation. "
                         "Zero markers denote reads. COMMIT includes driver and scheduling. peer_commit is "
                         "the part of the queue interval spent inside another writer's COMMIT. ns contains "
                         "p50, p99 and max. covered counts >=100 ms calls with at least half in that phase.",

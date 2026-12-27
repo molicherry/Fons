@@ -664,6 +664,29 @@ def web_startup(r, previous, current):
     require(r == expected, "Web startup after owner term exhaustion")
 
 
+def web_durations(ns, n, elapsed, clients, budget):
+    require(type(elapsed) is int and 0 < elapsed <= budget["max_run_seconds"] * 10**9
+            and len(ns) == n and all(type(v) is int and 0 < v <= elapsed for v in ns)
+            and sum(ns) <= elapsed * clients, "Web client durations")
+    values = sorted(ns)
+    q = {p: values[math.ceil(n * p / 100) - 1] / 1e6 for p in (50, 95, 99, 100)}
+    require(q[95] <= budget["p95_ms"] and q[99] <= budget["p99_ms"], "Web client latency")
+    return q
+
+
+def web_reads(extra, sample, budget):
+    groups = [(mode, c, rep, n) for mode in ("read", "mixed") for c in (1, 8, 32)
+              for rep in (1, 2, 3) for n in (64, 512)]
+    for item, (mode, c, rep, n) in zip(extra["runs"], groups, strict=True):
+        require((item["mode"], item["clients"], item["trial"], item["requests"], item["errors"])
+                == (mode, c, rep, n, 0), "Web read workload")
+        web_durations(item["latencies_ns"], n, item["elapsed_ns"], c, budget)
+    writes = sum(n // 4 for mode, _, _, n in groups if mode == "mixed")
+    require(extra["seed"] == sample["initial_records"] and extra["additional_writes"] == writes
+            and extra["receipts"] == extra["matched"] == writes + sample["committed"]
+            and extra["records"] == extra["seed"] + extra["matched"], "Web record and receipt totals")
+
+
 def web_mix(r, previous, current, inputs, smoke, budget, earlier=None):
     """Check client intervals against the measured Web-only binaries and existing limits."""
     plan = r["plan"]
@@ -688,15 +711,6 @@ def web_mix(r, previous, current, inputs, smoke, budget, earlier=None):
         binary = report["binaries"]["web"]
         require(plan["binaries"][arm] == binary["sha256"] and plan["sizes"][arm] == binary["bytes"],
                 "Web-only program")
-
-    def timed(ns, n, elapsed, clients):
-        require(type(elapsed) is int and 0 < elapsed <= budget["max_run_seconds"] * 10**9
-                and len(ns) == n and all(type(v) is int and 0 < v <= elapsed for v in ns)
-                and sum(ns) <= elapsed * clients, "Web client durations")
-        values = sorted(ns)
-        q = {p: values[math.ceil(n * p / 100) - 1] / 1e6 for p in (50, 95, 99, 100)}
-        require(q[95] <= budget["p95_ms"] and q[99] <= budget["p99_ms"], "Web client latency")
-        return q
 
     end = ""
     if earlier is not None:
@@ -723,23 +737,13 @@ def web_mix(r, previous, current, inputs, smoke, budget, earlier=None):
             c = batch["concurrency"]
             name = f"c{c}-r{batch['repetition']}" + ("-warm" if j % 2 == 0 else "")
             n = budget["measured_requests" if j % 2 else "warmup_requests"]
-            q = timed(item["elapsed_ns"], n, item["window_ns"], c)
+            q = web_durations(item["elapsed_ns"], n, item["window_ns"], c, budget)
             require(item["name"] == name, "Web write batch")
             if j % 2:
                 require(batch["elapsed_s"] >= item["window_ns"] / 1e9 and
                         all(batch[f"p{k}_ms"] == q[k] for k in (50, 95, 99)) and
                         batch["max_ms"] == q[100], "Web write quantiles")
-        extra = row["additional"]
-        groups = [(mode, c, rep, n) for mode in ("read", "mixed") for c in (1, 8, 32)
-                  for rep in (1, 2, 3) for n in (64, 512)]
-        for item, (mode, c, rep, n) in zip(extra["runs"], groups, strict=True):
-            require((item["mode"], item["clients"], item["trial"], item["requests"], item["errors"])
-                    == (mode, c, rep, n, 0), "Web read workload")
-            timed(item["latencies_ns"], n, item["elapsed_ns"], c)
-        writes = sum(n // 4 for mode, _, _, n in groups if mode == "mixed")
-        require(extra["seed"] == sample["initial_records"] and extra["additional_writes"] == writes
-                and extra["receipts"] == extra["matched"] == writes + sample["committed"]
-                and extra["records"] == extra["seed"] + extra["matched"], "Web record and receipt totals")
+        web_reads(row["additional"], sample, budget)
 
 
 def client_trial(r, previous, measured, inputs, smoke, runs=24, writer=False):

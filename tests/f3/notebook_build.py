@@ -64,15 +64,10 @@ def package(root, commit):
     return proxy, dict(commit=commit, version=version, zip_sha256=digest(archive))
 
 
-class Consumer:
-    def __init__(self, root, app, sdk, *, cache=None):
+class Template:
+    """Build an existing locked template or prepare a developer copy for F3."""
+    def __init__(self, root, app, proxy, pin, *, cache=None, developer=False):
         self.cwd = root / "consumer"
-        self.cwd.mkdir(parents=True)
-        for name, data in files(app, "examples/notebook"):
-            dest = self.cwd / Path(name).relative_to("examples/notebook")
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(data)
-        proxy, pin = package(root, sdk)
         self.env = dict(os.environ, GOWORK="off", GOTOOLCHAIN="local", GOSUMDB="off",
                         GOFLAGS="", GOENV="off", GONOPROXY="none", GOPRIVATE="",
                         GOPROXY=proxy.as_uri(), GOMAXPROCS="4")
@@ -83,7 +78,12 @@ class Consumer:
         self.env["GOMODCACHE"] = str(private)
         self.record = dict(app=app, sdk=pin, profiles={})
         self.record["source_lock"] = digest(self.cwd / "go.sum")
-        self.go("mod", "edit", "-dropreplace=" + MODULE, "-require=" + MODULE + "@" + pin["version"])
+        before = self.locks()
+        if developer:
+            self.go("mod", "edit", "-dropreplace=" + MODULE, "-require=" + MODULE + "@" + pin["version"])
+        else:
+            self.env["GOCACHE"] = str(root / "build-cache")
+            require(not json.loads(self.go("mod", "edit", "-json"))["Replace"], "template contains a replacement")
         selected = json.loads(self.go("mod", "download", "-json", MODULE))
         require(selected["Path"] == MODULE and selected["Version"] == pin["version"] and
                 digest(Path(selected["Zip"])) == pin["zip_sha256"], "unexpected SDK archive")
@@ -91,6 +91,7 @@ class Consumer:
         require(self.mod["Module"]["Path"] == APP and not self.mod["Replace"] and
                 Path(selected["Zip"]).resolve().is_relative_to(private.resolve()), "not independent")
         self.record["locks"] = self.locks()
+        require(developer or before == self.record["locks"], "template needs a lock update")
         self.env["GOPROXY"] = downloads.as_uri()
         locked = [m["Path"] + "@" + m["Version"] for m in self.mod["Require"] if m["Path"] != MODULE]
         if locked:
@@ -112,7 +113,7 @@ class Consumer:
 
     def build(self, profile):
         flags = FLAGS + (["-tags=fons_web"] if profile == "web" else [])
-        path = self.cwd.parent / profile
+        path = self.cwd.parent / (profile + (".exe" if os.name == "nt" else ""))
         declared = json.loads(self.go("list", *flags, "-json", "."))
         imports = sorted(set().union(*(declared.get(k, []) for k in ("Imports", "TestImports", "XTestImports"))))
         direct = {p for p in imports if "." in p.split("/")[0]}
@@ -138,6 +139,18 @@ class Consumer:
             if name != MODULE:
                 linked[name] = {"version": tag, "sum": checksum}
         self.record["profiles"][profile] = dict(sources=sources, imports=imports, linked=linked, bytes=path.stat().st_size,
-                sha256=digest(path), dependencies=len(deps),
+                sha256=digest(path), packages=deps, dependencies=len(deps),
                 deps_sha256=hashlib.sha256(("\n".join(deps) + "\n").encode()).hexdigest())
-        return path, deps
+        return path
+
+
+class Consumer(Template):
+    def __init__(self, root, app, sdk, *, cache=None):
+        self.cwd = root / "consumer"
+        self.cwd.mkdir(parents=True)
+        for name, data in files(app, "examples/notebook"):
+            dest = self.cwd / Path(name).relative_to("examples/notebook")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+        proxy, pin = package(root, sdk)
+        super().__init__(root, app, proxy, pin, cache=cache, developer=True)

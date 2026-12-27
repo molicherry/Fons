@@ -32,6 +32,7 @@ var (
 // startup order so a final shutdown can also drain retained providers.
 type module struct {
 	m       fons.Module
+	health  *moduleHealth
 	started *[]*module
 	scope   *lifecycle.Scope
 	stop    sync.Once
@@ -55,7 +56,7 @@ func (m *module) Start(ctx context.Context, r lifecycle.Runtime) error {
 	if m.m.Start == nil {
 		return nil
 	}
-	return m.m.Start(ctx, r.Scope())
+	return m.m.Start(ctx, &resources{ctx: ctx, scope: m.scope, health: m.health})
 }
 func (m *module) Stop(ctx context.Context) error {
 	if m.m.Stop == nil {
@@ -67,6 +68,7 @@ func (m *module) Stop(ctx context.Context) error {
 
 type inventory struct {
 	control.Seed
+	health        moduleHealth
 	migrations    []storage.Migration
 	commands      []command
 	manager       *lifecycle.Manager
@@ -120,7 +122,7 @@ func register(c Config) (*inventory, error) {
 		if !identifier.MatchString(m.ID) || strings.HasPrefix(m.ID, "fons.") || !version.MatchString(m.Version) || len(m.Migrations) > 256 || len(m.Requires) > 64 || len(m.Commands) > 64 {
 			return nil, fault.New("INVALID_ARGUMENT", "assembly.module")
 		}
-		defs = append(defs, lifecycle.Definition{ID: m.ID, Module: &module{m: m, started: &i.started}, Required: true})
+		defs = append(defs, lifecycle.Definition{ID: m.ID, Module: &module{m: m, started: &i.started, health: &i.health}, Required: true})
 		for n, script := range m.Migrations {
 			bytesLeft -= len(script)
 			if len(script) > 1<<20 || bytesLeft < 0 || strings.TrimSpace(script) == "" {
@@ -196,6 +198,9 @@ func (i *inventory) verify(ctx context.Context, db storage.Database, repo *sqlit
 				return unsupported("counts")
 			}
 		}
+		// Appending all owner migrations happens in one transaction.
+		// Across changed owners the ledger is entirely old or entirely new.
+		var before, after bool
 		for _, want := range i.Modules {
 			got := byID[want.ID]
 			prev := want.Release
@@ -226,6 +231,13 @@ func (i *inventory) verify(ctx context.Context, db storage.Database, repo *sqlit
 				// can leave the complete new ledger with the previous release selected.
 				if old.Revision == 0 || old.Revision+1 != next.Revision || old.Schema < 0 || old.Schema > next.Schema || n != old.Schema && n != next.Schema {
 					return unsupported("transition")
+				}
+				if old.Schema != next.Schema {
+					before = before || n == old.Schema
+					after = after || n == next.Schema
+					if before && after {
+						return unsupported("ledger")
+					}
 				}
 				old.Revision, old.Schema = next.Revision, next.Schema
 			}

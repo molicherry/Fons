@@ -174,6 +174,13 @@ def recovery(folder, r, p, windows, extended, inputs):
     F3['check_http_restart'](r, p)
     if extended:
         return
+    if 'tests/f4/go-preview.json' in inputs:
+        pin = inputs['tests/f4/go-preview.json']
+        api = [c for c in r['commands'] if c['name'] == 'sdk-api']
+        check(r['go_api_sha256'] == pin and len(api) == 1 and api[0]['cwd'] == 'candidate'
+              and api[0]['exit_code'] == 0 and api[0]['argv'][1:] == ['run', '-mod=readonly', './tests/f4/api']
+              and api[0]['sha256'] == hashlib.sha256(('Go preview API ' + pin + '\n').encode()).hexdigest(),
+              'native Go preview API')
     passed(r['maintenance'], F3['cases'](windows)[1])
     F3['check_cache_observations'](r['maintenance']['observations'], windows)
     F3['check_stalled_publication'](r['maintenance']['observations'], windows)
@@ -301,6 +308,12 @@ def negative_checks(folder, inputs):
         ('f3.json', ('http_restart','profiles','web','shutdown_ms'), 5001),
     ])
     recovery_tests = read(folder/'f3.json')['maintenance']['required']
+    if 'tests/f4/go-preview.json' in inputs:
+        cases.append(('f3.json', ('go_api_sha256',), '0'*64))
+        cases.append(('f3.json', ('maintenance','required'),
+                      [t for t in recovery_tests if t != 'TestRepositoryParameters']))
+        web = read(folder/'f2.json')['web_writer']['required']
+        cases.append(('f2.json', ('web_writer','required'), [t for t in web if t not in F2['READER_TESTS']]))
     cases.append(('f3.json', ('maintenance','required'),
                   [t for t in recovery_tests if t != 'TestConcurrentRecordReplay/sqlite-attached']))
     required = read(folder/'f2.json')['unit']['required']
@@ -794,9 +807,17 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
     check(sha(previous_app/'index.json') == 'e44f1329bfacac92a0f8f1635beda4529ab40b9b15f487da4d66997f15ce6c43',
           'application comparison baseline')
     check_inventory(previous_app, read(previous_app/'index.json'))
+    attached = data.parent('attached').parents[1]
+    check(sha(attached/'index.json') == '2af206d4959df62cd8454a6ce8cc689b03ebce2356784bca72c50d1d2ba9103e',
+          'attached comparison baseline')
+    check_inventory(attached, read(attached/'index.json'))
     check(sha(folder/'notices-index.json') == sha(ROOT/'docs/third-party.json'), 'notice inventory')
     head = index['candidate']
     linux, records = folder/'linux', folder/'diagnostics'
+    combined = read(records/'linux-combined-race.json')
+    required = {'fons.dev/fons/sdk/host/' + name for name in F3['SDK_CASES']}
+    required.add('fons.dev/fons/tests/f4/api/TestAPIVisibility')
+    check(required <= set(combined['passed']), 'missing Linux SDK checks')
     r = read(linux/'application.json')
     app.review(r, head)
     app.native(r, linux)
@@ -808,19 +829,39 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
     web = [records/'web-calibration.json', *sorted(records.glob('web-series-*.json'))]
     check(len(web) >= 3, 'paired measurements missing')
     http = [records/'http.json', records/'http-inverted.json']
-    check(read(records/'writes.json') == series.analyze(linux, web, http), 'paired summaries')
+    writes = series.analyze(linux, web, http)
+    check(writes['web_previous'] == data.ATTACHED and read(records/'writes.json') == writes, 'paired summaries')
     comparisons = {k: read(records/f'full-http-{k}.json') for k in data.BASELINES}
     for name, report in comparisons.items():
         data.validate(report, name, linux/'f2.json', smoke)
     check(len({rpt['client_sha256'] for rpt in comparisons.values()}) == 1, 'different smoke clients')
+    reads = read(records/'web-reads.json')
+    data.validate(reads, 'attached', linux/'f2.json', smoke, reads=True)
     reference = ROOT/'docs/evidence/f3/amd64-stability-20261225/diagnostics/native-1478e69/windows'
-    packages = set(read(prior/'diagnostics/windows-cross.json')['test_builds']) | {'fons.dev/fons/sdk/host'}
-    cross.validate(read(records/'windows-cross.json'), head, tools.INTERIM,
+    packages = set(read(prior/'diagnostics/windows-cross.json')['test_builds']) | {
+        'fons.dev/fons/sdk/host', 'fons.dev/fons/tests/f4/api'}
+    windows_cross = read(records/'windows-cross.json')
+    cross.validate(windows_cross, head, tools.INTERIM,
                    cross.reference(reference, tools.INTERIM), packages)
     if linux_diagnostics:
         if (records/'windows-unstarted.json').is_file():
             tools.pending_windows(read(records/'windows-unstarted.json'), head)
     else:
+        # index.json is not part of its own checksum list. Reconstruct its
+        # application references from the verified reports and pinned parents.
+        def check_references(doc):
+            check(doc == dict(
+                attached_reference=data.ATTACHED, attached_index_sha256=sha(attached/'index.json'),
+                application_reference=data.BASELINES['application'][0],
+                previous_application_index_sha256=sha(previous_app/'index.json'),
+                api_sha256=sha(F3['API_LOCK']), reference=data.RECOVERY, cases=sorted(r['cases']),
+                consumer='linux/application.json',
+                native_parents=['linux/'+k+'.json' for k in ('f1', 'f2a', 'processors', 'f2', 'f3')],
+                linked_A_cases=sorted({a for case in r['cases'].values() for a in case['reuse']}),
+                observer_sources=sorted(p.name for p in records.glob('*.txt')),
+                reports=sorted(p.name for p in records.glob('*.json'))), 'changed application index')
+
+        check_references(index['additional'])
         check(read(records/'consumer-reuse.json') == app.joined(r, folder), 'changed A case references')
         runs = read(records/'windows-runs.json')
         windows_runs(runs, index)
@@ -832,10 +873,28 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
               pressure['finished_at'] <= volumes['started'], 'Windows processor data volume')
         windows_parent = read(win/'f2a.json')
         probe['validate'](volumes, head, sha(win/'f2a.json'), windows_parent)
-        app_smoke = read(win/'f3.json')['application_smoke']
-        passed(app_smoke['assembly'], ['TestBeforeOpen', 'TestPartialStartAndDrain', 'TestSharedUncertainCommit',
-                                       'TestDrainRetainedProvider'])
-        passed(app_smoke['notebook'], list(r['tests']['race']))
+        workspace_report = read(win/'f3.json')
+        app_smoke = workspace_report['application_smoke']
+        passed(app_smoke['assembly'], F3['SDK_CASES'])
+        tests = sorted(r['tests']['race'])
+        passed(app_smoke['notebook'], tests)
+        commands = [cmd for cmd in workspace_report['commands'] if cmd['name'] == 'notebook']
+        check(len(commands) == 1 and commands[0]['cwd'] == 'consumer' and commands[0]['exit_code'] == 0
+              and commands[0]['argv'][1:] == ['test', '-mod=readonly', '-tags=fons_web', '-json', '-count=1',
+                                               '-run', '^('+'|'.join(tests)+')$', '.'], 'Windows consumer command')
+
+        def check_export(export):
+            latest = r['builds'][app.LATEST]
+            check(dict(export, profiles=latest['profiles']) == latest, 'different Windows consumer or SDK')
+            app.inspect_builds({**r['builds'], app.LATEST: export}, head)
+            for name, profile in export['profiles'].items():
+                source = latest['profiles'][name]
+                pe = windows_cross['notebook'][name]['binary']
+                check(profile['sha256'] != source['sha256'] and
+                      all(profile[k] == source[k] for k in ('sources', 'imports')) and
+                      all(profile[k] == pe[k] for k in ('sha256', 'bytes')), 'native application inputs')
+
+        check_export(workspace_report['application_export'])
     if test_rejections:
         from copy import deepcopy
         cases = [
@@ -843,7 +902,9 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             (('builds','21','startup'), 'reopened'),
             (('builds','31','startup'), 'reopened'),
             (('builds','32','app'), app.SECOND),
-            (('builds','32','profiles','web','linked'), {}),
+            (('builds','41','startup'), 'reopened'),
+            (('builds','3p','profiles','headless','sha256'), r['builds']['32']['profiles']['headless']['sha256']),
+            (('builds',app.LATEST,'profiles','web','linked'), {}),
             (('builds','12','sdk','commit'), app.PREVIOUS),
             (('builds','22','locks','go.sum'), '0'*64),
             (('builds','22','profiles','headless','linked'), {}),
@@ -856,6 +917,10 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             (('upgrade','upgrades',1,'old_binary_refused'), False),
             (('upgrade','upgrades',1,'migration'), '0'*64),
             (('upgrade','upgrades',1,'lookup','keys'), ['item', 'revision', 'body']),
+            (('upgrade','rejected','same_revision'), 'reopened'),
+            (('upgrade','rejected','skip_third'), 'reopened'),
+            (('upgrade','upgrades',2,'migration'), '0'*64),
+            (('upgrade','upgrades',2,'old_usable_after_cut'), False),
             (('upgrade','replay_after_trim'), 1),
             (('upgrade','rollbacks',0,'program'), r['upgrade']['before_pin']),
             (('upgrade','rollbacks',1,'preserved_copy_sha256'),
@@ -873,8 +938,8 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
         if app.second_preview(head) != app.SECOND:
             earlier = read(previous_app/'linux/application.json')
             stale = deepcopy(r['builds'])
-            for key in ('12', '22', '32'):
-                old = earlier['builds'][key]
+            for key in ('12', '22', '32', app.LATEST):
+                old = earlier['builds']['32' if key == app.LATEST else key]
                 check(old['sdk']['commit'] == app.SECOND, 'wrong prior SDK')
                 for field in ('sdk', 'sdk_checksums', 'locks'):
                     stale[key][field] = old[field]
@@ -884,7 +949,7 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
         # one another alone would miss the substituted export.
         for field in ('archive', 'module', 'go.mod'):
             builds = deepcopy(r['builds'])
-            for key in ('12', '22', '32'):
+            for key in ('12', '22', '32', app.LATEST):
                 pair = builds[key]
                 if field == 'archive':
                     pair['sdk']['zip_sha256'] = '0'*64
@@ -920,11 +985,18 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
                 (('runs',8,'result','measured',5,'count'), 191),
                 (('summary','sqlite-web','32','candidate','rates','samples'), 71),
             ])
+        total += reject(reads, lambda doc: data.validate(doc, 'attached', linux/'f2.json', smoke, reads=True), [
+            (('client_sha256',), '0'*64),
+            (('runs', 2, 'iteration'), 0),
+            (('runs', 4, 'additional', 'matched'), 0),
+            (('runs', 7, 'additional', 'runs', 1, 'latencies_ns', 0), 0),
+            (('summary', 'mixed', '32', 'candidate', 'requests'), 1),
+        ])
         total += reject(repeats, lambda doc: repeat.validate(doc, r, checksum), [
             (('runs',1,'pair'), '21'),
             (('runs',2,'samples',3,'latencies_ns',190), 0),
             (('runs',3,'verified','receipts'), 1871),
-            (('comparisons','32','batch','rates','samples'), 71),
+            (('comparisons',app.LATEST,'batch','rates','samples'), 71),
         ])
         total += reject(trace, lambda doc: phases.validate(doc, r, repeats), [
             (('pair',), '22'),
@@ -934,6 +1006,18 @@ def application_diagnostics(folder, index, test_rejections, linux_diagnostics):
             (('runs',1,'observation','burst','ns','peer_commit',2), -1),
         ])
         if not linux_diagnostics:
+            total += reject(workspace_report['application_export'], check_export, [
+                (('locks','go.mod'), '0'*64),
+                (('sdk','zip_sha256'), '0'*64),
+                (('profiles','headless','sha256'), r['builds'][app.LATEST]['profiles']['headless']['sha256']),
+                (('profiles','web','imports'), []),
+            ])
+            total += reject(index['additional'], check_references, [
+                (('api_sha256',), '0'*64),
+                (('attached_reference',), data.RECOVERY),
+                (('linked_A_cases',), []),
+                (('reports',), []),
+            ])
             total += reject(runs, lambda doc: windows_runs(doc, index), [
                 (('runs',1,'conclusion'), 'failure'),
                 (('runs',0,'id'), runs['runs'][1]['id']),

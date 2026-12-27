@@ -13,6 +13,8 @@ from compare_workspace import ROOT, REVIEW, archive, check, digest
 
 PREVIOUS = "ea8577e4134f46c741b38928c6e97106e0577ffb"
 RECOVERY = "a828c09b28583a789c6293afdeb77cafe96174e2"
+ATTACHED = "68dabfc12f7382daa72334c3b805b9c1ee97c842"
+ATTACHED_DIR = "amd64-attached-20261227"
 FLAGS = ["-trimpath", "-buildvcs=false"]
 CLIENT_TAGS = "fons_web,fons_data,fons_web_series"
 
@@ -29,8 +31,8 @@ def run(root, args, env):
     return subprocess.check_output(args, cwd=root, env=env, text=True).strip()
 
 
-def build_pair(root, report, prior, current, env, *, profile, tags, client_tags):
-    """Build both pinned workspace programs and a single shared load client."""
+def build_servers(root, report, prior, current, env, *, profile, tags):
+    """Rebuild and check both workspace executables against their F2 parents."""
     old = root / "src"
     archive(old, report["previous"])
     for label, source, ref in (("previous", old, prior), ("candidate", ROOT, current)):
@@ -39,6 +41,11 @@ def build_pair(root, report, prior, current, env, *, profile, tags, client_tags)
                      "-o", binary, "./cmd/fons-workspace"], env)
         report["binaries"][label] = digest(binary)
         check(report["binaries"][label] == ref["binaries"][profile]["sha256"], label + " executable")
+
+
+def build_pair(root, report, prior, current, env, *, profile, tags, client_tags):
+    """Build both pinned workspace programs and a single shared load client."""
+    build_servers(root, report, prior, current, env, profile=profile, tags=tags)
     client = root / "client"
     run(ROOT, ["go", "test", "-c", *FLAGS, "-tags", client_tags, "-o", client, "./tests/f2"], env)
     report["client_sha256"] = digest(client)
@@ -50,9 +57,15 @@ def main():
     parser.add_argument("--out", type=Path, required=True, help="new external JSON file")
     parser.add_argument("--f2", type=Path, required=True, help="native F2 output directory for this checkout")
     parser.add_argument("--calibration", action="store_true", help="test the setup on one pair only")
-    parser.add_argument("--recovery-baseline", action="store_true", help="use the a828c09 recovery baseline")
+    baseline = parser.add_mutually_exclusive_group()
+    baseline.add_argument("--recovery-baseline", action="store_true", help="use the a828c09 recovery baseline")
+    baseline.add_argument("--attached-baseline", action="store_true", help="use the 68dabfc baseline")
     args = parser.parse_args()
-    previous = RECOVERY if args.recovery_baseline else PREVIOUS
+    previous, folder = PREVIOUS, "amd64-stability-20261225"
+    if args.recovery_baseline:
+        previous, folder = RECOVERY, "amd64-recovery-20261226"
+    if args.attached_baseline:
+        previous, folder = ATTACHED, ATTACHED_DIR
     out = args.out.resolve()
     env = dict(os.environ, GOTOOLCHAIN="local", GOMAXPROCS="4", FONS_WEB_BUILDS="1", FONS_F2_ACCEPT="1")
     check(platform.system() == "Linux" and platform.machine() == "x86_64" and
@@ -64,9 +77,8 @@ def main():
     budget = ROOT / "tests/f2/budget.json"
     check(current["verdict"] == "passed" and current["system"] == "linux" and current["commit"] == head
           and current["budget_sha256"] == digest(budget), "run F2 first")
-    # The last recorded Web executable was unchanged at PREVIOUS. Rebuild it
-    # from that revision and check the digest before starting either Host.
-    folder = "amd64-recovery-20261226" if args.recovery_baseline else "amd64-stability-20261225"
+    # Some early Web executables were unchanged at PREVIOUS. Verify the
+    # two executable hashes before starting either Host.
     prior = read(ROOT / "docs/evidence/f3" / folder / "linux/f2.json")
     check(prior["artifacts"] == current["artifacts"] and
           prior["budget_sha256"] == current["budget_sha256"], "changed Web fixtures")

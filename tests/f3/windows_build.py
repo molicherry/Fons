@@ -132,14 +132,17 @@ def build(root, commit, baseline, windows):
             path = root / "suite.test.exe"
             go("test", "-c", "-trimpath", "-buildvcs=false", "-tags", tags, "-o", path, pkg)
             results[pkg] = pe(path)
+    # Build the same locked external project as the Windows workflow.
+    # The native reviewer joins the two executable digests for each profile.
+    from notebook_build import Consumer
+    project = Consumer(root / "app", commit, commit)
+    project.env.update(ENV)
     r["notebook"] = {}
     for name, tags in APPLICATIONS.items():
         opts = ["-mod=readonly"] + (["-tags", tags] if tags else [])
-        module = ["-C", "examples/notebook"]
-        go(*module, "vet", *opts, ".")
-        app, suite = root / (name + "-app.exe"), root / (name + "-test.exe")
-        go(*module, "build", *FLAGS, *opts, "-o", app, ".")
-        go(*module, "test", "-c", "-trimpath", "-buildvcs=false", *opts, "-o", suite, ".")
+        project.go("vet", *opts, ".")
+        app, suite = project.build(name), root / (name + "-test.exe")
+        project.go("test", "-c", "-trimpath", "-buildvcs=false", *opts, "-o", suite, ".")
         r["notebook"][name] = dict(tags=tags, vet="passed", binary=pe(app), tests=pe(suite))
     r["finished_at"] = now()
     validate(r, revision(), baseline, windows, packages)

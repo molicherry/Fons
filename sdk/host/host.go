@@ -46,6 +46,7 @@ type Host struct {
 	store             *orderedDB
 	repo              *sqlite.ControlRepository
 	manager           *lifecycle.Manager
+	health            *moduleHealth
 	started           *[]*module
 	cancel            context.CancelFunc
 	authenticate      func(context.Context) (fons.Principal, error)
@@ -112,7 +113,7 @@ func open(ctx context.Context, c Config, i *inventory) (*Host, error) {
 		return nil, err
 	}
 	h := &Host{
-		lock: lock, manager: i.manager, started: &i.started, authenticate: c.Authenticate, authorize: c.Authorize,
+		lock: lock, manager: i.manager, started: &i.started, health: &i.health, authenticate: c.Authenticate, authorize: c.Authorize,
 		commands: map[string]*core.Engine{}, queries: map[string]*core.Engine{},
 		slots: make(chan struct{}, 32), management: make(chan struct{}, 1), done: make(chan struct{}),
 	}
@@ -163,12 +164,13 @@ func open(ctx context.Context, c Config, i *inventory) (*Host, error) {
 	}
 	life, stop := context.WithCancel(context.Background())
 	h.cancel = stop
+	i.health.interrupt = h.interrupt
 	detach := context.AfterFunc(ctx, stop)
 	err = h.manager.Start(life)
 	if !detach() || ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
-	if err != nil {
+	if err != nil || h.health.failed.Load() {
 		return nil, fault.New("DEPENDENCY_BLOCKED", "assembly.start")
 	}
 	if err = h.observe(ctx); err != nil {
@@ -179,6 +181,9 @@ func open(ctx context.Context, c Config, i *inventory) (*Host, error) {
 		if ready, _ := e.AdmissionState(); !ready {
 			return nil, fault.New("NOT_READY", "assembly.engine")
 		}
+	}
+	if err := h.check(ctx); err != nil {
+		return nil, err
 	}
 	complete = true
 	return h, nil

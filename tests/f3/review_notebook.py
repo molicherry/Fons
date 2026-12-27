@@ -16,7 +16,8 @@ from notebook_checks import idle_facts, summary
 
 PREVIOUS = "4eb31799c42c0c9d3fee3567f5981db8b0cddfc5"
 SECOND = "fb0f0cd04a5cb40487ca2fe545e236ee9f498100"
-LATEST = "32"
+THIRD = "68dabfc12f7382daa72334c3b805b9c1ee97c842"
+LATEST = "42"
 BASELINE = dict(bytes=8122633, packages=151,
                 sha256="dc90f4729e632f45e421aeaa328da3bb80480eb7797e3cec66daa2456014000f",
                 packages_sha256="286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b")
@@ -72,18 +73,30 @@ def second_preview(head):
 
 
 def pairs(head):
-    apps = (PREVIOUS, SECOND, head)
+    apps = (PREVIOUS, SECOND, THIRD, head)
     sdks = (PREVIOUS, second_preview(head))
-    return {f"{i}{j}": (app, sdk) for i, app in enumerate(apps, 1)
-            for j, sdk in enumerate(sdks, 1)}
+    matrix = {f"{i}{j}": (app, sdk) for i, app in enumerate(apps, 1)
+              for j, sdk in enumerate(sdks, 1)}
+    # Application 3 rebuilt with today's SDK is a different executable.
+    # Only the archived SDK can reproduce the deployed pair for E08.
+    matrix["3p"] = (THIRD, THIRD)
+    return matrix
 
 
 def inspect_builds(builds, head):
     versions = pairs(head)
     require(set(builds) == set(versions) and builds["12"]["startup"] == "reopened" and
-            all(builds[k]["startup"] == "UNSUPPORTED_VERSION" for k in ("21", "31")), "compatibility matrix")
+            all(builds[k]["startup"] == "UNSUPPORTED_VERSION" for k in ("21", "31", "41")), "compatibility matrix")
     approved = json.loads((ROOT / "docs/third-party.json").read_bytes())["go"]["components"]
     for key, pair in builds.items():
+        if key == "3p":
+            archived = ROOT / "docs/evidence/f3/amd64-attached-20261227/linux/application.json"
+            require(digest(archived) == "91009fe9ff3a6cdb181b79028c0be63148a188ea82c2e45940f59ef6f55942eb",
+                    "wrong application 3 reference")
+            deployed = json.loads(archived.read_bytes())["builds"]["32"]
+            del deployed["profiles"]["web"]
+            require(pair == deployed, "previously measured application 3 changed")
+            continue
         app, sdk = versions[key]
         stamp = int(git("show", "-s", "--format=%ct", sdk))
         version = "v0.0.0-" + datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y%m%d%H%M%S") + "-" + sdk[:12]
@@ -129,7 +142,7 @@ def inspect_builds(builds, head):
 
 def review(report, head):
     r = report
-    require(r["verdict"] == "passed" and r["schema"] == "fons.independent/v2" and r["platform"] == "linux/amd64"
+    require(r["verdict"] == "passed" and r["schema"] == "fons.independent/v3" and r["platform"] == "linux/amd64"
             and r["go"] == "go version go1.26.0 linux/amd64" and r["gomaxprocs"] == 4 and r["commit"] == head
             and r["module"] == APP and hexadecimal(head, 40) and head not in (PREVIOUS, SECOND) and r["cases"] == cases()
             and r["started"] < r["ended"] and r["default"] == BASELINE, "independent inputs")
@@ -144,28 +157,33 @@ def review(report, head):
     require(w["groups"] == summary(r["samples"]) and
             w["source_sha256"] == sha(json.dumps(r["samples"], separators=(",", ":")).encode()) and
             w["final"] == dict(rows=5904, receipts=1872, reads=432, errors=0, reconciled=True,
-                               fixture_counts=dict(access=[1, 1], batch=[3, 2], left=[1, 1], right=[1, 1],
+                               fixture_counts=dict(access=[1, 1], batch=[4, 2], left=[1, 1], right=[1, 1],
                                                    pressure=[33, 33])), "application load")
     change = r["upgrade"]
     pins = {i: "sha256:" + r["builds"][key]["profiles"]["headless"]["sha256"]
-            for i, key in enumerate(("11", "22", LATEST), 1)}
-    require(len(set(pins.values())) == 3 and change["before_pin"] == pins[1] and change["after_pin"] == pins[3],
+            for i, key in enumerate(("11", "22", "3p", LATEST), 1)}
+    require(len(set(pins.values())) == 4 and change["before_pin"] == pins[1] and change["after_pin"] == pins[4],
             "program pin")
     require(change["rejected"] == {k: "UNSUPPORTED_VERSION" for k in (
-                "pin", "schema", "window", "contract", "binding", "jump")}
+                "pin", "schema", "window", "contract", "binding", "jump", "same_revision", "skip_third")}
             and change["migrated_bytes"] == [6, 7] and change["deleted"] == 2 and change["original_receipts"] == 4
             and change["retained_receipts"] == 5 and change["retry_window_ms"] == 3600000
             and change["catalog_unchanged"] is True and change["replay_after_trim"] == 4, "upgrade and retention")
-    for rev, name, row in zip((2, 3), ("searchable", "compact"), change["upgrades"], strict=True):
-        journal = git("show", r["builds"][str(rev)+"2"]["app"] + ":examples/notebook/journal.go").decode()
-        script, = re.findall(r"const " + name + r" = `([^`]+)`", journal)
-        lookup = dict(index="primary" if rev == 3 else "notebook_latest",
+    for rev, row in zip((2, 3, 4), change["upgrades"], strict=True):
+        migration = None
+        if rev in (2, 3):
+            name = "searchable" if rev == 2 else "compact"
+            journal = git("show", r["builds"][str(rev)+"2"]["app"] + ":examples/notebook/journal.go").decode()
+            script, = re.findall(r"const " + name + r" = `([^`]+)`", journal)
+            migration = sha(script.encode())
+        lookup = dict(index="primary" if rev >= 3 else "notebook_latest",
                       keys=["item", "revision"] + (["body"] if rev == 2 else []), sorted_in_index=True)
-        require(row == dict(revision=rev, program=pins[rev], migration=sha(script.encode()), lookup=lookup,
-                            receipts=4, atomic_selection_cut=True, resumed=True, old_binary_refused=True),
+        require(row == dict(revision=rev, program=pins[rev], migration=migration, lookup=lookup,
+                            receipts=4, atomic_selection_cut=True, resumed=True, old_binary_refused=True,
+                            old_usable_after_cut=rev == 4),
                 "upgrade and selection")
     snapshots = set()
-    for rev, row in zip((2, 1), change["rollbacks"], strict=True):
+    for rev, row in zip((3, 2, 1), change["rollbacks"], strict=True):
         snapshot = row["preserved_copy_sha256"]
         require(row["revision"] == rev and row["program"] == pins[rev] and row["replayed"] == 4
                 and hexadecimal(snapshot) and snapshot not in snapshots, "rollback pin")

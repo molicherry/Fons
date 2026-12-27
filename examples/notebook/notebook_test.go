@@ -233,10 +233,15 @@ func TestIndependentBatch(t *testing.T) {
 	}
 	h := open(t, c)
 	first := insert("fresh", "one")
-	last := insert("absent", "two")
-	last.Expected = "1"
-	data := raw(entries{Items: []entry{first, last}})
-	id := raw(targets{[]string{first.ID, last.ID}})
+	// A stale middle item must undo valid rows on both sides, even if
+	// the statement was able to insert them. Preserve the supplied order.
+	middle := insert("absent", "two")
+	middle.Expected = "1"
+	last := insert("last <&>三", " three ")
+	data := raw(entries{Items: []entry{first, middle, last}})
+	id := raw(targets{[]string{first.ID, middle.ID, last.ID}})
+	_, err := h.NewOperation(ctx, batch, raw(entries{Items: []entry{first, last, first}}))
+	code(t, err, "INVALID_ARGUMENT")
 	op, err := h.NewOperation(ctx, batch, data)
 	if err != nil {
 		t.Fatal(err)
@@ -250,20 +255,20 @@ func TestIndependentBatch(t *testing.T) {
 	code(t, err, "NOT_FOUND")
 	var rows []record
 	v, err := h.Query(ctx, "notes.list", id)
-	if err != nil || host.Decode(v, &rows) != nil || !slices.Equal(rows, []record{{ID: first.ID}, {ID: last.ID}}) {
+	if err != nil || host.Decode(v, &rows) != nil || !slices.Equal(rows, []record{{ID: first.ID}, {ID: middle.ID}, {ID: last.ID}}) {
 		t.Fatal("partial write", err, string(v))
 	}
 	if _, err = write(ctx, h, put, raw(insert("absent", "prior"))); err != nil {
 		t.Fatal(err)
 	}
-	want := string(raw([]record{{"fresh", "ONE", 1}, {"absent", "TWO", 2}}))
+	want := string(raw([]record{{"fresh", "ONE", 1}, {"absent", "TWO", 2}, {last.ID, "THREE", 1}}))
 	for range 2 {
 		got, err := h.Invoke(ctx, batch, op, data)
 		if err != nil || string(got.Value) != want {
 			t.Fatal("same ID", err, string(got.Value))
 		}
 	}
-	mutated := raw(entries{Items: []entry{insert("fresh", "other"), last}})
+	mutated := raw(entries{Items: []entry{insert("fresh", "other"), middle, last}})
 	_, err = h.Invoke(ctx, batch, op, mutated)
 	code(t, err, "CONFLICT")
 	stop(t, h)

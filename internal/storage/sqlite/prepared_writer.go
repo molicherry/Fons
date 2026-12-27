@@ -17,8 +17,8 @@ import (
 )
 
 // OpenWeb opens an existing, locked Web-only workspace. Keep the same
-// connection settings as Open and share all ownership and transaction code.
-// Initialization, migration SQL and administrative calls do not cache SQL.
+// writer settings, ownership and commit path as Open. Initialization,
+// migration SQL and administrative calls do not cache SQL.
 func OpenWeb(ctx context.Context, path, appID string) (*WebStore, error) {
 	if !filepath.IsAbs(path) || !utf8.ValidString(appID) || len(appID) == 0 || len(appID) > 255 || strings.ContainsRune(appID, 0) {
 		return nil, errors.New("invalid SQLite workspace identity")
@@ -45,12 +45,22 @@ func OpenWeb(ctx context.Context, path, appID string) (*WebStore, error) {
 		_ = db.Close()
 		return nil, err
 	}
-	reads := sql.OpenDB(connector)
+	// Each reconnect gets both a read-only file handle and SQLite's
+	// query_only guard. Never toggle either setting inside this pool.
+	q.Set("mode", "ro")
+	q.Add("_pragma", "query_only(1)")
+	u.RawQuery = q.Encode()
+	reader, err := sqlite3.NewConnector(u.String())
+	if err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	reads := sql.OpenDB(commandConnector{reader})
 	reads.SetMaxOpenConns(readCapacity)
 	reads.SetMaxIdleConns(readCapacity)
 	return &WebStore{
 		Store:   s,
-		readers: &Store{db: reads, own: s.own},
+		readers: readPool{db: reads, identity: s.own.StorageIdentity},
 		checks:  make(chan struct{}, 2),
 		loans:   make(chan struct{}, readCapacity),
 		closed:  make(chan struct{}),
@@ -65,7 +75,7 @@ const readCapacity = 3
 type WebStore struct {
 	*Store
 	records recordQueue
-	readers *Store
+	readers readPool
 	checks  chan struct{}
 	loans   chan struct{}
 	closed  chan struct{}
@@ -116,10 +126,50 @@ func (s *WebStore) Read(ctx context.Context, fn func(context.Context, storage.Tx
 	return s.readers.Read(ctx, fn)
 }
 
+// readPool cannot take the writer path. Keep the same checked, single
+// snapshot across every read in the callback, including the receipt and
+// retry window. Finish outstanding cursors before returning the connection.
+type readPool struct {
+	db       *sql.DB
+	identity string
+}
+
+func (p readPool) Read(ctx context.Context, fn func(context.Context, storage.Tx) error) error {
+	conn, err := p.db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	committed := false
+	defer func() {
+		if !committed {
+			rollback(conn)
+		}
+	}()
+	if _, err = conn.ExecContext(ctx, "BEGIN"); err != nil {
+		return err
+	}
+	tx := &transaction{conn: conn, readOnly: true, sourceIdentity: p.identity}
+	tx.active.Store(true)
+	err = func() error {
+		defer tx.finish()
+		return fn(context.WithValue(ctx, transactionKey{}, true), tx)
+	}()
+	if err != nil {
+		return err
+	}
+	if err = ctx.Err(); err != nil {
+		return err
+	}
+	_, err = conn.ExecContext(ctx, "COMMIT")
+	committed = err == nil
+	return err
+}
+
 func (s *WebStore) Close() error {
 	// Wake readers waiting for either pool outside database/sql.
 	s.once.Do(func() { close(s.closed) })
-	return errors.Join(s.readers.Close(), s.Store.Close())
+	return errors.Join(s.readers.db.Close(), s.Store.Close())
 }
 
 type prepareKey struct{}

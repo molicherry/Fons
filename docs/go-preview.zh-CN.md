@@ -2,7 +2,7 @@
 
 [English](go-preview.md) | 简体中文
 
-[笔记应用](../examples/notebook/go.mod)是独立 Go 项目。它只从 Fons 导入[契约](../sdk/go/module.go)与[装配包](../sdk/host/host.go)。F3 预览使用 Go 1.26.0，每个 Host 使用一个本机 SQLite 文件。构建时固定源码版本。SDK 分发和 API 冻结仍在 F4。
+[笔记应用](../examples/notebook/go.mod)是独立 Go 项目。它只从 Fons 导入[契约](../sdk/go/module.go)与[装配包](../sdk/host/host.go)。F3 预览使用 Go 1.26.0，每个 Host 使用一个本机 SQLite 文件。构建时固定源码版本。[F4 本地演练](f4-preview.zh-CN.md)介绍 API 清单和离线模板，SDK 公开分发与 API 冻结仍待完成。
 
 [Linux 证据](f3-attached.zh-CN.md#external-app)涵盖兼容配对、拒绝、背压、清理和资源开销。复现时使用[独立应用验收命令](f3-acceptance.zh-CN.md#application-run)。仅空闲诊断设置 `NOTEBOOK_IDLE_REPORT=1`，在输入 EOF 之后、排空之前额外读取一次任务数。
 
@@ -71,11 +71,17 @@ go version -m "$notebook_dir/notebook"
 
 5. 重试沿用操作号和输入，查询回执时使用原目标。从 `*fons.Error` 读取重试指令。提交未决时排空并重开原槽位，随后核查回执。不可重新生成缺失的窗口。输入和结果上限为 64 KiB。每个 Host 最多同时接收 32 次调用，期限为 3 秒，超限明确拒绝。
 
+## 模块工作与停机
+
+每个模块代次支持最多 32 个并发 `Scope.Go` 任务和累计 128 个 `Scope.OnClose` 登记。名称限 1～127 个 UTF-8 字节，不含 NUL。检查每次登记的返回值，登记失败时由调用方释放对应资源。任务返回后释放并发名额。
+
+任务可以正常完成。除停机取消之外的失败会使这个 Host 停止接收新调用并终止其 Web 流。`Close` 仍会等待登记过的工作返回并报告失败，隐藏任务的原始错误。排空后重开 Host。这些限制只覆盖已登记的工作，原生代码需要受信任。
+
 ## 离线升级
 
-停止旧进程。保留不可变的旧可执行文件和一致的已关闭数据库，包括可能仍存在的 WAL。原件保持离线。只操作独立副本。把 `Revision` 增加一，`UpgradeFrom` 由 `sha256:` 和旧程序摘要组成。保持模块、依赖、命令、投影和窗口声明不变，仅追加所有者迁移。中断可能留下新结构和旧选择。用同一候选程序和原摘要重开该副本。若选择已推进，重开时省略原摘要。切流前验证数据和回执。失败后放弃候选副本，重启完好的原程序和原库。离线副本不能恢复切流后产生的新写入。
+停止旧进程。保留不可变的旧可执行文件和一致的已关闭数据库，包括可能仍存在的 WAL。原件保持离线。只操作独立副本。把 `Revision` 增加一，`UpgradeFrom` 由 `sha256:` 和旧程序摘要组成。保持模块、依赖、命令、投影和窗口声明不变，仅追加所有者迁移。发生变化的所有者必须全部处于原结构或全部处于完整的新结构，混合状态会被拒绝。启用 Web 时必须提供准确的当前激活修订号，Host 会在迁移前和激活时分别核对。中断可能留下新结构和旧选择。用同一候选程序和原摘要重开该副本。若选择已推进，重开时省略原摘要。切流前验证数据和回执。失败后放弃候选副本，重启完好的原程序和原库。离线副本不能恢复切流后产生的新写入。
 
-笔记应用[第一版](https://github.com/molicherry/Fons/tree/4eb31799c42c0c9d3fee3567f5981db8b0cddfc5/examples/notebook)保存记录，[第二版](https://github.com/molicherry/Fons/tree/fb0f0cd04a5cb40487ca2fe545e236ee9f498100/examples/notebook)增加字节数虚拟列及覆盖索引。第三版保留字节数并删除额外索引。`(item, revision)` 主键已支持查询指定条目的最新记录。释放的页面可复用，文件大小可能不变。按 1 → 2 → 3 顺序升级。每一步保留停机副本和对应程序，在新副本上用下一版程序传入 `-upgrade-from sha256:<旧程序摘要>`。
+笔记应用[第一版](https://github.com/molicherry/Fons/tree/4eb31799c42c0c9d3fee3567f5981db8b0cddfc5/examples/notebook)保存记录，[第二版](https://github.com/molicherry/Fons/tree/fb0f0cd04a5cb40487ca2fe545e236ee9f498100/examples/notebook)增加字节数虚拟列及覆盖索引。第三版保留字节数并删除额外索引。`(item, revision)` 主键已支持查询指定条目的最新记录。释放的页面可复用，文件大小可能不变。第四版只变更程序，不增加迁移。按 1 → 2 → 3 → 4 顺序升级。[实测第三版](f3-attached.zh-CN.md#external-app)与应用 3 使用当前 SDK 重建后的摘要不同。同修订重建不能替换已选程序。每一步保留停机副本和对应程序，在新副本上用下一版程序传入 `-upgrade-from sha256:<旧程序摘要>`。
 
 ## 选择展示层
 

@@ -24,7 +24,9 @@ func newStore(t *testing.T) *Store {
 	return s
 }
 
-func count(t *testing.T, s *Store, query string, args ...any) int {
+func count(t *testing.T, s interface {
+	Read(context.Context, func(context.Context, storage.Tx) error) error
+}, query string, args ...any) int {
 	t.Helper()
 	var n int
 	if err := s.Read(context.Background(), func(ctx context.Context, tx storage.Tx) error { return tx.QueryRow(ctx, query, args...).Scan(&n) }); err != nil {

@@ -38,7 +38,7 @@ npm run verify:f3 -- --extended --f2 "$out/f2" --out "$out/f3-extended"
 
 ## Windows Server 2022
 
-[处理器工作流](../.github/workflows/f2a-processors.yml)运行默认原生客户端、`f6bcafa` 的 Windows 处理器旧版、命名管道、两个 NTFS 卷和临时低权限账户测试。[工作区工作流](../.github/workflows/f2-workspace.yml)启动私有 PostgreSQL，在同一 Windows 运行器上使用 Chrome 和临时服务。控制端可读取公开清单，服务身份拥有私有 Web 文件、恢复集和还原状态。Windows 只跑短测。Redis 进程和 Linux 信号用例在 Linux 单独执行。
+[处理器工作流](../.github/workflows/f2a-processors.yml)运行默认原生客户端、`f6bcafa` 的 Windows 处理器旧版、命名管道、两个 NTFS 卷和临时低权限账户测试。[工作区工作流](../.github/workflows/f2-workspace.yml)启动私有 PostgreSQL，在同一 Windows 运行器上使用 Chrome 和临时服务。控制端可读取公开清单，服务身份拥有私有 Web 文件、恢复集和还原状态。Windows 只跑短测。工作区流程先缓存已锁定的 Go 下载，使用与 Linux 相同的 E01 私有文件代理、独立笔记应用和模块校验和。构建无界面和 Web 两种配置，并在隔离 Web 构建中运行四个原有应用检查。复核器对照原生 Windows 可执行文件与 Linux 交叉构建的摘要。该外部应用的完整 E02 负载、升级序列和浏览器交接另在 Linux 运行。Redis 进程和 Linux 信号用例在 Linux 单独执行。
 
 Windows F2a 和 A12 处理器验收通过 `--runner-data` 在 `RUNNER_TEMP` 下创建全新 Host 目录。该目录须位于检出目录外，所属本地固定 NTFS 卷必须与系统卷独立。两阶段必须使用一致的选项，无回退逻辑。本地未指定时仍使用默认临时目录。保留两个卷的 ACL 和跨卷用例。[存储对照](../tests/f2a/volumes.py)放在原生测量之后，不能替代原测量结果。见[适用条件与失败记录](f3-application.zh-CN.md#systems)。 本轮结果见[Windows 原生报告](f3-attached.zh-CN.md#systems)。
 
@@ -259,15 +259,15 @@ Linux [有序投递基准](evidence/f3/amd64-20261224/diagnostics/event-drain.js
 
 ## 独立应用和并发写入
 
-沿用运行标准命令的干净 Linux amd64 检出、`FONS_F2_BROWSER` 指定的本机 Chromium、F2 制品和输出目录。保留 `4eb3179`、`fb0f0cd` 及实测修订的 Git 历史，并在 Go 缓存中备好锁定的第三方依赖。三版独立应用与两份 SDK 导出组成六个构建。SDK 2 使用实测提交。[构建检查](../tests/f3/review_notebook.py)仅在使用相同前缀时完整导出归档逐字节相同的情况下沿用 `fb0f0cd`，并为三版调用方核验归档及模块校验和。依次执行以下命令。将 `vda` 换成临时数据库所在 Linux 整块设备名。观察器只读取计数，不写设备。
+沿用运行标准命令的干净 Linux amd64 检出、`FONS_F2_BROWSER` 指定的本机 Chromium、F2 制品和输出目录。保留 `4eb3179`、`fb0f0cd`、`68dabfc` 及实测修订的 Git 历史，并在 Go 缓存中备好锁定的第三方依赖。四版独立应用与两份 SDK 导出组成八个组合。E08 另行重建 `3p`，逐项核对应用 3 在 `68dabfc` 实测的无界面可执行文件、SDK 和锁文件，用于验证已有安装的升级与回退。用当前 SDK 重建同一份源码（`32`）会改变摘要。SDK 2 使用实测提交。[构建检查](../tests/f3/review_notebook.py)仅在使用相同前缀时完整导出归档逐字节相同的情况下沿用 `fb0f0cd`，并为四版调用方核验归档及模块校验和。依次执行以下命令。将 `vda` 换成临时数据库所在 Linux 整块设备名。观察器只读取计数，不写设备。
 
 ```bash
 npm run verify:f3:application -- --out "$out/application.json"
 python3 -B tests/f3/review_notebook.py --report "$out/application.json" --native "$out"
-python3 -B tests/f3/compare_web.py --f2 "$out/f2" --recovery-baseline --calibration --out "$out/web-calibration.json"
+python3 -B tests/f3/compare_web.py --f2 "$out/f2" --attached-baseline --calibration --out "$out/web-calibration.json"
 for i in 1 2
 do
-  python3 -B tests/f3/compare_web.py --f2 "$out/f2" --recovery-baseline --out "$out/web-series-$i.json"
+  python3 -B tests/f3/compare_web.py --f2 "$out/f2" --attached-baseline --out "$out/web-series-$i.json"
 done
 python3 -B tests/f3/compare_workspace.py --recovery vda --out "$out/http.json"
 python3 -B tests/f3/compare_workspace.py --recovery vda --invert --out "$out/http-inverted.json"
@@ -277,7 +277,8 @@ python3 -B tests/f3/summarize_writes.py --native "$out" \
 python3 -B tests/f3/repeat_notebook.py --application "$out/application.json" --out "$out/application-repeats.json"
 python3 -B tests/f3/notebook_phases.py --application "$out/application.json" \
   --repeats "$out/application-repeats.json" --out "$out/application-phases.json"
-for baseline in recovery application
+python3 -B tests/f3/compare_data.py --reads --baseline attached --f2 "$out/f2" --out "$out/web-reads.json"
+for baseline in attached recovery application
 do
   python3 -B tests/f3/compare_data.py --f2 "$out/f2" --baseline "$baseline" \
     --out "$out/full-http-$baseline.json"
@@ -287,10 +288,12 @@ python3 -B tests/f3/combined_race.py --native "$out" --out "$out/race"
 
 [E01～E08](acceptance-spec.zh-CN.md#external)在仓库外的临时目录运行[笔记应用](go-preview.zh-CN.md)。驱动导出本地 Go 模块代理，核对归档和校验值，移除开发用依赖替换，构建调用方时禁用联网解析。复核只需要汇总观测、公开标识、摘要与计时。驱动不导出临时凭据。Linux 进程计数仅用于本项诊断。Windows 在标准原生验收中另运行嵌入式应用冒烟测试。
 
-[E02 复测](../tests/f3/repeat_notebook.py)单独调用已有负载测试。对四种兼容的应用和 SDK 配对各校准一次，再遍历 24 种排列。每次使用新进程、新库，逐库检查 5,904 行。统计不计校准轮，原始应用报告单独保留。
+[E02 复测](../tests/f3/repeat_notebook.py)单独调用已有负载测试。对五种兼容的应用和 SDK 配对各校准一次，再运行 30 种平衡排列。每个配对在各位置各出现六次，也分别紧邻在其余每个配对之前六次。每次使用新进程、新库，逐库检查 5,904 行。统计不计校准轮，原始应用报告单独保留。
 
-[排队诊断](../tests/f3/notebook_phases.py)使用配对 32 的原测试程序和隔离模块缓存中的独立计时版本。先校准一对，再交替测量 12 对。[Linux 组合检查](../tests/f3/combined_race.py)核对五个部署程序，再以竞态检测方式复用现有 Go 用例。原始日志保存在私有目录中，[用例索引](f3-attached.zh-CN.md#external-app)只需其中的 `checked.json`。完整归档可使用[离线复核命令](f3-attached.zh-CN.md#verify-app)。
+[排队诊断](../tests/f3/notebook_phases.py)使用配对 42 的原测试程序和隔离模块缓存中的独立计时版本。先校准一对，再交替测量 12 对。[Linux 组合检查](../tests/f3/combined_race.py)核对五个部署程序，再以竞态检测方式复用现有 Go 用例。原始日志保存在私有目录中，[用例索引](f3-attached.zh-CN.md#external-app)只需其中的 `checked.json`。完整归档可使用[离线复核命令](f3-attached.zh-CN.md#verify-app)。
 
-[完整 HTTP 对照](../tests/f3/compare_data.py)只用 F2 原有 `TestNativeSmoke` 驱动的 `postgres-web` 与 `sqlite-web`。每次锁定未插桩候选及一个基准。`recovery` 对应 `a828c09`，`application` 对应 `386a352`。保留原预算，等待所有事件和任务排空。每组先校准一次，再按 24 种均衡顺序运行四种组合。两组使用同一个测试客户端并保留原始结果。
+[完整 HTTP 对照](../tests/f3/compare_data.py)只用 F2 原有 `TestNativeSmoke` 驱动的 `postgres-web` 与 `sqlite-web`。每次锁定未插桩候选及一个基准。`attached` 对应 `68dabfc`，`recovery` 对应 `a828c09`，`application` 对应 `386a352`。保留原预算，等待所有事件和任务排空。每组先校准一次，再按 24 种均衡顺序运行四种组合。三组使用同一个测试客户端并保留原始结果。
 
-纯 Web 及插桩 HTTP 测量均以 `a828c09` 为基线。纯 Web 序列的估计不计入校准轮，记录每次实测延迟和每 100 毫秒的响应完成量。在各进程内分别合并完整区间后计算吞吐波动。HTTP 诊断在两版程序上用临时探针观测 A12 负载，排空原有事件。结果与未插桩的生命周期测量分别记录。
+[纯 Web 查询对照](../tests/f3/paired_reads.py)复用 `ea8577e` 的历史客户端及两份测试差异。须保留该修订，程序摘要必须与原客户端完全相同。每个进程先运行原有写入，再在 1、8、32 并发下运行纯读和 75% 读、25% 写的混合负载。核对每次响应及最终 3,312 笔回执与记录的关联。汇总排除首对准备检查与每组 64 次预热，随后两轮共 24 对，纳入全部 512 次请求的测量组。
+
+纯 Web 的测量基准为 `68dabfc`，插桩 HTTP 对照仍以 `a828c09` 为基准。纯 Web 序列的估计不计入校准轮，记录每次实测延迟和每 100 毫秒的响应完成量。在各进程内分别合并完整区间后计算吞吐波动。HTTP 诊断在两版程序上用临时探针观测 A12 负载，排空原有事件。结果与未插桩的生命周期测量分别记录。

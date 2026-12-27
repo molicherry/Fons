@@ -23,6 +23,7 @@ Fons is a Go application and plugin framework. A database holds authoritative st
 - The [F2a processor guide](docs/f2a-processors.md) covers release pinning, ordering and grants. The [recovery guide](docs/f2a-recovery.md) explains coordinated backups, upgrades and rollback. See the [native acceptance results](docs/f2a-acceptance.md).
 - Use the [F2 workspace guide](docs/f2-workspace.md) to run Web and data services, install two plugins and exercise recovery. The [F2 acceptance report](docs/f2-acceptance.md) includes Linux and Windows evidence.
 - [Workspace recovery](docs/f3-recovery.md) covers coordinated backups, offline upgrades and rollback. [F3 acceptance](docs/f3-acceptance.md) explains native verification and budgets. See [amd64 results](docs/f3-attached.md) for the [independent Go application](docs/go-preview.md), E01–E08, write performance, Linux recovery and Windows coverage. See [earlier measurements](docs/f3-stability.md#integrated) and [the dependency inventory](docs/third-party.md).
+- [F4 local Go preview](docs/f4-preview.md) covers the public API inventory, independent template and offline package checks.
 - [F0 prototype execution](docs/f0-prototypes.md): disposable experiments, case coverage, reproduction, and native-platform blockers.
 - [Engineering and decision-note rules](docs/development.md): common rules, note states, and verification boundaries for all contributors.
 - [Contributing](docs/CONTRIBUTING.md): entry points, submission requirements, and checks.

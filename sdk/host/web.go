@@ -69,7 +69,7 @@ func (w *Web) Revoke(ctx context.Context, session string) error {
 func (w *Web) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 	h := w.host
 	h.mu.Lock()
-	if h.closing || h.store.blocked.Load() {
+	if h.closing || h.store.blocked.Load() || h.health.failed.Load() {
 		h.mu.Unlock()
 		rw.WriteHeader(http.StatusServiceUnavailable)
 		return
@@ -128,20 +128,29 @@ func OpenWeb(ctx context.Context, c Config, v WebOptions) (*Host, *Web, error) {
 			return 0, err
 		}
 		if migrations == 0 {
+			if v.Expected != 0 {
+				return 0, fault.New("CONFLICT", "assembly.activation")
+			}
 			return 0, nil
 		}
 		// This API publishes one slot on every activation. An upsert must never
 		// re-create a lost binding or advance from a different revision.
 		var active, matched int
-		if err := tx.QueryRow(ctx, `SELECT count(*),count(b.extension_id) FROM plugin_activations a
+		var revision int64
+		if err := tx.QueryRow(ctx, `SELECT count(*),count(b.extension_id),COALESCE(MAX(a.revision),0) FROM plugin_activations a
  LEFT JOIN extension_bindings b ON b.app_id=a.app_id AND b.provider_id=a.plugin_id
  AND b.extension_id=? AND b.contract_version=? AND b.revision=a.revision
  AND a.plugin_id=? AND a.desired='enabled' AND a.revision>0 WHERE a.app_id=?`,
-			v.Slot, paired.Version, v.PluginID, c.AppID).Scan(&active, &matched); err != nil {
+			v.Slot, paired.Version, v.PluginID, c.AppID).Scan(&active, &matched, &revision); err != nil {
 			return 0, err
 		}
 		if active > 1 || active != matched {
 			return 0, unsupported("web-binding")
+		}
+		// Refuse stale CAS before the offline copy advances. selectPlugin
+		// still checks the installed revision immediately before activation.
+		if revision != v.Expected {
+			return 0, fault.New("CONFLICT", "assembly.activation")
 		}
 		return active, nil
 	}
@@ -287,6 +296,6 @@ func (w *Web) api(cmd command, v WebOptions) webapi.API {
 			}, cmd.ID)
 			return
 		},
-		SourceRevision: func(ctx context.Context) (int64, error) { return 1, h.store.check(ctx) },
+		SourceRevision: func(ctx context.Context) (int64, error) { return 1, h.check(ctx) },
 	}
 }

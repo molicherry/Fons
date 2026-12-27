@@ -18,6 +18,7 @@ on:
       - 'scripts/verify-f3.py'
       - 'scripts/review-f3.py'
       - 'tests/f3/**'
+      - 'tests/f4/**'
       - 'docs/contracts/**'
       - 'prototypes/f0/requirements.txt'
       - 'go.mod'
@@ -50,6 +51,10 @@ jobs:
           python-version: '3.12'
       - name: Install pinned validators
         run: python -m pip install --disable-pip-version-check -r prototypes/f0/requirements.txt
+      # The independent consumer copies only locked third-party downloads
+      # into its isolated cache. Its Fons module comes from the E01 file proxy.
+      - name: Cache locked modules for offline consumer checks
+        run: go mod download
       - name: Exercise the native Web Host, plugins, database and workers
         shell: pwsh
         run: |

@@ -23,13 +23,19 @@ ROOT = f2['ROOT']
 read, save, sha, check, output, utc = (f2[k] for k in ('read','save','sha','check','output','utc'))
 F3 = ROOT / 'tests/f3/budget.json'
 SCHEMA = ROOT / 'docs/contracts/backup-v1.schema.json'
+API_LOCK = ROOT / 'tests/f4/go-preview.json'
 TAGS = 'fons_web,fons_data,fons_recovery'
+SDK_CASES = {
+    'TestBeforeOpen', 'TestPartialStartAndDrain', 'TestSharedUncertainCommit', 'TestDrainRetainedProvider',
+    'TestPublicScopeBudget', 'TestRequiredWorkerFailure', 'TestWorkerStartupFailure',
+    'TestPartialOwnerLedger', 'TestWebUpgradePreflight', 'TestWebWorkerFailure',
+}
 COMMON = {
     'TestRecordPublication','TestInterruptedPublisher',
     'TestEventTurnFairness','TestPublisherSaturation','TestOrderedWriteAdmission','TestRecordPublisherBudget','TestConcurrentRecordReplay','TestOperationIsolation','TestIndependentBackupPin','TestRecoveryStorageErrors','TestRecoverySessionLoss','TestPublicationReadback',
     'TestFirstReceiptPlans','TestOptionalReceiptStatistics',
     'TestKeeperProbePlan','TestQueuedOwnershipChecks','TestCheckAfterInFlightProbe','TestTransactionsAndInventory',
-    'TestConcurrentInboxCreation','TestPublishAfterSubscriptionWait','TestRepositoryDialectScope',
+    'TestConcurrentInboxCreation','TestPublishAfterSubscriptionWait','TestRepositoryDialectScope','TestRepositoryParameters',
     'TestOrderedDeliveryPlans','TestDeliverySequenceHole','TestRecoveryPublication',
     'TestEventAllocation','TestTaskWorkerProbe','TestDeliveryWorkerProbe','TestWorkerTransactions',
     'TestSQLiteMigrationCut','TestPostgresMigrationCut','TestPostgresOwnerCheckpoint',
@@ -384,18 +390,24 @@ def main():
                 commands=[],binaries={},lifecycles={},gomaxprocs=4)
     f2dir=args.f2.resolve()
 
-    def run(name,*cmd,cwd=ROOT,timeout=900):
+    def run(name,*cmd,cwd=ROOT,timeout=900,consumer=None):
         print(f'Running {name}',flush=True)
+        runtime = env
+        if consumer is not None:
+            cwd = consumer.cwd
+            runtime = {k: v for k, v in consumer.env.items() if not k.startswith(('NOTEBOOK_', 'FONS_'))}
         log,errors=out/(name+'.log'),out/(name+'.stderr.log')
         began=time.monotonic()
         with log.open('wb') as stream,errors.open('wb') as stderr:
-            result=subprocess.run(cmd,cwd=cwd,env=env,stdout=stream,stderr=stderr,timeout=timeout)
+            result=subprocess.run(cmd,cwd=cwd,env=runtime,stdout=stream,stderr=stderr,timeout=timeout)
         args=[str(s) for s in cmd]
         args[0]=Path(args[0]).name
         if '-o' in args:
             pos=args.index('-o')+1
             args[pos]='<temporary>/'+Path(args[pos]).name
         location = 'candidate' if cwd==ROOT else ('client' if name=='peer' else 'previous')
+        if consumer is not None:
+            location = 'consumer'
         report['commands'].append(dict(name=name,argv=args,cwd=location,
             exit_code=result.returncode,seconds=round(time.monotonic()-began,3),
             sha256=sha(log),stderr_sha256=sha(errors)))
@@ -482,22 +494,31 @@ def main():
             flags=['test','-p','1','-json','-count=1','-tags',TAGS]
             if not args.extended:
                 run('vet',go,'vet','-tags',TAGS+',fons_service','./...')
+                log = run('sdk-api', go, 'run', '-mod=readonly', './tests/f4/api')
+                report['go_api_sha256'] = sha(API_LOCK)
+                check(log.read_bytes() == ('Go preview API ' + report['go_api_sha256'] + '\n').encode(),
+                      'public Go API lock')
                 if windows:
-                    # Exercise the developer checkout on the native runner.
-                    # The offline two-version application evidence stays separate.
-                    env.update(GOWORK='off')
-                    env.pop('NOTEBOOK_EVIDENCE', None)
-                    sdk={'TestBeforeOpen','TestPartialStartAndDrain','TestSharedUncertainCommit',
-                         'TestDrainRetainedProvider'}
+                    # Run the same four application cases in the actual E01
+                    # consumer, with no workspace or checkout replacement.
+                    sys.path.insert(0, str(ROOT/'tests/f3'))
+                    from notebook_build import Consumer
+                    project = Consumer(temp/'app', report['commit'], report['commit'])
+                    project.env['CGO_ENABLED'] = '1'  # match the Windows cross-build profile
+                    check(project.go('version') == go_version, 'consumer Go toolchain')
+                    for mode in ('headless', 'web'):
+                        project.build(mode)
+                    report['application_export'] = project.record
                     app={'TestIndependent'+case for case in ('Hosts','Ingress','Batch','Pressure')}
                     report['application_smoke']={}
-                    for name, module, tests, target in (
-                            ('assembly', '.', sdk, './sdk/host'),
-                            ('notebook', 'examples/notebook', app, '.')):
+                    for name, tests, target, consumer in (
+                            ('assembly', SDK_CASES, './sdk/host', None),
+                            ('notebook', app, '.', project)):
                         profile='^('+'|'.join(sorted(tests))+')$'
-                        log=run(name,go,'-C',module,'test','-mod=readonly','-tags=fons_web',
-                                '-json','-count=1','-run',profile,target)
+                        log=run(name,go,'test','-mod=readonly','-tags=fons_web',
+                                '-json','-count=1','-run',profile,target,consumer=consumer)
                         report['application_smoke'][name]=f2['require_tests'](log,tests)
+                    check(project.locks() == project.record['locks'], 'consumer test changed module locks')
                 regex,required=cases(windows)
                 native=run('maintenance',go,*flags,*([] if windows else ['-race']),'-run',regex,
                            '-timeout=12m','./internal/core','./internal/modules/events','./internal/modules/tasks','./internal/workspace','./internal/storage/redis','./internal/storage/sqlite','./internal/storage/postgres')

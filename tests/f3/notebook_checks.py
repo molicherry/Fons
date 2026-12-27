@@ -26,22 +26,23 @@ def indexed_lookup(cx, rev):
     rows = cx.execute("SELECT name,origin FROM pragma_index_list('notebook_entries')").fetchall()
     indexes = {origin: name for name, origin in rows}
     require("pk" in indexes and len(indexes) == len(rows), "invalid owner indexes")
-    name = indexes["pk"] if rev == 3 else "notebook_latest"
+    name = indexes["pk"] if rev >= 3 else "notebook_latest"
     require(set(indexes.values()) == {indexes["pk"], name}, "unexpected extra index")
     columns = [row for row in cx.execute(
         "SELECT name,desc FROM pragma_index_xinfo(?) WHERE key=1 ORDER BY seqno", (name,))]
-    expected = [("item", 0), ("revision", 0)] if rev == 3 else [("item", 0), ("revision", 1), ("body", 0)]
-    hint = "" if rev == 3 else " INDEXED BY notebook_latest"
+    expected = [("item", 0), ("revision", 0)] if rev >= 3 else [("item", 0), ("revision", 1), ("body", 0)]
+    hint = "" if rev >= 3 else " INDEXED BY notebook_latest"
     plan = cx.execute("EXPLAIN QUERY PLAN SELECT body,revision FROM notebook_entries" + hint +
                       " WHERE item=? ORDER BY revision DESC LIMIT 1", ("archive",)).fetchall()
     require(columns == expected and len(plan) == 1 and "SEARCH" in plan[0][-1] and name in plan[0][-1],
             "unexpected lookup or temporary sort")
-    return dict(index="primary" if rev == 3 else name, keys=[k for k, _ in columns], sorted_in_index=True)
+    return dict(index="primary" if rev >= 3 else name, keys=[k for k, _ in columns], sorted_in_index=True)
 
 
-def upgrade(root, old, middle, current):
+def upgrade(root, old, middle, third, rebuilt, current):
     source = root / "original" / "book.db"
-    versions = {1: old, 2: middle, 3: current}
+    versions = {1: old, 2: middle, 3: third, 4: current}
+    require(digest(rebuilt) != digest(third), "same revision test needs a different executable")
     pins = {v: "sha256:" + digest(program) for v, program in versions.items()}
     with Book(old, source, create=True) as b:
         require((b.info["revision"], b.info["sdk"]) == (1, "go/preview.1"), "previous pairing")
@@ -93,10 +94,17 @@ def upgrade(root, old, middle, current):
         blocked[name] = "UNSUPPORTED_VERSION"
 
     path, steps, copies = source, [], []
-    for rev in (2, 3):
+    for rev in (2, 3, 4):
         previous, program = versions[rev-1], versions[rev]
         prior = state(path)
         copies.append((rev-1, path, digest(path), prior))
+        if rev in (3, 4):
+            key, wrong = ("skip_third", current) if rev == 3 else ("same_revision", rebuilt)
+            rejected = copy(key, path)
+            Book(wrong, rejected, upgrade=pins[rev-1], refuse="UNSUPPORTED_VERSION")
+            intact = state(rejected)
+            require(all(intact[k] == prior[k] for k in prior if k != "epoch"), "changed " + key)
+            blocked[key] = "UNSUPPORTED_VERSION"
         candidate = copy("upgrade-" + str(rev), path)
         Book(program, candidate, refuse="UNSUPPORTED_VERSION")
         apply_sql(candidate, """CREATE TRIGGER cut BEFORE UPDATE OF release ON module_selections
@@ -104,14 +112,25 @@ def upgrade(root, old, middle, current):
         Book(program, candidate, upgrade=pins[rev-1], refuse="INTERNAL")
         partial = state(candidate)
         added = set(partial["contracts"]) - set(prior["contracts"])
-        require(all(prior[k] == partial[k] for k in ("releases", "records", "windows", "receipts", "catalog"))
-                and set(prior["contracts"]) < set(partial["contracts"]) and len(added) == 1, "partial selection")
-        owner, migration, checksum, status = added.pop()
-        require((owner, migration, status) == ("notes", f"{rev:04d}", "applied"), "owner ledger")
+        require(all(prior[k] == partial[k] for k in ("releases", "records", "windows", "receipts", "catalog")),
+                "partial selection")
+        checksum = None
+        if rev == 4:
+            require(partial["contracts"] == prior["contracts"], "unexpected migration on code-only upgrade")
+        else:
+            require(set(prior["contracts"]) < set(partial["contracts"]) and len(added) == 1, "schema delta")
+            owner, migration, checksum, status = added.pop()
+            require((owner, migration, status) == ("notes", f"{rev:04d}", "applied"), "owner ledger")
         with snapshot(candidate) as cx:
             require(cx.execute("SELECT DISTINCT revision FROM module_configs").fetchall() == [(rev-1,)], "partial config")
         apply_sql(candidate, "DROP TRIGGER cut")
-        Book(previous, candidate, refuse="UNSUPPORTED_VERSION")
+        if rev == 4:
+            # There was no new DDL before the failed selection transaction.
+            # Verify the old pair on an independent copy of the interrupted slot.
+            with Book(previous, copy("cut-restart", candidate)) as b:
+                replay(b)
+        else:
+            Book(previous, candidate, refuse="UNSUPPORTED_VERSION")
         with Book(program, candidate, upgrade=pins[rev-1]) as b:
             require((b.info["revision"], b.info["sdk"]) == (rev, "go/preview.2"), "upgrade target")
             replay(b)
@@ -127,7 +146,8 @@ def upgrade(root, old, middle, current):
                                "ORDER BY revision").fetchall() == [(6,), (1024,), (6,)], "upgraded values")
             lookup = indexed_lookup(cx, rev)
         steps.append(dict(revision=rev, program=pins[rev], migration=checksum, lookup=lookup, receipts=4,
-                          atomic_selection_cut=True, resumed=True, old_binary_refused=True))
+                          atomic_selection_cut=True, resumed=True, old_binary_refused=True,
+                          old_usable_after_cut=rev == 4))
         path = candidate
 
     with Book(current, path) as b:
@@ -153,7 +173,7 @@ def upgrade(root, old, middle, current):
         require(all(prior[k] == rollback[k] for k in set(prior) - {"epoch"}) and
                 rollback["epoch"] != prior["epoch"] and digest(saved) == original_hash, "rollback pair")
         rollbacks.append(dict(revision=rev, program=pins[rev], preserved_copy_sha256=original_hash, replayed=4))
-    return dict(rejected=blocked, before_pin=pins[1], after_pin=pins[3], upgrades=steps, rollbacks=rollbacks,
+    return dict(rejected=blocked, before_pin=pins[1], after_pin=pins[4], upgrades=steps, rollbacks=rollbacks,
                 migrated_bytes=[6, 7], deleted=2, original_receipts=4, retained_receipts=5,
                 replay_after_trim=len(commands), retry_window_ms=3600000, catalog_unchanged=True)
 
@@ -385,7 +405,7 @@ def inspect_load(root):
 
 def inspect_effects(root):
     facts = inspect_load(root)
-    expected = {"access": (1, 1), "batch": (3, 2), "left": (1, 1), "right": (1, 1), "pressure": (33, 33)}
+    expected = {"access": (1, 1), "batch": (4, 2), "left": (1, 1), "right": (1, 1), "pressure": (33, 33)}
     for folder, counts in expected.items():
         result = state(root / folder / "book.db")
         require((len(result["records"]), len(result["receipts"])) == counts, "final state " + folder)

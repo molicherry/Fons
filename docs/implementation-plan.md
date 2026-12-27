@@ -76,7 +76,7 @@ Keep [the latency and recovery comparisons](f3-stability.md) separate from the n
 
 The [E01–E08 checks](acceptance-spec.md#external) extend A01–A12 with evidence from a separate application. Use the [Go assembly preview](go-preview.md) and [the independent consumer](../examples/notebook/go.mod). Reuse native A reports for matching cases and keep the [earlier import findings](f3-stability.md#external-evidence) tied to their original revisions.
 
-F4 delivers SDKs, templates, binaries, optional images, upgrade tools, dependency locks, license information, and support matrices. Completion of first-release support may be claimed only after every gate for all four targets passes. Capabilities without evidence remain unverified. Formal Talus migration follows F4 and separately completes data, authorization, key, Agent/terminal-protocol, and cutover drills.
+F4 starts with [local Go preview packaging](f4-preview.md) for a reviewed amd64 build. The complete release calls for SDKs, templates, binaries, optional images, upgrade tools, dependency locks, license information and support matrices. Completion of first-release support may be claimed only after every gate for all four targets passes. Capabilities without evidence remain unverified. Formal Talus migration follows F4 and separately completes data, authorization, key, Agent/terminal-protocol, and cutover drills.
 
 ## 6. Code Boundaries and Verification Methods
 

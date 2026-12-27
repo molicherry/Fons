@@ -26,6 +26,10 @@ type Module struct {
 type Dependency struct{ ID, Version string }
 
 // Scope belongs to one generation. Stop and cleanup must tolerate partial startup.
+// Each module can register 32 concurrent workers and 128 cleanup callbacks.
+// Names must contain 1–127 UTF-8 bytes without NUL. Check registration errors:
+// an unregistered resource remains the caller's responsibility. A worker
+// failure other than shutdown cancellation stops new admission on its Host.
 type Scope interface {
 	Go(string, func(context.Context) error) error
 	OnClose(string, func(context.Context) error) error

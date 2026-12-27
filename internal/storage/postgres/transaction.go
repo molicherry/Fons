@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+	"unicode"
 
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -134,6 +135,8 @@ func (t *transaction) PostgresDialect() bool { return true }
 
 func (t *transaction) SourceIdentity() string { return t.identity }
 
+var errRepositorySQL = errors.New("unsupported repository SQL")
+
 // Owner repositories use a deliberately small single-statement SQL dialect.
 // PostgreSQL's read-only transaction is the independent read barrier.
 // Migrations use a separate trusted path. Values only enter through parameters.
@@ -142,12 +145,11 @@ func (t *transaction) bind(q string) (string, error) {
 		return "", storage.ErrTransactionClosed
 	}
 	q = strings.TrimSpace(q)
-	fields := strings.Fields(q)
-	invalid := errors.New("unsupported repository SQL")
-	if len(fields) == 0 {
-		return "", invalid
+	keyword := q
+	if i := strings.IndexFunc(q, unicode.IsSpace); i >= 0 {
+		keyword = q[:i]
 	}
-	switch strings.ToUpper(fields[0]) {
+	switch strings.ToUpper(keyword) {
 	case "SELECT":
 	// Treat every WITH statement as a potential data modification.
 	case "INSERT", "DELETE", "UPDATE", "WITH":
@@ -155,19 +157,19 @@ func (t *transaction) bind(q string) (string, error) {
 			return "", storage.ErrReadOnly
 		}
 	default:
-		return "", invalid
+		return "", errRepositorySQL
 	}
+	// Scan the entire statement even when it has no parameters. Only
+	// copy spans that need a numbered placeholder between them.
 	var b strings.Builder
-	n := 0
+	start, n := 0, 0
 	quote := byte(0)
 	for i := 0; i < len(q); i++ {
 		c := q[i]
 		if quote != 0 {
-			b.WriteByte(c)
 			if c == quote {
 				if i+1 < len(q) && q[i+1] == quote {
 					i++
-					b.WriteByte(c)
 				} else {
 					quote = 0
 				}
@@ -178,22 +180,31 @@ func (t *transaction) bind(q string) (string, error) {
 		case '\'', '"':
 			quote = c
 		case '?':
+			if n == 0 {
+				// Allow for the 17 parameters in the receipt insert.
+				// Longer statements grow on demand.
+				b.Grow(len(q) + 32)
+			}
+			b.WriteString(q[start:i])
+			start = i + 1
 			n++
 			b.WriteByte('$')
 			b.WriteString(strconv.Itoa(n))
-			continue
 		case ';', '$', '\\':
-			return "", invalid
+			return "", errRepositorySQL
 		case '/', '-':
 			if strings.HasPrefix(q[i:], "/*") || strings.HasPrefix(q[i:], "--") {
-				return "", invalid
+				return "", errRepositorySQL
 			}
 		}
-		b.WriteByte(c)
 	}
 	if quote != 0 {
-		return "", invalid
+		return "", errRepositorySQL
 	}
+	if n == 0 {
+		return q, nil
+	}
+	b.WriteString(q[start:])
 	return b.String(), nil
 }
 func (t *transaction) Exec(c context.Context, q string, args ...any) (sql.Result, error) {
