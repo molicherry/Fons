@@ -39,3 +39,5 @@ A second experiment moved single-item and batch text conversion to planning, the
 ## Independent matrix preflight
 
 The integrated run at `68f4c96` stopped in `build_set` after building pairs 11 and 12. The first compatibility check still used an unbound `path` after the profile loop changed. The Linux and Windows native short runs passed, but that Linux application report is incomplete. Select the headless executable by pair and profile for every startup check. Exercise the complete build matrix before collecting the replacement native reports. Keep both checkouts separate and join reports only for the same revision.
+
+At `9364f96` all nine programs built and startup selection succeeded. The offline SQL check expected four rows but still listed the original three. It failed before the upgrade and browser steps. Derive the count from the exact four rows in item and revision order. A local fixture reconciled 5,904 workload rows and 1,872 receipts. Altering only the last UTF-8 item's body on a stopped test copy was rejected at the same row count. Both incomplete application runs stay outside the final evidence.

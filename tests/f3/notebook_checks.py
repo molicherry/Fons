@@ -405,13 +405,14 @@ def inspect_load(root):
 
 def inspect_effects(root):
     facts = inspect_load(root)
-    expected = {"access": (1, 1), "batch": (4, 2), "left": (1, 1), "right": (1, 1), "pressure": (33, 33)}
+    # Offline SQL returns item/revision order, while the command returns input order.
+    batch = [("absent", 1, "PRIOR"), ("absent", 2, "TWO"), ("fresh", 1, "ONE"), ("last <&>三", 1, "THREE")]
+    expected = {"access": (1, 1), "batch": (len(batch), 2), "left": (1, 1), "right": (1, 1), "pressure": (33, 33)}
     for folder, counts in expected.items():
         result = state(root / folder / "book.db")
         require((len(result["records"]), len(result["receipts"])) == counts, "final state " + folder)
         if folder == "batch":
-            require(result["records"] == [("absent", 1, "PRIOR"), ("absent", 2, "TWO"), ("fresh", 1, "ONE")],
-                    "retry did not commit all rows")
+            require(result["records"] == batch, "retry did not commit all rows")
         if folder == "access":
             require(result["records"] == [("private", 1, "CONFIDENTIAL")], "late or forbidden mutation")
     return dict(facts, fixture_counts={name: list(v) for name, v in expected.items()})
