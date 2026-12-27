@@ -47,17 +47,18 @@ def build_set(root, head, report):
         report["builds"][key] = project.record
         for profile in PROFILES if key == LATEST else ("headless",):
             binaries[key, profile] = project.build(profile)
+        headless = binaries[key, "headless"]
         if key in ("21", "31", "41"):
             db = root / ("incompatible-" + key) / "book.db"
-            Book(path, db, create=True, refuse="UNSUPPORTED_VERSION")
+            Book(headless, db, create=True, refuse="UNSUPPORTED_VERSION")
             require(not list(db.parent.iterdir()), "incompatible SDK took ownership")
             project.record["startup"] = "UNSUPPORTED_VERSION"
         if key == "12":
             db = root / "compatible" / "book.db"
-            with Book(path, db, create=True) as book:
+            with Book(headless, db, create=True) as book:
                 require(book.info["sdk"] == "go/preview.2" and book.info["revision"] == 1, "wrong SDK")
                 saved = book.write(entry("compat", "previous source"))
-            with Book(path, db) as book:
+            with Book(headless, db) as book:
                 require(book.query("compat") == saved["value"], "old source restart")
             require(len(state(db)["receipts"]) == 1, "old application effect")
             project.record["startup"] = "reopened"
