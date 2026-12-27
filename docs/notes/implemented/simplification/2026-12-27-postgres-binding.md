@@ -29,3 +29,13 @@ In the reverse order, the eight-client primary rate fell from 468 to 452 calls/s
 ## Consequences
 
 The rewrite must not affect a quoted value or widen the repository dialect. Storage stalls can dominate any CPU improvement. This experiment cannot assign a cause to an earlier individual stall.
+
+## Full HTTP replication plan
+
+With the current and prior binaries, the first uninstrumented comparison at `6ae102d` measured a 32-client PostgreSQL primary rate of 359.20 → 332.54 calls/s and a higher rate CV. Thirteen of 24 matched processes had higher throughput. Attached records moved in the opposite direction. Repeat this exact four-arm experiment twice, alternating with the two additional [read and mixed comparisons](../architecture/2026-12-27-read-pool.md). Keep the same client digest, stores, settings and all 24 permutations per series. Report each series and all measured processes pooled by profile. Verify distinct runs and preserve the adverse tails. These repeats extend the diagnosis without changing the release criteria.
+
+## Results of the three series
+
+All 300 processes passed on Linux amd64. After the 12 calibration processes, each profile had 72 matched pairs. With PostgreSQL control at 32 clients, rate changes by series were 359.20 → 332.54, 421.54 → 433.39 and 426.36 → 439.84 calls/s. The combined rate was 399.91 → 395.35, median batch p99 was 95.28 → 95.68 ms and CV was 21.64% → 21.76%. Exactly 36 pairs had higher throughput and 36 had lower p99. The paired rate change had a median of −0.02%. The microbenchmark savings do not establish a throughput increase here.
+
+With SQLite control and PostgreSQL records at 32 clients the combined rate increased from 405.46 to 450.58 calls/s, median batch p99 decreased from 91.93 to 82.92 ms and CV decreased from 24.88% to 21.12%. The paired rate change had a median of +5.39%. Retain the simpler translator and the original two publication permits. The single-client median batch p99 increased for both controls.

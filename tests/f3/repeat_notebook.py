@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
@@ -41,15 +42,32 @@ def prepare(directory, build, programs, key, *, cache=None):
     return p, binary
 
 
-def exercise(program, key, index, *, observe=None):
+def child_failure(error, key, index, started):
+    # Never copy raw Go output, arguments, credentials or request IDs to a report.
+    data = error.output or b""
+    result = dict(pair=key, iteration=index, started=started, ended=now(),
+                  timeout=isinstance(error, subprocess.TimeoutExpired),
+                  exit_code=getattr(error, "returncode", None), output_sha256=sha(data))
+    match = re.search(rb"\bload_test\.go:[0-9]+: (budget|allocate|apply|query) "
+                      rb"(single|batch|mixed|burst)-([0-2])(?:-[0-9]{1,3})?(?=\s|$)", data)
+    if match:
+        result.update(stage=match[1].decode(), mode=match[2].decode(), round=int(match[3]))
+    return result
+
+
+def exercise(report, program, key, index, *, observe=None):
     p, binary = program
     with tempfile.TemporaryDirectory(dir=binary.parent, prefix="data-") as store:
         root = Path(store)
         started = now()
-        log = subprocess.check_output([binary, *ARGS], cwd=p.cwd, text=True, timeout=110,
-                                      env=dict(p.env, NOTEBOOK_EVIDENCE=store))
+        try:
+            log = subprocess.check_output([binary, *ARGS], cwd=p.cwd, timeout=110,
+                                          stderr=subprocess.STDOUT, env=dict(p.env, NOTEBOOK_EVIDENCE=store))
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            report["failure"] = child_failure(error, key, index, started)
+            raise
         ended = now()
-        require("--- PASS: TestIndependentLoad " in log and "SKIP:" not in log and
+        require(b"--- PASS: TestIndependentLoad " in log and b"SKIP:" not in log and
                 p.locks() == p.record["locks"], "incomplete application test")
         row = dict(pair=key, iteration=index, started=started, ended=ended, verified=inspect_load(root),
                    source_sha256=digest(root / "load.json"), samples=json.loads((root / "load.json").read_bytes()))
@@ -94,6 +112,7 @@ def validate(report, app, checksum):
 
 
 def check_runs(report, app):
+    require("failure" not in report, "failed E02 subprocess")
     expected = {k: v for k, v in app["workload"]["final"].items() if k != "fixture_counts"}
     order = [(n, key) for n, group in enumerate(report["order"]) for key in group]
     end = report["started"]
@@ -128,7 +147,7 @@ def main():
                         for k in PAIRS}
             for n, seq in enumerate(PLAN):
                 for key in seq:
-                    report["runs"].append(exercise(programs[key], key, n))
+                    report["runs"].append(exercise(report, programs[key], key, n))
         require(git("rev-parse", "HEAD").decode().strip() == head and not git("status", "--porcelain"),
                 "checkout changed during comparison")
         report.update(ended=now(), comparisons=compare(report["runs"]))

@@ -183,7 +183,7 @@ def main():
             binaries = dict(native=native, timed=overlay(root, p, report["builds"]))
             for n, seq in enumerate(PLAN):
                 for key in seq:
-                    report["runs"].append(exercise((p, binaries[key]), key, n,
+                    report["runs"].append(exercise(report, (p, binaries[key]), key, n,
                                                    observe=observe if key == "timed" else None))
         report["ended"] = now()
         require(git("rev-parse", "HEAD").decode().strip() == head and not git("status", "--porcelain"),
