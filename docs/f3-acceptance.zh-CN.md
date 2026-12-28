@@ -2,7 +2,7 @@
 
 [English](f3-acceptance.md) | 简体中文
 
-[`68dabfc` 的 amd64 结果](f3-attached.zh-CN.md)覆盖 Linux 上的 E01～E08、两组 HTTP 基准、恢复和 Windows 原生检查。在该修订运行[独立应用检查](#application-run)。[原 SDK 实测](f3-application.zh-CN.md)见 `386a352`。[`6d5ddb2`](f3-stability.zh-CN.md#integrated)包括[持续 Web 写入](f3-web-writes.zh-CN.md)和[原独立应用缺口](f3-stability.zh-CN.md#external-evidence)。`86c8014` 见[早期 Linux 结果](f3-stability.zh-CN.md#results)。每组归档都使用匹配的源码与复核脚本。
+[`fea5bee` 的 amd64 结果](f3-preview.zh-CN.md)涵盖 Linux 上的 E01～E08、三组 HTTP 对照、SQLite 读取、恢复和两项原生 Windows 作业。在该修订运行[独立应用检查](#application-run)。较早的对照见 [`68dabfc`](f3-attached.zh-CN.md)。[原 SDK 实测](f3-application.zh-CN.md)见 `386a352`。[`6d5ddb2`](f3-stability.zh-CN.md#integrated)包括[持续 Web 写入](f3-web-writes.zh-CN.md)和[原独立应用缺口](f3-stability.zh-CN.md#external-evidence)。`86c8014` 见[早期 Linux 结果](f3-stability.zh-CN.md#results)。每组归档都使用匹配的源码与复核脚本。
 
 [实测结果](#results)包括 Linux 和 Windows Server 2022 amd64 上的默认 Host、处理器和工作区。Linux 还对三级流水线和两种工作区配置分别进行了 30 分钟活动和 30 分钟空闲测试。前期超时与带采样的诊断复测在下文单独列出。
 
@@ -40,7 +40,7 @@ npm run verify:f3 -- --extended --f2 "$out/f2" --out "$out/f3-extended"
 
 [处理器工作流](../.github/workflows/f2a-processors.yml)运行默认原生客户端、`f6bcafa` 的 Windows 处理器旧版、命名管道、两个 NTFS 卷和临时低权限账户测试。[工作区工作流](../.github/workflows/f2-workspace.yml)启动私有 PostgreSQL，在同一 Windows 运行器上使用 Chrome 和临时服务。控制端可读取公开清单，服务身份拥有私有 Web 文件、恢复集和还原状态。Windows 只跑短测。工作区流程先缓存已锁定的 Go 下载，使用与 Linux 相同的 E01 私有文件代理、独立笔记应用和模块校验和。构建无界面和 Web 两种配置，并在隔离 Web 构建中运行四个原有应用检查。复核器对照原生 Windows 可执行文件与 Linux 交叉构建的摘要。该外部应用的完整 E02 负载、升级序列和浏览器交接另在 Linux 运行。Redis 进程和 Linux 信号用例在 Linux 单独执行。
 
-Windows F2a 和 A12 处理器验收通过 `--runner-data` 在 `RUNNER_TEMP` 下创建全新 Host 目录。该目录须位于检出目录外，所属本地固定 NTFS 卷必须与系统卷独立。两阶段必须使用一致的选项，无回退逻辑。本地未指定时仍使用默认临时目录。保留两个卷的 ACL 和跨卷用例。[存储对照](../tests/f2a/volumes.py)放在原生测量之后，不能替代原测量结果。见[适用条件与失败记录](f3-application.zh-CN.md#systems)。 本轮结果见[Windows 原生报告](f3-attached.zh-CN.md#systems)。
+Windows F2a 和 A12 处理器验收通过 `--runner-data` 在 `RUNNER_TEMP` 下创建全新 Host 目录。该目录须位于检出目录外，所属本地固定 NTFS 卷必须与系统卷独立。两阶段必须使用一致的选项，无回退逻辑。本地未指定时仍使用默认临时目录。保留两个卷的 ACL 和跨卷用例。[存储对照](../tests/f2a/volumes.py)放在原生测量之后，不能替代原测量结果。见[适用条件与失败记录](f3-application.zh-CN.md#systems)。 本轮结果见[Windows 原生报告](f3-preview.zh-CN.md#systems)。
 
 ## 如何解读测量
 
@@ -262,6 +262,7 @@ Linux [有序投递基准](evidence/f3/amd64-20261224/diagnostics/event-drain.js
 沿用运行标准命令的干净 Linux amd64 检出、`FONS_F2_BROWSER` 指定的本机 Chromium、F2 制品和输出目录。保留 `4eb3179`、`fb0f0cd`、`68dabfc` 及实测修订的 Git 历史，并在 Go 缓存中备好锁定的第三方依赖。四版独立应用与两份 SDK 导出组成八个组合。E08 另行重建 `3p`，逐项核对应用 3 在 `68dabfc` 实测的无界面可执行文件、SDK 和锁文件，用于验证已有安装的升级与回退。用当前 SDK 重建同一份源码（`32`）会改变摘要。SDK 2 使用实测提交。[构建检查](../tests/f3/review_notebook.py)仅在使用相同前缀时完整导出归档逐字节相同的情况下沿用 `fb0f0cd`，并为四版调用方核验归档及模块校验和。依次执行以下命令。将 `vda` 换成临时数据库所在 Linux 整块设备名。观察器只读取计数，不写设备。
 
 ```bash
+python3 -B tests/f3/test_repeat_notebook.py
 npm run verify:f3:application -- --out "$out/application.json"
 python3 -B tests/f3/review_notebook.py --report "$out/application.json" --native "$out"
 python3 -B tests/f3/compare_web.py --f2 "$out/f2" --attached-baseline --calibration --out "$out/web-calibration.json"
@@ -286,7 +287,9 @@ done
 python3 -B tests/f3/combined_race.py --native "$out" --out "$out/race"
 ```
 
-[E01～E08](acceptance-spec.zh-CN.md#external)在仓库外的临时目录运行[笔记应用](go-preview.zh-CN.md)。驱动导出本地 Go 模块代理，核对归档和校验值，移除开发用依赖替换，构建调用方时禁用联网解析。复核只需要汇总观测、公开标识、摘要与计时。驱动不导出临时凭据。Linux 进程计数仅用于本项诊断。Windows 在标准原生验收中另运行嵌入式应用冒烟测试。
+[E01～E08](acceptance-spec.zh-CN.md#external)在仓库外的临时目录运行[笔记应用](go-preview.zh-CN.md)。驱动导出本地 Go 模块代理，核对归档和校验值，移除开发用依赖替换，构建调用方时禁用联网解析。复核只需要汇总观测、公开标识、摘要与计时。驱动不导出临时凭据。Linux 进程计数仅用于本项诊断。Windows 使用导出的独立模块运行内嵌应用冒烟。
+
+负载子进程失败或超时时，保留整个未完成报告。[失败标记](notes/implemented/testing/2026-12-27-consumer-failure.zh-CN.md)记录配对、顺序编号、时间、输出摘要与退出或超时状态。可识别的报错还会列出阶段、负载和轮次。进一步排查前请私下记录摘要。保留原件，用新目标文件从校准起完整复跑。不要拼接报告或公开原始进程输出。参阅[中断对照记录](f3-comparisons.zh-CN.md)。
 
 [E02 复测](../tests/f3/repeat_notebook.py)单独调用已有负载测试。对五种兼容的应用和 SDK 配对各校准一次，再运行 30 种平衡排列。每个配对在各位置各出现六次，也分别紧邻在其余每个配对之前六次。每次使用新进程、新库，逐库检查 5,904 行。统计不计校准轮，原始应用报告单独保留。
 

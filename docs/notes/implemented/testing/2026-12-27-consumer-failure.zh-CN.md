@@ -27,3 +27,5 @@ Status: implemented
 ## Consequences
 
 阶段只标识检查失败的位置，无法解释调度延迟，也无法区分旧版本同一条报错内的两项检查。不能对首轮丢失的输出推测原因。
+
+在 [`fea5bee`](../../../f3-preview.zh-CN.md#consumer-load) 上，155 个常规进程和 26 个诊断进程均通过。[早先未完成的尝试](../../../f3-comparisons.zh-CN.md)单独保留。独立应用修订 4 与两版 SDK 的组合仍核对旧 SDK 启动拒绝。

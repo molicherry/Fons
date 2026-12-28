@@ -72,7 +72,7 @@ F3 运行 headless 与 Web 独立样例，以及 SQLite+PG+Redis、PG+Redis 组�
 
 在原生门槛之外单独进行[延迟与恢复对照](f3-stability.zh-CN.md)。覆盖离线发布标记前后的中断、SQL 会话丢失、虚拟机文件系统耗尽和设备拒绝写入。恢复响应丢失时，在激活副本前核验。保留失败观测、上一版本和独立备份摘要。
 
-[`68dabfc` 的 amd64 实测](f3-attached.zh-CN.md)覆盖 E01～E08、当前 PostgreSQL 绑定、并发写入、恢复和两项原生 Windows 作业。[Windows 处理器测量](f3-attached.zh-CN.md#systems)使用独立固定 NTFS 卷。更早的[独立应用与索引对照](f3-application.zh-CN.md)、[`6d5ddb2`](f3-stability.zh-CN.md#integrated)、[持续 Web 写入](f3-web-writes.zh-CN.md)和 [`86c8014`](f3-stability.zh-CN.md#results) 保留各自适用范围。ARM64 继续暂缓。物理断电和真实设备行为仍在虚拟磁盘证据范围之外。
+[`fea5bee` 的 amd64 实测](f3-preview.zh-CN.md)覆盖笔记应用升级至修订 4 的 E01～E08、Host 工作任务失败、读写混合、恢复及两项 Windows 原生作业。对照版本为 [`68dabfc`](f3-attached.zh-CN.md)。[Windows 处理器测量](f3-preview.zh-CN.md#systems)使用独立固定 NTFS 卷。更早的[独立应用与索引对照](f3-application.zh-CN.md)、[`6d5ddb2`](f3-stability.zh-CN.md#integrated)、[持续 Web 写入](f3-web-writes.zh-CN.md)和 [`86c8014`](f3-stability.zh-CN.md#results) 保留各自适用范围。ARM64 继续暂缓。物理断电和真实设备行为仍在虚拟磁盘证据范围之外。
 
 [E01～E08 检查](acceptance-spec.zh-CN.md#external)向 A01～A12 补充独立应用证据。使用 [Go 装配预览](go-preview.zh-CN.md)与[独立调用方](../examples/notebook/go.mod)。匹配的用例复用原生 A 报告，[早期导入结论](f3-stability.zh-CN.md#external-evidence)仅对应原有版本。
 

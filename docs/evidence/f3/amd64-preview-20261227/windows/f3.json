@@ -1,0 +1,6370 @@
+{
+  "application_export": {
+    "app": "fea5beefe74e776785cc2a55e5d4ebfd50d0ceec",
+    "locks": {
+      "go.mod": "429445cef786cc35f0d9f373713652135add3fd8d52ea5a65d41ef5f55179e6e",
+      "go.sum": "92b8721d91e410cf5f360b62ad24899907af6c5bc75e53d2617f8cdb206329c2"
+    },
+    "profiles": {
+      "headless": {
+        "bytes": 7591936,
+        "dependencies": 166,
+        "deps_sha256": "ae956153d6d388a934736ef2aefd6c6f54fbff291949d1464d11ac379c761748",
+        "imports": [
+          "bufio",
+          "context",
+          "crypto/rand",
+          "crypto/subtle",
+          "database/sql",
+          "encoding/hex",
+          "encoding/json",
+          "errors",
+          "flag",
+          "fmt",
+          "fons.dev/fons/sdk/go",
+          "fons.dev/fons/sdk/host",
+          "io",
+          "math",
+          "os",
+          "path/filepath",
+          "runtime",
+          "slices",
+          "sort",
+          "strconv",
+          "strings",
+          "sync",
+          "sync/atomic",
+          "testing",
+          "time"
+        ],
+        "linked": {
+          "github.com/Microsoft/go-winio": {
+            "sum": "h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERoyfY=",
+            "version": "v0.6.2"
+          },
+          "github.com/dustin/go-humanize": {
+            "sum": "h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=",
+            "version": "v1.1.0"
+          },
+          "github.com/mattn/go-isatty": {
+            "sum": "h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=",
+            "version": "v0.0.24"
+          },
+          "github.com/ncruces/go-strftime": {
+            "sum": "h1:vtPmPWMkb539RGV9WpWT9EwJGvrOCKvMNI4obWL47Hk=",
+            "version": "v1.1.0"
+          },
+          "github.com/remyoudompheng/bigfft": {
+            "sum": "h1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=",
+            "version": "v0.0.0-20230129092748-24d4a6f8daec"
+          },
+          "golang.org/x/sys": {
+            "sum": "h1:XbzkgYJHdqh/8m2Uu0W/dQv8nktxx4BFHp1M0gROTXA=",
+            "version": "v0.49.0"
+          },
+          "modernc.org/libc": {
+            "sum": "h1:9Dvvv++bAMSkSuBzuOFAatbTV5OIoq6Y6FohmD3e7q8=",
+            "version": "v1.79.0"
+          },
+          "modernc.org/mathutil": {
+            "sum": "h1:GCZVGXdaN8gTqB1Mf/usp1Y/hSqgI2vAGGP4jZMCxOU=",
+            "version": "v1.7.1"
+          },
+          "modernc.org/memory": {
+            "sum": "h1:nFMiWrpStgZczNl6XI9GnIk/rWhYIyHGUaR04pGbp9g=",
+            "version": "v1.12.1"
+          },
+          "modernc.org/sqlite": {
+            "sum": "h1:sQi63oLQ9uquAUA4CzOisH35Q3pEszkPBuHM0tFL8CY=",
+            "version": "v1.61.0"
+          }
+        },
+        "packages": [
+          "bufio",
+          "bytes",
+          "cmp",
+          "context",
+          "crypto",
+          "crypto/cipher",
+          "crypto/fips140",
+          "crypto/internal/boring",
+          "crypto/internal/boring/sig",
+          "crypto/internal/constanttime",
+          "crypto/internal/entropy/v1.0.0",
+          "crypto/internal/fips140",
+          "crypto/internal/fips140/aes",
+          "crypto/internal/fips140/aes/gcm",
+          "crypto/internal/fips140/alias",
+          "crypto/internal/fips140/check",
+          "crypto/internal/fips140/drbg",
+          "crypto/internal/fips140/hmac",
+          "crypto/internal/fips140/sha256",
+          "crypto/internal/fips140/sha3",
+          "crypto/internal/fips140/sha512",
+          "crypto/internal/fips140/subtle",
+          "crypto/internal/fips140deps/byteorder",
+          "crypto/internal/fips140deps/cpu",
+          "crypto/internal/fips140deps/godebug",
+          "crypto/internal/fips140deps/time",
+          "crypto/internal/fips140only",
+          "crypto/internal/impl",
+          "crypto/internal/rand",
+          "crypto/internal/randutil",
+          "crypto/internal/sysrand",
+          "crypto/rand",
+          "crypto/sha1",
+          "crypto/sha256",
+          "crypto/subtle",
+          "database/sql",
+          "database/sql/driver",
+          "embed",
+          "encoding",
+          "encoding/base64",
+          "encoding/binary",
+          "encoding/hex",
+          "encoding/json",
+          "errors",
+          "example.net/notebook",
+          "flag",
+          "fmt",
+          "fons.dev/fons/internal/control",
+          "fons.dev/fons/internal/core",
+          "fons.dev/fons/internal/fault",
+          "fons.dev/fons/internal/jsonwire",
+          "fons.dev/fons/internal/lifecycle",
+          "fons.dev/fons/internal/local",
+          "fons.dev/fons/internal/storage",
+          "fons.dev/fons/internal/storage/sqlite",
+          "fons.dev/fons/sdk/go",
+          "fons.dev/fons/sdk/host",
+          "github.com/Microsoft/go-winio",
+          "github.com/Microsoft/go-winio/internal/fs",
+          "github.com/Microsoft/go-winio/internal/socket",
+          "github.com/Microsoft/go-winio/internal/stringbuffer",
+          "github.com/Microsoft/go-winio/pkg/guid",
+          "github.com/dustin/go-humanize",
+          "github.com/mattn/go-isatty",
+          "github.com/ncruces/go-strftime",
+          "github.com/remyoudompheng/bigfft",
+          "golang.org/x/sys/cpu",
+          "golang.org/x/sys/windows",
+          "hash",
+          "internal/abi",
+          "internal/asan",
+          "internal/bisect",
+          "internal/bytealg",
+          "internal/byteorder",
+          "internal/chacha8rand",
+          "internal/coverage/rtcov",
+          "internal/cpu",
+          "internal/filepathlite",
+          "internal/fmtsort",
+          "internal/goarch",
+          "internal/godebug",
+          "internal/godebugs",
+          "internal/goexperiment",
+          "internal/goos",
+          "internal/msan",
+          "internal/nettrace",
+          "internal/oserror",
+          "internal/poll",
+          "internal/profilerecord",
+          "internal/race",
+          "internal/reflectlite",
+          "internal/runtime/atomic",
+          "internal/runtime/exithook",
+          "internal/runtime/gc",
+          "internal/runtime/gc/scan",
+          "internal/runtime/maps",
+          "internal/runtime/math",
+          "internal/runtime/pprof/label",
+          "internal/runtime/sys",
+          "internal/runtime/syscall/windows",
+          "internal/singleflight",
+          "internal/strconv",
+          "internal/stringslite",
+          "internal/sync",
+          "internal/synctest",
+          "internal/syscall/execenv",
+          "internal/syscall/windows",
+          "internal/syscall/windows/registry",
+          "internal/syscall/windows/sysdll",
+          "internal/testlog",
+          "internal/trace/tracev2",
+          "internal/unsafeheader",
+          "io",
+          "io/fs",
+          "iter",
+          "maps",
+          "math",
+          "math/big",
+          "math/bits",
+          "math/rand",
+          "math/rand/v2",
+          "modernc.org/libc",
+          "modernc.org/libc/errno",
+          "modernc.org/libc/fcntl",
+          "modernc.org/libc/limits",
+          "modernc.org/libc/pthread",
+          "modernc.org/libc/signal",
+          "modernc.org/libc/stdio",
+          "modernc.org/libc/sys/stat",
+          "modernc.org/libc/sys/types",
+          "modernc.org/libc/time",
+          "modernc.org/libc/unistd",
+          "modernc.org/mathutil",
+          "modernc.org/memory",
+          "modernc.org/sqlite",
+          "modernc.org/sqlite/lib",
+          "modernc.org/sqlite/vtab",
+          "net",
+          "net/netip",
+          "net/url",
+          "os",
+          "os/exec",
+          "os/user",
+          "path",
+          "path/filepath",
+          "reflect",
+          "regexp",
+          "regexp/syntax",
+          "runtime",
+          "runtime/debug",
+          "slices",
+          "sort",
+          "strconv",
+          "strings",
+          "structs",
+          "sync",
+          "sync/atomic",
+          "syscall",
+          "time",
+          "unicode",
+          "unicode/utf16",
+          "unicode/utf8",
+          "unique",
+          "unsafe",
+          "vendor/golang.org/x/net/dns/dnsmessage",
+          "weak"
+        ],
+        "sha256": "e1c684c9b6f8376ab538abe98240f55efd258e0154adad1171fa4e1fd2b54c8e",
+        "sources": [
+          "journal.go",
+          "load_test.go",
+          "local.go",
+          "main.go",
+          "notebook_test.go"
+        ]
+      },
+      "web": {
+        "bytes": 11642368,
+        "dependencies": 241,
+        "deps_sha256": "a572480a19617530bd04c837f3d54a923b3705959cedfec002f3dd5ea1b5f679",
+        "imports": [
+          "bufio",
+          "context",
+          "crypto/rand",
+          "crypto/subtle",
+          "database/sql",
+          "encoding/hex",
+          "encoding/json",
+          "errors",
+          "flag",
+          "fmt",
+          "fons.dev/fons/sdk/go",
+          "fons.dev/fons/sdk/host",
+          "io",
+          "math",
+          "net",
+          "net/http",
+          "os",
+          "path/filepath",
+          "runtime",
+          "slices",
+          "sort",
+          "strconv",
+          "strings",
+          "sync",
+          "sync/atomic",
+          "testing",
+          "time"
+        ],
+        "linked": {
+          "github.com/Microsoft/go-winio": {
+            "sum": "h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERoyfY=",
+            "version": "v0.6.2"
+          },
+          "github.com/dustin/go-humanize": {
+            "sum": "h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=",
+            "version": "v1.1.0"
+          },
+          "github.com/mattn/go-isatty": {
+            "sum": "h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=",
+            "version": "v0.0.24"
+          },
+          "github.com/ncruces/go-strftime": {
+            "sum": "h1:vtPmPWMkb539RGV9WpWT9EwJGvrOCKvMNI4obWL47Hk=",
+            "version": "v1.1.0"
+          },
+          "github.com/remyoudompheng/bigfft": {
+            "sum": "h1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=",
+            "version": "v0.0.0-20230129092748-24d4a6f8daec"
+          },
+          "github.com/tdewolff/parse/v2": {
+            "sum": "h1:a5gjBNi5lNyrtUxM3Npxqm/BsFCtJ7LwPQJkmLUDFeE=",
+            "version": "v2.25.0"
+          },
+          "golang.org/x/sys": {
+            "sum": "h1:XbzkgYJHdqh/8m2Uu0W/dQv8nktxx4BFHp1M0gROTXA=",
+            "version": "v0.49.0"
+          },
+          "modernc.org/libc": {
+            "sum": "h1:9Dvvv++bAMSkSuBzuOFAatbTV5OIoq6Y6FohmD3e7q8=",
+            "version": "v1.79.0"
+          },
+          "modernc.org/mathutil": {
+            "sum": "h1:GCZVGXdaN8gTqB1Mf/usp1Y/hSqgI2vAGGP4jZMCxOU=",
+            "version": "v1.7.1"
+          },
+          "modernc.org/memory": {
+            "sum": "h1:nFMiWrpStgZczNl6XI9GnIk/rWhYIyHGUaR04pGbp9g=",
+            "version": "v1.12.1"
+          },
+          "modernc.org/sqlite": {
+            "sum": "h1:sQi63oLQ9uquAUA4CzOisH35Q3pEszkPBuHM0tFL8CY=",
+            "version": "v1.61.0"
+          }
+        },
+        "packages": [
+          "bufio",
+          "bytes",
+          "cmp",
+          "compress/flate",
+          "compress/gzip",
+          "container/list",
+          "context",
+          "crypto",
+          "crypto/aes",
+          "crypto/cipher",
+          "crypto/des",
+          "crypto/dsa",
+          "crypto/ecdh",
+          "crypto/ecdsa",
+          "crypto/ed25519",
+          "crypto/elliptic",
+          "crypto/fips140",
+          "crypto/hkdf",
+          "crypto/hmac",
+          "crypto/hpke",
+          "crypto/internal/boring",
+          "crypto/internal/boring/bbig",
+          "crypto/internal/boring/sig",
+          "crypto/internal/constanttime",
+          "crypto/internal/entropy/v1.0.0",
+          "crypto/internal/fips140",
+          "crypto/internal/fips140/aes",
+          "crypto/internal/fips140/aes/gcm",
+          "crypto/internal/fips140/alias",
+          "crypto/internal/fips140/bigmod",
+          "crypto/internal/fips140/check",
+          "crypto/internal/fips140/drbg",
+          "crypto/internal/fips140/ecdh",
+          "crypto/internal/fips140/ecdsa",
+          "crypto/internal/fips140/ed25519",
+          "crypto/internal/fips140/edwards25519",
+          "crypto/internal/fips140/edwards25519/field",
+          "crypto/internal/fips140/hkdf",
+          "crypto/internal/fips140/hmac",
+          "crypto/internal/fips140/mlkem",
+          "crypto/internal/fips140/nistec",
+          "crypto/internal/fips140/nistec/fiat",
+          "crypto/internal/fips140/rsa",
+          "crypto/internal/fips140/sha256",
+          "crypto/internal/fips140/sha3",
+          "crypto/internal/fips140/sha512",
+          "crypto/internal/fips140/subtle",
+          "crypto/internal/fips140/tls12",
+          "crypto/internal/fips140/tls13",
+          "crypto/internal/fips140cache",
+          "crypto/internal/fips140deps/byteorder",
+          "crypto/internal/fips140deps/cpu",
+          "crypto/internal/fips140deps/godebug",
+          "crypto/internal/fips140deps/time",
+          "crypto/internal/fips140hash",
+          "crypto/internal/fips140only",
+          "crypto/internal/impl",
+          "crypto/internal/rand",
+          "crypto/internal/randutil",
+          "crypto/internal/sysrand",
+          "crypto/md5",
+          "crypto/mlkem",
+          "crypto/rand",
+          "crypto/rc4",
+          "crypto/rsa",
+          "crypto/sha1",
+          "crypto/sha256",
+          "crypto/sha3",
+          "crypto/sha512",
+          "crypto/subtle",
+          "crypto/tls",
+          "crypto/tls/internal/fips140tls",
+          "crypto/x509",
+          "crypto/x509/pkix",
+          "database/sql",
+          "database/sql/driver",
+          "embed",
+          "encoding",
+          "encoding/asn1",
+          "encoding/base64",
+          "encoding/binary",
+          "encoding/hex",
+          "encoding/json",
+          "encoding/pem",
+          "errors",
+          "example.net/notebook",
+          "flag",
+          "fmt",
+          "fons.dev/fons/internal/control",
+          "fons.dev/fons/internal/core",
+          "fons.dev/fons/internal/fault",
+          "fons.dev/fons/internal/jsonwire",
+          "fons.dev/fons/internal/lifecycle",
+          "fons.dev/fons/internal/local",
+          "fons.dev/fons/internal/modules/webapi",
+          "fons.dev/fons/internal/plugin/artifact",
+          "fons.dev/fons/internal/plugin/react",
+          "fons.dev/fons/internal/storage",
+          "fons.dev/fons/internal/storage/sqlite",
+          "fons.dev/fons/sdk/go",
+          "fons.dev/fons/sdk/host",
+          "github.com/Microsoft/go-winio",
+          "github.com/Microsoft/go-winio/internal/fs",
+          "github.com/Microsoft/go-winio/internal/socket",
+          "github.com/Microsoft/go-winio/internal/stringbuffer",
+          "github.com/Microsoft/go-winio/pkg/guid",
+          "github.com/dustin/go-humanize",
+          "github.com/mattn/go-isatty",
+          "github.com/ncruces/go-strftime",
+          "github.com/remyoudompheng/bigfft",
+          "github.com/tdewolff/parse/v2",
+          "github.com/tdewolff/parse/v2/buffer",
+          "github.com/tdewolff/parse/v2/js",
+          "golang.org/x/sys/cpu",
+          "golang.org/x/sys/windows",
+          "hash",
+          "hash/crc32",
+          "internal/abi",
+          "internal/asan",
+          "internal/bisect",
+          "internal/bytealg",
+          "internal/byteorder",
+          "internal/chacha8rand",
+          "internal/coverage/rtcov",
+          "internal/cpu",
+          "internal/filepathlite",
+          "internal/fmtsort",
+          "internal/goarch",
+          "internal/godebug",
+          "internal/godebugs",
+          "internal/goexperiment",
+          "internal/goos",
+          "internal/msan",
+          "internal/nettrace",
+          "internal/oserror",
+          "internal/poll",
+          "internal/profilerecord",
+          "internal/race",
+          "internal/reflectlite",
+          "internal/runtime/atomic",
+          "internal/runtime/exithook",
+          "internal/runtime/gc",
+          "internal/runtime/gc/scan",
+          "internal/runtime/maps",
+          "internal/runtime/math",
+          "internal/runtime/pprof/label",
+          "internal/runtime/sys",
+          "internal/runtime/syscall/windows",
+          "internal/saferio",
+          "internal/singleflight",
+          "internal/strconv",
+          "internal/stringslite",
+          "internal/sync",
+          "internal/synctest",
+          "internal/syscall/execenv",
+          "internal/syscall/windows",
+          "internal/syscall/windows/registry",
+          "internal/syscall/windows/sysdll",
+          "internal/testlog",
+          "internal/trace/tracev2",
+          "internal/unsafeheader",
+          "io",
+          "io/fs",
+          "iter",
+          "log",
+          "log/internal",
+          "maps",
+          "math",
+          "math/big",
+          "math/bits",
+          "math/rand",
+          "math/rand/v2",
+          "mime",
+          "mime/multipart",
+          "mime/quotedprintable",
+          "modernc.org/libc",
+          "modernc.org/libc/errno",
+          "modernc.org/libc/fcntl",
+          "modernc.org/libc/limits",
+          "modernc.org/libc/pthread",
+          "modernc.org/libc/signal",
+          "modernc.org/libc/stdio",
+          "modernc.org/libc/sys/stat",
+          "modernc.org/libc/sys/types",
+          "modernc.org/libc/time",
+          "modernc.org/libc/unistd",
+          "modernc.org/mathutil",
+          "modernc.org/memory",
+          "modernc.org/sqlite",
+          "modernc.org/sqlite/lib",
+          "modernc.org/sqlite/vtab",
+          "net",
+          "net/http",
+          "net/http/httptrace",
+          "net/http/internal",
+          "net/http/internal/ascii",
+          "net/http/internal/httpcommon",
+          "net/netip",
+          "net/textproto",
+          "net/url",
+          "os",
+          "os/exec",
+          "os/user",
+          "path",
+          "path/filepath",
+          "reflect",
+          "regexp",
+          "regexp/syntax",
+          "runtime",
+          "runtime/debug",
+          "slices",
+          "sort",
+          "strconv",
+          "strings",
+          "structs",
+          "sync",
+          "sync/atomic",
+          "syscall",
+          "time",
+          "unicode",
+          "unicode/utf16",
+          "unicode/utf8",
+          "unique",
+          "unsafe",
+          "vendor/golang.org/x/crypto/chacha20",
+          "vendor/golang.org/x/crypto/chacha20poly1305",
+          "vendor/golang.org/x/crypto/cryptobyte",
+          "vendor/golang.org/x/crypto/cryptobyte/asn1",
+          "vendor/golang.org/x/crypto/internal/alias",
+          "vendor/golang.org/x/crypto/internal/poly1305",
+          "vendor/golang.org/x/net/dns/dnsmessage",
+          "vendor/golang.org/x/net/http/httpguts",
+          "vendor/golang.org/x/net/http/httpproxy",
+          "vendor/golang.org/x/net/http2/hpack",
+          "vendor/golang.org/x/net/idna",
+          "vendor/golang.org/x/sys/cpu",
+          "vendor/golang.org/x/text/secure/bidirule",
+          "vendor/golang.org/x/text/transform",
+          "vendor/golang.org/x/text/unicode/bidi",
+          "vendor/golang.org/x/text/unicode/norm",
+          "weak"
+        ],
+        "sha256": "f05eb5057ab2282abbabae80676ca3639c646609d1bb53a222a441a76a372f6f",
+        "sources": [
+          "browser.go",
+          "journal.go",
+          "load_test.go",
+          "main.go",
+          "notebook_test.go"
+        ]
+      }
+    },
+    "sdk": {
+      "commit": "fea5beefe74e776785cc2a55e5d4ebfd50d0ceec",
+      "version": "v0.0.0-20261227180419-fea5beefe74e",
+      "zip_sha256": "aa6a7d096dacb2490302341a5f1c89829df8b8291c9856319d10cdb5102e4632"
+    },
+    "sdk_checksums": [
+      "fons.dev/fons v0.0.0-20261227180419-fea5beefe74e h1:emAzUfQ/0sM5sBLV4AZ1Qf+PxHrgRcdszYXWYRqlK1k=",
+      "fons.dev/fons v0.0.0-20261227180419-fea5beefe74e/go.mod h1:lQgFlwn8PB8PoW8u4At/BeajfVNdaIy2TWK60DIs9lY="
+    ],
+    "source_lock": "fa647dd8ed2a9871c3dd6b3771be2b72a7096fa65a2730e20db75bf98cab906f"
+  },
+  "application_smoke": {
+    "assembly": {
+      "observations": [],
+      "passed": [
+        "TestBeforeOpen",
+        "TestDrainRetainedProvider",
+        "TestPartialOwnerLedger",
+        "TestPartialStartAndDrain",
+        "TestPublicScopeBudget",
+        "TestRequiredWorkerFailure",
+        "TestSharedUncertainCommit",
+        "TestWebUpgradePreflight",
+        "TestWebWorkerFailure",
+        "TestWorkerStartupFailure"
+      ],
+      "passed_including_subtests": 10,
+      "required": [
+        "TestBeforeOpen",
+        "TestDrainRetainedProvider",
+        "TestPartialOwnerLedger",
+        "TestPartialStartAndDrain",
+        "TestPublicScopeBudget",
+        "TestRequiredWorkerFailure",
+        "TestSharedUncertainCommit",
+        "TestWebUpgradePreflight",
+        "TestWebWorkerFailure",
+        "TestWorkerStartupFailure"
+      ],
+      "skipped": []
+    },
+    "notebook": {
+      "observations": [],
+      "passed": [
+        "TestIndependentBatch",
+        "TestIndependentHosts",
+        "TestIndependentIngress",
+        "TestIndependentPressure"
+      ],
+      "passed_including_subtests": 4,
+      "required": [
+        "TestIndependentBatch",
+        "TestIndependentHosts",
+        "TestIndependentIngress",
+        "TestIndependentPressure"
+      ],
+      "skipped": []
+    }
+  },
+  "arch": "amd64",
+  "backup_contract_sha256": "104b4ab868ceffcf0768e334441eec72ca3ecebb53382de26d389351c2461275",
+  "binaries": {
+    "default": {
+      "bytes": 7785472,
+      "dependencies": 168,
+      "packages_sha256": "8388ecc6de01e20f74b4972635fb662989c4e29f127e9b611ed96b541e1e58c4",
+      "sha256": "3fc9af6c4888b55bf0a4b4a2bc66c19ff6f6b316a36dccefb3a22311e7135edc"
+    },
+    "full": {
+      "bytes": 19019264,
+      "sha256": "4cb4f473ee18409dbec7f4af1fcbc7dc569691da7d5423c4a3979453ab219f8a"
+    },
+    "previous": {
+      "bytes": 18901504,
+      "sha256": "f2006614b5512a6816bc70fb8ba807f4bfb1f7b6675397ab0382e563e1db6844"
+    },
+    "recovery": {
+      "bytes": 17628672,
+      "sha256": "1a5ee60dbcd333e174fbb8a559a04ea96b387d71c3736c149e93217b3f994135"
+    },
+    "service": {
+      "bytes": 18997760,
+      "sha256": "59f9fdea48c186cce7601e78c761a6364c1d3a135f285caef219ca2c1f94b38f"
+    }
+  },
+  "budget_sha256": "3212d57ffb4c0b14682f3a5d0902b08ae9203367a558bab0533e67a3d77cf552",
+  "cli": {
+    "observations": [],
+    "passed": [
+      "TestNativeUpgrade",
+      "TestNativeUpgrade/postgres",
+      "TestNativeUpgrade/sqlite"
+    ],
+    "passed_including_subtests": 3,
+    "required": [
+      "TestNativeUpgrade/postgres",
+      "TestNativeUpgrade/sqlite"
+    ],
+    "skipped": []
+  },
+  "commands": [
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data",
+        "-o",
+        "<temporary>/previous.exe",
+        "./cmd/fons-workspace"
+      ],
+      "cwd": "previous",
+      "exit_code": 0,
+      "name": "build-previous",
+      "seconds": 3.656,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data",
+        "-o",
+        "<temporary>/full.exe",
+        "./cmd/fons-workspace"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "build-full",
+      "seconds": 1.141,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data,fons_recovery",
+        "-o",
+        "<temporary>/recovery.exe",
+        "./cmd/fons-recovery"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "build-recovery",
+      "seconds": 4.422,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data,fons_service",
+        "-o",
+        "<temporary>/service.exe",
+        "./cmd/fons-service"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "build-service",
+      "seconds": 1.203,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "vet",
+        "-tags",
+        "fons_web,fons_data,fons_recovery,fons_service",
+        "./..."
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "vet",
+      "seconds": 13.844,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "run",
+        "-mod=readonly",
+        "./tests/f4/api"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "sdk-api",
+      "seconds": 3.078,
+      "sha256": "e2138923f7bc081fd54250c24a6c786327421ffdb3b7d0b8c5de4084e8d706ef",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "test",
+        "-mod=readonly",
+        "-tags=fons_web",
+        "-json",
+        "-count=1",
+        "-run",
+        "^(TestBeforeOpen|TestDrainRetainedProvider|TestPartialOwnerLedger|TestPartialStartAndDrain|TestPublicScopeBudget|TestRequiredWorkerFailure|TestSharedUncertainCommit|TestWebUpgradePreflight|TestWebWorkerFailure|TestWorkerStartupFailure)$",
+        "./sdk/host"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "assembly",
+      "seconds": 3.375,
+      "sha256": "801c7949b225da73a1153e2b73cf618b24cf3cc4a8effdc70f217b0fe42d2042",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "test",
+        "-mod=readonly",
+        "-tags=fons_web",
+        "-json",
+        "-count=1",
+        "-run",
+        "^(TestIndependentBatch|TestIndependentHosts|TestIndependentIngress|TestIndependentPressure)$",
+        "."
+      ],
+      "cwd": "consumer",
+      "exit_code": 0,
+      "name": "notebook",
+      "seconds": 16.422,
+      "sha256": "e99d762d261f7ef0dd6687ce80619a8797a278e9c63fc4de35f6e0556da4401a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "test",
+        "-p",
+        "1",
+        "-json",
+        "-count=1",
+        "-tags",
+        "fons_web,fons_data,fons_recovery",
+        "-run",
+        "^(TestBoundedApplicationPlans|TestCheckAfterInFlightProbe|TestConcurrentInboxCreation|TestConcurrentRecordReplay|TestDeliveryConfirmation|TestDeliverySequenceHole|TestDeliveryWorkerProbe|TestDeploymentCopy|TestEventAllocation|TestEventHandoff|TestEventHandoffCrash|TestEventTurnFairness|TestFirstReceiptPlans|TestIndependentBackupPin|TestInterruptedPublisher|TestInterruptedRecovery|TestJointRecoverySQL|TestKeeperProbePlan|TestMaintenancePostgres|TestMaintenanceSQLite|TestNativeAdmissionRecovery|TestNativeRequestClock|TestNativeSCM|TestOperationIsolation|TestOptionalReceiptStatistics|TestOrderedDeliveryPlans|TestOrderedWriteAdmission|TestOwnerPurge|TestPostgresMigrationCut|TestPostgresOwnerCheckpoint|TestPublicationReadback|TestPublishAfterSubscriptionWait|TestPublisherSaturation|TestPurgeDependencies|TestQueuedOwnershipChecks|TestRecordPublication|TestRecordPublisherBudget|TestRecoveryDatabasePath|TestRecoveryExternal|TestRecoveryFileSharing|TestRecoveryHistoricalRetirement|TestRecoveryHostProfile|TestRecoveryManifestFailures|TestRecoveryPublication|TestRecoveryReceiptHistory|TestRecoveryRunningTask|TestRecoverySessionLoss|TestRecoveryStorageErrors|TestRecoveryWebBindings|TestRecoveryWebInventory|TestRepositoryDialectScope|TestRepositoryParameters|TestSQLiteMigrationCut|TestStopBarrier|TestStopLateReadDeadline|TestStopPrimaryLoss|TestTaskWorkerProbe|TestTransactionsAndInventory|TestWorkerTransactions|TestWorkerTurn)$",
+        "-timeout=12m",
+        "./internal/core",
+        "./internal/modules/events",
+        "./internal/modules/tasks",
+        "./internal/workspace",
+        "./internal/storage/redis",
+        "./internal/storage/sqlite",
+        "./internal/storage/postgres"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "maintenance",
+      "seconds": 124.594,
+      "sha256": "b9141c9b41eeac9991fd67f3620d282deb923683e34a82a7070493759088d1ab",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "test",
+        "-p",
+        "1",
+        "-json",
+        "-count=1",
+        "-tags",
+        "fons_web,fons_data,fons_recovery",
+        "-timeout=8m",
+        "./tests/f3"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "upgrade",
+      "seconds": 13.078,
+      "sha256": "55894caf70bf7dd9c20cc27b1c89fefd7f2a287338c41a13fb064d5ae4e28344",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "test",
+        "-p",
+        "1",
+        "-json",
+        "-count=1",
+        "-tags",
+        "fons_web,fons_data,fons_recovery",
+        "-timeout=22m",
+        "-run",
+        "^TestNativeLifecycle$/^sqlite$",
+        "./internal/workspace"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "lifecycle-sqlite",
+      "seconds": 490.5,
+      "sha256": "4f9a2fa3afcaeab7eccb4860247395a0c8ba09a3b8ef73331478e90a2aecc8ca",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "go.EXE",
+        "test",
+        "-p",
+        "1",
+        "-json",
+        "-count=1",
+        "-tags",
+        "fons_web,fons_data,fons_recovery",
+        "-timeout=22m",
+        "-run",
+        "^TestNativeLifecycle$/^postgres$",
+        "./internal/workspace"
+      ],
+      "cwd": "candidate",
+      "exit_code": 0,
+      "name": "lifecycle-postgres",
+      "seconds": 425.266,
+      "sha256": "4c794ae1fc7eb94ccf391a2ea00a115c2fc708d87670f44bc0d0aa314225172d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "commit": "fea5beefe74e776785cc2a55e5d4ebfd50d0ceec",
+  "dependency_locks": {
+    "examples/web/editor/package-lock.json": "a9db2211c13f7eee62ced2a7c1507d1b23e072715673a6d483d9198c71883ace",
+    "examples/web/inspector/package-lock.json": "1cfb96ac2a75f0b9349617d94f39d74a8a6a01a0a5764048de3d05da0f5a47ed",
+    "go.mod": "810c1a4b7475c78c17f17948f57a91a21f23a5ca50a8933e4e34b20bdd29afcf",
+    "go.sum": "507ef1826f14eecda74c8b844b56b6095a963fc9ee3d744d787200833a92f483",
+    "web/package-lock.json": "9b6f6f0476b97b980b9c8f775d1e6e4cc2ee64c9b8d0aa36145674e5d5bd1e55"
+  },
+  "f2_sha256": "d48dfca89d899c5e50bfd386945c6f7a057bb710ffe0248b27c2d5c76bdd6464",
+  "finished_at": "2026-12-27T18:28:32.182598+00:00",
+  "fixtures": "Fixed inputs, isolated random identifiers. No generated workload seed.",
+  "go": "go version go1.26.0 windows/amd64",
+  "go_api_sha256": "46ffe40e0ac91d2aff8d6d56084f47063212c6c5b5b98f4d192d19b4d3e64bb2",
+  "gomaxprocs": 4,
+  "lifecycles": {
+    "postgres": {
+      "active": [
+        {
+          "disk_bytes": 73788448,
+          "elapsed_ms": 0,
+          "goroutines": 9,
+          "handles": 173,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 26947584,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 74042400,
+          "elapsed_ms": 10000,
+          "goroutines": 9,
+          "handles": 173,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 27787264,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 74386464,
+          "elapsed_ms": 20000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 27750400,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 74501152,
+          "elapsed_ms": 30000,
+          "goroutines": 9,
+          "handles": 173,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 27627520,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 74648608,
+          "elapsed_ms": 40000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 28258304,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 74959904,
+          "elapsed_ms": 50000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 27226112,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 75197472,
+          "elapsed_ms": 60000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 27648000,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 75402272,
+          "elapsed_ms": 70000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 26841088,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 75705376,
+          "elapsed_ms": 80000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 27000832,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 75869216,
+          "elapsed_ms": 90000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 26640384,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 76074016,
+          "elapsed_ms": 100000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 27172864,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 76237856,
+          "elapsed_ms": 110000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 26148864,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 76434464,
+          "elapsed_ms": 120000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 24772608,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 76622880,
+          "elapsed_ms": 130000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 24199168,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 76958752,
+          "elapsed_ms": 140000,
+          "goroutines": 9,
+          "handles": 174,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 23822336,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 77220896,
+          "elapsed_ms": 150000,
+          "goroutines": 9,
+          "handles": 173,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 22478848,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 77401120,
+          "elapsed_ms": 160000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 21467136,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 77597728,
+          "elapsed_ms": 170000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 20459520,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 77827104,
+          "elapsed_ms": 180000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 20627456,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        }
+      ],
+      "active_growth_per_minute": {
+        "disk_mib": 1.2665296052631492,
+        "goroutines": 0,
+        "handles": -0.32631578947370016,
+        "rss_mib": -2.354111842105262
+      },
+      "active_seconds": 180,
+      "after_cleanup": {
+        "elapsed_ms": 2836,
+        "events": 1,
+        "receipts": 1,
+        "records": 12737,
+        "retired_events": 12736,
+        "retired_tasks": 90,
+        "tasks": 1
+      },
+      "before_cleanup": {
+        "events": 12737,
+        "receipts": 12737,
+        "records": 12737,
+        "tasks": 91
+      },
+      "budget_digest": "sha256:3212d57ffb4c0b14682f3a5d0902b08ae9203367a558bab0533e67a3d77cf552",
+      "cycle_us": [
+        [
+          11036,
+          11923,
+          13814,
+          15369,
+          17761,
+          19769,
+          21508,
+          23643
+        ],
+        [
+          10912,
+          12262,
+          14030,
+          15325,
+          16936,
+          18508,
+          19629,
+          21012
+        ],
+        [
+          10840,
+          11986,
+          13686,
+          14964,
+          16675,
+          18032,
+          19960,
+          21313
+        ],
+        [
+          9986,
+          11503,
+          13619,
+          14578,
+          16412,
+          17483,
+          19416,
+          20525
+        ],
+        [
+          12834,
+          14122,
+          15979,
+          17329,
+          18897,
+          20268,
+          21718,
+          23009
+        ],
+        [
+          8601,
+          9572,
+          11027,
+          12271,
+          13720,
+          14708,
+          15988,
+          17206
+        ],
+        [
+          10095,
+          11097,
+          13294,
+          13971,
+          16010,
+          17301,
+          19313,
+          20678
+        ],
+        [
+          8713,
+          9668,
+          11088,
+          12488,
+          13353,
+          14960,
+          16282,
+          17447
+        ],
+        [
+          8313,
+          9186,
+          11128,
+          12835,
+          14850,
+          15608,
+          17696,
+          19352
+        ],
+        [
+          9571,
+          10470,
+          12371,
+          13693,
+          15845,
+          16625,
+          20747,
+          21964
+        ],
+        [
+          13602,
+          16093,
+          17256,
+          18961,
+          20444,
+          21802,
+          23673,
+          24658
+        ],
+        [
+          9742,
+          12188,
+          13456,
+          14924,
+          16581,
+          18398,
+          19442,
+          21080
+        ],
+        [
+          10430,
+          12747,
+          14319,
+          15889,
+          16769,
+          18407,
+          19689,
+          21429
+        ],
+        [
+          10689,
+          13016,
+          13872,
+          16050,
+          16676,
+          19064,
+          19891,
+          21717
+        ],
+        [
+          11120,
+          13253,
+          14193,
+          16352,
+          17288,
+          19192,
+          20114,
+          22266
+        ],
+        [
+          10826,
+          14649,
+          15768,
+          17919,
+          18729,
+          21186,
+          22154,
+          24386
+        ],
+        [
+          9768,
+          10691,
+          12458,
+          14123,
+          16881,
+          18116,
+          19449,
+          20525
+        ],
+        [
+          12054,
+          13197,
+          15410,
+          17222,
+          18538,
+          20396,
+          21554,
+          22966
+        ],
+        [
+          8734,
+          9997,
+          11931,
+          12884,
+          14596,
+          15508,
+          17990,
+          18761
+        ],
+        [
+          8144,
+          9033,
+          10934,
+          12132,
+          14443,
+          15736,
+          17186,
+          18629
+        ],
+        [
+          8400,
+          9483,
+          11173,
+          12790,
+          15415,
+          16136,
+          18523,
+          19574
+        ],
+        [
+          9668,
+          11063,
+          12758,
+          13795,
+          15312,
+          17132,
+          18538,
+          19972
+        ],
+        [
+          8324,
+          9716,
+          11594,
+          12935,
+          14351,
+          15906,
+          17496,
+          18634
+        ],
+        [
+          8513,
+          9038,
+          11643,
+          13246,
+          15958,
+          16065,
+          17864,
+          19143
+        ],
+        [
+          9662,
+          10961,
+          34907,
+          36147,
+          37850,
+          39044,
+          40730,
+          41547
+        ],
+        [
+          9291,
+          10481,
+          12286,
+          13196,
+          15395,
+          16247,
+          18552,
+          18988
+        ],
+        [
+          9467,
+          12187,
+          17632,
+          18583,
+          20522,
+          21649,
+          23346,
+          24263
+        ],
+        [
+          10315,
+          11211,
+          13077,
+          14103,
+          15659,
+          16877,
+          18778,
+          19924
+        ],
+        [
+          9816,
+          11309,
+          12960,
+          14369,
+          15792,
+          17141,
+          18882,
+          20197
+        ],
+        [
+          11263,
+          12727,
+          14285,
+          16158,
+          17333,
+          18535,
+          19835,
+          21017
+        ],
+        [
+          8616,
+          9729,
+          11501,
+          13588,
+          14956,
+          15851,
+          19757,
+          20851
+        ],
+        [
+          9575,
+          10673,
+          12608,
+          13545,
+          15085,
+          16427,
+          18100,
+          19494
+        ],
+        [
+          9960,
+          11223,
+          13532,
+          14594,
+          16724,
+          17516,
+          19445,
+          20582
+        ],
+        [
+          8720,
+          10126,
+          11683,
+          13492,
+          14482,
+          16378,
+          17610,
+          18896
+        ],
+        [
+          9197,
+          10688,
+          12706,
+          13628,
+          15620,
+          16274,
+          18655,
+          19271
+        ],
+        [
+          8256,
+          9831,
+          12137,
+          13500,
+          15675,
+          16778,
+          19035,
+          19796
+        ],
+        [
+          10715,
+          11437,
+          13375,
+          14473,
+          18236,
+          19579,
+          21416,
+          22504
+        ],
+        [
+          8271,
+          9433,
+          11573,
+          12047,
+          14556,
+          15232,
+          17676,
+          18377
+        ],
+        [
+          7085,
+          8194,
+          9673,
+          10740,
+          12080,
+          12955,
+          15054,
+          15622
+        ],
+        [
+          9936,
+          11123,
+          12584,
+          13949,
+          15183,
+          17394,
+          18564,
+          20200
+        ],
+        [
+          10348,
+          11843,
+          12655,
+          14257,
+          15249,
+          16449,
+          17750,
+          19123
+        ],
+        [
+          8618,
+          10051,
+          11765,
+          12800,
+          15653,
+          16407,
+          18708,
+          19616
+        ],
+        [
+          10568,
+          12214,
+          13477,
+          15406,
+          17055,
+          18421,
+          20268,
+          21221
+        ],
+        [
+          10479,
+          12210,
+          13029,
+          15305,
+          16125,
+          18301,
+          19114,
+          22406
+        ],
+        [
+          9027,
+          9696,
+          11586,
+          12298,
+          13902,
+          14986,
+          16677,
+          17503
+        ],
+        [
+          10177,
+          11417,
+          12722,
+          14069,
+          15472,
+          16271,
+          18831,
+          20092
+        ],
+        [
+          10106,
+          10813,
+          12424,
+          14921,
+          15513,
+          16117,
+          18762,
+          19876
+        ],
+        [
+          9414,
+          10960,
+          12492,
+          13594,
+          14993,
+          16687,
+          18071,
+          19446
+        ],
+        [
+          8608,
+          9820,
+          11682,
+          13324,
+          14668,
+          16888,
+          17954,
+          19664
+        ],
+        [
+          7764,
+          8635,
+          11284,
+          12258,
+          14351,
+          15793,
+          19952,
+          20801
+        ],
+        [
+          8156,
+          9582,
+          14149,
+          15201,
+          16984,
+          18744,
+          20323,
+          21366
+        ],
+        [
+          9459,
+          10473,
+          12706,
+          13589,
+          15544,
+          16620,
+          18769,
+          20245
+        ],
+        [
+          8206,
+          9749,
+          11306,
+          12333,
+          14796,
+          15469,
+          19623,
+          20378
+        ],
+        [
+          9653,
+          10720,
+          12226,
+          13809,
+          15236,
+          17107,
+          18245,
+          19817
+        ],
+        [
+          9933,
+          11182,
+          12771,
+          14245,
+          16122,
+          17019,
+          20177,
+          20951
+        ],
+        [
+          7769,
+          8805,
+          10633,
+          11431,
+          13166,
+          15197,
+          16912,
+          17942
+        ],
+        [
+          9509,
+          10732,
+          12612,
+          13711,
+          15086,
+          16749,
+          18363,
+          18985
+        ],
+        [
+          7848,
+          10537,
+          11663,
+          13317,
+          14515,
+          17830,
+          19576,
+          20689
+        ],
+        [
+          9282,
+          10499,
+          12235,
+          13091,
+          15029,
+          16020,
+          17978,
+          18750
+        ],
+        [
+          9771,
+          10596,
+          12481,
+          13953,
+          15288,
+          16212,
+          18352,
+          18988
+        ],
+        [
+          11726,
+          12754,
+          14708,
+          15757,
+          17381,
+          19085,
+          21167,
+          21975
+        ],
+        [
+          10327,
+          11499,
+          13307,
+          14441,
+          16477,
+          17426,
+          18986,
+          19846
+        ],
+        [
+          8481,
+          9744,
+          11458,
+          12857,
+          14855,
+          15533,
+          17522,
+          18586
+        ],
+        [
+          9047,
+          10437,
+          12000,
+          13188,
+          15176,
+          16822,
+          18458,
+          19673
+        ],
+        [
+          8727,
+          10571,
+          12601,
+          13782,
+          16409,
+          17050,
+          21256,
+          22323
+        ],
+        [
+          9176,
+          10395,
+          12566,
+          13636,
+          16110,
+          17222,
+          19279,
+          20402
+        ],
+        [
+          8465,
+          10727,
+          11878,
+          13161,
+          14746,
+          15870,
+          18254,
+          18687
+        ],
+        [
+          8711,
+          9853,
+          11463,
+          13100,
+          14550,
+          16048,
+          17594,
+          18690
+        ],
+        [
+          6854,
+          11863,
+          12222,
+          14615,
+          15214,
+          17207,
+          18388,
+          20331
+        ],
+        [
+          10523,
+          11584,
+          13479,
+          14528,
+          16754,
+          17584,
+          19292,
+          20223
+        ],
+        [
+          10140,
+          12468,
+          13606,
+          15482,
+          17031,
+          18593,
+          19856,
+          22924
+        ],
+        [
+          10103,
+          11916,
+          13512,
+          14893,
+          16396,
+          18148,
+          19366,
+          21204
+        ],
+        [
+          10462,
+          11872,
+          13699,
+          15213,
+          16779,
+          17675,
+          19373,
+          20967
+        ],
+        [
+          9085,
+          10185,
+          12294,
+          13161,
+          15206,
+          16733,
+          18488,
+          20137
+        ],
+        [
+          10312,
+          12548,
+          14184,
+          15654,
+          17076,
+          18555,
+          19546,
+          21197
+        ],
+        [
+          8207,
+          9424,
+          11975,
+          12647,
+          14946,
+          16751,
+          19232,
+          20297
+        ],
+        [
+          9502,
+          10686,
+          12249,
+          15200,
+          16188,
+          18095,
+          18793,
+          20635
+        ],
+        [
+          9413,
+          11166,
+          11899,
+          14230,
+          14997,
+          17242,
+          18073,
+          19860
+        ],
+        [
+          11001,
+          12332,
+          14394,
+          15695,
+          16943,
+          18378,
+          19977,
+          21716
+        ],
+        [
+          9413,
+          10659,
+          12777,
+          13742,
+          15602,
+          16176,
+          18492,
+          19801
+        ],
+        [
+          9148,
+          10470,
+          12034,
+          13991,
+          15044,
+          16741,
+          18392,
+          19755
+        ],
+        [
+          9777,
+          10386,
+          12997,
+          14106,
+          16189,
+          17000,
+          19021,
+          20082
+        ],
+        [
+          9841,
+          11296,
+          13394,
+          14687,
+          16618,
+          17938,
+          20962,
+          21593
+        ],
+        [
+          9762,
+          10841,
+          12500,
+          13493,
+          15223,
+          16398,
+          18277,
+          19349
+        ],
+        [
+          9769,
+          10802,
+          12714,
+          13735,
+          18488,
+          19390,
+          21237,
+          22489
+        ],
+        [
+          8555,
+          9898,
+          11987,
+          13190,
+          15585,
+          16654,
+          17838,
+          18710
+        ],
+        [
+          8468,
+          9149,
+          11234,
+          12101,
+          14071,
+          15197,
+          17373,
+          18535
+        ],
+        [
+          9406,
+          10983,
+          12020,
+          13966,
+          14747,
+          16757,
+          17563,
+          19695
+        ],
+        [
+          9190,
+          10037,
+          11832,
+          13242,
+          14656,
+          15735,
+          17596,
+          18580
+        ],
+        [
+          10476,
+          11679,
+          13497,
+          15315,
+          16404,
+          18716,
+          19597,
+          21498
+        ]
+      ],
+      "cycles": 90,
+      "finished_at": "2026-12-27T18:28:21.6019378Z",
+      "idle": [
+        {
+          "disk_bytes": 78138400,
+          "elapsed_ms": 0,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 20709376,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78138400,
+          "elapsed_ms": 10000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 20787200,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78089248,
+          "elapsed_ms": 20000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 20811776,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78089248,
+          "elapsed_ms": 30000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 20910080,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78089248,
+          "elapsed_ms": 40000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 21012480,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78089248,
+          "elapsed_ms": 50000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 21008384,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78089248,
+          "elapsed_ms": 60000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 21258240,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78089248,
+          "elapsed_ms": 70000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 21114880,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78072864,
+          "elapsed_ms": 80000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 21139456,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78072864,
+          "elapsed_ms": 90000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 20668416,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78072864,
+          "elapsed_ms": 100000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 20545536,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78072864,
+          "elapsed_ms": 110000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 20484096,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78072864,
+          "elapsed_ms": 120000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 20340736,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78072864,
+          "elapsed_ms": 130000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 20205568,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78072864,
+          "elapsed_ms": 140000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 19873792,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78072864,
+          "elapsed_ms": 150000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 19836928,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78072864,
+          "elapsed_ms": 160000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 19267584,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78072864,
+          "elapsed_ms": 170000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 18120704,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78072864,
+          "elapsed_ms": 180000,
+          "goroutines": 9,
+          "handles": 172,
+          "max_pg_connections": 9,
+          "peak_rss_bytes": 33615872,
+          "rss_bytes": 17334272,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        }
+      ],
+      "idle_growth_per_minute": {
+        "disk_mib": -0.015624999999983869,
+        "goroutines": 0,
+        "handles": 0,
+        "rss_mib": -0.8278782894736818
+      },
+      "idle_seconds": 180,
+      "initial": {
+        "disk_bytes": 10185760,
+        "elapsed_ms": 0,
+        "goroutines": 9,
+        "handles": 152,
+        "max_pg_connections": 4,
+        "peak_rss_bytes": 20553728,
+        "rss_bytes": 20553728,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 2
+      },
+      "initial_drain_ms": 30514,
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 6.34,
+          "p95_ms": 9.274,
+          "p99_ms": 11.929,
+          "requests": 192,
+          "seconds": 1.3271679,
+          "throughput_rps": 144.6689601217751
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 6.244,
+          "p95_ms": 9.329,
+          "p99_ms": 12.571,
+          "requests": 192,
+          "seconds": 1.3035202,
+          "throughput_rps": 147.29345966406964
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 6.244,
+          "p95_ms": 8.949,
+          "p99_ms": 12.132,
+          "requests": 192,
+          "seconds": 1.3054335,
+          "throughput_rps": 147.07757997630674
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 15.633,
+          "p95_ms": 17.754,
+          "p99_ms": 19.201,
+          "requests": 192,
+          "seconds": 0.3832009,
+          "throughput_rps": 501.0426645657669
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 15.712,
+          "p95_ms": 18.736,
+          "p99_ms": 19.637,
+          "requests": 192,
+          "seconds": 0.390212,
+          "throughput_rps": 492.0402242883356
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 14.984,
+          "p95_ms": 18.098,
+          "p99_ms": 34.129,
+          "requests": 192,
+          "seconds": 0.3806116,
+          "throughput_rps": 504.4512568718347
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 61.249,
+          "p95_ms": 65.079,
+          "p99_ms": 79.954,
+          "requests": 192,
+          "seconds": 0.3843376,
+          "throughput_rps": 499.5608027942101
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 63.154,
+          "p95_ms": 68.262,
+          "p99_ms": 80.304,
+          "requests": 192,
+          "seconds": 0.396727,
+          "throughput_rps": 483.960002722275
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 62.619,
+          "p95_ms": 67.644,
+          "p99_ms": 78.37,
+          "requests": 192,
+          "seconds": 0.3906642,
+          "throughput_rps": 491.4706799343272
+        }
+      ],
+      "measurement": "Host and HTTP driver in one native Go test process",
+      "passed": true,
+      "profile": "postgres",
+      "redis": false,
+      "rejected_bytes": [
+        65536,
+        1048576
+      ],
+      "request_clock": {
+        "source": "QueryPerformanceCounter",
+        "ticks_per_second": 10000000
+      },
+      "seed": {
+        "concurrency": 8,
+        "error_rate": 0,
+        "errors": 0,
+        "name": "seed",
+        "p50_ms": 15.942,
+        "p95_ms": 19.228,
+        "p99_ms": 26.303,
+        "requests": 10000,
+        "seconds": 20.3742023,
+        "throughput_rps": 490.8167619401718
+      },
+      "shutdown": {
+        "ms": 6,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "started_at": "2026-12-27T18:21:18.1149331Z",
+      "verified": {
+        "active": 0,
+        "events": 12737,
+        "floor": 12737,
+        "receipts": 1,
+        "records": 12737,
+        "releases": 3,
+        "retained_tasks": 1,
+        "tasks": 91
+      }
+    },
+    "sqlite": {
+      "active": [
+        {
+          "disk_bytes": 75725597,
+          "elapsed_ms": 0,
+          "goroutines": 9,
+          "handles": 195,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 35315712,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 75840285,
+          "elapsed_ms": 10000,
+          "goroutines": 9,
+          "handles": 195,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 34873344,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 76045085,
+          "elapsed_ms": 20000,
+          "goroutines": 9,
+          "handles": 195,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 34631680,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 76266269,
+          "elapsed_ms": 30000,
+          "goroutines": 9,
+          "handles": 195,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 35409920,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 76405533,
+          "elapsed_ms": 40000,
+          "goroutines": 9,
+          "handles": 195,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 34394112,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 76667677,
+          "elapsed_ms": 50000,
+          "goroutines": 9,
+          "handles": 195,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 34648064,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 76839709,
+          "elapsed_ms": 60000,
+          "goroutines": 9,
+          "handles": 195,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 33234944,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 77077277,
+          "elapsed_ms": 70000,
+          "goroutines": 9,
+          "handles": 195,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 32718848,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 77273885,
+          "elapsed_ms": 80000,
+          "goroutines": 9,
+          "handles": 195,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 32325632,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 77454109,
+          "elapsed_ms": 90000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 31264768,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 77699869,
+          "elapsed_ms": 100000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 29065216,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 77871901,
+          "elapsed_ms": 110000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 28315648,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78175005,
+          "elapsed_ms": 120000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 28852224,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78355229,
+          "elapsed_ms": 130000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 28102656,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78535453,
+          "elapsed_ms": 140000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 27873280,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 78822173,
+          "elapsed_ms": 150000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 26726400,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79010589,
+          "elapsed_ms": 160000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 27004928,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79289117,
+          "elapsed_ms": 170000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 27054080,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79461149,
+          "elapsed_ms": 180000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 26361856,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        }
+      ],
+      "active_growth_per_minute": {
+        "disk_mib": 1.2119243421052464,
+        "goroutines": 0,
+        "handles": -0.9473684210526311,
+        "rss_mib": -3.3391447368421074
+      },
+      "active_seconds": 180,
+      "after_cleanup": {
+        "elapsed_ms": 14152,
+        "events": 1,
+        "receipts": 1,
+        "records": 12737,
+        "retired_events": 12736,
+        "retired_tasks": 90,
+        "tasks": 1
+      },
+      "before_cleanup": {
+        "events": 12737,
+        "receipts": 12737,
+        "records": 12737,
+        "tasks": 91
+      },
+      "budget_digest": "sha256:3212d57ffb4c0b14682f3a5d0902b08ae9203367a558bab0533e67a3d77cf552",
+      "cycle_us": [
+        [
+          9545,
+          11756,
+          14504,
+          15690,
+          17114,
+          18687,
+          19489,
+          21450
+        ],
+        [
+          9396,
+          11995,
+          12848,
+          14523,
+          15900,
+          17641,
+          19083,
+          20198
+        ],
+        [
+          8460,
+          11091,
+          12045,
+          14046,
+          15081,
+          16507,
+          17670,
+          19005
+        ],
+        [
+          6278,
+          8229,
+          9678,
+          11229,
+          12469,
+          14335,
+          14897,
+          16149
+        ],
+        [
+          6930,
+          8940,
+          44384,
+          46124,
+          48244,
+          48629,
+          50608,
+          52186
+        ],
+        [
+          6734,
+          7650,
+          9590,
+          10427,
+          12191,
+          13279,
+          14810,
+          15897
+        ],
+        [
+          8683,
+          9929,
+          11577,
+          12754,
+          14610,
+          15123,
+          17021,
+          18198
+        ],
+        [
+          9049,
+          9923,
+          11962,
+          12786,
+          14122,
+          15568,
+          17013,
+          17804
+        ],
+        [
+          9834,
+          12027,
+          13332,
+          15003,
+          18901,
+          20915,
+          21987,
+          23673
+        ],
+        [
+          8023,
+          10915,
+          11528,
+          13314,
+          14222,
+          16605,
+          17453,
+          18613
+        ],
+        [
+          8685,
+          11919,
+          12842,
+          14623,
+          15766,
+          17250,
+          18800,
+          19951
+        ],
+        [
+          8935,
+          10734,
+          31139,
+          32417,
+          34028,
+          35044,
+          36871,
+          37575
+        ],
+        [
+          7358,
+          8485,
+          10277,
+          11651,
+          12580,
+          13984,
+          15111,
+          16825
+        ],
+        [
+          6035,
+          22774,
+          24002,
+          25259,
+          26877,
+          28073,
+          29748,
+          30742
+        ],
+        [
+          6694,
+          8251,
+          8548,
+          11142,
+          11602,
+          13977,
+          14426,
+          16714
+        ],
+        [
+          9146,
+          10340,
+          11772,
+          12546,
+          15284,
+          17477,
+          18318,
+          20023
+        ],
+        [
+          7262,
+          9027,
+          10134,
+          11888,
+          12538,
+          14514,
+          15266,
+          16970
+        ],
+        [
+          7491,
+          8291,
+          12939,
+          14138,
+          15523,
+          17639,
+          20097,
+          21567
+        ],
+        [
+          7807,
+          8707,
+          10710,
+          11689,
+          13250,
+          14373,
+          15522,
+          17040
+        ],
+        [
+          6886,
+          8259,
+          9912,
+          11125,
+          12847,
+          14288,
+          15451,
+          16701
+        ],
+        [
+          7325,
+          8611,
+          10524,
+          11616,
+          12843,
+          14048,
+          15740,
+          16728
+        ],
+        [
+          7712,
+          8954,
+          9654,
+          11609,
+          12995,
+          14591,
+          16027,
+          16820
+        ],
+        [
+          8613,
+          11332,
+          12553,
+          13948,
+          15016,
+          17038,
+          17656,
+          19816
+        ],
+        [
+          6451,
+          7900,
+          9524,
+          10927,
+          12192,
+          13255,
+          14467,
+          15747
+        ],
+        [
+          7928,
+          9298,
+          10287,
+          11926,
+          12894,
+          14542,
+          15464,
+          17100
+        ],
+        [
+          8463,
+          9432,
+          11263,
+          11867,
+          13852,
+          15112,
+          16683,
+          17898
+        ],
+        [
+          7699,
+          8752,
+          10699,
+          11851,
+          13295,
+          14581,
+          15629,
+          17207
+        ],
+        [
+          7105,
+          8202,
+          9327,
+          10829,
+          11895,
+          13537,
+          16662,
+          17140
+        ],
+        [
+          7561,
+          8423,
+          10626,
+          11507,
+          13580,
+          14666,
+          16369,
+          17440
+        ],
+        [
+          7410,
+          8718,
+          10459,
+          11633,
+          12840,
+          14144,
+          15919,
+          16824
+        ],
+        [
+          7876,
+          9044,
+          10350,
+          12051,
+          16657,
+          18126,
+          19117,
+          20648
+        ],
+        [
+          7593,
+          9196,
+          10074,
+          11328,
+          12570,
+          14707,
+          15596,
+          17118
+        ],
+        [
+          6792,
+          7749,
+          9268,
+          10490,
+          11457,
+          13081,
+          15060,
+          15987
+        ],
+        [
+          6237,
+          7233,
+          8608,
+          9672,
+          11509,
+          12835,
+          15529,
+          15889
+        ],
+        [
+          8150,
+          9028,
+          10529,
+          11515,
+          13046,
+          13806,
+          15232,
+          16105
+        ],
+        [
+          11072,
+          13586,
+          13956,
+          19130,
+          20678,
+          23560,
+          23703,
+          24385
+        ],
+        [
+          7287,
+          8494,
+          10125,
+          11066,
+          12154,
+          13331,
+          15019,
+          15452
+        ],
+        [
+          7753,
+          8927,
+          10743,
+          11591,
+          12608,
+          15199,
+          16094,
+          16527
+        ],
+        [
+          6467,
+          9460,
+          10473,
+          12090,
+          13322,
+          15455,
+          16447,
+          18335
+        ],
+        [
+          7733,
+          9584,
+          10010,
+          12147,
+          13715,
+          16200,
+          17859,
+          19158
+        ],
+        [
+          8131,
+          8655,
+          9846,
+          11765,
+          12505,
+          14320,
+          15660,
+          16778
+        ],
+        [
+          5730,
+          7678,
+          8502,
+          10349,
+          11992,
+          12764,
+          14588,
+          16012
+        ],
+        [
+          10044,
+          10985,
+          13446,
+          14283,
+          16326,
+          17360,
+          19318,
+          20107
+        ],
+        [
+          5480,
+          7177,
+          8144,
+          9802,
+          11130,
+          13148,
+          13960,
+          15110
+        ],
+        [
+          8239,
+          10309,
+          11495,
+          12875,
+          14131,
+          16069,
+          18016,
+          18752
+        ],
+        [
+          6681,
+          8253,
+          9139,
+          10668,
+          11918,
+          12731,
+          14363,
+          15352
+        ],
+        [
+          8173,
+          9384,
+          10995,
+          12396,
+          13361,
+          15202,
+          17584,
+          18237
+        ],
+        [
+          7717,
+          8772,
+          10004,
+          10889,
+          12719,
+          14264,
+          15493,
+          16408
+        ],
+        [
+          6964,
+          7955,
+          13198,
+          14436,
+          15838,
+          17053,
+          19068,
+          20000
+        ],
+        [
+          6173,
+          7384,
+          8849,
+          9976,
+          12192,
+          13411,
+          14483,
+          15685
+        ],
+        [
+          7506,
+          8712,
+          10710,
+          11701,
+          13648,
+          14378,
+          16208,
+          17283
+        ],
+        [
+          6328,
+          6928,
+          8923,
+          10243,
+          11922,
+          12838,
+          14505,
+          15640
+        ],
+        [
+          5858,
+          7274,
+          8966,
+          14581,
+          16088,
+          17203,
+          18468,
+          19793
+        ],
+        [
+          8004,
+          9499,
+          10777,
+          11715,
+          14543,
+          14891,
+          17005,
+          17890
+        ],
+        [
+          7928,
+          8921,
+          10679,
+          11836,
+          13588,
+          14303,
+          16526,
+          17436
+        ],
+        [
+          7846,
+          9037,
+          10647,
+          11797,
+          13276,
+          14361,
+          15833,
+          16931
+        ],
+        [
+          9046,
+          11297,
+          12368,
+          14417,
+          15091,
+          17182,
+          18449,
+          19532
+        ],
+        [
+          6469,
+          7619,
+          9077,
+          10908,
+          12279,
+          13132,
+          15247,
+          16027
+        ],
+        [
+          6019,
+          6165,
+          8159,
+          9324,
+          11240,
+          11386,
+          14709,
+          15567
+        ],
+        [
+          8840,
+          9913,
+          11609,
+          12452,
+          14581,
+          15887,
+          17368,
+          18449
+        ],
+        [
+          6465,
+          7707,
+          9065,
+          10973,
+          12217,
+          13938,
+          14794,
+          16305
+        ],
+        [
+          8774,
+          9660,
+          11396,
+          12588,
+          13833,
+          14770,
+          16335,
+          17512
+        ],
+        [
+          6555,
+          7802,
+          9660,
+          10550,
+          12834,
+          13599,
+          15695,
+          16711
+        ],
+        [
+          5425,
+          6281,
+          7877,
+          8634,
+          10745,
+          12287,
+          15934,
+          16641
+        ],
+        [
+          9543,
+          10491,
+          12224,
+          13619,
+          14880,
+          16462,
+          17773,
+          18606
+        ],
+        [
+          7875,
+          9125,
+          10209,
+          11467,
+          13069,
+          13918,
+          15774,
+          16984
+        ],
+        [
+          7947,
+          10398,
+          11443,
+          12885,
+          14890,
+          15824,
+          18038,
+          18957
+        ],
+        [
+          7270,
+          8038,
+          9720,
+          11042,
+          12380,
+          13709,
+          14992,
+          16202
+        ],
+        [
+          11105,
+          13189,
+          14843,
+          16719,
+          17507,
+          19092,
+          20968,
+          21900
+        ],
+        [
+          6699,
+          8511,
+          10448,
+          12134,
+          13436,
+          14735,
+          15712,
+          17214
+        ],
+        [
+          6864,
+          9018,
+          9914,
+          11458,
+          12683,
+          14668,
+          15106,
+          18265
+        ],
+        [
+          8203,
+          10559,
+          12167,
+          13152,
+          15044,
+          15928,
+          17431,
+          18708
+        ],
+        [
+          5636,
+          7531,
+          9188,
+          10347,
+          11971,
+          13201,
+          14490,
+          15372
+        ],
+        [
+          8385,
+          9414,
+          11478,
+          12458,
+          14693,
+          15518,
+          17250,
+          18651
+        ],
+        [
+          6122,
+          8285,
+          9177,
+          12800,
+          14955,
+          16113,
+          17678,
+          18529
+        ],
+        [
+          6282,
+          7350,
+          8464,
+          9812,
+          11033,
+          12801,
+          14908,
+          15907
+        ],
+        [
+          7801,
+          8843,
+          10646,
+          12216,
+          12917,
+          15062,
+          16455,
+          17598
+        ],
+        [
+          5557,
+          6548,
+          8271,
+          9876,
+          11023,
+          12221,
+          13425,
+          14867
+        ],
+        [
+          8127,
+          9293,
+          11034,
+          12032,
+          13876,
+          15096,
+          16842,
+          17727
+        ],
+        [
+          7283,
+          8754,
+          10096,
+          10848,
+          12745,
+          13537,
+          15311,
+          16372
+        ],
+        [
+          6084,
+          8650,
+          9616,
+          11230,
+          12614,
+          14059,
+          15150,
+          16276
+        ],
+        [
+          6312,
+          7046,
+          8696,
+          10156,
+          11662,
+          12354,
+          14445,
+          15317
+        ],
+        [
+          6048,
+          7063,
+          8590,
+          9962,
+          11811,
+          12971,
+          15091,
+          15902
+        ],
+        [
+          8666,
+          9543,
+          11434,
+          12650,
+          14793,
+          15643,
+          17315,
+          18303
+        ],
+        [
+          6178,
+          7260,
+          8970,
+          11637,
+          12282,
+          14298,
+          15121,
+          16573
+        ],
+        [
+          5275,
+          6211,
+          7585,
+          8828,
+          10171,
+          11223,
+          12735,
+          13533
+        ],
+        [
+          8757,
+          9936,
+          11654,
+          13031,
+          14497,
+          15753,
+          17079,
+          17960
+        ],
+        [
+          6497,
+          7813,
+          8817,
+          10472,
+          11374,
+          12871,
+          14198,
+          15439
+        ],
+        [
+          7440,
+          8422,
+          10083,
+          11012,
+          12703,
+          13793,
+          15135,
+          16093
+        ],
+        [
+          7015,
+          7970,
+          9688,
+          10908,
+          12698,
+          13621,
+          15376,
+          16288
+        ]
+      ],
+      "cycles": 90,
+      "finished_at": "2026-12-27T18:21:16.3365792Z",
+      "idle": [
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 0,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 31752192,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79974613,
+          "elapsed_ms": 10000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 31621120,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79974613,
+          "elapsed_ms": 20000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 31256576,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79974613,
+          "elapsed_ms": 30000,
+          "goroutines": 9,
+          "handles": 194,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 31191040,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79974613,
+          "elapsed_ms": 40000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 31256576,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79974613,
+          "elapsed_ms": 50001,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 31260672,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79974613,
+          "elapsed_ms": 60000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 31256576,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 70000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 31236096,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 80000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 31232000,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 90000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 30969856,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 100000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 30351360,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 110000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 29184000,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 120000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 28332032,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 130000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 27258880,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 140000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 26193920,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 150000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 25194496,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 160000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 23109632,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 170000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 20959232,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        },
+        {
+          "disk_bytes": 79958229,
+          "elapsed_ms": 180000,
+          "goroutines": 9,
+          "handles": 193,
+          "max_pg_connections": 8,
+          "peak_rss_bytes": 38797312,
+          "rss_bytes": 19865600,
+          "sessions": 0,
+          "streams": 0,
+          "workers": 2
+        }
+      ],
+      "idle_growth_per_minute": {
+        "disk_mib": -0.005427627943096793,
+        "goroutines": 3.0232553293409282e-15,
+        "handles": -0.06315803878038305,
+        "rss_mib": -3.416778444573393
+      },
+      "idle_seconds": 180,
+      "initial": {
+        "disk_bytes": 9724165,
+        "elapsed_ms": 0,
+        "goroutines": 9,
+        "handles": 158,
+        "max_pg_connections": 1,
+        "peak_rss_bytes": 25006080,
+        "rss_bytes": 25001984,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 2
+      },
+      "initial_drain_ms": 90971,
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 3.732,
+          "p95_ms": 5.711,
+          "p99_ms": 7.269,
+          "requests": 192,
+          "seconds": 0.7725598,
+          "throughput_rps": 248.5244507933237
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 3.686,
+          "p95_ms": 6.02,
+          "p99_ms": 7.14,
+          "requests": 192,
+          "seconds": 0.7998085,
+          "throughput_rps": 240.05746375538644
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 3.607,
+          "p95_ms": 5.79,
+          "p99_ms": 6.831,
+          "requests": 192,
+          "seconds": 0.769941,
+          "throughput_rps": 249.36975690345105
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 13.801,
+          "p95_ms": 18.228,
+          "p99_ms": 21.5,
+          "requests": 192,
+          "seconds": 0.3451359,
+          "throughput_rps": 556.3026042784886
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 13.436,
+          "p95_ms": 19.84,
+          "p99_ms": 36.964,
+          "requests": 192,
+          "seconds": 0.3546243,
+          "throughput_rps": 541.4180584917616
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 13.068,
+          "p95_ms": 15.086,
+          "p99_ms": 16.096,
+          "requests": 192,
+          "seconds": 0.3189181,
+          "throughput_rps": 602.0354442096576
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 49.143,
+          "p95_ms": 53.653,
+          "p99_ms": 69.832,
+          "requests": 192,
+          "seconds": 0.3142352,
+          "throughput_rps": 611.007296445465
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 50.636,
+          "p95_ms": 55.816,
+          "p99_ms": 66.741,
+          "requests": 192,
+          "seconds": 0.3215662,
+          "throughput_rps": 597.0776779400322
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 50.703,
+          "p95_ms": 59.222,
+          "p99_ms": 66.934,
+          "requests": 192,
+          "seconds": 0.3254448,
+          "throughput_rps": 589.9617999734518
+        }
+      ],
+      "measurement": "Host and HTTP driver in one native Go test process",
+      "passed": true,
+      "profile": "sqlite",
+      "redis": false,
+      "rejected_bytes": [
+        65536,
+        1048576
+      ],
+      "request_clock": {
+        "source": "QueryPerformanceCounter",
+        "ticks_per_second": 10000000
+      },
+      "seed": {
+        "concurrency": 8,
+        "error_rate": 0,
+        "errors": 0,
+        "name": "seed",
+        "p50_ms": 12.733,
+        "p95_ms": 15.398,
+        "p99_ms": 20.08,
+        "requests": 10000,
+        "seconds": 16.2718077,
+        "throughput_rps": 614.559868477305
+      },
+      "shutdown": {
+        "ms": 212,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "started_at": "2026-12-27T18:13:07.5783924Z",
+      "verified": {
+        "active": 0,
+        "events": 12737,
+        "floor": 12737,
+        "receipts": 1,
+        "records": 12737,
+        "releases": 3,
+        "retained_tasks": 1,
+        "tasks": 91
+      }
+    }
+  },
+  "machine": {
+    "cpu": "AMD EPYC 7763 64-Core Processor                ",
+    "memory_bytes": 17174360064,
+    "parallelism": 4
+  },
+  "maintenance": {
+    "observations": [
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=8 expected=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-27T18:10:51.4561499Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=8 expected=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-27T18:10:51.4593543Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(DISTINCT stream_sequence) FROM outbox_events WHERE stream_sequence BETWEEN 1 AND ? | observed=8 expected=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-27T18:10:51.4593543Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE consumer_id='a' | observed=8 expected=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-27T18:10:51.4599728Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE consumer_id='b' | observed=1 expected=1",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-27T18:10:51.4599728Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=8 expected=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-27T18:10:51.4650525Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM event_streams WHERE last_sequence=9223372036854775807 | observed=1 expected=1",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-27T18:10:51.475008Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=9 expected=9",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-27T18:10:51.475008Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=8 expected=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-27T18:10:51.7610894Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=8 expected=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-27T18:10:51.7624564Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(DISTINCT stream_sequence) FROM outbox_events WHERE stream_sequence BETWEEN 1 AND ? | observed=8 expected=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-27T18:10:51.7640051Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE consumer_id='a' | observed=8 expected=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-27T18:10:51.7653121Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE consumer_id='b' | observed=1 expected=1",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-27T18:10:51.7667186Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=8 expected=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-27T18:10:51.7707531Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM event_streams WHERE last_sequence=9223372036854775807 | observed=1 expected=1",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-27T18:10:51.7768392Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=9 expected=9",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-27T18:10:51.7780342Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching' AND attempt=1 | observed=1 expected=1",
+        "test": "TestDeliveryConfirmation/sqlite",
+        "time": "2026-12-27T18:10:52.0590646Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=1 expected=1",
+        "test": "TestDeliveryConfirmation/sqlite",
+        "time": "2026-12-27T18:10:52.0596839Z"
+      },
+      {
+        "result": "SQL SELECT streams FROM consumer_capacity | observed=1 expected=1",
+        "test": "TestDeliveryConfirmation/sqlite",
+        "time": "2026-12-27T18:10:52.0766063Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM consumer_offsets | observed=1 expected=1",
+        "test": "TestDeliveryConfirmation/sqlite",
+        "time": "2026-12-27T18:10:52.0779732Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestDeliveryConfirmation/sqlite",
+        "time": "2026-12-27T18:10:52.0792795Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=2 expected=2",
+        "test": "TestDeliveryConfirmation/sqlite",
+        "time": "2026-12-27T18:10:52.0921501Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=2 expected=2",
+        "test": "TestDeliveryConfirmation/sqlite",
+        "time": "2026-12-27T18:10:52.093398Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestDeliveryConfirmation/sqlite",
+        "time": "2026-12-27T18:10:52.093398Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching' AND attempt=1 | observed=1 expected=1",
+        "test": "TestDeliveryConfirmation/postgres",
+        "time": "2026-12-27T18:10:52.3847947Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=1 expected=1",
+        "test": "TestDeliveryConfirmation/postgres",
+        "time": "2026-12-27T18:10:52.3859778Z"
+      },
+      {
+        "result": "SQL SELECT streams FROM consumer_capacity | observed=1 expected=1",
+        "test": "TestDeliveryConfirmation/postgres",
+        "time": "2026-12-27T18:10:52.3910411Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM consumer_offsets | observed=1 expected=1",
+        "test": "TestDeliveryConfirmation/postgres",
+        "time": "2026-12-27T18:10:52.3912564Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestDeliveryConfirmation/postgres",
+        "time": "2026-12-27T18:10:52.3914931Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=2 expected=2",
+        "test": "TestDeliveryConfirmation/postgres",
+        "time": "2026-12-27T18:10:52.3995974Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=2 expected=2",
+        "test": "TestDeliveryConfirmation/postgres",
+        "time": "2026-12-27T18:10:52.3995974Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestDeliveryConfirmation/postgres",
+        "time": "2026-12-27T18:10:52.4012336Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' | observed=1 expected=1",
+        "test": "TestDeliverySequenceHole/sqlite",
+        "time": "2026-12-27T18:11:04.5836704Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' | observed=1 expected=1",
+        "test": "TestDeliverySequenceHole/postgres",
+        "time": "2026-12-27T18:11:04.7961062Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=0 expected=0",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-27T18:11:05.1466028Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=2 expected=2",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-27T18:11:05.1466028Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-27T18:11:05.1490884Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-27T18:11:05.1993008Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-27T18:11:05.2277336Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=1 expected=1",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-27T18:11:05.2284289Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=3 expected=3",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-27T18:11:05.2398869Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=3 expected=3",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-27T18:11:05.246816Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=3 expected=3",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-27T18:11:05.2479237Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=0 expected=0",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-27T18:11:05.8248457Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=2 expected=2",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-27T18:11:05.8260025Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-27T18:11:05.8260025Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-27T18:11:05.8771005Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-27T18:11:05.8955412Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=1 expected=1",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-27T18:11:05.8970062Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=3 expected=3",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-27T18:11:05.9099078Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=3 expected=3",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-27T18:11:05.9127681Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=3 expected=3",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-27T18:11:05.9127681Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-27T18:11:06.1154922Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-27T18:11:06.1160996Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-27T18:11:06.1383564Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-27T18:11:06.139351Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-27T18:11:06.139351Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-27T18:11:06.4742149Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-27T18:11:06.4756355Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-27T18:11:06.4871101Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-27T18:11:06.4885591Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-27T18:11:06.4891483Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=2 expected=2",
+        "test": "TestDeliveryWorkerProbe/sqlite",
+        "time": "2026-12-27T18:11:06.7083132Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=2 expected=2",
+        "test": "TestDeliveryWorkerProbe/postgres",
+        "time": "2026-12-27T18:11:07.1300531Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE consumer_id='new' | observed=1 expected=1",
+        "test": "TestPublishAfterSubscriptionWait",
+        "time": "2026-12-27T18:11:07.6128951Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=1 expected=1",
+        "test": "TestPublishAfterSubscriptionWait",
+        "time": "2026-12-27T18:11:07.6170591Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=2 expected=2",
+        "test": "TestPublishAfterSubscriptionWait",
+        "time": "2026-12-27T18:11:07.618254Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM consumer_offsets | observed=0 expected=0",
+        "test": "TestConcurrentInboxCreation/sqlite",
+        "time": "2026-12-27T18:11:07.8171381Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=0 expected=0",
+        "test": "TestConcurrentInboxCreation/sqlite",
+        "time": "2026-12-27T18:11:07.8172698Z"
+      },
+      {
+        "result": "SQL SELECT streams FROM consumer_capacity | observed=1 expected=1",
+        "test": "TestConcurrentInboxCreation/sqlite",
+        "time": "2026-12-27T18:11:07.8293241Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM consumer_offsets WHERE last_sequence=1 AND revision=2 | observed=1 expected=1",
+        "test": "TestConcurrentInboxCreation/sqlite",
+        "time": "2026-12-27T18:11:07.8296268Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=1 expected=1",
+        "test": "TestConcurrentInboxCreation/sqlite",
+        "time": "2026-12-27T18:11:07.8296268Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestConcurrentInboxCreation/sqlite",
+        "time": "2026-12-27T18:11:07.8296268Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM consumer_offsets | observed=0 expected=0",
+        "test": "TestConcurrentInboxCreation/postgres",
+        "time": "2026-12-27T18:11:08.2278759Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=0 expected=0",
+        "test": "TestConcurrentInboxCreation/postgres",
+        "time": "2026-12-27T18:11:08.2291519Z"
+      },
+      {
+        "result": "SQL SELECT streams FROM consumer_capacity | observed=1 expected=1",
+        "test": "TestConcurrentInboxCreation/postgres",
+        "time": "2026-12-27T18:11:08.2986651Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM consumer_offsets WHERE last_sequence=1 AND revision=2 | observed=1 expected=1",
+        "test": "TestConcurrentInboxCreation/postgres",
+        "time": "2026-12-27T18:11:08.3002057Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM inbox_receipts | observed=1 expected=1",
+        "test": "TestConcurrentInboxCreation/postgres",
+        "time": "2026-12-27T18:11:08.30151Z"
+      },
+      {
+        "result": "SQL SELECT n FROM effects | observed=1 expected=1",
+        "test": "TestConcurrentInboxCreation/postgres",
+        "time": "2026-12-27T18:11:08.3073805Z"
+      },
+      {
+        "result": "task state=blocked expected=blocked last_error=FORBIDDEN",
+        "test": "TestTaskWorkerProbe/sqlite",
+        "time": "2026-12-27T18:11:09.2845524Z"
+      },
+      {
+        "result": "task state=retry-wait expected=retry-wait last_error=attempt.interrupted",
+        "test": "TestTaskWorkerProbe/sqlite",
+        "time": "2026-12-27T18:11:09.2976921Z"
+      },
+      {
+        "result": "SQL SELECT n FROM counter | observed=2 expected=2",
+        "test": "TestTaskWorkerProbe/sqlite",
+        "time": "2026-12-27T18:11:09.3435073Z"
+      },
+      {
+        "result": "task state=retry-wait expected=retry-wait last_error=attempt.interrupted",
+        "test": "TestTaskWorkerProbe/sqlite",
+        "time": "2026-12-27T18:11:09.3587553Z"
+      },
+      {
+        "result": "SQL SELECT n FROM counter | observed=2 expected=2",
+        "test": "TestTaskWorkerProbe/sqlite",
+        "time": "2026-12-27T18:11:09.358818Z"
+      },
+      {
+        "result": "task state=blocked expected=blocked last_error=FORBIDDEN",
+        "test": "TestTaskWorkerProbe/postgres",
+        "time": "2026-12-27T18:11:09.5669665Z"
+      },
+      {
+        "result": "task state=retry-wait expected=retry-wait last_error=attempt.interrupted",
+        "test": "TestTaskWorkerProbe/postgres",
+        "time": "2026-12-27T18:11:09.5822387Z"
+      },
+      {
+        "result": "SQL SELECT n FROM counter | observed=2 expected=2",
+        "test": "TestTaskWorkerProbe/postgres",
+        "time": "2026-12-27T18:11:09.6102678Z"
+      },
+      {
+        "result": "task state=retry-wait expected=retry-wait last_error=attempt.interrupted",
+        "test": "TestTaskWorkerProbe/postgres",
+        "time": "2026-12-27T18:11:09.6212655Z"
+      },
+      {
+        "result": "SQL SELECT n FROM counter | observed=2 expected=2",
+        "test": "TestTaskWorkerProbe/postgres",
+        "time": "2026-12-27T18:11:09.6229706Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching' | observed=0 expected=0",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-27T18:11:14.6262756Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=1 expected=1",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-27T18:11:14.6268009Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=64 expected=64",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-27T18:11:14.6270341Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=64 expected=64",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-27T18:11:14.6272987Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching' | observed=0 expected=0",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-27T18:11:14.6491734Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=0 expected=0",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-27T18:11:14.6491734Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=65 expected=65",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-27T18:11:14.6497585Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=65 expected=65",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-27T18:11:14.6497585Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching' | observed=0 expected=0",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-27T18:11:15.6853847Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=1 expected=1",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-27T18:11:15.6868973Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=64 expected=64",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-27T18:11:15.6882194Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=64 expected=64",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-27T18:11:15.6894714Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='dispatching' | observed=0 expected=0",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-27T18:11:15.6973501Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE state='pending' AND attempt=0 | observed=0 expected=0",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-27T18:11:15.6982113Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=65 expected=65",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-27T18:11:15.6994939Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=65 expected=65",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-27T18:11:15.7002462Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=64 expected=64",
+        "test": "TestEventTurnFairness",
+        "time": "2026-12-27T18:11:18.3311497Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestEventTurnFairness",
+        "time": "2026-12-27T18:11:18.3318208Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE attempt=0 AND state='pending' | observed=65 expected=65",
+        "test": "TestEventTurnFairness",
+        "time": "2026-12-27T18:11:18.3318208Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=64 expected=64",
+        "test": "TestEventTurnFairness",
+        "time": "2026-12-27T18:11:18.3318208Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=128 expected=128",
+        "test": "TestEventTurnFairness",
+        "time": "2026-12-27T18:11:19.1260352Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestEventTurnFairness",
+        "time": "2026-12-27T18:11:19.1262371Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries WHERE attempt=0 AND state='pending' | observed=1 expected=1",
+        "test": "TestEventTurnFairness",
+        "time": "2026-12-27T18:11:19.1275506Z"
+      },
+      {
+        "result": "SQL SELECT SUM(saved) FROM example_event_counts | observed=131 expected=131",
+        "test": "TestEventTurnFairness",
+        "time": "2026-12-27T18:11:19.1548573Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.602304Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM fons_command_receipts | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6035413Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6086902Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_deliveries | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6116524Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6130801Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6146262Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6390401Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM fons_command_receipts | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6396179Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6410552Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_deliveries | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6422526Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.64284Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6440164Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6657374Z"
+      },
+      {
+        "result": "SQL SELECT sum(saved) FROM example_event_counts | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6671849Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.349467Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM fons_command_receipts | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.3535782Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.3585104Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_deliveries | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.3599198Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.3608731Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=1 expected=1",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.3621186Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.3832436Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM fons_command_receipts | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.3846929Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.385602Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_deliveries | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.3867915Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.3875664Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.3888131Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.4117179Z"
+      },
+      {
+        "result": "SQL SELECT sum(saved) FROM example_event_counts | observed=3 expected=3",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.4154899Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/sqlite",
+        "time": "2026-12-27T18:11:21.9312604Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM fons_command_receipts | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/sqlite",
+        "time": "2026-12-27T18:11:21.9322898Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/sqlite",
+        "time": "2026-12-27T18:11:21.9322898Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_deliveries | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/sqlite",
+        "time": "2026-12-27T18:11:21.9322898Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/postgres",
+        "time": "2026-12-27T18:11:22.3390204Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM fons_command_receipts | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/postgres",
+        "time": "2026-12-27T18:11:22.3402514Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/postgres",
+        "time": "2026-12-27T18:11:22.3416745Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_deliveries | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/postgres",
+        "time": "2026-12-27T18:11:22.3424641Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/sqlite-attached",
+        "time": "2026-12-27T18:11:22.8868211Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM fons_command_receipts | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/sqlite-attached",
+        "time": "2026-12-27T18:11:22.8876668Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/sqlite-attached",
+        "time": "2026-12-27T18:11:22.8885062Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_deliveries | observed=1 expected=1",
+        "test": "TestConcurrentRecordReplay/sqlite-attached",
+        "time": "2026-12-27T18:11:22.8892062Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=0 expected=0",
+        "test": "TestConcurrentRecordReplay/sqlite-attached",
+        "time": "2026-12-27T18:11:22.9766702Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events | observed=0 expected=0",
+        "test": "TestConcurrentRecordReplay/sqlite-attached",
+        "time": "2026-12-27T18:11:22.977776Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=0 expected=0",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1774628Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=0 expected=0",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1786128Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=0 expected=0",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1786128Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=0 expected=0",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1786128Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=32768 expected=32768",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1786128Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=0 expected=0",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1792135Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=0 expected=0",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1792135Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=1 expected=1",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1910799Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=1 expected=1",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1916945Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=1 expected=1",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1916945Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=1 expected=1",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1916945Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=1 expected=1",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1916945Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=1 expected=1",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1922455Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=1 expected=1",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.19228Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.199205Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1994206Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1995935Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.1998256Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2000344Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2002292Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.200456Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2015612Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2015612Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2015612Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2015612Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2021967Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2021967Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2021967Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2028686Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2028686Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2028686Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2034441Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2034441Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2034441Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2034441Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2040162Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2045387Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2046819Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2046819Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2046819Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2046819Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2052704Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2333664Z"
+      },
+      {
+        "result": "SQL SELECT SUM(saved) FROM example_event_counts | observed=2 expected=2",
+        "test": "TestRecordPublication/sqlite",
+        "time": "2026-12-27T18:11:23.2333664Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=0 expected=0",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.5889644Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=0 expected=0",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.5903152Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=0 expected=0",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.59152Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=0 expected=0",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.5927625Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=32768 expected=32768",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.594002Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=0 expected=0",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.595384Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=0 expected=0",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.59729Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=1 expected=1",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.603778Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=1 expected=1",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6051727Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=1 expected=1",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6057854Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=1 expected=1",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6070328Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=1 expected=1",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6076466Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=1 expected=1",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6084494Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=1 expected=1",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6096418Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6200516Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6210254Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6215882Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6228002Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6234692Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6247014Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6260887Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6316065Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6338213Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6348941Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6358101Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6369796Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6382545Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6391703Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6457184Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6462815Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6475737Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6481495Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6494268Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6503426Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6517599Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM fons_command_receipts | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6583531Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_events | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6594543Z"
+      },
+      {
+        "result": "SQL SELECT COUNT(*) FROM outbox_deliveries | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6594543Z"
+      },
+      {
+        "result": "SQL SELECT last_sequence FROM event_streams | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6612163Z"
+      },
+      {
+        "result": "SQL SELECT events FROM event_capacity | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6617613Z"
+      },
+      {
+        "result": "SQL SELECT COALESCE(SUM(revision),0) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6625123Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events WHERE stream_sequence=aggregate_revision AND aggregate_key=? AND payload=? AND event_contract=? AND contract_version=? | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6637827Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6850341Z"
+      },
+      {
+        "result": "SQL SELECT SUM(saved) FROM example_event_counts | observed=2 expected=2",
+        "test": "TestRecordPublication/postgres",
+        "time": "2026-12-27T18:11:23.6862125Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=0 expected=0",
+        "test": "TestRecordPublisherBudget",
+        "time": "2026-12-27T18:11:25.0260849Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM fons_command_receipts | observed=0 expected=0",
+        "test": "TestRecordPublisherBudget",
+        "time": "2026-12-27T18:11:25.0273969Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events | observed=0 expected=0",
+        "test": "TestRecordPublisherBudget",
+        "time": "2026-12-27T18:11:25.0287154Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_deliveries | observed=0 expected=0",
+        "test": "TestRecordPublisherBudget",
+        "time": "2026-12-27T18:11:25.0306603Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=1 expected=1",
+        "test": "TestRecordPublisherBudget",
+        "time": "2026-12-27T18:11:25.041306Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM fons_command_receipts | observed=1 expected=1",
+        "test": "TestRecordPublisherBudget",
+        "time": "2026-12-27T18:11:25.0442182Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_events | observed=1 expected=1",
+        "test": "TestRecordPublisherBudget",
+        "time": "2026-12-27T18:11:25.0482331Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM outbox_deliveries | observed=1 expected=1",
+        "test": "TestRecordPublisherBudget",
+        "time": "2026-12-27T18:11:25.0502339Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-27T18:11:46.885607Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=0 expected=0",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-27T18:11:46.8861682Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-27T18:11:46.9178961Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-27T18:11:46.9188418Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-27T18:11:47.1546765Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-27T18:11:47.1546765Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-27T18:11:49.5121808Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=0 expected=0",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-27T18:11:49.512376Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-27T18:11:49.5841255Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-27T18:11:49.5854581Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM schema_migrations WHERE owner='example.transform' | observed=1 expected=1",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-27T18:11:50.0580747Z"
+      },
+      {
+        "result": "SQL SELECT count(*) FROM example_transform_records | observed=2 expected=2",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-27T18:11:50.0591466Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestWorkerTransactions/sqlite",
+        "time": "2026-12-27T18:12:43.1424047Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=1 expected=1",
+        "test": "TestWorkerTransactions/sqlite",
+        "time": "2026-12-27T18:12:43.1424047Z"
+      },
+      {
+        "result": "SQL SELECT increments FROM example_counter | observed=1 expected=1",
+        "test": "TestWorkerTransactions/sqlite",
+        "time": "2026-12-27T18:12:43.1424047Z"
+      },
+      {
+        "result": "SQL SELECT increments FROM example_counter | observed=1 expected=1",
+        "test": "TestWorkerTransactions/sqlite",
+        "time": "2026-12-27T18:12:43.1754902Z"
+      },
+      {
+        "result": "SQL SELECT acknowledged_sequence FROM event_subscriptions | observed=1 expected=1",
+        "test": "TestWorkerTransactions/postgres",
+        "time": "2026-12-27T18:12:43.8360151Z"
+      },
+      {
+        "result": "SQL SELECT saved FROM example_event_counts | observed=1 expected=1",
+        "test": "TestWorkerTransactions/postgres",
+        "time": "2026-12-27T18:12:43.8367125Z"
+      },
+      {
+        "result": "SQL SELECT increments FROM example_counter | observed=1 expected=1",
+        "test": "TestWorkerTransactions/postgres",
+        "time": "2026-12-27T18:12:43.8381942Z"
+      },
+      {
+        "result": "SQL SELECT increments FROM example_counter | observed=1 expected=1",
+        "test": "TestWorkerTransactions/postgres",
+        "time": "2026-12-27T18:12:43.9212247Z"
+      },
+      {
+        "result": "A10 allocation statements=4 writers=8 concurrent_rollbacks=1 committed_sequences=8",
+        "test": "TestEventAllocation/sqlite",
+        "time": "2026-12-27T18:10:51.4599728Z"
+      },
+      {
+        "result": "A10 allocation statements=2 writers=8 concurrent_rollbacks=1 committed_sequences=8",
+        "test": "TestEventAllocation/postgres",
+        "time": "2026-12-27T18:10:51.7667517Z"
+      },
+      {
+        "result": "delivery force_generic_plan pending=12016 blocks=9",
+        "test": "TestOrderedDeliveryPlans/postgres",
+        "time": "2026-12-27T18:11:04.4353539Z"
+      },
+      {
+        "result": "delivery force_custom_plan pending=12016 blocks=9",
+        "test": "TestOrderedDeliveryPlans/postgres",
+        "time": "2026-12-27T18:11:04.4370353Z"
+      },
+      {
+        "result": "delivery force_generic_plan pending=12016 blocks=9",
+        "test": "TestOrderedDeliveryPlans/postgres",
+        "time": "2026-12-27T18:11:04.4396138Z"
+      },
+      {
+        "result": "delivery force_custom_plan pending=12016 blocks=9",
+        "test": "TestOrderedDeliveryPlans/postgres",
+        "time": "2026-12-27T18:11:04.4417742Z"
+      },
+      {
+        "result": "A10 handoff sql_rollback=1 lost_commit=1 claims_exposed=0 malformed_next_blocked=1 effects=3",
+        "test": "TestEventHandoff/sqlite",
+        "time": "2026-12-27T18:11:05.2479237Z"
+      },
+      {
+        "result": "A10 handoff sql_rollback=1 lost_commit=1 claims_exposed=0 malformed_next_blocked=1 effects=3",
+        "test": "TestEventHandoff/postgres",
+        "time": "2026-12-27T18:11:05.9127681Z"
+      },
+      {
+        "result": "A10 handoff child_exit=88 reclaimed_attempt=2 effects=2",
+        "test": "TestEventHandoffCrash/sqlite",
+        "time": "2026-12-27T18:11:06.139351Z"
+      },
+      {
+        "result": "A10 handoff child_exit=88 reclaimed_attempt=2 effects=2",
+        "test": "TestEventHandoffCrash/postgres",
+        "time": "2026-12-27T18:11:06.4891483Z"
+      },
+      {
+        "result": "A10 handoff batch=64 next_turn=1 outstanding_claims=0",
+        "test": "TestWorkerTurn/sqlite",
+        "time": "2026-12-27T18:11:14.6497585Z"
+      },
+      {
+        "result": "A10 handoff batch=64 next_turn=1 outstanding_claims=0",
+        "test": "TestWorkerTurn/postgres",
+        "time": "2026-12-27T18:11:15.7002462Z"
+      },
+      {
+        "result": "A10 interrupted mode=cancel blocked=2 permits=0 prior=1 confirmed=3",
+        "test": "TestInterruptedPublisher/cancel",
+        "time": "2026-12-27T18:11:19.6671849Z"
+      },
+      {
+        "result": "A10 interrupted mode=disconnect blocked=2 permits=0 prior=1 confirmed=3",
+        "test": "TestInterruptedPublisher/disconnect",
+        "time": "2026-12-27T18:11:20.4154899Z"
+      },
+      {
+        "result": "WAL snapshot 372736 bytes, reservation held",
+        "test": "TestMaintenanceSQLite",
+        "time": "2026-12-27T18:11:20.6643491Z"
+      },
+      {
+        "result": "PostgreSQL snapshot 7942 bytes, verified occupied-target rejection",
+        "test": "TestMaintenancePostgres",
+        "time": "2026-12-27T18:11:21.4280278Z"
+      },
+      {
+        "result": "A11-03 cut=snapshot/primary exit=84 manifest=false reuse=false",
+        "test": "TestInterruptedRecovery/snapshot/primary",
+        "time": "2026-12-27T18:11:37.2891278Z"
+      },
+      {
+        "result": "A11-03 cut=snapshot/extra exit=84 manifest=false reuse=false",
+        "test": "TestInterruptedRecovery/snapshot/extra",
+        "time": "2026-12-27T18:11:37.4998991Z"
+      },
+      {
+        "result": "A11-03 cut=before-manifest exit=84 manifest=false reuse=false",
+        "test": "TestInterruptedRecovery/before-manifest",
+        "time": "2026-12-27T18:11:37.6733128Z"
+      },
+      {
+        "result": "A11 reply backup exit=84 external_pin=true reuse=false",
+        "test": "TestInterruptedRecovery/manifest-published",
+        "time": "2026-12-27T18:11:37.8844666Z"
+      },
+      {
+        "result": "A11 reply restore exit=84 verified=true reuse=false",
+        "test": "TestInterruptedRecovery/bootstrap-published",
+        "time": "2026-12-27T18:11:38.5047188Z"
+      },
+      {
+        "result": "A11-04 cut=stage/primary exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/stage/primary",
+        "time": "2026-12-27T18:11:38.8833947Z"
+      },
+      {
+        "result": "A11-04 cut=stage/extra exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/stage/extra",
+        "time": "2026-12-27T18:11:39.3358142Z"
+      },
+      {
+        "result": "A11-04 cut=rotated exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/rotated",
+        "time": "2026-12-27T18:11:39.7090183Z"
+      },
+      {
+        "result": "A11-04 cut=commit/extra exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/commit/extra",
+        "time": "2026-12-27T18:11:40.0778648Z"
+      },
+      {
+        "result": "A11-04 cut=commit/primary exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/commit/primary",
+        "time": "2026-12-27T18:11:40.4886735Z"
+      },
+      {
+        "result": "A11-04 cut=before-bootstrap exit=84 bootstrap=false reuse=false",
+        "test": "TestInterruptedRecovery/before-bootstrap",
+        "time": "2026-12-27T18:11:40.9814921Z"
+      },
+      {
+        "result": "A11 publication driver=sqlite tamper=4 content=false repeated=true used=false",
+        "test": "TestRecoveryPublication/sqlite",
+        "time": "2026-12-27T18:11:43.3584706Z"
+      },
+      {
+        "result": "A11 publication driver=postgres tamper=4 content=false repeated=true used=false",
+        "test": "TestRecoveryPublication/postgres",
+        "time": "2026-12-27T18:11:45.2705251Z"
+      },
+      {
+        "result": "A11-02 sqlite removed=2 revisions=3 remaining=0 source=2 normal=2 counter=1",
+        "test": "TestOwnerPurge/sqlite",
+        "time": "2026-12-27T18:11:47.1546765Z"
+      },
+      {
+        "result": "A11-02 postgres removed=2 revisions=3 remaining=0 source=2 normal=2 counter=1",
+        "test": "TestOwnerPurge/postgres",
+        "time": "2026-12-27T18:11:50.0591466Z"
+      },
+      {
+        "result": "A11 session point=before-manifest slot=1 published=false reuse=false",
+        "test": "TestRecoverySessionLoss/snapshot",
+        "time": "2026-12-27T18:12:10.1153429Z"
+      },
+      {
+        "result": "A11 session point=stage/extra slot=1 published=false reuse=false",
+        "test": "TestRecoverySessionLoss/staged",
+        "time": "2026-12-27T18:12:10.8952441Z"
+      },
+      {
+        "result": "A11 session point=commit/extra slot=0 published=false reuse=false",
+        "test": "TestRecoverySessionLoss/partial",
+        "time": "2026-12-27T18:12:11.9188442Z"
+      },
+      {
+        "result": "A11 session point=commit/primary slot=0 published=true reuse=false",
+        "test": "TestRecoverySessionLoss/committed",
+        "time": "2026-12-27T18:12:13.2384528Z"
+      },
+      {
+        "result": "A11 session point=before-bootstrap slot=1 published=false reuse=false",
+        "test": "TestRecoverySessionLoss/readback",
+        "time": "2026-12-27T18:12:14.2569943Z"
+      },
+      {
+        "result": "primary=sqlite redis=false independent restores=2 original=2 branch=3 events=4 tasks=2",
+        "test": "TestJointRecoverySQL/sqlite",
+        "time": "2026-12-27T18:12:20.9110734Z"
+      },
+      {
+        "result": "primary=postgres redis=false independent restores=2 original=2 branch=3 events=4 tasks=2",
+        "test": "TestJointRecoverySQL/postgres",
+        "time": "2026-12-27T18:12:25.9771342Z"
+      },
+      {
+        "result": "A12 clock source=QueryPerformanceCounter ticks_per_second=10000000",
+        "test": "TestNativeRequestClock",
+        "time": "2026-12-27T18:12:38.7219369Z"
+      },
+      {
+        "result": "A12-02 sqlite budget_ms=50 diagnostic_ms=65.70 overlapping_owner=false final_effect=1",
+        "test": "TestStopBarrier/sqlite",
+        "time": "2026-12-27T18:12:41.6881993Z"
+      },
+      {
+        "result": "A12-02 postgres budget_ms=50 diagnostic_ms=61.37 overlapping_owner=false final_effect=1",
+        "test": "TestStopBarrier/postgres",
+        "time": "2026-12-27T18:12:42.3170735Z"
+      },
+      {
+        "result": "A12-02 primary_disconnected=true diagnostic=shutdown.unconfirmed reopened=true",
+        "test": "TestStopPrimaryLoss",
+        "time": "2026-12-27T18:12:42.8645118Z"
+      },
+      {
+        "result": "A12 idle turns=32 control_writes=96 worker_writes=0 worker_reads=64",
+        "test": "TestWorkerTransactions/sqlite",
+        "time": "2026-12-27T18:12:43.0944574Z"
+      },
+      {
+        "result": "A12 idle turns=32 control_writes=96 worker_writes=0 worker_reads=64",
+        "test": "TestWorkerTransactions/postgres",
+        "time": "2026-12-27T18:12:43.7876058Z"
+      },
+      {
+        "result": "A11-01 sqlite: writer busy, exit after DDL, no partial schema or ledger, verified one retry effect and failed-dialect diagnostic",
+        "test": "TestSQLiteMigrationCut",
+        "time": "2026-12-27T18:12:46.3640991Z"
+      },
+      {
+        "result": "A11-01 postgres: blocked mid-batch, second migrator refused, cancellation rolled back, one retry effect, rejected dialect and transaction-mode errors",
+        "test": "TestPostgresMigrationCut",
+        "time": "2026-12-27T18:12:47.4261798Z"
+      },
+      {
+        "result": "A11-01 concurrent index before: persisted running, new epoch, reconciled applied, ready=true",
+        "test": "TestPostgresOwnerCheckpoint/before",
+        "time": "2026-12-27T18:12:47.8184697Z"
+      },
+      {
+        "result": "A11-01 concurrent index after: persisted running, new epoch, reconciled applied, ready=true",
+        "test": "TestPostgresOwnerCheckpoint/after",
+        "time": "2026-12-27T18:12:48.2040295Z"
+      },
+      {
+        "result": "A11-01 concurrent index different: persisted running, new epoch, reconciled failed, ready=false",
+        "test": "TestPostgresOwnerCheckpoint/different",
+        "time": "2026-12-27T18:12:48.5940364Z"
+      },
+      {
+        "result": "A11-01 concurrent index invalid: persisted running, new epoch, reconciled failed, ready=false",
+        "test": "TestPostgresOwnerCheckpoint/invalid",
+        "time": "2026-12-27T18:12:49.0930173Z"
+      },
+      {
+        "result": "receipt force_generic_plan rows=12016 blocks=3",
+        "test": "TestFirstReceiptPlans",
+        "time": "2026-12-27T18:12:50.0463258Z"
+      },
+      {
+        "result": "receipt force_custom_plan rows=12016 blocks=3",
+        "test": "TestFirstReceiptPlans",
+        "time": "2026-12-27T18:12:50.0468932Z"
+      }
+    ],
+    "passed": [
+      "TestBoundedApplicationPlans",
+      "TestBoundedApplicationPlans/0",
+      "TestBoundedApplicationPlans/4",
+      "TestBoundedApplicationPlans/512",
+      "TestCheckAfterInFlightProbe",
+      "TestConcurrentInboxCreation",
+      "TestConcurrentInboxCreation/postgres",
+      "TestConcurrentInboxCreation/sqlite",
+      "TestConcurrentRecordReplay",
+      "TestConcurrentRecordReplay/postgres",
+      "TestConcurrentRecordReplay/sqlite",
+      "TestConcurrentRecordReplay/sqlite-attached",
+      "TestDeliveryConfirmation",
+      "TestDeliveryConfirmation/postgres",
+      "TestDeliveryConfirmation/sqlite",
+      "TestDeliverySequenceHole",
+      "TestDeliverySequenceHole/postgres",
+      "TestDeliverySequenceHole/sqlite",
+      "TestDeliveryWorkerProbe",
+      "TestDeliveryWorkerProbe/postgres",
+      "TestDeliveryWorkerProbe/sqlite",
+      "TestDeploymentCopy",
+      "TestEventAllocation",
+      "TestEventAllocation/postgres",
+      "TestEventAllocation/sqlite",
+      "TestEventHandoff",
+      "TestEventHandoff/postgres",
+      "TestEventHandoff/sqlite",
+      "TestEventHandoffCrash",
+      "TestEventHandoffCrash/postgres",
+      "TestEventHandoffCrash/sqlite",
+      "TestEventTurnFairness",
+      "TestFirstReceiptPlans",
+      "TestIndependentBackupPin",
+      "TestIndependentBackupPin/bundle",
+      "TestIndependentBackupPin/changed",
+      "TestIndependentBackupPin/extra",
+      "TestIndependentBackupPin/occupied",
+      "TestIndependentBackupPin/source",
+      "TestInterruptedPublisher",
+      "TestInterruptedPublisher/cancel",
+      "TestInterruptedPublisher/disconnect",
+      "TestInterruptedRecovery",
+      "TestInterruptedRecovery/before-bootstrap",
+      "TestInterruptedRecovery/before-manifest",
+      "TestInterruptedRecovery/bootstrap-published",
+      "TestInterruptedRecovery/commit/extra",
+      "TestInterruptedRecovery/commit/primary",
+      "TestInterruptedRecovery/manifest-published",
+      "TestInterruptedRecovery/rotated",
+      "TestInterruptedRecovery/snapshot/extra",
+      "TestInterruptedRecovery/snapshot/primary",
+      "TestInterruptedRecovery/stage/extra",
+      "TestInterruptedRecovery/stage/primary",
+      "TestJointRecoverySQL",
+      "TestJointRecoverySQL/postgres",
+      "TestJointRecoverySQL/sqlite",
+      "TestKeeperProbePlan",
+      "TestKeeperProbePlan/0",
+      "TestKeeperProbePlan/1",
+      "TestKeeperProbePlan/512",
+      "TestMaintenancePostgres",
+      "TestMaintenanceSQLite",
+      "TestNativeAdmissionRecovery",
+      "TestNativeAdmissionRecovery/host-1",
+      "TestNativeAdmissionRecovery/host-2",
+      "TestNativeAdmissionRecovery/host-3",
+      "TestNativeAdmissionRecovery/source-1",
+      "TestNativeAdmissionRecovery/source-2",
+      "TestNativeAdmissionRecovery/source-3",
+      "TestNativeRequestClock",
+      "TestNativeSCM",
+      "TestOperationIsolation",
+      "TestOptionalReceiptStatistics",
+      "TestOptionalReceiptStatistics/busy",
+      "TestOptionalReceiptStatistics/lost",
+      "TestOrderedDeliveryPlans",
+      "TestOrderedDeliveryPlans/postgres",
+      "TestOrderedDeliveryPlans/sqlite",
+      "TestOrderedWriteAdmission",
+      "TestOrderedWriteAdmission/blocked",
+      "TestOrderedWriteAdmission/cancel",
+      "TestOrderedWriteAdmission/pending",
+      "TestOrderedWriteAdmission/rebind",
+      "TestOrderedWriteAdmission/resume",
+      "TestOrderedWriteAdmission/stopped",
+      "TestOwnerPurge",
+      "TestOwnerPurge/postgres",
+      "TestOwnerPurge/postgres/evidence",
+      "TestOwnerPurge/postgres/host",
+      "TestOwnerPurge/postgres/occupied",
+      "TestOwnerPurge/postgres/ordinary",
+      "TestOwnerPurge/postgres/owner",
+      "TestOwnerPurge/postgres/rows",
+      "TestOwnerPurge/postgres/stopped",
+      "TestOwnerPurge/postgres/storage",
+      "TestOwnerPurge/sqlite",
+      "TestOwnerPurge/sqlite/evidence",
+      "TestOwnerPurge/sqlite/host",
+      "TestOwnerPurge/sqlite/occupied",
+      "TestOwnerPurge/sqlite/ordinary",
+      "TestOwnerPurge/sqlite/owner",
+      "TestOwnerPurge/sqlite/rows",
+      "TestOwnerPurge/sqlite/stopped",
+      "TestOwnerPurge/sqlite/storage",
+      "TestPostgresMigrationCut",
+      "TestPostgresOwnerCheckpoint",
+      "TestPostgresOwnerCheckpoint/after",
+      "TestPostgresOwnerCheckpoint/before",
+      "TestPostgresOwnerCheckpoint/different",
+      "TestPostgresOwnerCheckpoint/invalid",
+      "TestPublicationReadback",
+      "TestPublicationReadback/recovery.aes",
+      "TestPublicationReadback/recovery.intent",
+      "TestPublicationReadback/recovery.json",
+      "TestPublicationReadback/unexpected",
+      "TestPublicationReadback/workspace.aes",
+      "TestPublishAfterSubscriptionWait",
+      "TestPublisherSaturation",
+      "TestPurgeDependencies",
+      "TestPurgeDependencies/postgres/configuration",
+      "TestPurgeDependencies/postgres/control",
+      "TestPurgeDependencies/postgres/reference",
+      "TestPurgeDependencies/postgres/schedule",
+      "TestPurgeDependencies/postgres/selection",
+      "TestPurgeDependencies/postgres/task",
+      "TestPurgeDependencies/sqlite/configuration",
+      "TestPurgeDependencies/sqlite/control",
+      "TestPurgeDependencies/sqlite/reference",
+      "TestPurgeDependencies/sqlite/schedule",
+      "TestPurgeDependencies/sqlite/selection",
+      "TestPurgeDependencies/sqlite/task",
+      "TestQueuedOwnershipChecks",
+      "TestRecordPublication",
+      "TestRecordPublication/postgres",
+      "TestRecordPublication/sqlite",
+      "TestRecordPublisherBudget",
+      "TestRecoveryDatabasePath",
+      "TestRecoveryDatabasePath/backup-links",
+      "TestRecoveryDatabasePath/check-restore-links",
+      "TestRecoveryDatabasePath/identity",
+      "TestRecoveryExternal",
+      "TestRecoveryExternal/postgres",
+      "TestRecoveryExternal/postgres/attempt",
+      "TestRecoveryExternal/postgres/backup",
+      "TestRecoveryExternal/postgres/digest",
+      "TestRecoveryExternal/postgres/duplicate",
+      "TestRecoveryExternal/postgres/key",
+      "TestRecoveryExternal/postgres/negative",
+      "TestRecoveryExternal/postgres/partial",
+      "TestRecoveryExternal/postgres/pin",
+      "TestRecoveryExternal/postgres/reference",
+      "TestRecoveryExternal/postgres/target",
+      "TestRecoveryExternal/sqlite",
+      "TestRecoveryExternal/sqlite/attempt",
+      "TestRecoveryExternal/sqlite/backup",
+      "TestRecoveryExternal/sqlite/digest",
+      "TestRecoveryExternal/sqlite/duplicate",
+      "TestRecoveryExternal/sqlite/key",
+      "TestRecoveryExternal/sqlite/negative",
+      "TestRecoveryExternal/sqlite/partial",
+      "TestRecoveryExternal/sqlite/pin",
+      "TestRecoveryExternal/sqlite/reference",
+      "TestRecoveryExternal/sqlite/target",
+      "TestRecoveryFileSharing",
+      "TestRecoveryFileSharing/recovery.aes",
+      "TestRecoveryFileSharing/recovery.intent",
+      "TestRecoveryFileSharing/recovery.json",
+      "TestRecoveryFileSharing/workspace.json",
+      "TestRecoveryHistoricalRetirement",
+      "TestRecoveryHistoricalRetirement/postgres",
+      "TestRecoveryHistoricalRetirement/sqlite",
+      "TestRecoveryHostProfile",
+      "TestRecoveryHostProfile/both",
+      "TestRecoveryHostProfile/data",
+      "TestRecoveryHostProfile/foreground",
+      "TestRecoveryHostProfile/missing-data",
+      "TestRecoveryHostProfile/missing-features",
+      "TestRecoveryHostProfile/missing-web",
+      "TestRecoveryHostProfile/other-command",
+      "TestRecoveryHostProfile/web",
+      "TestRecoveryHostProfile/wrong-os",
+      "TestRecoveryHostProfile/wrong-tag",
+      "TestRecoveryManifestFailures",
+      "TestRecoveryManifestFailures/bad-host",
+      "TestRecoveryManifestFailures/bad-pin",
+      "TestRecoveryManifestFailures/extra-file",
+      "TestRecoveryManifestFailures/file",
+      "TestRecoveryManifestFailures/hardlink",
+      "TestRecoveryManifestFailures/key-version",
+      "TestRecoveryManifestFailures/mismatch-owner",
+      "TestRecoveryManifestFailures/missing-keys",
+      "TestRecoveryManifestFailures/missing-secret",
+      "TestRecoveryManifestFailures/missing-snapshot",
+      "TestRecoveryManifestFailures/nested-target",
+      "TestRecoveryManifestFailures/path",
+      "TestRecoveryManifestFailures/release",
+      "TestRecoveryManifestFailures/snapshot-bit",
+      "TestRecoveryManifestFailures/source",
+      "TestRecoveryManifestFailures/source-alias",
+      "TestRecoveryManifestFailures/state",
+      "TestRecoveryManifestFailures/term",
+      "TestRecoveryManifestFailures/window",
+      "TestRecoveryManifestFailures/writers",
+      "TestRecoveryManifestFailures/wrong-key-id",
+      "TestRecoveryManifestFailures/wrong-ledger",
+      "TestRecoveryManifestFailures/wrong-secret",
+      "TestRecoveryPublication",
+      "TestRecoveryPublication/postgres",
+      "TestRecoveryPublication/postgres/recovery.aes",
+      "TestRecoveryPublication/postgres/recovery.intent",
+      "TestRecoveryPublication/postgres/recovery.json",
+      "TestRecoveryPublication/postgres/workspace.json",
+      "TestRecoveryPublication/sqlite",
+      "TestRecoveryPublication/sqlite/recovery.aes",
+      "TestRecoveryPublication/sqlite/recovery.intent",
+      "TestRecoveryPublication/sqlite/recovery.json",
+      "TestRecoveryPublication/sqlite/workspace.json",
+      "TestRecoveryReceiptHistory",
+      "TestRecoveryReceiptHistory/postgres",
+      "TestRecoveryReceiptHistory/postgres/digest",
+      "TestRecoveryReceiptHistory/postgres/duplicate",
+      "TestRecoveryReceiptHistory/postgres/generation",
+      "TestRecoveryReceiptHistory/postgres/result",
+      "TestRecoveryReceiptHistory/postgres/retention",
+      "TestRecoveryReceiptHistory/postgres/target",
+      "TestRecoveryReceiptHistory/postgres/timestamp",
+      "TestRecoveryReceiptHistory/postgres/version",
+      "TestRecoveryReceiptHistory/sqlite",
+      "TestRecoveryReceiptHistory/sqlite/digest",
+      "TestRecoveryReceiptHistory/sqlite/duplicate",
+      "TestRecoveryReceiptHistory/sqlite/generation",
+      "TestRecoveryReceiptHistory/sqlite/result",
+      "TestRecoveryReceiptHistory/sqlite/retention",
+      "TestRecoveryReceiptHistory/sqlite/target",
+      "TestRecoveryReceiptHistory/sqlite/timestamp",
+      "TestRecoveryReceiptHistory/sqlite/version",
+      "TestRecoveryRunningTask",
+      "TestRecoveryRunningTask/postgres",
+      "TestRecoveryRunningTask/sqlite",
+      "TestRecoverySessionLoss",
+      "TestRecoverySessionLoss/committed",
+      "TestRecoverySessionLoss/partial",
+      "TestRecoverySessionLoss/readback",
+      "TestRecoverySessionLoss/snapshot",
+      "TestRecoverySessionLoss/staged",
+      "TestRecoveryStorageErrors",
+      "TestRecoveryWebBindings",
+      "TestRecoveryWebBindings/postgres/disabled",
+      "TestRecoveryWebBindings/postgres/extra",
+      "TestRecoveryWebBindings/postgres/missing",
+      "TestRecoveryWebBindings/postgres/provider",
+      "TestRecoveryWebBindings/sqlite/disabled",
+      "TestRecoveryWebBindings/sqlite/extra",
+      "TestRecoveryWebBindings/sqlite/missing",
+      "TestRecoveryWebBindings/sqlite/provider",
+      "TestRecoveryWebInventory",
+      "TestRecoveryWebInventory/postgres",
+      "TestRecoveryWebInventory/sqlite",
+      "TestRepositoryDialectScope",
+      "TestRepositoryParameters",
+      "TestSQLiteMigrationCut",
+      "TestStopBarrier",
+      "TestStopBarrier/postgres",
+      "TestStopBarrier/sqlite",
+      "TestStopLateReadDeadline",
+      "TestStopPrimaryLoss",
+      "TestTaskWorkerProbe",
+      "TestTaskWorkerProbe/postgres",
+      "TestTaskWorkerProbe/sqlite",
+      "TestTransactionsAndInventory",
+      "TestWorkerTransactions",
+      "TestWorkerTransactions/postgres",
+      "TestWorkerTransactions/sqlite",
+      "TestWorkerTurn",
+      "TestWorkerTurn/postgres",
+      "TestWorkerTurn/sqlite"
+    ],
+    "passed_including_subtests": 277,
+    "required": [
+      "TestBoundedApplicationPlans",
+      "TestBoundedApplicationPlans/0",
+      "TestBoundedApplicationPlans/4",
+      "TestBoundedApplicationPlans/512",
+      "TestCheckAfterInFlightProbe",
+      "TestConcurrentInboxCreation",
+      "TestConcurrentInboxCreation/postgres",
+      "TestConcurrentInboxCreation/sqlite",
+      "TestConcurrentRecordReplay",
+      "TestConcurrentRecordReplay/postgres",
+      "TestConcurrentRecordReplay/sqlite",
+      "TestConcurrentRecordReplay/sqlite-attached",
+      "TestDeliveryConfirmation",
+      "TestDeliveryConfirmation/postgres",
+      "TestDeliveryConfirmation/sqlite",
+      "TestDeliverySequenceHole",
+      "TestDeliverySequenceHole/postgres",
+      "TestDeliverySequenceHole/sqlite",
+      "TestDeliveryWorkerProbe",
+      "TestDeliveryWorkerProbe/postgres",
+      "TestDeliveryWorkerProbe/sqlite",
+      "TestDeploymentCopy",
+      "TestEventAllocation",
+      "TestEventAllocation/postgres",
+      "TestEventAllocation/sqlite",
+      "TestEventHandoff",
+      "TestEventHandoff/postgres",
+      "TestEventHandoff/sqlite",
+      "TestEventHandoffCrash",
+      "TestEventHandoffCrash/postgres",
+      "TestEventHandoffCrash/sqlite",
+      "TestEventTurnFairness",
+      "TestFirstReceiptPlans",
+      "TestIndependentBackupPin",
+      "TestIndependentBackupPin/bundle",
+      "TestIndependentBackupPin/changed",
+      "TestIndependentBackupPin/extra",
+      "TestIndependentBackupPin/occupied",
+      "TestIndependentBackupPin/source",
+      "TestInterruptedPublisher",
+      "TestInterruptedPublisher/cancel",
+      "TestInterruptedPublisher/disconnect",
+      "TestInterruptedRecovery",
+      "TestInterruptedRecovery/before-bootstrap",
+      "TestInterruptedRecovery/before-manifest",
+      "TestInterruptedRecovery/bootstrap-published",
+      "TestInterruptedRecovery/commit/extra",
+      "TestInterruptedRecovery/commit/primary",
+      "TestInterruptedRecovery/manifest-published",
+      "TestInterruptedRecovery/rotated",
+      "TestInterruptedRecovery/snapshot/extra",
+      "TestInterruptedRecovery/snapshot/primary",
+      "TestInterruptedRecovery/stage/extra",
+      "TestInterruptedRecovery/stage/primary",
+      "TestJointRecoverySQL",
+      "TestJointRecoverySQL/postgres",
+      "TestJointRecoverySQL/sqlite",
+      "TestKeeperProbePlan",
+      "TestKeeperProbePlan/0",
+      "TestKeeperProbePlan/1",
+      "TestKeeperProbePlan/512",
+      "TestMaintenancePostgres",
+      "TestMaintenanceSQLite",
+      "TestNativeAdmissionRecovery",
+      "TestNativeAdmissionRecovery/host-1",
+      "TestNativeAdmissionRecovery/host-2",
+      "TestNativeAdmissionRecovery/host-3",
+      "TestNativeAdmissionRecovery/source-1",
+      "TestNativeAdmissionRecovery/source-2",
+      "TestNativeAdmissionRecovery/source-3",
+      "TestNativeRequestClock",
+      "TestNativeSCM",
+      "TestOperationIsolation",
+      "TestOptionalReceiptStatistics",
+      "TestOptionalReceiptStatistics/busy",
+      "TestOptionalReceiptStatistics/lost",
+      "TestOrderedDeliveryPlans",
+      "TestOrderedDeliveryPlans/postgres",
+      "TestOrderedDeliveryPlans/sqlite",
+      "TestOrderedWriteAdmission",
+      "TestOrderedWriteAdmission/blocked",
+      "TestOrderedWriteAdmission/cancel",
+      "TestOrderedWriteAdmission/pending",
+      "TestOrderedWriteAdmission/rebind",
+      "TestOrderedWriteAdmission/resume",
+      "TestOrderedWriteAdmission/stopped",
+      "TestOwnerPurge",
+      "TestOwnerPurge/postgres",
+      "TestOwnerPurge/sqlite",
+      "TestPostgresMigrationCut",
+      "TestPostgresOwnerCheckpoint",
+      "TestPostgresOwnerCheckpoint/after",
+      "TestPostgresOwnerCheckpoint/before",
+      "TestPostgresOwnerCheckpoint/different",
+      "TestPostgresOwnerCheckpoint/invalid",
+      "TestPublicationReadback",
+      "TestPublicationReadback/recovery.aes",
+      "TestPublicationReadback/recovery.intent",
+      "TestPublicationReadback/recovery.json",
+      "TestPublicationReadback/unexpected",
+      "TestPublicationReadback/workspace.aes",
+      "TestPublishAfterSubscriptionWait",
+      "TestPublisherSaturation",
+      "TestPurgeDependencies",
+      "TestPurgeDependencies/postgres/configuration",
+      "TestPurgeDependencies/postgres/control",
+      "TestPurgeDependencies/postgres/reference",
+      "TestPurgeDependencies/postgres/schedule",
+      "TestPurgeDependencies/postgres/selection",
+      "TestPurgeDependencies/postgres/task",
+      "TestPurgeDependencies/sqlite/configuration",
+      "TestPurgeDependencies/sqlite/control",
+      "TestPurgeDependencies/sqlite/reference",
+      "TestPurgeDependencies/sqlite/schedule",
+      "TestPurgeDependencies/sqlite/selection",
+      "TestPurgeDependencies/sqlite/task",
+      "TestQueuedOwnershipChecks",
+      "TestRecordPublication",
+      "TestRecordPublication/postgres",
+      "TestRecordPublication/sqlite",
+      "TestRecordPublisherBudget",
+      "TestRecoveryDatabasePath",
+      "TestRecoveryDatabasePath/backup-links",
+      "TestRecoveryDatabasePath/check-restore-links",
+      "TestRecoveryDatabasePath/identity",
+      "TestRecoveryExternal",
+      "TestRecoveryExternal/postgres",
+      "TestRecoveryExternal/sqlite",
+      "TestRecoveryFileSharing",
+      "TestRecoveryFileSharing/recovery.aes",
+      "TestRecoveryFileSharing/recovery.intent",
+      "TestRecoveryFileSharing/recovery.json",
+      "TestRecoveryFileSharing/workspace.json",
+      "TestRecoveryHistoricalRetirement",
+      "TestRecoveryHistoricalRetirement/postgres",
+      "TestRecoveryHistoricalRetirement/sqlite",
+      "TestRecoveryHostProfile",
+      "TestRecoveryHostProfile/both",
+      "TestRecoveryHostProfile/data",
+      "TestRecoveryHostProfile/foreground",
+      "TestRecoveryHostProfile/missing-data",
+      "TestRecoveryHostProfile/missing-features",
+      "TestRecoveryHostProfile/missing-web",
+      "TestRecoveryHostProfile/other-command",
+      "TestRecoveryHostProfile/web",
+      "TestRecoveryHostProfile/wrong-os",
+      "TestRecoveryHostProfile/wrong-tag",
+      "TestRecoveryManifestFailures",
+      "TestRecoveryPublication",
+      "TestRecoveryPublication/postgres",
+      "TestRecoveryPublication/sqlite",
+      "TestRecoveryReceiptHistory",
+      "TestRecoveryReceiptHistory/postgres",
+      "TestRecoveryReceiptHistory/postgres/digest",
+      "TestRecoveryReceiptHistory/postgres/duplicate",
+      "TestRecoveryReceiptHistory/postgres/generation",
+      "TestRecoveryReceiptHistory/postgres/result",
+      "TestRecoveryReceiptHistory/postgres/retention",
+      "TestRecoveryReceiptHistory/postgres/target",
+      "TestRecoveryReceiptHistory/postgres/timestamp",
+      "TestRecoveryReceiptHistory/postgres/version",
+      "TestRecoveryReceiptHistory/sqlite",
+      "TestRecoveryReceiptHistory/sqlite/digest",
+      "TestRecoveryReceiptHistory/sqlite/duplicate",
+      "TestRecoveryReceiptHistory/sqlite/generation",
+      "TestRecoveryReceiptHistory/sqlite/result",
+      "TestRecoveryReceiptHistory/sqlite/retention",
+      "TestRecoveryReceiptHistory/sqlite/target",
+      "TestRecoveryReceiptHistory/sqlite/timestamp",
+      "TestRecoveryReceiptHistory/sqlite/version",
+      "TestRecoveryRunningTask",
+      "TestRecoveryRunningTask/postgres",
+      "TestRecoveryRunningTask/sqlite",
+      "TestRecoverySessionLoss",
+      "TestRecoverySessionLoss/committed",
+      "TestRecoverySessionLoss/partial",
+      "TestRecoverySessionLoss/readback",
+      "TestRecoverySessionLoss/snapshot",
+      "TestRecoverySessionLoss/staged",
+      "TestRecoveryStorageErrors",
+      "TestRecoveryWebBindings",
+      "TestRecoveryWebBindings/postgres/disabled",
+      "TestRecoveryWebBindings/postgres/extra",
+      "TestRecoveryWebBindings/postgres/missing",
+      "TestRecoveryWebBindings/postgres/provider",
+      "TestRecoveryWebBindings/sqlite/disabled",
+      "TestRecoveryWebBindings/sqlite/extra",
+      "TestRecoveryWebBindings/sqlite/missing",
+      "TestRecoveryWebBindings/sqlite/provider",
+      "TestRecoveryWebInventory",
+      "TestRecoveryWebInventory/postgres",
+      "TestRecoveryWebInventory/sqlite",
+      "TestRepositoryDialectScope",
+      "TestRepositoryParameters",
+      "TestSQLiteMigrationCut",
+      "TestStopBarrier",
+      "TestStopBarrier/postgres",
+      "TestStopBarrier/sqlite",
+      "TestStopLateReadDeadline",
+      "TestStopPrimaryLoss",
+      "TestTaskWorkerProbe",
+      "TestTaskWorkerProbe/postgres",
+      "TestTaskWorkerProbe/sqlite",
+      "TestTransactionsAndInventory",
+      "TestWorkerTransactions",
+      "TestWorkerTransactions/postgres",
+      "TestWorkerTransactions/sqlite",
+      "TestWorkerTurn",
+      "TestWorkerTurn/postgres",
+      "TestWorkerTurn/sqlite"
+    ],
+    "skipped": []
+  },
+  "mode": "standard",
+  "os_release": "10.0.20348",
+  "pressure": [
+    {
+      "cancelled": 16,
+      "elapsed_us": 674,
+      "layer": "source",
+      "p50_wait_us": 48,
+      "p95_wait_us": 674,
+      "p99_wait_us": 674,
+      "peak_active": 16,
+      "peak_queued": 32,
+      "reclaim_us": 57,
+      "refilled": 16,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 1
+    },
+    {
+      "cancelled": 16,
+      "elapsed_us": 785,
+      "layer": "source",
+      "p50_wait_us": 168,
+      "p95_wait_us": 785,
+      "p99_wait_us": 785,
+      "peak_active": 16,
+      "peak_queued": 32,
+      "reclaim_us": 0,
+      "refilled": 16,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 2
+    },
+    {
+      "cancelled": 16,
+      "elapsed_us": 608,
+      "layer": "source",
+      "p50_wait_us": 0,
+      "p95_wait_us": 0,
+      "p99_wait_us": 0,
+      "peak_active": 16,
+      "peak_queued": 32,
+      "reclaim_us": 0,
+      "refilled": 16,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 3
+    },
+    {
+      "cancelled": 32,
+      "elapsed_us": 648,
+      "layer": "host",
+      "p50_wait_us": 0,
+      "p95_wait_us": 534,
+      "p99_wait_us": 534,
+      "peak_active": 64,
+      "peak_queued": 64,
+      "reclaim_us": 0,
+      "refilled": 32,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 1
+    },
+    {
+      "cancelled": 32,
+      "elapsed_us": 569,
+      "layer": "host",
+      "p50_wait_us": 514,
+      "p95_wait_us": 569,
+      "p99_wait_us": 569,
+      "peak_active": 64,
+      "peak_queued": 64,
+      "reclaim_us": 0,
+      "refilled": 32,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 2
+    },
+    {
+      "cancelled": 32,
+      "elapsed_us": 585,
+      "layer": "host",
+      "p50_wait_us": 0,
+      "p95_wait_us": 536,
+      "p99_wait_us": 536,
+      "peak_active": 64,
+      "peak_queued": 64,
+      "reclaim_us": 0,
+      "refilled": 32,
+      "rejected": 32,
+      "remaining": 0,
+      "run": 3
+    }
+  ],
+  "previous": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+  "schema": "fons.f3-report/v1",
+  "services": {
+    "postgres": "17.12",
+    "sqlite": "3.54.1",
+    "sqlite_source_id": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76"
+  },
+  "shutdown": {
+    "account": "LocalService",
+    "busy_sqlite": true,
+    "controller": "SCM",
+    "event_effects": 1,
+    "foreground_mismatch_denied": true,
+    "incomplete_http_request": true,
+    "listener_released": true,
+    "lock_released": true,
+    "other_account_denied": true,
+    "overlap": false,
+    "passed": true,
+    "pinned_shell": true,
+    "private_copies_removed": true,
+    "recovered_revision": 1,
+    "service_manifest": "sha256:8aea93ed54d1fa5d72a292f8568f32053753a050f64a8a4ffabe2e53fb6a1d38",
+    "service_owned": true,
+    "stops_ms": [
+      150,
+      25
+    ],
+    "task_effects": 1
+  },
+  "sources_sha256": "20f40246d5e6a74d9902334bd74ebe871d5ddc7258e7b6d64ed8b34afb228007",
+  "specifications": {
+    "acceptance-spec.md": "c067e7bc3abd11a80a859a6090f1fea58d4d8cf3176762100f5739f4384575ba",
+    "architecture-constraints.md": "89418cf7ea2fe69358443b1f185e4821a2f31de020a6f420157c201242d3cd18",
+    "detailed-design/data-execution.md": "b8c0f9d285b13d201822673bf5c6aac17172ac92635e7098a96a664e4cd44ec5",
+    "detailed-design/web.md": "c2ea5b12b13eca0f8be7645a85c241b5fa50d9bcb78d073082fd6115c3fd5423",
+    "implementation-plan.md": "09190d13f9d5c0a2966384191e3e90e0a7ea322474c333d1cf23eddb714a20d7"
+  },
+  "started_at": "2026-12-27T18:09:40.000457+00:00",
+  "system": "windows",
+  "upgrade": {
+    "postgres": {
+      "checked_publication": true,
+      "independent_pin": true,
+      "isolated_revision": 2,
+      "manifest_v1": "sha256:219adf3ae56e969668e42c65e6b3b54fd9ad5d2167f4e23a8cd72eb22e84e84a",
+      "manifest_v2": "sha256:0961140debf2d726026a89598d321ae70fb57af34c769783a6866b73b5003cc8",
+      "old_binary_blocked": true,
+      "old_command_blocked": true,
+      "passed": true,
+      "postgres_source": true,
+      "primary": "postgres",
+      "quiet_cache_fallback": false,
+      "reauthorization_required": true,
+      "redis": false,
+      "releases": 3,
+      "rollback_revision": 1,
+      "stop_ms": [
+        10,
+        9,
+        9
+      ],
+      "unavailable_facts_checked": false,
+      "used_copy_blocked": true
+    },
+    "sqlite": {
+      "checked_publication": true,
+      "independent_pin": true,
+      "isolated_revision": 2,
+      "manifest_v1": "sha256:fd6ff4f6a418fd8b4fdc4db446815ab970688cf7f80f4d77294af60b9577910d",
+      "manifest_v2": "sha256:4f29963e60a3d6048e2045d9951a9077d5e4f2fba9e678625f031c3b55c2be0d",
+      "old_binary_blocked": true,
+      "old_command_blocked": true,
+      "passed": true,
+      "postgres_source": true,
+      "primary": "sqlite",
+      "quiet_cache_fallback": false,
+      "reauthorization_required": true,
+      "redis": false,
+      "releases": 3,
+      "rollback_revision": 1,
+      "stop_ms": [
+        47,
+        26,
+        12
+      ],
+      "unavailable_facts_checked": false,
+      "used_copy_blocked": true
+    }
+  },
+  "verdict": "passed"
+}

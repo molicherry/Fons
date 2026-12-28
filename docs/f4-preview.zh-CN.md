@@ -45,3 +45,18 @@ python3 -B tests/f4/delivery.py "$trial/rehearsal/candidate.zip" \
 | Windows Server 2022 amd64 | 工作区与处理器原生用例、两种 API 配置、独立构建、SDK 及应用冒烟 | 候选包暂存、完整应用升级矩阵、其他 Windows 版本 |
 | Linux 和 Windows ARM64 | 暂缓 | 原生验收与打包 |
 | 公开交付 | 仅本地复核 | 发行许可、命名、来源证明、签名与吊销、正式支持矩阵 |
+
+## 本地实测
+
+使用包含 [F3 结果](f3-preview.zh-CN.md)的检出读取证据，在 [`fea5bee`](https://github.com/molicherry/Fons/commit/fea5beefe74e776785cc2a55e5d4ebfd50d0ceec) 的干净工作树中构建。两目录须分开。将 `evidence` 设为结果检出中的 `docs/evidence/f3/amd64-preview-20261227` 绝对路径。在构建目录准备好锁定的 Web 制品，再执行前面的暂存命令。
+
+编译器检查在[预览 API 清单](../tests/f4/go-preview.json)中记录 57 条 Go 契约、20 条装配接口及 19 条 Web 增量信息。两个 amd64 平台均匹配。两次 Linux 构建产生相同的 18,171,829 字节 ZIP，包含 41 份不同的声明正文。在含空格的路径中实跑了两个语言版本的[指南](f4-guide.zh-CN.md)。重建的无界面和 Web 程序均匹配 [E01 摘要](evidence/f3/amd64-preview-20261227/linux/application.json)。
+
+包内程序升级了已部署修订 3 程序创建的副本。旧批次的两条记录准确重放，随后提交一条新记录。用模板重建的程序重开并核对三条记录和两份回执。保留的旧副本未改变。中断升级、不兼容拒绝与回退复用 [E08 实测](f3-preview.zh-CN.md#external-app)。本地 ZIP 与报告均保存在仓库之外。
+
+| 输入 | 已核对的值 |
+| --- | --- |
+| SDK 版本 | `v0.0.0-20261227180419-fea5beefe74e` |
+| SDK ZIP SHA-256 | `aa6a7d096dacb2490302341a5f1c89829df8b8291c9856319d10cdb5102e4632` |
+| API SHA-256 | `46ffe40e0ac91d2aff8d6d56084f47063212c6c5b5b98f4d192d19b4d3e64bb2` |
+| 证据索引 SHA-256 | `662dcd39305ef5c835f9dd429e119f18a3c5032b0178a1f80884671e5b3676dc` |

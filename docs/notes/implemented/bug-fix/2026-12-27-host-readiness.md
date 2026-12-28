@@ -29,3 +29,5 @@ The default and Web Go exports match `68dabfc`. The E01 independent build, E05 i
 ## Consequences
 
 An unexpected worker failure reduces availability because the preview treats every module as required. The process still owns cleanup until Close completes. Limits apply to tracked work and cannot isolate arbitrary native code. Application code must check registration errors and dispose of resources that were never registered.
+
+All ten Host checks ran on both [native platforms](../../../f3-preview.md#systems) at `fea5bee`. The Linux combined race run covered worker startup, active failure, cleanup, peer isolation and stale Web activation. The preview requires cooperative module code and a final Close even on failure.

@@ -302,7 +302,7 @@ Processor budgets use a separate fixed NTFS runner volume. The [two-volume diagn
 
 ## Recheck the evidence
 
-Use a checkout with full history at the documentation revision that contains [this index](evidence/f3/amd64-attached-20261227/index.json) and the matching code. Use Python 3.12 and the [pinned validator](../prototypes/f0/requirements.txt). The following checks run offline, read the saved reports and compare the reconstructed A references with the archived index. No database or browser needs to be running.
+Check out [the matching documentation revision](https://github.com/molicherry/Fons/tree/08ea974e54933ad9c81f1d7654617f79dd835310) with full history. It contains [this index](evidence/f3/amd64-attached-20261227/index.json) and the matching code. Use Python 3.12 and the [pinned validator](../prototypes/f0/requirements.txt). The following checks run offline, read the saved reports and compare the reconstructed A references with the archived index. No database or browser needs to be running.
 
 ```bash
 set -euo pipefail

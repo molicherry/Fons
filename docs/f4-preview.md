@@ -45,3 +45,18 @@ See the [included guide](f4-guide.md) for offline use and rollback. The template
 | Windows Server 2022 amd64 | Native workspace and processor cases, two API profiles, independent builds and SDK and application smoke tests | Candidate staging, full application upgrade matrix, other Windows versions |
 | Linux and Windows ARM64 | Deferred | Native testing and packaging |
 | Public delivery | Local verification only | Distribution license, naming, provenance, signing and revocation, supported release matrix |
+
+## Measured rehearsal
+
+Use the checkout containing the [F3 results](f3-preview.md) for the evidence and a clean worktree of [`fea5bee`](https://github.com/molicherry/Fons/commit/fea5beefe74e776785cc2a55e5d4ebfd50d0ceec) for the build. The two directories must be separate. Point `evidence` at `docs/evidence/f3/amd64-preview-20261227` in the results checkout. Prepare the locked Web assets in the build worktree before running the staging command above.
+
+The compiler checks recorded 57 entries for the Go contracts, 20 for assembly and 19 additions for Web in the [preview API](../tests/f4/go-preview.json). Both amd64 platforms matched. Two Linux builds produced identical 18,171,829-byte ZIP files with 41 distinct notice texts. Both language versions of the [guide](f4-guide.md) ran in paths containing spaces. The headless and Web rebuilds matched the [E01 digests](evidence/f3/amd64-preview-20261227/linux/application.json).
+
+The packaged notebook upgraded a copy created by the deployed revision 3 binary. The old two-entry batch replayed exactly, a new entry committed, and a fresh template build reopened all three records and two receipts. The retained copy was unchanged. Interrupted upgrades, incompatible inputs and rollback use the [E08 observations](f3-preview.md#external-app). The local ZIP and its report remain outside the repository.
+
+| Input | Verified value |
+| --- | --- |
+| SDK version | `v0.0.0-20261227180419-fea5beefe74e` |
+| SDK ZIP SHA-256 | `aa6a7d096dacb2490302341a5f1c89829df8b8291c9856319d10cdb5102e4632` |
+| API SHA-256 | `46ffe40e0ac91d2aff8d6d56084f47063212c6c5b5b98f4d192d19b4d3e64bb2` |
+| Evidence index SHA-256 | `662dcd39305ef5c835f9dd429e119f18a3c5032b0178a1f80884671e5b3676dc` |

@@ -4,7 +4,7 @@ English | [简体中文](go-preview.zh-CN.md)
 
 The [notebook](../examples/notebook/go.mod) is a separate Go project. It imports only [the contracts](../sdk/go/module.go) and [the assembly package](../sdk/host/host.go) from Fons. This F3 preview uses Go 1.26.0 and one local SQLite file per Host. Pin the source revision in your build. Check [the F4 staging procedure](f4-preview.md) for the API inventory and offline template. Public SDK distribution and API freeze remain open.
 
-[Linux evidence](f3-attached.md#external-app) covers the compatible pairs, rejection cases, pressure, cleanup and resource use. To reproduce it use [the independent application commands](f3-acceptance.md#application-run). Only the idle diagnostic sets `NOTEBOOK_IDLE_REPORT=1` to request one last worker count at EOF before draining.
+[Linux evidence](f3-preview.md#external-app) covers the compatible pairs, rejection cases, pressure, cleanup and resource use. To reproduce it use [the independent application commands](f3-acceptance.md#application-run). Only the idle diagnostic sets `NOTEBOOK_IDLE_REPORT=1` to request one last worker count at EOF before draining.
 
 ## Try the notebook
 
@@ -26,7 +26,7 @@ The first line reports readiness. One response follows each request line. End of
 
 ### Build outside the framework checkout
 
-For an offline Linux build of application 3 with SDK 2, start at the repository root with full Git history, Go 1.26.0, Python 3.12 and the locked third-party modules already in the Go download cache. Use an absolute temporary directory outside the repository. The [export helper](../tests/f3/notebook_build.py) reconstructs the measured sources and a private module cache. It removes the development replacement. The application has its own module path and imports only `sdk/go` and `sdk/host` from Fons.
+For an offline Linux build of application 4 with the measured `go/preview.2` SDK, start at the repository root with full Git history, Go 1.26.0, Python 3.12 and the locked third-party modules already in the Go download cache. Use an absolute temporary directory outside the repository. The [export helper](../tests/f3/notebook_build.py) reconstructs the measured sources and a private module cache. It removes the development replacement. The application has its own module path and imports only `sdk/go` and `sdk/host` from Fons.
 
 ```sh
 set -eu
@@ -37,13 +37,13 @@ import sys
 
 sys.path.insert(0, "tests/f3")
 from notebook_build import Consumer
-from review_notebook import export_identity, second_preview
+from review_notebook import export_identity
 
-app = "68dabfc12f7382daa72334c3b805b9c1ee97c842"
-sdk = second_preview(app)
-bundle = Consumer(Path(sys.argv[1]), app, sdk)
+app = "fea5beefe74e776785cc2a55e5d4ebfd50d0ceec"
+bundle = Consumer(Path(sys.argv[1]), app, app)
 pin = bundle.record["sdk"]
-if export_identity(app, pin["version"]) != export_identity(sdk, pin["version"]):
+digest, sums = export_identity(app, pin["version"])
+if digest != pin["zip_sha256"] or list(sums) != bundle.record["sdk_checksums"]:
     raise SystemExit("SDK export changed")
 print(pin["version"], pin["zip_sha256"])
 PY
@@ -57,7 +57,7 @@ PY
 go version -m "$notebook_dir/notebook"
 ```
 
-Look for `fons.dev/fons` with its version and checksum in the output. Use `$notebook_dir/notebook` in the earlier launch example with a new database. Keep the preview cache isolated. This test export includes a subset of the repository. Do not install it in a shared Go cache. For an actual deployment, retain the original binary and digest along with the slot. The measured headless binary SHA-256 is `182ef796570c78f076b7e8b8bde2bb8913c06ee40bb1c029aa42991285fd1b33`. Compare only under the same Linux amd64 toolchain and flags.
+Look for `fons.dev/fons` with its version and checksum in the output. Use `$notebook_dir/notebook` in the earlier launch example with a new database. Keep the preview cache isolated. This test export includes a subset of the repository. Do not install it in a shared Go cache. For an actual deployment, retain the original binary and digest along with the slot. The measured headless binary SHA-256 is `5412f41432dc44e5afabc2d08116b8d6c30966e4c7fb9ba64896fd616c2d0cbd`. Compare only under the same Linux amd64 toolchain and flags.
 
 ## Build an application
 

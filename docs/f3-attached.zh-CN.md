@@ -302,7 +302,7 @@ Linux 上的[中断客户端](../tests/f2/http_restart_linux_test.go)分别在�
 
 ## 复核证据
 
-使用包含[此索引](evidence/f3/amd64-attached-20261227/index.json)、匹配源码及完整历史的文档修订，准备 Python 3.12 和[锁定的校验库](../prototypes/f0/requirements.txt)。以下命令离线读取保存的报告，将重建的 A 用例引用与归档索引对照。无需启动数据库或浏览器。
+请保留完整 Git 历史，检出含[此索引](evidence/f3/amd64-attached-20261227/index.json)及匹配源码的[文档修订](https://github.com/molicherry/Fons/tree/08ea974e54933ad9c81f1d7654617f79dd835310)。准备 Python 3.12 和[锁定的校验库](../prototypes/f0/requirements.txt)。以下命令离线读取保存的报告，将重建的 A 用例引用与归档索引对照。无需启动数据库或浏览器。
 
 ```bash
 set -euo pipefail

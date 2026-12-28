@@ -27,3 +27,5 @@ Before changing the runner, a fresh series at `6ae102d` started from calibration
 ## Consequences
 
 The stage identifies where a check failed. It cannot explain a scheduler delay or distinguish two checks combined in an older test message. Never infer a cause for the missing output of the first attempt.
+
+At [`fea5bee`](../../../f3-preview.md#consumer-load) the 155 ordinary and 26 diagnostic processes all passed. The [earlier incomplete run](../../../f3-comparisons.md) remains separate. The independent replay of application 4 with both SDK versions still checks startup refusal for the older SDK.
