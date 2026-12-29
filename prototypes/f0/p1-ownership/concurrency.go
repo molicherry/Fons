@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -13,6 +14,22 @@ type workerResult struct {
 	err      error
 	observed string
 	won      bool
+}
+
+// Publish only after rollback and other deferred worker cleanup have run.
+// Always defer stop after registering coordinator cleanup. On an early return
+// cancellation unblocks SQL and barriers, and the buffer fits every reply.
+func startWorkers(parent context.Context, workers ...func(context.Context) workerResult) (<-chan workerResult, func()) {
+	ctx, cancel := context.WithCancel(parent)
+	results := make(chan workerResult, len(workers))
+	var group sync.WaitGroup
+	for _, worker := range workers {
+		group.Go(func() { results <- worker(ctx) })
+	}
+	return results, func() {
+		cancel()
+		group.Wait()
+	}
 }
 
 // Every barrier observes early worker results and the case deadline as well as
@@ -108,8 +125,6 @@ func staleEpochIsRejected(ctx context.Context, dsn string) []step {
 
 func serializationConflictIsReported(ctx context.Context, dsn string) []step {
 	const name = "serialization conflict surfaces as 40001"
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
 	a, err := pgx.Connect(ctx, dsn)
 	if err != nil {
 		return failStep(name, err)
@@ -133,27 +148,27 @@ func serializationConflictIsReported(ctx context.Context, dsn string) []step {
 	if _, err := txA.Exec(ctx, "update ownership set owner_term=owner_term+1 where slot=$1", slotKey); err != nil {
 		return failStep(name, err)
 	}
-	ready, results := make(chan struct{}, 1), make(chan workerResult, 1)
-	go func() {
+	ready := make(chan struct{}, 1)
+	pid := b.PgConn().PID()
+	results, stop := startWorkers(ctx, func(ctx context.Context) workerResult {
 		txB, err := b.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable})
 		if err != nil {
-			results <- workerResult{err: err}
-			return
+			return workerResult{err: err}
 		}
 		defer rollback(txB)
 		var term string
 		if err := txB.QueryRow(ctx, "select owner_term::text from ownership where slot=$1", slotKey).Scan(&term); err != nil {
-			results <- workerResult{err: err}
-			return
+			return workerResult{err: err}
 		}
 		ready <- struct{}{}
 		_, err = txB.Exec(ctx, "update ownership set owner_term=owner_term+1 where slot=$1", slotKey)
-		results <- workerResult{code: sqlState(err), err: err}
-	}()
+		return workerResult{code: sqlState(err), err: err}
+	})
+	defer stop()
 	if err := awaitReady(ctx, ready, results, 1); err != nil {
 		return failStep(name, err)
 	}
-	graph, err := observeBlocked(ctx, observer, b.PgConn().PID(), a.PgConn().PID())
+	graph, err := observeBlocked(ctx, observer, pid, a.PgConn().PID())
 	if err != nil {
 		return failStep(name, err)
 	}
@@ -169,37 +184,34 @@ func serializationConflictIsReported(ctx context.Context, dsn string) []step {
 
 func deadlockIsDetected(ctx context.Context, dsn string) []step {
 	const name = "deadlock is detected as 40P01"
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	ready, results := make(chan struct{}, 2), make(chan workerResult, 2)
+	ready := make(chan struct{}, 2)
 	release := make(chan struct{})
-	worker := func(first, second string) {
+	worker := func(ctx context.Context, first, second string) workerResult {
 		conn, err := pgx.Connect(ctx, dsn)
 		if err != nil {
-			results <- workerResult{err: err}
-			return
+			return workerResult{err: err}
 		}
 		defer conn.Close(ctx)
 		tx, err := conn.Begin(ctx)
 		if err != nil {
-			results <- workerResult{err: err}
-			return
+			return workerResult{err: err}
 		}
 		defer rollback(tx)
 		if _, err := tx.Exec(ctx, "update ownership set updated_at=now() where slot=$1", first); err != nil {
-			results <- workerResult{err: err}
-			return
+			return workerResult{err: err}
 		}
 		ready <- struct{}{}
 		if err := waitRelease(ctx, release); err != nil {
-			results <- workerResult{err: err}
-			return
+			return workerResult{err: err}
 		}
 		_, err = tx.Exec(ctx, "update ownership set updated_at=now() where slot=$1", second)
-		results <- workerResult{code: sqlState(err), err: err}
+		return workerResult{code: sqlState(err), err: err}
 	}
-	go worker(slotKey, slotSecond)
-	go worker(slotSecond, slotKey)
+	results, stop := startWorkers(ctx,
+		func(ctx context.Context) workerResult { return worker(ctx, slotKey, slotSecond) },
+		func(ctx context.Context) workerResult { return worker(ctx, slotSecond, slotKey) },
+	)
+	defer stop()
 	if err := awaitReady(ctx, ready, results, 2); err != nil {
 		return failStep(name, err)
 	}
@@ -221,8 +233,6 @@ func deadlockIsDetected(ctx context.Context, dsn string) []step {
 
 func takeoverDisconnection(ctx context.Context, dsn string) []step {
 	const name = "takeover connection disconnection fails without effects"
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
 	holder, err := pgx.Connect(ctx, dsn)
 	if err != nil {
 		return failStep(name, err)
@@ -251,23 +261,23 @@ func takeoverDisconnection(ctx context.Context, dsn string) []step {
 	if err := tx.QueryRow(ctx, "select host_epoch from ownership where slot=$1 for share", slotKey).Scan(&epoch); err != nil {
 		return failStep(name, err)
 	}
-	results := make(chan workerResult, 1)
-	go func() {
+	pid := victim.PgConn().PID()
+	results, stop := startWorkers(ctx, func(ctx context.Context) workerResult {
 		vt, err := victim.Begin(ctx)
 		if err != nil {
-			results <- workerResult{err: err}
-			return
+			return workerResult{err: err}
 		}
 		defer rollback(vt)
 		_, err = vt.Exec(ctx, "update ownership set host_epoch='must-not-commit' where slot=$1", slotKey)
-		results <- workerResult{code: sqlState(err), err: err}
-	}()
-	graph, err := observeBlocked(ctx, observer, victim.PgConn().PID(), holder.PgConn().PID())
+		return workerResult{code: sqlState(err), err: err}
+	})
+	defer stop()
+	graph, err := observeBlocked(ctx, observer, pid, holder.PgConn().PID())
 	if err != nil {
 		return failStep(name, err)
 	}
 	var terminated bool
-	if err := observer.QueryRow(ctx, "select pg_terminate_backend($1)", int32(victim.PgConn().PID())).Scan(&terminated); err != nil {
+	if err := observer.QueryRow(ctx, "select pg_terminate_backend($1)", int32(pid)).Scan(&terminated); err != nil {
 		return failStep(name, err)
 	}
 	result, err := awaitResult(ctx, results)
@@ -283,8 +293,6 @@ func takeoverDisconnection(ctx context.Context, dsn string) []step {
 
 func simultaneousTakeoversOnlyOneWins(ctx context.Context, dsn string) []step {
 	const name = "simultaneous takeovers admit exactly one epoch"
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
 	gateConn, err := pgx.Connect(ctx, dsn)
 	if err != nil {
 		return failStep(name, err)
@@ -304,39 +312,35 @@ func simultaneousTakeoversOnlyOneWins(ctx context.Context, dsn string) []step {
 	if err := gate.QueryRow(ctx, "select host_epoch from ownership where slot=$1 for update", slotKey).Scan(&expected); err != nil {
 		return failStep(name, err)
 	}
-	ready, results, pids := make(chan struct{}, 2), make(chan workerResult, 2), make(chan uint32, 2)
-	for i := 0; i < 2; i++ {
-		go func() {
-			conn, err := pgx.Connect(ctx, dsn)
-			if err != nil {
-				results <- workerResult{err: err}
-				return
-			}
-			defer conn.Close(ctx)
-			tx, err := conn.Begin(ctx)
-			if err != nil {
-				results <- workerResult{err: err}
-				return
-			}
-			defer rollback(tx)
-			pids <- conn.PgConn().PID()
-			ready <- struct{}{}
-			var epoch string
-			if err := tx.QueryRow(ctx, "select host_epoch from ownership where slot=$1 for update", slotKey).Scan(&epoch); err != nil {
-				results <- workerResult{err: err}
-				return
-			}
-			if epoch != expected {
-				results <- workerResult{observed: epoch}
-				return
-			}
-			_, err = tx.Exec(ctx, "update ownership set host_epoch='epoch-3',owner_term=owner_term+1 where slot=$1", slotKey)
-			if err == nil {
-				err = tx.Commit(ctx)
-			}
-			results <- workerResult{observed: epoch, won: err == nil, err: err}
-		}()
+	ready, pids := make(chan struct{}, 2), make(chan uint32, 2)
+	worker := func(ctx context.Context) workerResult {
+		conn, err := pgx.Connect(ctx, dsn)
+		if err != nil {
+			return workerResult{err: err}
+		}
+		defer conn.Close(ctx)
+		tx, err := conn.Begin(ctx)
+		if err != nil {
+			return workerResult{err: err}
+		}
+		defer rollback(tx)
+		pids <- conn.PgConn().PID()
+		ready <- struct{}{}
+		var epoch string
+		if err := tx.QueryRow(ctx, "select host_epoch from ownership where slot=$1 for update", slotKey).Scan(&epoch); err != nil {
+			return workerResult{err: err}
+		}
+		if epoch != expected {
+			return workerResult{observed: epoch}
+		}
+		_, err = tx.Exec(ctx, "update ownership set host_epoch='epoch-3',owner_term=owner_term+1 where slot=$1", slotKey)
+		if err == nil {
+			err = tx.Commit(ctx)
+		}
+		return workerResult{observed: epoch, won: err == nil, err: err}
 	}
+	results, stop := startWorkers(ctx, worker, worker)
+	defer stop()
 	if err := awaitReady(ctx, ready, results, 2); err != nil {
 		return failStep(name, err)
 	}
