@@ -7,8 +7,8 @@ See the [F1](f1-acceptance.md), [F2a](f2a-acceptance.md), [F2](f2-acceptance.md)
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-ACCEPTANCE |
-| Version / date | 0.4 / 2026-12-26 |
-| Status | Executable amd64 profiles cover F1–F3. ARM64 and release acceptance require independent qualification. |
+| Version / date | 0.5 / 2026-12-29 |
+| Status | Executable amd64 profiles cover F1–F3 and the private F4 package rehearsal. ARM64 and public release require independent qualification. |
 | Responsibilities | The design team specifies experiments, expected results, and evidence; the implementation team provides test entry points; the acceptance team independently reproduces and judges the results |
 
 This document turns [A01–A12 in the main design](design.md#section-14) into test specifications that can be implemented. Requirements come from the [architecture constraints](architecture-constraints.md); field, interface, and state semantics are defined in the [detailed design index](detailed-design/README.md). This document provides neither test programs nor execution results. The existence of a case ID does not mean that its feature is complete. The existing notes-checking CI cannot prove that any framework case in this document passes.
@@ -112,6 +112,12 @@ The [application checks](notes/implemented/testing/2026-12-26-external-applicati
 Reuse one observation for multiple E items by pointing to the same report field. For example, the [two-Host trial](f3-stability.md#new-storage) checks isolation of the default program. It cannot prove registration by an external application. For E02 or E03 with asynchronous effects, also cite the applicable A10 cases, including A10-01 for atomic consumption or A10-05 for retention. Preserve the original A verdict. Mark a missing prerequisite `blocked` and an applicable check still awaiting execution `not-run`.
 
 Use the [Go assembly preview](go-preview.md) and the separate [notebook module](../examples/notebook/go.mod) for this profile. Both E04 (authenticated JSON lines) and E06 (headless, CLI and opt-in React) apply. The [earlier import probe](f3-stability.md#external-evidence) records the previous blocker. Keep SDK distribution and stability guarantees in F4.
+
+### Private F4 packaging
+
+Use [the SDK policy](f4-compatibility.md) and [the paired release procedure](f4-release.md). Reuse the A06, A08, E01, E07 and E08 records only for the same product source and digests. Keep the verification tooling revision separate. On each named native target, require two identical ZIP builds, checked extraction, a fresh external template rebuild with locked checksums, offline handoff, receipt replay and preserved-copy rollback evidence. Check the default executable and dependency graph. Require a native Windows report and an independent byte match. A cross-build alone cannot pass.
+
+Supply a separately trusted evidence pin. Reject incomplete reports, wrong platforms, mismatched APIs, stale callers, path or file inventory changes, and partial staging. Verify a fresh read and test signature rejection and revocation using a disposable identity. Public release remains blocked while the support, origin or distribution requirements are open.
 
 ## 3. A01: Startup and Ownership
 

@@ -12,6 +12,8 @@ The main design and engineering rules establish the direction. Use this director
 
 The amd64 reference applications exercise selected core, Wasm, Web, data and recovery flows. The [Go assembly preview](../go-preview.md) supports trusted local modules. SDK freeze, distribution license and the full platform matrix remain open. The acceptance specification defines expected outcomes independently of measurements.
 
+F4 now has a scoped [compatibility review](../f4-compatibility.md) and [two private amd64 packages](../f4-release.md) with native upgrade and rollback checks. D4 still requires full platform, distribution and recovery qualification.
+
 | Order | Document | Sole responsibility |
 | --- | --- | --- |
 | 1 | [Project design](../design.md) | Scope, technology direction, overall protocols, stages, first-release support targets |

@@ -76,7 +76,7 @@ F3 运行 headless 与 Web 独立样例，以及 SQLite+PG+Redis、PG+Redis 组�
 
 [E01～E08 检查](acceptance-spec.zh-CN.md#external)向 A01～A12 补充独立应用证据。使用 [Go 装配预览](go-preview.zh-CN.md)与[独立调用方](../examples/notebook/go.mod)。匹配的用例复用原生 A 报告，[早期导入结论](f3-stability.zh-CN.md#external-evidence)仅对应原有版本。
 
-F4 先对通过复核的 amd64 版本开展 [Go 预览版本地打包](f4-preview.zh-CN.md)。完整发行需要 SDK、模板、二进制、可选镜像、升级工具、依赖锁、许可证说明及支持矩阵。全部四目标门槛满足后才能宣称完成既定首版支持；没有证据的能力保持待验证。Talus 的正式迁移在 F4 之后，另行完成数据、权限、密钥、Agent/终端协议与切换演练。
+F4 已对 `fea5bee` 验证 [Linux 和 Windows amd64 私有包](f4-preview.zh-CN.md)、[Go SDK 预览矩阵](f4-compatibility.zh-CN.md)与[离线发行暂存](f4-release.zh-CN.md)。完整发行需要 SDK、模板、二进制、可选镜像、升级工具、依赖锁、许可证说明及支持矩阵。全部四目标门槛满足后才能宣称完成既定首版支持；没有证据的能力保持待验证。Talus 的正式迁移在 F4 之后，另行完成数据、权限、密钥、Agent/终端协议与切换演练。
 
 ## 6. 代码边界与验证方式
 

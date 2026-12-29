@@ -4,7 +4,7 @@ English | [简体中文](docs/README.zh-CN.md)
 
 Fons is a Go application and plugin framework. A database holds authoritative state. Applications can run headless or enable a React frontend.
 
-**The default `go build ./cmd/fons` runs locally with SQLite and a CLI.** Optional features require explicit build tags. [Processor/v1](docs/processor-v1.md) and [Web SDK v1](docs/web-v1.md) have scoped compatibility baselines on Linux amd64 and Windows Server 2022 amd64. The [Go assembly preview](docs/go-preview.md) lets a separate application register trusted modules and opt into React. SDK freeze and ARM64 qualification remain open.
+**The default `go build ./cmd/fons` runs locally with SQLite and a CLI.** Optional features require explicit build tags. [Processor/v1](docs/processor-v1.md) and [Web SDK v1](docs/web-v1.md) have scoped compatibility baselines on Linux amd64 and Windows Server 2022 amd64. The [Go assembly preview](docs/go-preview.md) lets a separate application register trusted modules and opt into React. The public Go SDK freeze and ARM64 qualification remain open.
 
 - The `fons_wasm` tag adds ordered Go/WASI processors, scoped grants and coordinated local backup and rollback.
 - The separate `cmd/fons-workspace` accepts `fons_web` for independent React plugins and `fons_data` for PostgreSQL, named sources, events, durable tasks and optional Redis. Choose either tag or both.
@@ -23,7 +23,7 @@ Fons is a Go application and plugin framework. A database holds authoritative st
 - The [F2a processor guide](docs/f2a-processors.md) covers release pinning, ordering and grants. The [recovery guide](docs/f2a-recovery.md) explains coordinated backups, upgrades and rollback. See the [native acceptance results](docs/f2a-acceptance.md).
 - Use the [F2 workspace guide](docs/f2-workspace.md) to run Web and data services, install two plugins and exercise recovery. The [F2 acceptance report](docs/f2-acceptance.md) includes Linux and Windows evidence.
 - [Workspace recovery](docs/f3-recovery.md) covers coordinated backups, offline upgrades and rollback. [F3 acceptance](docs/f3-acceptance.md) explains native verification and budgets. See [amd64 results](docs/f3-preview.md) for the [independent Go application](docs/go-preview.md), E01–E08, read and write performance, Linux recovery and Windows coverage. See [earlier measurements](docs/f3-stability.md#integrated) and [the dependency inventory](docs/third-party.md).
-- [F4 local Go preview](docs/f4-preview.md) covers the public API inventory, independent template and offline package checks.
+- [F4 private amd64 delivery](docs/f4-release.md) pairs Linux and Windows packages with [native rebuilds and rollback](docs/f4-preview.md) and [SDK compatibility checks](docs/f4-compatibility.md).
 - [F0 prototype execution](docs/f0-prototypes.md): disposable experiments, case coverage, reproduction, and native-platform blockers.
 - [Engineering and decision-note rules](docs/development.md): common rules, note states, and verification boundaries for all contributors.
 - [Contributing](docs/CONTRIBUTING.md): entry points, submission requirements, and checks.

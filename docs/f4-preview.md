@@ -2,7 +2,7 @@
 
 English | [简体中文](f4-preview.zh-CN.md)
 
-F4 begins with an offline Linux amd64 rehearsal for `go/preview.2`. The inputs are a reviewed F3 revision, the [independent notebook](go-preview.md) and the [third-party inventory](third-party.md). A local build does not establish a public release. No SDK tag, public feed, signing or license grant is part of this procedure.
+The private `go/preview.2` packages for Linux amd64 and Windows Server 2022 amd64 passed native checks on the [F3 product revision](f3-preview.md). Use [paired release verification](f4-release.md) to inspect or recover the exact ZIPs. The [SDK review](f4-compatibility.md) records the earlier callers and the boundaries of this preview. No public feed, signature, tag or distribution license is included.
 
 ## Check the public API
 
@@ -15,9 +15,9 @@ go test -count=1 ./tests/f4/api
 
 The [checker](../tests/f4/api/main.go) reads compiler export data for `sdk/go` and `sdk/host`, first with default tags and then with `fons_web`. The [inventory](../tests/f4/go-preview.json) records package and symbol names, constants, signatures, field order, tags, struct comparability and the Web additions. The tool intentionally records parameter names for review. Print a candidate with `go run ./tests/f4/api -print`. Examine any change with the SDK version, migration policy and external builds before accepting an inventory update. The check alone cannot prove source or behavioral compatibility. The native suites run it on Linux amd64 and Windows Server 2022 amd64.
 
-## Stage and verify
+## Reproduce the original Linux rehearsal
 
-Use a clean checkout with full history, Python 3.12, the pinned validators and the same Linux Go download cache as [F3](f3-acceptance.md#application-run). Rebuild the pinned Web assets and install the locked modules as described in [the notice procedure](third-party.md). Set `evidence` to the absolute path of the corresponding two-system F3 evidence directory. It must include the API results on both systems and the independent application measurements. The older `68dabfc` archive supplies the comparison, so it cannot serve as the candidate itself.
+Run this Linux-only command in a clean `fea5bee` checkout with full history, Python 3.12, the pinned validators and the same Linux Go download cache as [F3](f3-acceptance.md#application-run). Rebuild the pinned Web assets and install the locked modules as described in [the notice procedure](third-party.md). Set `evidence` to the absolute path of the corresponding two-system F3 evidence directory. It must include the API results on both systems and the independent application measurements. The older `68dabfc` archive supplies the comparison, so it cannot serve as the candidate itself.
 
 ```bash
 set -eu
@@ -42,11 +42,11 @@ See the [included guide](f4-guide.md) for offline use and rollback. The template
 | Target | Evidence used | Open items |
 | --- | --- | --- |
 | Linux amd64 | F3 native checks, two API profiles, candidate rebuild and handoff | Deployment OS range, storage faults on physical devices |
-| Windows Server 2022 amd64 | Native workspace and processor cases, two API profiles, independent builds and SDK and application smoke tests | Candidate staging, full application upgrade matrix, other Windows versions |
+| Windows Server 2022 amd64 | Two native package builds, offline consumer, CLI and PowerShell, both SDK probes, three interrupted selections and rollbacks | Other Windows versions and deployment-specific environments |
 | Linux and Windows ARM64 | Deferred | Native testing and packaging |
 | Public delivery | Local verification only | Distribution license, naming, provenance, signing and revocation, supported release matrix |
 
-## Measured rehearsal
+## Measured Linux rehearsal
 
 Use the checkout containing the [F3 results](f3-preview.md) for the evidence and a clean worktree of [`fea5bee`](https://github.com/molicherry/Fons/commit/fea5beefe74e776785cc2a55e5d4ebfd50d0ceec) for the build. The two directories must be separate. Point `evidence` at `docs/evidence/f3/amd64-preview-20261227` in the results checkout. Prepare the locked Web assets in the build worktree before running the staging command above.
 
@@ -62,6 +62,8 @@ The packaged notebook upgraded a copy created by the deployed revision 3 binary.
 | Evidence index SHA-256 | `662dcd39305ef5c835f9dd429e119f18a3c5032b0178a1f80884671e5b3676dc` |
 
 ## Windows rehearsal
+
+[Run 52425149411](https://github.com/molicherry/Fons/actions/runs/52425149411) passed on Windows Server 2022. Both native builds and the independent cross-build produced 17,825,859 identical bytes. The Windows CLI kept 168 packages and 7,785,472 bytes. Both profiles passed the four independent tests. See the [native results](evidence/f4/amd64-preview-20261229/windows.json) and the [initial test-directory failure](notes/implemented/feature/2026-12-29-windows-delivery.md#first-native-run).
 
 Use a separate clean tooling checkout with full history. The [Windows builder](../scripts/verify-f4-windows.py) requires the product inputs from `fea5bee`, the exact [two-platform evidence index](evidence/f3/amd64-preview-20261227/index.json), Go 1.26.0, Python 3.12 and Node 24. Run `go mod download` and `npm ci --prefix web --ignore-scripts --no-audit --no-fund` first. Only these preparation steps need a registry. Use a trusted private output parent outside the repository.
 

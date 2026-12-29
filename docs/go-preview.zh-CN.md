@@ -2,7 +2,7 @@
 
 [English](go-preview.md) | 简体中文
 
-[笔记应用](../examples/notebook/go.mod)是独立 Go 项目。它只从 Fons 导入[契约](../sdk/go/module.go)与[装配包](../sdk/host/host.go)。F3 预览使用 Go 1.26.0，每个 Host 使用一个本机 SQLite 文件。构建时固定源码版本。[F4 本地演练](f4-preview.zh-CN.md)介绍 API 清单和离线模板，SDK 公开分发与 API 冻结仍待完成。
+[笔记应用](../examples/notebook/go.mod)是独立 Go 项目。它只从 Fons 导入[契约](../sdk/go/module.go)与[装配包](../sdk/host/host.go)。F3 预览使用 Go 1.26.0，每个 Host 使用一个本机 SQLite 文件。构建时固定源码版本。[F4 本地演练](f4-preview.zh-CN.md)介绍 API 清单和离线模板。[SDK 对比](f4-compatibility.zh-CN.md)覆盖 Linux 和 Windows Server 2022 amd64 上的两代预览协议。SDK 公开分发与 API 冻结仍待完成。
 
 [Linux 证据](f3-preview.zh-CN.md#external-app)涵盖兼容配对、拒绝、背压、清理和资源开销。复现时使用[独立应用验收命令](f3-acceptance.zh-CN.md#application-run)。仅空闲诊断设置 `NOTEBOOK_IDLE_REPORT=1`，在输入 EOF 之后、排空之前额外读取一次任务数。
 

@@ -5,9 +5,9 @@ English | [简体中文](design.zh-CN.md)
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-DESIGN |
-| Document version | 0.5 |
-| Updated | 2026-12-24 |
-| Status | F1–F3 have scoped amd64 checks. Full platform and release qualification remain open. |
+| Document version | 0.6 |
+| Updated | 2026-12-29 |
+| Status | F1–F3 have scoped amd64 checks. F4 has a private amd64 rehearsal. Full platform and release qualification remain open. |
 | Scope | Initial framework release, public SDKs, plugin contracts, and release acceptance |
 
 Fons is a Go application and plugin framework with a database as the source of authoritative state. The default build is headless. The optional [workspace](f2-workspace.md) adds a TypeScript and React frontend, named stores and persistent execution independently. Fons is developed, accepted and released independently. Talus contributes representative scenarios and may adopt the framework later.
@@ -817,6 +817,7 @@ The [F1](f1-acceptance.md), [F2a](f2a-acceptance.md), [F2](f2-acceptance.md) and
 | Independent UI builds | [Web v1](web-v1.md) locks shared imports and contributions. Native browsers exercised hooks, context, subscriptions, stale pages and rollback | Repeat on the release browser matrix |
 | Sources and consumption | SQL fencing, atomic inbox and effects, external reconciliation. Linux Redis process recovery and coordinated snapshots | Test physical failures and additional service configurations |
 | Lightweight budgets | Separate [processor](../tests/f3/processors.json) and [workspace](../tests/f3/budget.json) workloads, unchanged default executable checks | Qualify target hardware, support loads and tail variability |
+| F4 Go preview | [Linux and Windows amd64 delivery](f4-release.md), native notebook upgrades, rollback and [two-protocol compatibility checks](f4-compatibility.md) | Public SDK freeze, distribution terms, signing and revocation, full support matrix |
 | Release recovery | F2a covers SQLite with Wasm artifacts. The [workspace tool](f3-recovery.md) seals a joint recovery set, stages empty targets and rotates authority before activation | Check the release upgrade matrix, cutover and post-cut reconciliation |
 | Formal Talus integration | Early interface validation; formal migration after F4 | Complete and rehearse Section 15 data, authorization, key, protocol, and cutover checklists |
 
@@ -837,3 +838,4 @@ The [F1](f1-acceptance.md), [F2a](f2a-acceptance.md), [F2](f2-acceptance.md) and
 | 0.3 | 2026-10-31 | Separated overall design, architecture constraints, subsystem detailed designs, and acceptance specification; established handoff states, public errors/retries, traceability, lineage/term protection from delayed old source transitions, and design/implementation team responsibilities |
 | 0.4 | 2026-12-23 | Recorded F1 and F2 delivery, independent builds, amd64 evidence and remaining release gates |
 | 0.5 | 2026-12-24 | Added scoped F3 recovery, resource checks and dependency review while retaining four-target release gates |
+| 0.6 | 2026-12-29 | Recorded the private F4 amd64 rehearsal and open public distribution gates |

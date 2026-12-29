@@ -2,7 +2,7 @@
 
 English | [简体中文](go-preview.zh-CN.md)
 
-The [notebook](../examples/notebook/go.mod) is a separate Go project. It imports only [the contracts](../sdk/go/module.go) and [the assembly package](../sdk/host/host.go) from Fons. This F3 preview uses Go 1.26.0 and one local SQLite file per Host. Pin the source revision in your build. Check [the F4 staging procedure](f4-preview.md) for the API inventory and offline template. Public SDK distribution and API freeze remain open.
+The [notebook](../examples/notebook/go.mod) is a separate Go project. It imports only [the contracts](../sdk/go/module.go) and [the assembly package](../sdk/host/host.go) from Fons. This F3 preview uses Go 1.26.0 and one local SQLite file per Host. Pin the source revision in your build. Check [the F4 staging procedure](f4-preview.md) for the API inventory and offline template. The [SDK comparison](f4-compatibility.md) covers both preview protocols on Linux and Windows Server 2022 amd64. Public SDK distribution and API freeze remain open.
 
 [Linux evidence](f3-preview.md#external-app) covers the compatible pairs, rejection cases, pressure, cleanup and resource use. To reproduce it use [the independent application commands](f3-acceptance.md#application-run). Only the idle diagnostic sets `NOTEBOOK_IDLE_REPORT=1` to request one last worker count at EOF before draining.
 
