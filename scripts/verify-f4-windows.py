@@ -71,15 +71,21 @@ def guide(root, folder, meta):
     # Run only the trusted source commands. Keep test credentials and all
     # files in a disposable directory. Never print the subprocess transcript.
     script = root / "trial.ps1"
-    script.write_bytes(("\n".join(blocks) + "\n").encode())
+    # Return only a line number on a shell error. Never print a command or its input.
+    trap = "trap { Write-Output ('Failed at guide line ' + ($_.InvocationInfo.ScriptLineNumber - 1)); exit 1 }"
+    commands = ("\n".join(blocks) + "\n").encode()
+    script.write_bytes(trap.encode() + b"\n" + commands)
     temp = root / "user"
     temp.mkdir()
     env = {k: v for k, v in os.environ.items() if not k.startswith(("NOTEBOOK_", "FONS_"))}
     env.update(TEMP=str(temp), TMP=str(temp))
     result = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-File", script],
                             cwd=folder, env=env, capture_output=True, timeout=600)
-    require(result.returncode == 0, "PowerShell guide failed")
-    output = result.stdout.decode("utf-8-sig").splitlines()
+    output = result.stdout.decode("utf-8-sig", errors="replace").splitlines()
+    for line in output:
+        if re.fullmatch(r"Failed at guide line [0-9]+", line):
+            raise ValueError(line)
+    require(result.returncode == 0 and len(output) >= 4, "PowerShell guide failed")
     ready = json.loads(output[0])
     require(ready["ready"] and ready["revision"] == 4 and ready["sdk"] == meta["protocol"] and
             json.loads(output[1]) == {"value": {"record_id": "one", "text": "", "revision": "0"}} and
@@ -88,7 +94,17 @@ def guide(root, folder, meta):
     require(digest(work / "notebook.exe") == meta["builds"]["headless"] and
             digest(work / "web.exe") == meta["builds"]["web"] and
             all(digest(folder / "template" / k) == h for k, h in meta["locks"].items()), "guide builds")
-    return delivery.sha(script.read_bytes())
+    return delivery.sha(commands)
+
+
+def transitions(root, paths, old, packaged, rebuilt):
+    # The shared E08 driver creates individual slots under an existing private parent.
+    area = root / "e08"
+    area.mkdir(mode=0o700)
+    result = notebook_checks.upgrade(area, paths["11", "headless"], paths["22", "headless"],
+                                     paths["3p", "headless"], paths["32", "headless"], packaged)
+    common["handoff"](root, old, packaged, rebuilt)
+    return result
 
 
 def native_checks(root, meta, folder, rebuilt, project, paths, records, old):
@@ -107,9 +123,7 @@ def native_checks(root, meta, folder, rebuilt, project, paths, records, old):
                 and project.locks() == meta["locks"], "template tests " + profile)
         tests[profile] = passed
     require(digest(paths[LATEST, "headless"]) == digest(packaged) == digest(rebuilt), "different release")
-    result = notebook_checks.upgrade(root / "e08", paths["11", "headless"], paths["22", "headless"],
-                                     paths["3p", "headless"], paths["32", "headless"], packaged)
-    common["handoff"](root, old, packaged, rebuilt)
+    result = transitions(root, paths, old, packaged, rebuilt)
     print("Executing both guides' common PowerShell commands", flush=True)
     return dict(cli="headless", template=tests, upgrade=result,
                 startup={k: v["startup"] for k, v in records.items() if "startup" in v},

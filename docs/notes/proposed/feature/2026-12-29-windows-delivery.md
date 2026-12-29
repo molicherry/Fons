@@ -25,3 +25,7 @@ Reject mismatched indexes, SDK, locks, executables, names, ZIP types and notices
 ## Risks
 
 The dependency cache, digest channel and destination parent must be trusted. External effects and post-cutover writes require separate reconciliation. Keep ARM64 deferred. Minimum OS coverage, signing, license, public SDK stability and public distribution remain open.
+
+## First native run
+
+[Run 52424150062](https://github.com/molicherry/Fons/actions/runs/52424150062) at `d180c1a` reached the original E08 driver after rebuilding the templates and running their tests. The new caller omitted the parent directory for the disposable slots. It failed before the first database opened. Create the private area explicitly, as the F3 caller does. A Linux run of this handoff with the packaged executable reproduced the original three interrupted upgrades, eight refused transitions and three preserved-copy rollbacks. The failed run supplies no Windows qualification.
