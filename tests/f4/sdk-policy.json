@@ -1,0 +1,48 @@
+{
+  "schema": "fons.sdk-preview-policy/v1",
+  "source": "fea5beefe74e776785cc2a55e5d4ebfd50d0ceec",
+  "targets": [
+    "linux/amd64",
+    "windows/amd64"
+  ],
+  "public_go_freeze": false,
+  "public_release": false,
+  "go": {
+    "module": "fons.dev/fons",
+    "version": "go1.26.0",
+    "protocols": [
+      "go/preview.1",
+      "go/preview.2"
+    ],
+    "previous_api_sha256": "ed5198e911c028b47fe79fd0acdc63a9b8bd94e9a3da7a59a1a49c347f1feebd",
+    "api": "tests/f4/go-preview.json",
+    "transitions": {
+      "11": "original",
+      "12": "reopened",
+      "21": "UNSUPPORTED_VERSION",
+      "22": "upgrade",
+      "31": "UNSUPPORTED_VERSION",
+      "32": "fresh-slot",
+      "41": "UNSUPPORTED_VERSION",
+      "42": "packaged-upgrade",
+      "3p": "preserved-upgrade"
+    },
+    "incompatible_web": "41",
+    "upgrades": [
+      "11",
+      "22",
+      "3p",
+      "42"
+    ]
+  },
+  "processor": {
+    "version": "processor/v1",
+    "lock": "docs/contracts/processor-v1.abi.json",
+    "build_tag": "fons_wasm"
+  },
+  "web": {
+    "version": "1.0.0",
+    "lock": "tests/f2/web-v1.json",
+    "build_tag": "fons_web"
+  }
+}

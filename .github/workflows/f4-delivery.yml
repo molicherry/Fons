@@ -49,6 +49,10 @@ jobs:
         env:
           GOPROXY: 'off'
         run: python -B scripts/verify-f4-windows.py --out "$env:RUNNER_TEMP/f4-windows"
+      - name: Verify SDK compatibility and qualified plugin locks
+        env:
+          GOPROXY: 'off'
+        run: python -B scripts/verify-f4-sdk.py --out "$env:RUNNER_TEMP/f4-windows/sdk.json"
       # Private binaries, sparse modules, databases and output logs stay on
       # this ephemeral machine. Publish only a successful verification record.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -56,4 +60,6 @@ jobs:
           name: f4-verification-windows-amd64
           retention-days: 7
           if-no-files-found: error
-          path: ${{ runner.temp }}/f4-windows/report.json
+          path: |
+            ${{ runner.temp }}/f4-windows/report.json
+            ${{ runner.temp }}/f4-windows/sdk.json
