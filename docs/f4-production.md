@@ -2,7 +2,7 @@
 
 English | [简体中文](f4-production.zh-CN.md)
 
-**Disposition on 2026-12-29.** The [Go source review](f4-freeze.md) passed for a bounded preview. The [measured profiles](f4-support.md) support a private rehearsal. Public release is withheld. No tag, production signature, installer, image or public package was created. A public Git repository alone grants no redistribution rights.
+**Disposition on 2026-12-29.** The [Go source review](f4-freeze.md) passed for a bounded preview. The [measured profiles](f4-support.md) support a private rehearsal. Public release is withheld. The original two archives remain unchanged. The separate [F4.2 application installer](f4-apps.md) is available for private review. No tag, production signature, image or public package was created. A public Git repository alone grants no redistribution rights.
 
 ## Evidence and commands
 

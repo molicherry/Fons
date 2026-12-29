@@ -125,6 +125,10 @@ Apply [the Go review](f4-freeze.md) to real module archives as well as compiled 
 
 For each [system profile](f4-support.md), bind the native host, exact executable or source build, dependency graph and service versions. Separate dynamic loader limits from OS and storage qualification. The [release check](f4-production.md) must reject mixed scopes, substituted reports, stale signed transitions and a public request for the preview. Record technical review and distribution authority separately.
 
+### F4.1 and F4.2 application delivery
+
+For [application kits](f4-apps.md), run four clean projects outside the repository with the locked modules. Verify generated commands, Web edits, guest invocation and unchanged default binaries. Require the deployed installer to work without tools on `PATH`, reject a mismatched executable before launch, preserve the selected data after a failed migration and recover across publication and removal interruptions. Verify exact reinstallation and refuse rollback of changed data until reconciliation. Use a separate [pilot instance](releasebook.md) to check live observations, per-run receipts and audit after upgrade. Keep the exercise decisions in disposable instances.
+
 ## 3. A01: Startup and Ownership
 
 | Case | Prerequisites, steps, and fault points | Allowed results and required state checks |

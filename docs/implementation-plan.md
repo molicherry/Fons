@@ -80,6 +80,8 @@ F4 verified [private Linux and Windows amd64 packages](f4-preview.md), the [Go S
 
 The [Go source decision](f4-freeze.md) covers `9b3845b` with unchanged runtime sources. The [minimum systems](f4-support.md) and [production requirements](f4-production.md) distinguish exact private profiles from outstanding public qualification. Use the old caches only for the original preview and retained copies.
 
+[F4.1 and F4.2](f4-apps.md) deliver standalone [developer tools and four templates](f4-tools.md), [installation and maintenance](f4-install.md) and a private `0.1.0-rc.1` on amd64. The independent [Releasebook pilot](releasebook.md) recorded real workflow evidence through the public SDK. It has no publishing authority. Both ARM64 targets stay deferred.
+
 ## 6. Code Boundaries and Verification Methods
 
 Build code incrementally along the main design's `cmd/fons`, `core`, `control`, `storage`, `plugin`, `sdk`, and `examples` boundaries. F1 creates packages only for existing callers. SQL dialects stay in adapters; business tables stay in example applications; Wasm and Web do not become dependencies of the core. Keep implementation details in internal packages first; move interfaces into the public SDK after independent application verification.

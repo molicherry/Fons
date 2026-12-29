@@ -35,6 +35,7 @@ jobs:
     env:
       # Review pin for this branch. Distribution requires an independent trust channel.
       INDEX_SHA256: 'ec50cafafd51a27d025527e53d747ea3b8cfaea69753ef6e6c7c393056851750'
+      APP_INDEX_SHA256: 'd8e18d9e7695c367a6b52071ec4c92e2e4ebfda1737f2e0710a599a62d1ddb8a'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -53,3 +54,14 @@ jobs:
             exit 1
           fi
           grep -F 'publication withheld: distribution-license,' "$RUNNER_TEMP/refusal"
+      - name: Verify application evidence and the private release boundary
+        run: |
+          python -B tooling/verify_rc.py --index-sha256 "$APP_INDEX_SHA256"
+          if python -B tooling/verify_rc.py --index-sha256 "$INDEX_SHA256" 2>"$RUNNER_TEMP/wrong-index"; then
+            exit 1
+          fi
+          grep -F 'untrusted evidence index' "$RUNNER_TEMP/wrong-index"
+          if python -B tooling/verify_rc.py --index-sha256 "$APP_INDEX_SHA256" --require-public 2>"$RUNNER_TEMP/rc-refusal"; then
+            exit 1
+          fi
+          grep -F 'publication withheld: distribution-license,' "$RUNNER_TEMP/rc-refusal"

@@ -16,6 +16,8 @@
 
 [运行 52442317256](https://github.com/molicherry/Fons/actions/runs/52442317256)使用独立的 Windows 和 Ubuntu 原生任务。两者均未上传二进制程序。Go 1.26.0、`CGO_ENABLED=1`、`GOMAXPROCS=4`、模块校验和及独立应用锁文件完全一致。默认 CLI 在 Linux 保持 8,122,633 字节和 151 个包，在 Windows 保持 7,785,472 字节和 168 个包。Debian 和 Windows 的实测程序与 F3 摘要匹配。默认程序未引入 Web、Wasm、额外驱动或发行检查器，运行 CLI 不需要构建或复核工具。
 
+独立[应用工具包](f4-apps.zh-CN.md)在上述三个原生系统通过验收。工具与生成的 amd64 应用使用 `CGO_ENABLED=0` 和 `GOAMD64=v1`。默认对照程序沿用原设置构建。部署时需要本地私有卷，并为所有保留副本留足空间。详见[安装器限制](f4-install.zh-CN.md)。部署机无需开发编译器或可选的编辑器构建依赖。
+
 ### 复现 Linux 构建
 
 [补充索引](evidence/f4/amd64-builds-20261229/index.json)将 [Debian 复现结果](evidence/f4/amd64-builds-20261229/debian.json)和 [Ubuntu 任务](https://github.com/molicherry/Fons/actions/runs/52445726371)分别关联至各自的原生程序摘要。其 SHA-256 为 `bb98902e33e6f2353c7a1d0625d3ad8ed95d42cf16d501a93a8998cd16ba96aa`。两个环境分别复现了各自的默认 CLI 和私有笔记应用。两端的四个 Go 工具和两份依赖图一致。排除编译器内建的 `unsafe` 后，cgo 依赖链以外的编译归档全部一致，CLI 共 138 个包，笔记应用共 140 个包。
