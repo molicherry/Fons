@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import sys
 import tempfile
 
@@ -48,15 +49,27 @@ def check_kits(report, system, event):
     return candidate
 
 
-def windows_delivery(folder, event):
-    previous = EVIDENCE / "amd64-preview-20261229"
-    original = read(previous / "windows.json")
-    sdk = read(previous / "windows-sdk.json")
-    require(read(folder / "report.json") == dict(original, tooling=event["revision"],
-            run_id=event["run"], attempt=event["attempt"]), "Windows handoff drift")
-    require(read(folder / "sdk.json") == dict(sdk, tooling=event["revision"]), "Windows SDK drift")
-    verify_rc.pinned(folder / "candidate.zip", original["sha256"], original["bytes"])
+def check_windows_report(report, event):
+    original = read(EVIDENCE / "amd64-preview-20261229/windows.json")
+    # The E08 driver verifies each rollback copy in place. Its SQLite
+    # identity changes per run, while program and package pins are stable.
+    upgrade = report["native"]["upgrade"]
+    app, _ = native.preview.inputs()
+    review = runpy.run_path(str(ROOT / "scripts/review-f4.py"))
+    review["check_upgrade"](app, original["binaries"], upgrade)
+    original["native"]["upgrade"] = upgrade
+    require(report == dict(original, tooling=event["revision"], run_id=event["run"],
+                           attempt=event["attempt"]), "Windows handoff drift")
     return original["sha256"]
+
+
+def windows_delivery(folder, event):
+    report = read(folder / "report.json")
+    pin = check_windows_report(report, event)
+    sdk = read(EVIDENCE / "amd64-preview-20261229/windows-sdk.json")
+    require(read(folder / "sdk.json") == dict(sdk, tooling=event["revision"]), "Windows SDK drift")
+    verify_rc.pinned(folder / "candidate.zip", pin, report["bytes"])
+    return pin
 
 
 def main():

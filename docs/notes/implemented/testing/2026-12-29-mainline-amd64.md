@@ -22,7 +22,9 @@ Rewriting the three measured workflows would invalidate the input checks. Squash
 
 ## Verification
 
-[The workflow](../../../../.github/workflows/mainline-amd64.yml) passed actionlint 1.7.9. Four event and artifact tests passed, including swapped merge parents, incorrect run identity and substituted kit bytes. All 22 F0 evidence tests, four schema checks and 22 note tests passed. The [amd64-only mode](../../../f0-prototypes.md) kept the native verdict blocked. Retain separate PR and push run IDs with their actual commit IDs. A workflow definition alone does not establish a native pass.
+[The workflow](../../../../.github/workflows/mainline-amd64.yml) passed actionlint 1.7.9. Seven event and artifact tests passed, including swapped merge parents, incorrect run identity, substituted kit bytes, fresh database copies, duplicate digests and altered replay counts. All 22 F0 evidence tests, four schema checks and 22 note tests passed. The [amd64-only mode](../../../f0-prototypes.md) kept the native verdict blocked. Retain separate PR and push run IDs with their actual commit IDs. A workflow definition alone does not establish a native pass.
+
+[The first Windows job](https://github.com/molicherry/Fons/actions/runs/52484095477/job/162365653730) reached the new report comparison and failed. A fresh SQLite database carries a new execution identity, so its rollback copy digests vary. Use the existing [E08 upgrade verifier](../../../../scripts/review-f4.py) to require distinct SHA-256 values and exact transition results. Still compare every stable field, package byte, program digest, SDK report and run identity.
 
 ## Consequences
 

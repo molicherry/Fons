@@ -38,6 +38,47 @@ class MainlineTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ci.event_identity(env, changed, self.revision, self.parents)
 
+    def windows(self):
+        report = ci.read(ci.EVIDENCE / "amd64-preview-20261229/windows.json")
+        report.update(tooling=self.revision, run_id=17, attempt=2)
+        return report, dict(revision=self.revision, run=17, attempt=2)
+
+    def test_windows_allows_fresh_database_copies(self):
+        report, event = self.windows()
+        for i, copy in enumerate(report["native"]["upgrade"]["rollbacks"], start=1):
+            copy["preserved_copy_sha256"] = str(i) * 64
+        self.assertEqual(ci.check_windows_report(report, event), report["sha256"])
+
+    def test_windows_rejects_invalid_copies_and_changed_transitions(self):
+        for field in ("duplicate", "malformed", "replayed", "resumed", "receipts"):
+            with self.subTest(field=field):
+                report, event = self.windows()
+                upgrade = report["native"]["upgrade"]
+                first, second, _ = upgrade["rollbacks"]
+                if field == "duplicate":
+                    first["preserved_copy_sha256"] = second["preserved_copy_sha256"]
+                elif field == "malformed":
+                    first["preserved_copy_sha256"] = "not-a-digest"
+                elif field == "replayed":
+                    first["replayed"] = 0
+                elif field == "resumed":
+                    upgrade["upgrades"][0]["resumed"] = False
+                else:
+                    report["native"]["legacy_handoff"]["receipts"] = 0
+                with self.assertRaises(ValueError):
+                    ci.check_windows_report(report, event)
+
+    def test_windows_keeps_event_and_binary_pins(self):
+        for key in ("attempt", "run_id", "tooling", "sha256", "binaries"):
+            with self.subTest(field=key):
+                report, event = self.windows()
+                if key == "binaries":
+                    report[key]["42"]["headless"] = "0" * 64
+                else:
+                    report[key] = "0" * 64
+                with self.assertRaises(ValueError):
+                    ci.check_windows_report(report, event)
+
     def test_application_run_and_bytes_are_bound(self):
         for system in ("windows", "ubuntu"):
             report = ci.read(ci.verify_rc.EVIDENCE / (system + ".json"))
