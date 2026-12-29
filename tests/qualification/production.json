@@ -1,0 +1,30 @@
+{
+  "schema": "fons.production-policy/v1",
+  "candidate_channel": "private-amd64",
+  "authorization": "review-only",
+  "technical_go_freeze": "exact-source-contract",
+  "public_go_v1": "withheld",
+  "deferred": [
+    "linux/arm64",
+    "windows/arm64"
+  ],
+  "unresolved": [
+    "distribution-license",
+    "module-and-origin-ownership",
+    "supported-public-api-and-deprecation",
+    "production-keys-and-revocation",
+    "release-artifacts-and-support-scope",
+    "four-target-qualification",
+    "physical-recovery-and-key-restore"
+  ],
+  "rehearsal": {
+    "channel": "exercise",
+    "roles": [
+      "builder",
+      "reviewer"
+    ],
+    "namespace": "fons-release-exercise-v1",
+    "lifetime_limit_seconds": 86400,
+    "transition": "next-sequence-only"
+  }
+}

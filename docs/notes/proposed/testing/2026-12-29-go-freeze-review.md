@@ -14,6 +14,8 @@ Keep the measured revision and original locks. Use the Go 1.26.0 module packager
 
 Go 1.26.0 packaged the original `fea5bee` tree as 1,255 files and 201,217,375 expanded bytes. Of these, 195,440,495 belong to the evidence directory. Its full module sum differs from the private preview. Add a package-free nested module boundary at `docs/evidence` and verify a new Git pseudo-version. Require the new module to omit exactly that tree in addition to existing Go exclusions, preserve every product input and run under its own checksums. Keep evidence accessible through Git. Rebuilding revision 4 cannot authorize replacement. Test a subsequent application revision on a copy.
 
+Provide the same pinned module and independent revision 4 template in a private source review ZIP. Reuse the original notices. Compare the two clean client builds, release manifest and application locks. The ZIP grants no publication rights and contains no prebuilt Host.
+
 ## Alternatives considered
 
 A fresh export list alone cannot detect changes in behavior, module identity or executable selection. A new Go module or public protocol name would commit to an unreviewed distribution channel.

@@ -1,0 +1,116 @@
+{
+  "binary": {
+    "format": "ELF64 x86-64",
+    "glibc": "2.34",
+    "interpreter": "/lib64/ld-linux-x86-64.so.2",
+    "needed": [
+      "libc.so.6"
+    ]
+  },
+  "candidate": {
+    "bytes": 2406342,
+    "commit": "9b3845b410348bfcbab241ab9efb6b8b04b43d00",
+    "evidence_bytes": 0,
+    "expanded": 5991259,
+    "files": 663,
+    "sum": "h1:GNLntCNgCOH/CLHtM7RxlgZGA4YfnxvSf9ygGLTp2vU=",
+    "version": "v0.0.0-20261229033017-9b3845b41034",
+    "zip_sha256": "5c1814f722cd162035783cd4d2427a943be0bdd58beac43955f4bb9729a1e2e7"
+  },
+  "checks": {
+    "api_sha256": "46ffe40e0ac91d2aff8d6d56084f47063212c6c5b5b98f4d192d19b4d3e64bb2",
+    "exercise_only": {
+      "receipts": 2,
+      "replays": 1,
+      "revision": 5,
+      "rollback_receipts": 1
+    },
+    "fresh_restarts": [
+      "previous-1",
+      "historical-4",
+      "candidate-4"
+    ],
+    "locks": {
+      "go.mod": "8a26d4571621173d00d59b516dd554d53788e72c0103bd15e16cec8bacbe3bc5",
+      "go.sum": "916970dc767cff051ae74469f6e9e6f7ad8839b97f28770d71e9b01f41b7b0aa"
+    },
+    "programs": {
+      "candidate": "f5c1672060ac590479601e04cf5319bfc198c040bf0dc8f26ee754dc4a9fe472",
+      "full": "31df0544c850409c32b69bd87db24d2d3c6e426259d3f186e05be86999390f81",
+      "sparse": "5412f41432dc44e5afabc2d08116b8d6c30966e4c7fb9ba64896fd616c2d0cbd",
+      "successor": "075ddce26bf4414e464cc52d6e699c5f9489ce68a745dae4520115b71428770d",
+      "web": "051b8c8ba952e87067f397e76893f37897e4148bf12f0ecece4de67e27542040"
+    },
+    "refused_replacements": 2,
+    "rejected_checksums": [
+      "full-as-sparse",
+      "sparse-as-full"
+    ],
+    "sparse_sum": "h1:emAzUfQ/0sM5sBLV4AZ1Qf+PxHrgRcdszYXWYRqlK1k=",
+    "tests": {
+      "headless": [
+        "TestIndependentBatch",
+        "TestIndependentHosts",
+        "TestIndependentIngress",
+        "TestIndependentPressure",
+        "TestProtocolAdmission"
+      ],
+      "web": [
+        "TestIndependentBatch",
+        "TestIndependentHosts",
+        "TestIndependentIngress",
+        "TestIndependentPressure",
+        "TestProtocolAdmission",
+        "TestWebProtocolAdmission"
+      ]
+    }
+  },
+  "default": {
+    "bytes": 8122633,
+    "packages": 151,
+    "packages_sha256": "286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b",
+    "sha256": "dc90f4729e632f45e421aeaa328da3bb80480eb7797e3cec66daa2456014000f"
+  },
+  "finished_at": "2026-12-29T03:38:23.236966+00:00",
+  "go": "go version go1.26.0 linux/amd64",
+  "plugins": {
+    "processor": {
+      "accepted_documents": 18,
+      "cases": [
+        "empty",
+        "utf8",
+        "minimum",
+        "maximum",
+        "overflow"
+      ],
+      "guest_sha256": "8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+      "profile_sha256": "7ad2b0be8e92a8bf98895289918fe09851ecb22378817ffd36701f34322a9567",
+      "rejected_documents": 15
+    },
+    "web": {
+      "artifacts": {
+        "examples/web/editor": "sha256:0d4bbe490eb56f8f0ae9f56ded64a747a3f443f0081f9f0e5aca678ece5bcd9e",
+        "examples/web/inspector": "sha256:744bf47b046cdce96d108bc1db31bc117e2bbdb55b01bf38e4a7eb1a799b76df",
+        "web": "sha256:986778d646c1542c06bea9ac32b36c4c03f171438c1996105595f6b3c3ceae53"
+      },
+      "lock_sha256": "8c5a3db4d7b6e7d0ce9acd5da826e21fdd9b21a34588dda07f51519060202218",
+      "sdk_cases": 4
+    }
+  },
+  "policy_sha256": "21eb7958ca40c4ce7237b10b173e05361badfb7ae5d7b2617ec39eb0888cede6",
+  "preview_bytes_match": true,
+  "public_release": false,
+  "python": "3.12.14",
+  "schema": "fons.native-freeze/v1",
+  "started_at": "2026-12-29T03:36:35.836176+00:00",
+  "system": {
+    "filesystem": "overlay",
+    "glibc": "2.41",
+    "kernel": "6.18.64",
+    "os": "debian",
+    "release": "13",
+    "target": "linux/amd64"
+  },
+  "tooling": "c1bcd160cbdc47cfbd654a34c9b27018fa7d25ac",
+  "verdict": "passed"
+}
