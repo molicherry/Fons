@@ -8,10 +8,67 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/jackc/pgx/v5"
-	"time"
 )
+
+func TestWorkerPublishesOnlyAfterCleanup(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		release := make(chan struct{})
+		results, stop := startWorkers(t.Context(), func(context.Context) workerResult {
+			defer func() { <-release }()
+			return workerResult{code: "40001"}
+		})
+		synctest.Wait()
+		select {
+		case <-results:
+			t.Error("result was visible before rollback completed")
+		default:
+		}
+		close(release)
+		stop()
+		select {
+		case result := <-results:
+			if result.code != "40001" {
+				t.Errorf("lost SQLSTATE: %q", result.code)
+			}
+		default:
+			t.Error("worker did not publish its result")
+		}
+	})
+}
+
+func TestWorkerStopCancelsAndJoinsWithUnreadResults(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		release := make(chan struct{})
+		worker := func(ctx context.Context) workerResult {
+			<-ctx.Done()
+			defer func() { <-release }()
+			return workerResult{err: ctx.Err()}
+		}
+		results, stop := startWorkers(t.Context(), worker, worker)
+		done := make(chan struct{})
+		go func() {
+			stop()
+			close(done)
+		}()
+		synctest.Wait()
+		select {
+		case <-done:
+			t.Error("coordinator returned with rollback still in progress")
+		default:
+		}
+		close(release)
+		<-done
+		for range 2 {
+			if result := <-results; !errors.Is(result.err, context.Canceled) {
+				t.Errorf("worker did not observe cancellation: %v", result.err)
+			}
+		}
+	})
+}
 
 func TestWorkerErrorBeforeReadyDoesNotHang(t *testing.T) {
 	startup := errors.New("injected Begin failure")
