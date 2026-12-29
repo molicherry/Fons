@@ -1,7 +1,6 @@
 package main
 
 import (
-	"debug/buildinfo"
 	"errors"
 	"fmt"
 	"net/url"
@@ -115,38 +114,8 @@ func (k kit) doctor(p format.Project) error {
 	return k.goCmd(runtime.GOOS, runtime.GOARCH, "mod", "verify").Run()
 }
 
-// Check the actual link, including the exact reviewed SDK checksum and
-// absence of the optional database and processor engines in every starter.
-func inspect(path string, p format.Project, target string) error {
-	info, err := buildinfo.ReadFile(path)
-	if err != nil || info.GoVersion != format.Go || info.Main.Path != p.Module || info.Path != p.Module || info.Main.Replace != nil {
-		return errors.New("unexpected Go program identity")
-	}
-	settings := map[string]string{}
-	for _, v := range info.Settings {
-		settings[v.Key] = v.Value
-	}
-	if settings["GOOS"] != target || settings["GOARCH"] != "amd64" || settings["CGO_ENABLED"] != "0" || settings["GOAMD64"] != "v1" ||
-		(settings["-tags"] == "fons_web") != (p.Template == "web") {
-		return errors.New("unexpected build settings")
-	}
-	found := false
-	for _, dep := range info.Deps {
-		if dep.Replace != nil || strings.HasPrefix(dep.Path, "github.com/jackc/") || strings.HasPrefix(dep.Path, "github.com/redis/") || dep.Path == "github.com/tetratelabs/wazero" {
-			return fmt.Errorf("dependency outside starter profile: %s", dep.Path)
-		}
-		if dep.Path == format.Module {
-			found = dep.Version == format.Version && dep.Sum == format.Sum
-		}
-	}
-	if !found {
-		return errors.New("application must link the pinned public SDK")
-	}
-	return nil
-}
-
 func (k kit) compile(p format.Project, target string) (format.Manifest, format.Payload, error) {
-	mod, sum := starter.Locks(p)
+	mod, sum := p.Locks()
 	m := format.Manifest{Schema: "fons.package/v1", Tools: format.Candidate, Project: p, Platform: target, Arch: "amd64", Compiler: format.Go, Mod: format.Hash(mod)}
 	if p.Template == "plugin" {
 		m.Platform = "wasip1"
@@ -188,7 +157,7 @@ func (k kit) compile(p format.Project, target string) (format.Manifest, format.P
 			files[path] = b
 		}
 	} else {
-		if err = inspect(path, p, target); err != nil {
+		if err = m.Inspect(program); err != nil {
 			return m, nil, err
 		}
 		files[m.Program()] = program

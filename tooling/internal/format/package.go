@@ -70,6 +70,10 @@ func (m Manifest) Check() error {
 	if m.Schema != "fons.package/v1" || m.Tools != Candidate || m.Compiler != Go || !Digest.MatchString(m.Mod) {
 		return errors.New("unknown package or build contract")
 	}
+	mod, sum := m.Project.Locks()
+	if m.Mod != Hash(mod) || sum != nil && m.Sum != Hash(sum) {
+		return errors.New("project lock mismatch")
+	}
 	wanted := m.Project.Assets()
 	wanted[m.Program()] = ""
 	// A recompiled editor may change only these four files. The Web runtime
@@ -212,6 +216,11 @@ func Decode(raw []byte, expected string) (Manifest, Payload, error) {
 			return m, nil, fmt.Errorf("package mismatch for %s", e.Name)
 		}
 		files[e.Name] = b
+	}
+	if m.Project.Template != "plugin" {
+		if err := m.Inspect(files[m.Program()]); err != nil {
+			return m, nil, err
+		}
 	}
 	return m, files, nil
 }

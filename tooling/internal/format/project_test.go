@@ -46,6 +46,8 @@ func TestCanonical(t *testing.T) {
 func TestManifestIsAllowlisted(t *testing.T) {
 	p := Project{ProjectSchema, "inbox", "example.org/inbox", "minimal", 1, SDK}
 	m := Manifest{Schema: "fons.package/v1", Tools: Candidate, Project: p, Platform: "linux", Arch: "amd64", Compiler: Go, Mod: Hash(nil), Sum: Hash(nil)}
+	mod, sum := p.Locks()
+	m.Mod, m.Sum = Hash(mod), Hash(sum)
 	if m.Check() == nil {
 		t.Fatal("incomplete package")
 	}

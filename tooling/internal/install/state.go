@@ -107,7 +107,7 @@ func (s state) check() error {
 			return invalid
 		}
 		if i == 0 {
-			if v.Action != "install" || v.Source != "" || v.Rollback != "" || v.Reference != "" {
+			if v.Action != "install" || v.Source != "" || v.Rollback != "" || v.Reference != "" || v.Web > 1 {
 				return invalid
 			}
 		} else {
@@ -116,8 +116,18 @@ func (s state) check() error {
 			if p.ID != old.ID || p.Module != old.Module || p.Template != old.Template || p.SDK != old.SDK {
 				return invalid
 			}
+			if i == s.Removed && v.Action != "reinstall" {
+				return invalid
+			}
 			switch v.Action {
 			case "upgrade":
+				expectedWeb := prev.Web
+				if prev.Release.Editor != r.Editor {
+					expectedWeb++
+				}
+				if v.Web != expectedWeb || prev.Release.Program == r.Program {
+					return invalid
+				}
 				if v.Rollback != prev.ID || v.Source != prev.ID || p.Revision != old.Revision+1 || v.Reference != "" {
 					return invalid
 				}

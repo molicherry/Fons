@@ -48,13 +48,6 @@ func template(name string) []byte {
 	return b
 }
 
-func Locks(p format.Project) (mod, sum []byte) {
-	if p.Template == "plugin" {
-		return []byte("module " + p.Module + "\n\ngo 1.26.0\n"), nil
-	}
-	return bytes.Replace(template("go.mod"), []byte("MODULE"), []byte(p.Module), 1), template("go.sum")
-}
-
 func Generate(p format.Project) error {
 	if err := p.Check(); err != nil {
 		return err
@@ -68,7 +61,7 @@ func Generate(p format.Project) error {
 	if err != nil {
 		return err
 	}
-	mod, sum := Locks(p)
+	mod, sum := p.Locks()
 	out := map[string][]byte{
 		"go.mod": mod, "fons.json": append(data, '\n'),
 		".gitignore":     []byte("/dist/\n/ui/node_modules/\n/ui/dist/\n/.env\n*.db*\n*.log\n"),
@@ -128,7 +121,7 @@ func Load() (format.Project, error) {
 	if err = p.Check(); err != nil {
 		return p, err
 	}
-	mod, sum := Locks(p)
+	mod, sum := p.Locks()
 	for file, locked := range map[string][]byte{"go.mod": mod, "go.sum": sum} {
 		data, err := format.Read(file, 64<<10)
 		if locked == nil && os.IsNotExist(err) {

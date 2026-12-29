@@ -16,6 +16,7 @@ import lifecycle
 import operations
 import prepare
 import starters
+import verify_rc
 
 
 def executable():
@@ -58,6 +59,7 @@ def run(work):
     maintenance = lifecycle.exercise(kit, work, packages)
     maintenance["interruptions"] = lifecycle.crash_checks(work, packages)
     maintenance["web"] = lifecycle.web_upgrade(kit, work, browser)
+    maintenance["installed"] = lifecycle.installed_starters(runtime, work)
     return dict(machine=machine, candidate=rc, development=tests, maintenance=maintenance, pilot=pilot)
 
 
@@ -77,6 +79,8 @@ def main():
     if os.getenv("GITHUB_ACTIONS") == "true":
         require(os.environ["GITHUB_SHA"] == source, "runner commit")
         report["ci"] = dict(run=int(os.environ["GITHUB_RUN_ID"]), attempt=int(os.environ["GITHUB_RUN_ATTEMPT"]))
+    system = "windows" if OS == "windows" else report["machine"]["os"]
+    verify_rc.check_native(report, system, source)
     data = candidate.canonical(report)
     require(len(data) < 32768, "unexpected report size")
     with destination.open("xb") as f:

@@ -16,6 +16,10 @@ Forward optional application arguments only with `run --root DIR -- ...`. Insert
 
 The [first Windows run](https://github.com/molicherry/Fons/actions/runs/52457116387) stopped during the first Web upgrade. A normal copy inherited its parent ACL. The frozen Web Host checks for a protected DACL. Recreate the owner and SYSTEM policy on each Web directory, verify both sides and keep the original permission checks.
 
+The probe reports application identity but cannot detect a mislabeled Go module. Share the exact module locks and binary metadata check between builder and installer. Inspect the selected program before execution and reject a mismatch even under a newly supplied archive digest. These consistency checks do not authenticate the publisher.
+
+Record only bounded native observations, public metadata and package identities in Git. Require an independent index digest for offline review. Bind the selected code to the measured Git tree and compare both Linux observations, both CI archives when available and the exact Windows cross-build against its native run. Keep review and production authority separate.
+
 ## Alternatives considered
 
 An in-place installer saves space at the cost of losing a matching rollback point. Automatic data deletion and silent downgrade would violate the ownership and receipt rules.

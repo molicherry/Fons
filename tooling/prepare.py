@@ -74,9 +74,9 @@ def proxy(share, work):
     sdk = policy["candidate"]
     source = modules.full(work, modules.packer(work), sdk)
     cache = Path(preview.go("env", "GOMODCACHE")) / "cache/download"
-    locks = (FILES / "go.sum.tmpl").read_text().splitlines()
+    locks = (ASSETS.parent / "go.sum.tmpl").read_text().splitlines()
     require(f"fons.dev/fons {sdk['version']} {sdk['sum']}" in locks, "SDK sum")
-    indirect = re.findall(r"(?m)^\s+(\S+) (v\S+) // indirect$", (FILES / "go.mod.tmpl").read_text())
+    indirect = re.findall(r"(?m)^\s+(\S+) (v\S+) // indirect$", (ASSETS.parent / "go.mod.tmpl").read_text())
     require(len(indirect) == 13, "module inventory")
     for module, version in indirect:
         escaped = re.sub(r"[A-Z]", lambda m: "!" + m[0].lower(), module)

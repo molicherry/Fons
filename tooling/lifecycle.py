@@ -56,15 +56,25 @@ def unsafe_packages(kit, work, good):
     app = Installation(kit, root)
     app.call("install", package=good, pin="0" * 64, fail=True)
     # Recalculate the outer hash so these reach the internal checks.
-    for case in ["member", "escape", "identity", "extra", "target", "link"]:
+    for case in ["member", "escape", "identity", "extra", "target", "link", "locks", "module"]:
         path = work / (case + ".zip")
         with zipfile.ZipFile(good) as source, zipfile.ZipFile(path, "w") as dest:
             for entry in source.infolist():
                 body = source.read(entry)
-                if entry.filename == "manifest.json" and case in ("identity", "target"):
+                if entry.filename == "manifest.json" and case in ("identity", "target", "locks", "module"):
                     manifest = json.loads(body)
                     if case == "identity":
                         manifest["project"]["id"] = "substitute"
+                    elif case == "locks":
+                        manifest["sum_sha256"] = "0" * 64
+                    elif case == "module":
+                        # Match the new module name and go.mod digest but
+                        # leave the actual Go module in the executable unchanged.
+                        original = manifest["project"]["module"].encode()
+                        other = "example.net/mislabeled"
+                        manifest["project"]["module"] = other
+                        mod = (PILOT / "go.mod").read_bytes().replace(original, other.encode())
+                        manifest["mod_sha256"] = hashlib.sha256(mod).hexdigest()
                     else:
                         manifest["arch"] = "arm64"
                     body = json.dumps(manifest, separators=(",", ":")).encode()
@@ -81,7 +91,7 @@ def unsafe_packages(kit, work, good):
                 dest.writestr("user.env", b"outside-inventory")
         app.call("install", package=path, fail=True)
         require(not root.exists() and not (work / "escape").exists(), "invalid package was installed")
-    return 7
+    return 9
 
 
 def check_tampering(app, current):
@@ -231,3 +241,23 @@ def exercise(kit, work, pair):
     return dict(archive_rejections=rejects, active_exclusion=True, interrupted_launcher=True, tamper_refused=True,
                 failed_migration_unchanged=True, stale_selection_refused=True, snapshot_corruption_refused=True,
                 versions=[1, 2, 1, 2, 1], reconciled_reimport=True, reinstall_retained=True, empty_path=True)
+
+
+def installed_starters(kit, work):
+    """Check durable records using unmodified external sources and no compiler."""
+    result = {}
+    for name in ("minimal", "headless"):
+        app = Installation(kit, work / ("installed-" + name), credentials())
+        zip_path = next((work / ("try-" + name) / "dist").glob("*.zip"))
+        installed = app.call("install", package=zip_path)
+        target = dict(record_id="durable")
+        with app.run() as pipe:
+            pipe.write(dict(target, text="durable", expected_revision="0"), app.env["FONS_EDITOR_TOKEN"])
+        with app.run() as pipe:
+            row = pipe.send("query", GET, target, app.env["FONS_READER_TOKEN"])
+            require(row == dict(target, revision="1", text="durable"), "starter restart")
+        gone = app.call("uninstall", expect=installed["selection"])
+        require(not gone["installed"] and not gone["cleanup_pending"] and app.db(gone).is_file(),
+                "starter retained state")
+        result[name] = True
+    return result

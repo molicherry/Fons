@@ -48,7 +48,7 @@ func TestModuleAndLock(t *testing.T) {
 	if err != nil || p != got {
 		t.Fatal(got, err)
 	}
-	mod, sum := Locks(got)
+	mod, sum := got.Locks()
 	if bytes.Contains(mod, []byte("replace ")) || !bytes.Contains(sum, []byte(product.Module+" "+product.Version+" "+product.Sum+"\n")) {
 		t.Fatal("SDK lock")
 	}
