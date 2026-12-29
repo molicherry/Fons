@@ -12,6 +12,7 @@ import (
 
 type Request struct {
 	Action, Root, Expect, Package, SHA, Reconciled, Reference string
+	Args                                                      []string
 }
 
 type Status struct {
@@ -54,6 +55,13 @@ func (q Request) check() error {
 	}
 	if q.Root == "" || q.Expect != "" && !generation.MatchString(q.Expect) {
 		return errors.New("invalid root or expected selection")
+	}
+	size := 0
+	for _, arg := range q.Args {
+		size += len(arg)
+	}
+	if len(q.Args) > 32 || size > 8192 || len(q.Args) > 0 && q.Action != "run" {
+		return errors.New("unexpected or excessive application arguments")
 	}
 	switch q.Action {
 	case "install", "upgrade":
@@ -115,8 +123,11 @@ func execute(q Request, point func(string) error) (Status, error) {
 	if err = owned(filepath.Join(root, configFile), false); err != nil {
 		return Status{}, err
 	}
+	if _, err := format.Read(filepath.Join(root, configFile), 4096); err != nil {
+		return Status{}, err
+	}
 	if q.Action == "run" {
-		return Status{}, m.run()
+		return Status{}, m.run(q.Args)
 	}
 	if q.Action != "status" && q.Expect != m.state.Selection {
 		return Status{}, errors.New("missing or stale --expect selection")
@@ -238,6 +249,10 @@ func (m *manager) fresh(q Request) (Status, error) {
 	if err = m.prepare(next, pack, "", ""); err != nil {
 		return Status{}, err
 	}
+	result, err := m.status(m.state.current().Initial)
+	if err != nil {
+		return Status{}, err
+	}
 	if err = m.guard.Close(); err != nil {
 		return Status{}, err
 	}
@@ -248,7 +263,7 @@ func (m *manager) fresh(q Request) (Status, error) {
 	if err = syncDirectory(parent); err != nil {
 		return Status{}, fmt.Errorf("installation published, check status: %w", err)
 	}
-	return m.status(m.state.current().Initial)
+	return result, nil
 }
 
 func (m *manager) change(q Request, currentHash string) error {
@@ -361,7 +376,7 @@ func (m *manager) prepare(next slot, pack packageData, expected, upgrade string)
 		return err
 	}
 	if err := m.launch(next, true, upgrade, fresh); err != nil {
-		return err
+		return fmt.Errorf("initial open: %w", err)
 	}
 	if upgrade != "" && m.state.current().Release.Editor != next.Release.Editor {
 		next.Web++
@@ -370,7 +385,7 @@ func (m *manager) prepare(next slot, pack packageData, expected, upgrade string)
 		return err
 	}
 	if err := m.launch(next, true, "", false); err != nil {
-		return err
+		return fmt.Errorf("restart: %w", err)
 	}
 	if _, err := verifyCode(code, next.Release, false, false); err != nil {
 		return err

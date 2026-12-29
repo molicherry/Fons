@@ -119,3 +119,32 @@ func TestNoInvalidCombinations(t *testing.T) {
 		}
 	}
 }
+
+func TestCopiedWebDirectoriesArePrivate(t *testing.T) {
+	base := t.TempDir()
+	source := filepath.Join(base, "data")
+	if err := createPrivateDir(source); err != nil {
+		t.Fatal(err)
+	}
+	if err := format.Write(filepath.Join(source, database), make([]byte, 128), 0600); err != nil {
+		t.Fatal(err)
+	}
+	dirs := []string{database + ".web", filepath.Join(database+".web", format.Hash(nil))}
+	for _, name := range dirs {
+		if err := createPrivateDir(filepath.Join(source, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := format.Write(filepath.Join(source, dirs[1], "entry.js"), []byte("export {}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(base, "copy")
+	if _, err := snapshot(source, dest); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range dirs {
+		if err := privateDir(filepath.Join(dest, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

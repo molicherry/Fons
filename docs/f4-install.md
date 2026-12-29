@@ -27,6 +27,8 @@ fons-install install --root DIR --expect CURRENT --package R1.zip --sha256 SHA1
 
 `run` owns the foreground process and its stdin/stdout. Supply the application's credentials through a private launcher. End stdin and wait for shutdown before maintenance. Never run an executable from `slots` directly. The launcher and its child hold the same maintenance lock. A second launcher, even a status probe, must wait until the first exits. The CLI reports contention and exits. It does not queue the request. The stored database also has a Host sidecar lock. Never unlink a lock.
 
+For applications with command modes, append `--` and the application arguments to `run`. The installer inserts an end-of-options marker after its own flags. Only application arguments after that separator reach the command mode. Standard templates reject extra arguments.
+
 Keep operator settings in `config.json`. The starter accepts `{"max_line_bytes":65536}` with limits 1,024 through 65,536. Preserve private permissions and use UTF-8 without BOM. Settings remain outside the generations and survive removal. Back them up separately if changing their format.
 
 ## Switch and recovery

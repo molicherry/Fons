@@ -12,6 +12,8 @@ An independent business consumer must check whether [application composition](..
 
 Build a separate release ledger from the public SDK. Intake real Fons CI identifiers and digests without collecting credentials. Keep operator review, permissions, operation receipts, transition checks and migrations inside the application. A review here has no release or deployment authority.
 
+Provide an optional operator command mode in the application for bounded imports, queue pages, review by exact digest and audit. Check an explicit caller credential through the same Host policy. Reject changed observations for an existing run. Each imported run has its own receipt, so a stopped batch can be resumed.
+
 ## Alternatives considered
 
 Another synthetic notebook would exercise existing E01 behavior without a different business workflow. A production migration would exceed the [Talus boundary](../../../design.md#section-15).

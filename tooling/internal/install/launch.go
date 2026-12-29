@@ -24,7 +24,7 @@ func (b *output) Write(p []byte) (int, error) {
 	return b.body.Write(p)
 }
 
-func (m *manager) launch(v slot, probe bool, upgrade string, create bool) error {
+func (m *manager) launch(v slot, probe bool, upgrade string, create bool, application ...string) error {
 	path := filepath.Join(codeDir(m.root, v.ID), v.Release.Project.File(m.state.Platform))
 	args := []string{"--db", filepath.Join(dataDir(m.root, v.ID), database), "--config", filepath.Join(m.root, configFile)}
 	if create {
@@ -38,6 +38,10 @@ func (m *manager) launch(v slot, probe bool, upgrade string, create bool) error 
 	}
 	if probe {
 		args = append(args, "--check")
+	} else if len(application) > 0 {
+		// Do not let an application subcommand change the deployment flags.
+		args = append(args, "--")
+		args = append(args, application...)
 	}
 	ctx := context.Background()
 	if probe {
@@ -78,22 +82,21 @@ func (m *manager) launch(v slot, probe bool, upgrade string, create bool) error 
 	return nil
 }
 
-func (m *manager) run() error {
+func (m *manager) run(application []string) error {
 	if !m.state.installed() {
 		return errors.New("application is uninstalled")
 	}
 	v := *m.state.current()
-	if err := checkSlot(m.root, v.ID); err != nil {
+	hold, err := storageLock(m.root, v.ID)
+	if err != nil {
 		return err
 	}
-	if err := owned(filepath.Join(dataDir(m.root, v.ID), database+".lock"), false); err != nil {
-		return err
-	}
-	if err := owned(filepath.Join(dataDir(m.root, v.ID), database), false); err != nil {
+	_, err = inspectData(dataDir(m.root, v.ID), "", false)
+	if err = errors.Join(err, hold.Close()); err != nil {
 		return err
 	}
 	if _, err := verifyCode(codeDir(m.root, v.ID), v.Release, false, false); err != nil {
 		return err
 	}
-	return m.launch(v, false, "", false)
+	return m.launch(v, false, "", false, application...)
 }

@@ -16,7 +16,7 @@ import prepare
 
 RELEASE = "0.1.0-rc.1"
 GATE = ROOT / "tests/qualification/production.json"
-SAMPLE = ("fons.json", "go.mod", "go.sum", "ledger.go", "ledger_test.go", "local.go", "main.go",
+SAMPLE = ("fons.json", "go.mod", "go.sum", "client.go", "ledger.go", "ledger_test.go", "local.go", "main.go",
           "policy.go", "repository.go", "observations.json", ".gitattributes", ".gitignore")
 
 

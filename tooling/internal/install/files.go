@@ -39,7 +39,11 @@ func storageLock(root, key string) (*os.File, error) {
 // snapshot includes every closed SQLite companion and the selected Web store.
 // A live lock is never copied or unlinked. The caller holds the source lock.
 // A second digest on the destination detects a changed or incomplete copy.
-func snapshot(dir, dest string) (string, error) {
+func snapshot(dir, dest string) (string, error) { return inspectData(dir, dest, true) }
+
+// A normal launch checks structure and permissions without hashing the
+// entire database. Maintenance always checks the full content.
+func inspectData(dir, dest string, contents bool) (string, error) {
 	if dest != "" {
 		if err := os.Mkdir(dest, 0700); err != nil {
 			return "", err
@@ -87,9 +91,17 @@ func snapshot(dir, dest string) (string, error) {
 		}
 		out := filepath.Join(dest, rel)
 		if d.IsDir() {
+			// The SDK creates both the Web root and release directories
+			// with protected DACLs on Windows. Inherited ACLs do not qualify.
+			if err := privateDir(path); err != nil {
+				return fmt.Errorf("unsafe Web store: %w", err)
+			}
 			fmt.Fprintf(sum, "d %s\n", name)
 			if dest != "" {
-				return os.Mkdir(out, 0700)
+				if err := createPrivateDir(out); err != nil {
+					return err
+				}
+				return privateDir(out)
 			}
 			return nil
 		}
@@ -101,6 +113,9 @@ func snapshot(dir, dest string) (string, error) {
 			return errors.New("invalid database or data exceeds 256 MiB")
 		}
 		total += info.Size()
+		if !contents {
+			return nil
+		}
 		fmt.Fprintf(sum, "f %s %d\n", name, info.Size())
 		f, err := format.Open(path, info.Size())
 		if err != nil {
@@ -133,6 +148,9 @@ func snapshot(dir, dest string) (string, error) {
 	}
 	if !db {
 		return "", errors.New("missing application database")
+	}
+	if !contents {
+		return "", nil
 	}
 	digest := hex.EncodeToString(sum.Sum(nil))
 	if dest != "" {

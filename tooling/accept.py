@@ -53,6 +53,7 @@ def run(work):
     rows = json.loads((sample / operations.INPUTS).read_bytes())
     print("Testing releasebook intake, review and migration", flush=True)
     pilot = operations.observe(runtime, work, packages, rows)
+    pilot["operator"] = operations.operator_checks(runtime, work, packages[1], rows)
     print("Testing installation and recovery", flush=True)
     maintenance = lifecycle.exercise(kit, work, packages)
     maintenance["interruptions"] = lifecycle.crash_checks(work, packages)

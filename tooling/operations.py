@@ -61,6 +61,13 @@ class Installation:
         if not fail:
             return json.loads(raw)
 
+    def operator(self, *args, role="INTAKE", data=None, fail=False):
+        env = dict(self.env, FONS_CALLER_TOKEN=self.env.get("FONS_" + role + "_TOKEN", ""))
+        body = json.dumps(data).encode() if data is not None else b""
+        raw = command([self.bin, "run", *self.args, "--", *args], self.root.parent,
+                      env=env, input=body, fail=fail, secret=True)
+        return [json.loads(line) for line in raw.splitlines()]
+
     def run(self):
         return service([self.bin, "run", *self.args], self.root.parent, self.env)
 
@@ -191,3 +198,32 @@ def observe(kit, work, pair, rows, *, matched=None):
                 inputs_sha256=sha(PILOT / INPUTS), migration="1-to-2", preserved_original=True,
                 index_used=True, replay_after_restart=True, changed_rollback_tested=not verified,
                 source="live-metadata" if verified else "locked-observations", release_authority=False)
+
+
+def operator_checks(kit, work, package, rows):
+    app = Installation(kit, work / "operator", ledger_credentials())
+    selected = app.call("install", package=package)
+    row = rows[0]
+    key = row["run_id"]
+    app.operator("queue", "pending", role="NONE", fail=True)
+    app.operator("--db", str(work / "oops.db"), "--create", fail=True)
+    app.operator("--upgrade-from", "sha256:" + "0" * 64, fail=True)
+    require(not (work / "oops.db").exists(), "application flags changed the data root")
+    app.operator("import", data=[row, row], fail=True)
+    app.operator("import", data=rows, role="REVIEW", fail=True)
+    require(app.operator("queue", "pending")[0]["rows"] == [], "invalid batch changed records")
+    output = app.operator("import", data=rows)
+    require(len(output) == 2 * len(rows) and output[0]["operation_id"] == output[1]["operation_id"], "allocated ID")
+    require(all(r["state"] == "unchanged" for r in app.operator("import", data=rows)), "repeat import")
+    app.operator("import", data=[dict(row, workflow="changed")], fail=True)
+    request = dict(run_id=key, expected_revision="1", evidence_sha256=record_hash(row),
+                   state="flagged", reason="Operator test")
+    app.operator("review", data=request, fail=True)
+    result = app.operator("review", role="REVIEW", data=request)
+    require(result[1]["value"]["state"] == "flagged", "operator review")
+    require(app.operator("show", key)[0]["revision"] == "2", "operator query")
+    require(len(app.operator("audit", key)[0]["events"]) == 2, "operator audit")
+    require(app.operator("queue", "flagged")[0]["rows"][0]["run_id"] == key, "review queue")
+    require(app.operator("import", data=[row])[0]["state"] == "unchanged", "review changed by import")
+    db_check(app.db(selected), 2, len(rows), 1)
+    return dict(imported=len(rows), duplicate_unchanged=True, scope_checked=True, separate_flags=True)

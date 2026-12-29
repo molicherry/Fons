@@ -131,7 +131,7 @@ func run(ctx context.Context) error {
 	check := flag.Bool("check", false, "verify startup and exit")
 	flag.Parse()
 	var p project
-	if flag.NArg() != 0 || *db == "" || host.Decode(metadata, &p) != nil || p.SDK != fons.SDK {
+	if flag.NArg() != 0 && (*check || *create || *upgrade != "") || *db == "" || host.Decode(metadata, &p) != nil || p.SDK != fons.SDK {
 		return errors.New("invalid application configuration")
 	}
 	s, err := readSettings(*config)

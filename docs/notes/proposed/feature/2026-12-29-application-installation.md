@@ -12,6 +12,10 @@ The [private release](../../../f4-release.md) stages archives. It has no applica
 
 Use a separate local installer, a trusted package hash, bounded file inventories, owner-only storage and a single exclusive operation lock. Prepare a fresh generation on the same volume. Verify immutable executable and data identities, initialize or advance by one on a closed copy, probe restart, flush and atomically publish the selection. Keep rollback points. Require explicit reconciliation of changed data. Retain data and user configuration on removal. Follow [AR01, AR09 and AR11](../../../architecture-constraints.md).
 
+Forward optional application arguments only with `run --root DIR -- ...`. Insert a literal end-of-flags marker after the installer-owned arguments in the child process. Probes never receive client input. Test that attempts to override the database and migration flags fail.
+
+The [first Windows run](https://github.com/molicherry/Fons/actions/runs/52457116387) stopped during the first Web upgrade. A normal copy inherited its parent ACL. The frozen Web Host checks for a protected DACL. Recreate the owner and SYSTEM policy on each Web directory, verify both sides and keep the original permission checks.
+
 ## Alternatives considered
 
 An in-place installer saves space at the cost of losing a matching rollback point. Automatic data deletion and silent downgrade would violate the ownership and receipt rules.
