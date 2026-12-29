@@ -60,3 +60,22 @@ The packaged notebook upgraded a copy created by the deployed revision 3 binary.
 | SDK ZIP SHA-256 | `aa6a7d096dacb2490302341a5f1c89829df8b8291c9856319d10cdb5102e4632` |
 | API SHA-256 | `46ffe40e0ac91d2aff8d6d56084f47063212c6c5b5b98f4d192d19b4d3e64bb2` |
 | Evidence index SHA-256 | `662dcd39305ef5c835f9dd429e119f18a3c5032b0178a1f80884671e5b3676dc` |
+
+## Windows rehearsal
+
+Use a separate clean tooling checkout with full history. The [Windows builder](../scripts/verify-f4-windows.py) requires the product inputs from `fea5bee`, the exact [two-platform evidence index](evidence/f3/amd64-preview-20261227/index.json), Go 1.26.0, Python 3.12 and Node 24. Run `go mod download` and `npm ci --prefix web --ignore-scripts --no-audit --no-fund` first. Only these preparation steps need a registry. Use a trusted private output parent outside the repository.
+
+On Windows Server 2022 amd64 use PowerShell 7.4 or later. The native check executes the packaged programs and the shared commands in [both guides](f4-windows-guide.md). Supply a fresh destination. The workflow keeps the archive on the ephemeral runner and uploads only the successful report.
+
+```powershell
+python -B scripts/verify-f4-windows.py --out "$env:TEMP\f4-windows"
+```
+
+On Linux amd64, reproduce the Windows package with the same prerequisites. Compare the archive SHA-256, sizes, executable matrix and release metadata with the independent Windows report. The cross-build never executes Windows binaries. Before extracting, obtain the trusted digest separately.
+
+```bash
+trial=$(mktemp -d)
+python3 -B scripts/verify-f4-windows.py --cross --out "$trial/windows"
+python3 -B tests/f4/delivery.py "$trial/windows/candidate.zip" --target windows/amd64 \
+  --sha256 "$pin" --extract "$trial/install"
+```

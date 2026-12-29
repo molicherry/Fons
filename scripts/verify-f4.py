@@ -27,7 +27,7 @@ def api_check(root):
     prior = root / "previous"
     archive(prior, ATTACHED)
     lock = ROOT / "tests/f4/go-preview.json"
-    tool = root / "api"
+    tool = root / ("api.exe" if os.name == "nt" else "api")
     env = dict(os.environ, GOFLAGS="", GOENV="off", GOWORK="off", GOTOOLCHAIN="local", GOPROXY="off")
     subprocess.run(["go", "build", "-mod=readonly", "-o", tool, "./tests/f4/api"], cwd=ROOT, env=env, check=True)
     for source in (prior, ROOT):
@@ -35,7 +35,7 @@ def api_check(root):
     return lock.read_bytes()
 
 
-def source_files(root, app, api, notices):
+def source_files(root, app, api, notices, *, platform="linux/amd64"):
     head = app["commit"]
     build = app["builds"][review_notebook.LATEST]
     sdk = build["sdk"]
@@ -44,26 +44,29 @@ def source_files(root, app, api, notices):
     cli = project.build("headless")
     require(all(project.record[k] == build[k] for k in project.record if k != "profiles")
             and project.record["profiles"]["headless"] == build["profiles"]["headless"], "different E01 build")
-    require(notebook.default_program(root) == app["default"], "changed framework CLI")
-    files = {"bin/fons": (root / "default").read_bytes(), "bin/notebook": cli.read_bytes(), "api.json": api}
+    notebook.default_program(root, app["default"])
+    suffix, guide = delivery.TARGETS[platform]
+    files = {"bin/fons" + suffix: (root / "default").read_bytes(),
+             "bin/notebook" + suffix: cli.read_bytes(), "api.json": api}
     for folder, name in ((project.cwd, "template"), (root / "proxy", "proxy")):
         for p in folder.rglob("*"):
             if p.is_file():
                 files[name + "/" + p.relative_to(folder).as_posix()] = p.read_bytes()
-    for name in ("f4-guide.md", "f4-guide.zh-CN.md"):
-        files[name] = git("show", head + ":docs/" + name)
+    for name in (guide + ".md", guide + ".zh-CN.md"):
+        # The Windows guide was introduced by the packaging revision.
+        files[name] = (ROOT / "docs" / name).read_bytes() if suffix else git("show", head + ":docs/" + name)
     files["notices/index.json"] = (ROOT / "docs/third-party.json").read_bytes()
     files.update({"notices/" + key + ".txt": body for key, body in notices.items()})
     return files
 
 
-def metadata(evidence, app, api, notices):
+def metadata(evidence, app, api, notices, *, platform="linux/amd64"):
     build = app["builds"][review_notebook.LATEST]
     digest_api = delivery.sha(api)
     for target in ("linux", "windows"):
         require(json.loads((evidence / target / "f3.json").read_bytes())["go_api_sha256"] == digest_api,
                 "unverified API on " + target)
-    return dict(schema=delivery.SCHEMA, platform="linux/amd64", protocol="go/preview.2", public_release=False,
+    return dict(schema=delivery.SCHEMA, platform=platform, protocol="go/preview.2", public_release=False,
                 go="go1.26.0", commit=app["commit"], api_sha256=digest_api, sdk=build["sdk"], locks=build["locks"],
                 inventory_sha256=digest(evidence / "notices-index.json"), notices=sorted(notices),
                 builds=dict(default=app["default"]["sha256"],
@@ -72,11 +75,7 @@ def metadata(evidence, app, api, notices):
                               linux=digest(evidence / "linux/f3.json"), windows=digest(evidence / "windows/f3.json")))
 
 
-def handoff(root, app, packaged, rebuilt):
-    previous = app["builds"]["3p"]
-    project = Consumer(root / "retained", previous["app"], previous["sdk"]["commit"])
-    old = project.build("headless")
-    require(digest(old) == previous["profiles"]["headless"]["sha256"], "wrong earlier executable")
+def handoff(root, old, packaged, rebuilt):
     original = root / "old-slot" / "book.db"
     batch = "notes.batch"
     items = [entry("older & <first>", "history"), entry("older-2", "上一版")]
@@ -103,10 +102,10 @@ def handoff(root, app, packaged, rebuilt):
             "unexpected handoff effects")
 
 
-def reproduce(root, raw, pin, app):
+def reproduce(root, raw, pin, app, *, platform="linux/amd64"):
     """No framework checkout or replacement in the consumer's working directory."""
-    extracted = root / "candidate"
-    m = delivery.inspect(raw, pin, extracted)
+    extracted = root / "candidate with spaces"
+    m = delivery.inspect(raw, pin, extracted, target=platform)
     build = app["builds"][review_notebook.LATEST]
     dest = root / "external"
     shutil.copytree(extracted / "template", dest / "consumer")
@@ -117,7 +116,8 @@ def reproduce(root, raw, pin, app):
         binary = project.build(profile)
         require(project.record["profiles"][profile] == build["profiles"][profile], "profile drift " + profile)
         if profile == "headless":
-            handoff(root, app, extracted / "bin/notebook", binary)
+            rebuilt = binary
+    return extracted, rebuilt, project
 
 
 def negative_cases(meta, files, raw):
@@ -132,13 +132,19 @@ def negative_cases(meta, files, raw):
     # Also test malformed builds with a fresh outer checksum.
     omitted = "notices/" + meta["notices"][0] + ".txt"
     proxy = delivery.PROXY + meta["sdk"]["version"]
+    suffix, _ = delivery.TARGETS[meta["platform"]]
     for changed, payload in (
         (dict(meta, public_release=True), files),
+        (dict(meta, platform="windows/arm64"), files),
+        (dict(meta, extra=True), files),
+        (meta, {**files, "bin/fons" + suffix: b"changed"}),
+        (meta, {**files, "bin/notebook" + suffix: b"changed"}),
+        (meta, {**files, proxy + ".info": b"{}"}),
         (dict(meta, api_sha256="0"*64), files),
         (dict(meta, sdk=dict(meta["sdk"], commit="0"*40)), files),
         (meta, {**files, "template/../extra": b""}),
         (meta, {**files, "template/go.sum": b""}),
-        (meta, {k: v for k, v in files.items() if k != "bin/notebook"}),
+        (meta, {k: v for k, v in files.items() if k != "bin/notebook" + suffix}),
         (dict(meta, evidence={}), files),
         (meta, {**files, omitted: b""}),
         (dict(meta, notices=meta["notices"][1:]), {k: v for k, v in files.items() if k != omitted}),
@@ -170,7 +176,12 @@ def stage(evidence, dest):
         require(raw == delivery.build(meta, source_files(root / "second", app, api, notices)),
                 "non-reproducible package")
         negative_cases(meta, files, raw)
-        reproduce(root, raw, pin, app)
+        extracted, rebuilt, _ = reproduce(root, raw, pin, app)
+        previous = app["builds"]["3p"]
+        project = Consumer(root / "retained", previous["app"], previous["sdk"]["commit"])
+        old = project.build("headless")
+        require(digest(old) == previous["profiles"]["headless"]["sha256"], "wrong earlier executable")
+        handoff(root, old, extracted / "bin/notebook", rebuilt)
     require(not git("status", "--porcelain"), "build changed the checkout")
     report = dict(schema="fons.local-go-verification/v1", manifest=meta, sha256=pin, bytes=len(raw),
                   rebuilds=2, fresh_cache_profiles=["headless", "web"], verdict="passed",

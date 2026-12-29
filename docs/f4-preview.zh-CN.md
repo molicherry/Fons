@@ -60,3 +60,22 @@ python3 -B tests/f4/delivery.py "$trial/rehearsal/candidate.zip" \
 | SDK ZIP SHA-256 | `aa6a7d096dacb2490302341a5f1c89829df8b8291c9856319d10cdb5102e4632` |
 | API SHA-256 | `46ffe40e0ac91d2aff8d6d56084f47063212c6c5b5b98f4d192d19b4d3e64bb2` |
 | 证据索引 SHA-256 | `662dcd39305ef5c835f9dd429e119f18a3c5032b0178a1f80884671e5b3676dc` |
+
+## Windows 交付演练
+
+使用独立且拥有完整历史的干净工具检出目录。[Windows 构建器](../scripts/verify-f4-windows.py)要求产品输入与 `fea5bee` 一致，使用精确的[双平台证据索引](evidence/f3/amd64-preview-20261227/index.json)、Go 1.26.0、Python 3.12 和 Node 24。先运行 `go mod download` 和 `npm ci --prefix web --ignore-scripts --no-audit --no-fund`。只有准备步骤需要访问依赖仓库。输出父目录应为仓库外的可信私有目录。
+
+在 Windows Server 2022 amd64 上使用 PowerShell 7.4 或更高版本。原生检查运行包内程序和[双语指南](f4-windows-guide.zh-CN.md)共用的命令。目标目录必须尚不存在。工作流将包留在临时 runner 内，仅上传成功验收报告。
+
+```powershell
+python -B scripts/verify-f4-windows.py --out "$env:TEMP\f4-windows"
+```
+
+在 Linux amd64 上按相同前置条件复现 Windows 包。将归档 SHA-256、大小、程序矩阵及发行元数据与独立 Windows 报告比对。交叉构建不会运行 Windows 二进制。解包前应从独立渠道取得可信摘要。
+
+```bash
+trial=$(mktemp -d)
+python3 -B scripts/verify-f4-windows.py --cross --out "$trial/windows"
+python3 -B tests/f4/delivery.py "$trial/windows/candidate.zip" --target windows/amd64 \
+  --sha256 "$pin" --extract "$trial/install"
+```

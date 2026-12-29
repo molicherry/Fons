@@ -1,5 +1,6 @@
 """External transport and database observations for the independent consumer."""
 
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import json
 import os
@@ -79,6 +80,10 @@ class Book:
         if upgrade:
             cmd.extend(("-upgrade-from", upgrade))
         env = dict(self.keys, GOMAXPROCS="4", PATH=os.environ["PATH"])
+        if os.name == "nt":
+            # Keep Windows loader and temporary-directory settings, without
+            # inheriting unrelated credentials from the calling process.
+            env.update({k: os.environ[k] for k in ("SYSTEMROOT", "TEMP", "TMP") if k in os.environ})
         if idle_report:
             require(not web and not refuse, "idle observation needs a live headless consumer")
             env["NOTEBOOK_IDLE_REPORT"] = "1"
@@ -91,6 +96,9 @@ class Book:
             return
         self.proc = subprocess.Popen(cmd, cwd=db.parent, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.PIPE)
+        # Windows select() accepts sockets only. A single bounded read can
+        # wait on a pipe while the calling thread enforces the same deadline.
+        self.reader = ThreadPoolExecutor(max_workers=1) if os.name == "nt" else None
         try:
             self.info = self.receive(35)
             require(self.info.get("ready") and bool(self.info.get("url")) == bool(web), "unexpected features")
@@ -99,8 +107,11 @@ class Book:
             raise
 
     def receive(self, seconds=8):
-        require(select.select([self.proc.stdout], [], [], seconds)[0], "consumer response timeout")
-        line = self.proc.stdout.readline(128 << 10)
+        if self.reader is not None:
+            line = self.reader.submit(self.proc.stdout.readline, 128 << 10).result(timeout=seconds)
+        else:
+            require(select.select([self.proc.stdout], [], [], seconds)[0], "consumer response timeout")
+            line = self.proc.stdout.readline(128 << 10)
         if not line:
             self.proc.wait(timeout=3)
             raise ValueError("consumer failed: " + self.proc.stderr.read(100).decode())
@@ -141,6 +152,8 @@ class Book:
                 if self.proc.poll() is None:
                     self.proc.kill()
                     self.proc.wait(timeout=3)
+        if self.reader is not None:
+            self.reader.shutdown()
         for stream in (self.proc.stdin, self.proc.stdout, self.proc.stderr):
             stream.close()
         require(crash or self.proc.returncode == 0, "unclean shutdown")

@@ -26,7 +26,7 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def default_program(root):
+def default_program(root, baseline=BASELINE):
     """Match the F2a executable, including its ordered list of packages."""
     binary = root / "default"
     env = dict(os.environ, GOTOOLCHAIN="local", GOWORK="off", GOPROXY="off", GOFLAGS="", GOENV="off")
@@ -35,11 +35,11 @@ def default_program(root):
                    env=env, cwd=ROOT, check=True, timeout=300)
     result = dict(bytes=binary.stat().st_size, sha256=digest(binary), packages=len(deps.splitlines()),
                   packages_sha256=hashlib.sha256(deps).hexdigest())
-    require(result == BASELINE, "default program changed")
+    require(result == baseline, "default program changed")
     return result
 
 
-def build_set(root, head, report):
+def build_set(root, head, report, *, cross_build=False):
     binaries, projects = {}, {}
     cache = root / "modules"
     for key, (app, sdk) in pairs(head).items():
@@ -47,6 +47,9 @@ def build_set(root, head, report):
         report["builds"][key] = project.record
         for profile in PROFILES if key == LATEST else ("headless",):
             binaries[key, profile] = project.build(profile)
+        if cross_build:
+            # The F4 Linux reproduction compares Windows bytes without executing them.
+            continue
         headless = binaries[key, "headless"]
         if key in ("21", "31", "41"):
             db = root / ("incompatible-" + key) / "book.db"

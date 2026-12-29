@@ -1,0 +1,27 @@
+# Agent Note: Rehearse private Windows amd64 delivery
+
+Status: proposed
+
+English | [简体中文](2026-12-29-windows-delivery.zh-CN.md)
+
+## Problem
+
+[The first private bundle](../../implemented/feature/2026-12-27-local-candidate.md) covers Linux. The native Windows Server 2022 smoke run at `fea5bee` checked two application profiles but left unpacking, independent rebuilding, the earlier callers and rollback untested on Windows. Keep AR01, AR02, AR06, AR08–AR10 and AR12.
+
+## Proposal
+
+Build from the exact reviewed F3 revision and check its pinned two-platform index. Keep the tooling revision separate. Reuse the local format, public API inventory, private SDK proxy, template and notice hashes. Select the two Windows executables explicitly, include PowerShell instructions in both languages and compare the default CLI and both consumer profiles to the Windows record. Use the measured build flags. Add no runtime dependencies or services.
+
+Use the original E01 and E08 drivers on a native Windows runner. Make the pipe reader work with Windows handles. Require the packaged revision 4 in the migration and receipt checks. Keep the repository, runner output and private distribution separate. Upload only bounded verification metadata. Independently reproduce the candidate bytes on Linux and join their digest to the native result before handoff.
+
+## Alternatives considered
+
+A cross-build can compare bytes but cannot exercise the Windows process or SQLite handoff. Uploading the ZIP on a public run would also distribute a private sparse Go export. Remeasuring unrelated load for a changed packaging tool would assign a new version to the template without a product change.
+
+## Acceptance criteria
+
+Reject mismatched indexes, SDK, locks, executables, names, ZIP types and notices before extraction. Preserve Linux bundle compatibility. Stage twice, extract to a fresh path with spaces and rebuild without network access or a module replacement. Verify prior binary pins, interrupted selections, invalid pairs, receipt replay after retention, clean shutdown and rollback on preserved copies. Run the packaged instructions. Scope any native result to the measured OS and source.
+
+## Risks
+
+The dependency cache, digest channel and destination parent must be trusted. External effects and post-cutover writes require separate reconciliation. Keep ARM64 deferred. Minimum OS coverage, signing, license, public SDK stability and public distribution remain open.
