@@ -61,3 +61,5 @@ python3 -B tests/qualification/native.py --out "$trial/native.json"
 python3 -B tests/qualification/kit.py --index-sha256 "$pin" --private "$pair" --out "$trial/sdk.zip"
 python3 -B tests/qualification/kit.py --index-sha256 "$pin" --private "$pair" --verify "$trial/sdk.zip"
 ```
+
+实测 `fons-9b3845b-go-review.zip` 为 2,712,746 字节，SHA-256 为 `4dcf737b55dcbd77c007f4528bc8aa9708a37c966732c35d76c2665139d53bf5`。该摘要覆盖整个私有复核包，包含模板和声明。解压收到的包之前，应通过独立可信渠道取得摘要进行核对。

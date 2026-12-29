@@ -24,4 +24,6 @@ Two disposable signing roles selected, withdrew and restored the same measured s
 
 ## Consequences
 
+Keep the original five private files together and verify them before any exercise. On [`6fd998b`](https://github.com/molicherry/Fons/commit/6fd998b30a4d495f1b4cffcca32d56f68239c8b8) an independent offline rebuild reproduced all five files and the complete qualification report byte for byte. [The offline CI check](https://github.com/molicherry/Fons/actions/runs/52447392407) also passed.
+
 Operators must supply independent time, trust and release state. Test keys never confer authority over production. Physical recovery and ARM64 remain open.

@@ -93,4 +93,15 @@ python3 -B tests/qualification/reboot.py --linux "$pair/fons-fea5bee-linux-amd64
 
 [依赖清单](third-party.zh-CN.md)锁定 modernc SQLite v1.61.0、libc v1.79.0、pgx v5.12.0、go-redis v9.23.0、wazero v1.12.0、React 和 React DOM 19.3.1。[Web SDK 1.0.0](web-v1.zh-CN.md)锁定运行时与插件制品。Node 和 npm 是构建工具。浏览器和数据库服务由外部提供。独立 SDK 演练使用 Python 3.12。复现历史验收时以对应报告中的精确版本为准。
 
+### F3 测试机
+
+[F3 资源预算](../tests/f3/budget.json)规定复现工作区和处理器负载所需的最低主机资源。控制程序记录 Node 的 `os.availableParallelism()` 和 `os.totalmem()`。两项负载均设置 `GOMAXPROCS=4`。下表内存按 MiB 向下取整。
+
+| 目标 | 最低可用并行度 | 最低内存 | 实测可用并行度 | 实测内存 |
+| --- | ---: | ---: | ---: | ---: |
+| [Linux amd64](evidence/f3/amd64-preview-20261227/linux/processors.json) | 4 | 8,192 MiB | 4 | 18,007 MiB |
+| [Windows amd64](evidence/f3/amd64-preview-20261227/windows/processors.json) | 2 | 7,168 MiB | 4 | 16,378 MiB |
+
+这些门槛只适用于测试机。[配置匹配](f4-production.zh-CN.md)核对软件和平台属性。各部署还需单独检查 CPU 配额、内存上限、存储持久性、备份空间和峰值负载。
+
 持久数据需要私有本机槽位、文件锁和同卷发布。参见 [Windows 服务](f2-workspace.zh-CN.md#可选-windows-服务)和[备份流程](f3-recovery.zh-CN.md)。LocalService 只在隔离 runner 上测试。每个部署均需复核服务身份及目录所有权。[F3 预算](f3-acceptance.zh-CN.md)和[延长测量](f3-preview.zh-CN.md#extended)仍绑定原有夹具。不能据此给出通用的最低内存、磁盘容量或吞吐保证。物理断电、介质故障与生产密钥恢复仍待验证。

@@ -61,3 +61,5 @@ On the measured Debian host, set `pin` to the independently verified [review ind
 python3 -B tests/qualification/kit.py --index-sha256 "$pin" --private "$pair" --out "$trial/sdk.zip"
 python3 -B tests/qualification/kit.py --index-sha256 "$pin" --private "$pair" --verify "$trial/sdk.zip"
 ```
+
+The reviewed `fons-9b3845b-go-review.zip` is 2,712,746 bytes. Its SHA-256 is `4dcf737b55dcbd77c007f4528bc8aa9708a37c966732c35d76c2665139d53bf5`. This digest covers the entire private kit, including the template and notices. Obtain it through an independently trusted channel before extracting a received copy.

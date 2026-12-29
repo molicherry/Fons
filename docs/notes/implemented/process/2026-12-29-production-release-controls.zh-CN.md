@@ -24,4 +24,6 @@ Status: implemented
 
 ## Consequences
 
+将五个私有文件作为整体保留，每次演练前重新核对。[`6fd998b`](https://github.com/molicherry/Fons/commit/6fd998b30a4d495f1b4cffcca32d56f68239c8b8) 独立离线重建后重现了五份文件及完整评审报告的全部字节。[离线 CI 检查](https://github.com/molicherry/Fons/actions/runs/52447392407)同样通过。
+
 操作者需要提供独立可信时间、信任来源和发行状态。测试密钥无生产权限。物理恢复和 ARM64 仍待解决。

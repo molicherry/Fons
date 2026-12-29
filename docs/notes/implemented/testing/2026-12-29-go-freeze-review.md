@@ -30,4 +30,6 @@ The [decision](../../../f4-freeze.md) freezes the exact measured source contract
 
 ## Consequences
 
+During handoff, keep the outer kit digest independent of the Go content sum. The checker rejected a valid, equal-size ZIP with one byte changed in the template lock. The original kit verified and reproduced the locked client builds on the final test revision.
+
 Producer names, public module origin, licensing and key custody remain independent decisions. Tests must isolate both sets of module files and leave the ordinary Go cache free of private archives.

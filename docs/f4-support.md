@@ -93,4 +93,15 @@ python3 -B tests/qualification/reboot.py --linux "$pair/fons-fea5bee-linux-amd64
 
 The [dependency inventory](third-party.md) locks modernc SQLite v1.61.0 and libc v1.79.0, pgx v5.12.0, go-redis v9.23.0, wazero v1.12.0, React and React DOM 19.3.1. [Web SDK 1.0.0](web-v1.md) fixes the runtime and plugin artifacts. Node and npm are build tools. Browsers and database servers are external. The independent SDK exercise uses Python 3.12. Use the exact revisions in the linked reports when reproducing historical checks.
 
+### F3 test machines
+
+The [F3 resource budget](../tests/f3/budget.json) sets minimum host resources for reproducing the workspace and processor loads. The controllers record Node's `os.availableParallelism()` and `os.totalmem()`. Both profiles set `GOMAXPROCS=4`. The measurements below round memory down to whole MiB.
+
+| Target | Required parallelism | Required memory | Reported parallelism | Reported memory |
+| --- | ---: | ---: | ---: | ---: |
+| [Linux amd64](evidence/f3/amd64-preview-20261227/linux/processors.json) | 4 | 8,192 MiB | 4 | 18,007 MiB |
+| [Windows amd64](evidence/f3/amd64-preview-20261227/windows/processors.json) | 2 | 7,168 MiB | 4 | 16,378 MiB |
+
+These thresholds apply to the test machines only. The [profile check](f4-production.md) compares software and platform attributes. Check CPU quotas, memory limits, durable storage, backup space and peak workload separately on each deployment.
+
 For persistent data use private local slots, file locking and same-volume publication. See the [Windows service](f2-workspace.md#optional-windows-service) and [backup procedure](f3-recovery.md). LocalService was tested on an isolated runner. Review service identity and directory ownership in each deployment. [F3 budgets](f3-acceptance.md) and [extended measurements](f3-preview.md#extended) remain attached to their fixtures. No universal minimum RAM, disk size or capacity guarantee is inferred. Physical power loss, hardware media faults and production key recovery remain open.

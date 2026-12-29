@@ -32,6 +32,8 @@ The [compiler comparison](../../../evidence/f4/amd64-builds-20261229/index.json)
 
 Two fresh ext4 disks independently produced the same [virtual boot result](../../../evidence/f4/amd64-guest-20261229/reboot.json). Linux 6.12.117 and glibc 2.41 returned an identical receipt after each cold boot. The application value remained at revision 1. The profile matcher refused this combination as a native package claim. The Windows [workspace regression](https://github.com/molicherry/Fons/actions/runs/52444095874) at `19abb71` passed SQLite and PostgreSQL lifecycles, SCM shutdown, lock release, separate-account denial and all 14 application checks.
 
+A separate CLI pass matched all nine profiles and refused 19 claims with missing, duplicated, mixed or unmeasured fields. All refusals left the requested output absent. The Linux and Windows resource table agrees with both F3 controller reports and their [test machine requirements](../../../../tests/f3/budget.json). Deployment capacity still requires a local check.
+
 ## Consequences
 
 Hosted image patches can change. A minimum observed combination only qualifies the named profile. Virtual media and controlled shutdown do not establish physical power loss behavior.

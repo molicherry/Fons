@@ -32,6 +32,8 @@ Ubuntu 24.04 原生结果与 Debian 的程序摘要不同，两端源码、Go �
 
 两块全新 ext4 磁盘独立生成相同的[虚拟机启动结果](../../../evidence/f4/amd64-guest-20261229/reboot.json)。Linux 6.12.117 与 glibc 2.41 在冷启动后返回相同回执，记录仍为修订 1。配置匹配器拒绝把这一组合声明为原生交付环境。`19abb71` 的 Windows [工作区回归](https://github.com/molicherry/Fons/actions/runs/52444095874)通过 SQLite 和 PostgreSQL 生命周期、SCM 停机、锁释放、跨账户拒绝及 14 项应用检查。
 
+另行在命令行匹配全部 9 项配置，拒绝 19 项缺失字段、重复键、混用或未经测量的声明。拒绝时均未生成请求的输出。Linux 与 Windows 资源表已与 F3 两类控制程序的报告和[测试机要求](../../../../tests/f3/budget.json)核对。部署容量仍须在目标环境复核。
+
 ## Consequences
 
 托管镜像的补丁可能变化。最低实测组合只适用于指定配置。虚拟介质和受控停机无法证明物理断电行为。
