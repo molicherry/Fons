@@ -12,10 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  processors:
-    uses: ./.github/workflows/f2a-processors.yml
-  workspace:
-    uses: ./.github/workflows/f2-workspace.yml
+  # Windows processor and workspace checks have separate run IDs for F3.
   builder:
     uses: ./.github/workflows/f4-linux-builds.yml
   evidence:

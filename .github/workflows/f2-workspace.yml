@@ -1,37 +1,20 @@
 name: F2 and F3 workspace native Windows acceptance
 
+# Keep an independent run ID for scripts/review-f3.py on both merge events.
+# Path filters can miss files in large changes.
 on:
-  workflow_call:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
-    branches: ['feat/f2a-acceptance']
-    paths:
-      - '.github/workflows/f2-workspace.yml'
-      - 'cmd/**'
-      - 'internal/**'
-      - 'examples/**'
-      - 'sdk/web/**'
-      - 'sdk/go/**'
-      - 'sdk/host/**'
-      - 'web/**'
-      - 'scripts/verify-f2.py'
-      - 'tests/f2/**'
-      - 'scripts/verify-f3.py'
-      - 'scripts/review-f3.py'
-      - 'tests/f3/**'
-      - 'tests/f4/**'
-      - 'docs/contracts/**'
-      - 'prototypes/f0/requirements.txt'
-      - 'go.mod'
-      - 'go.sum'
-      - 'package.json'
-      - '.gitattributes'
+    branches: [main, 'feat/f2a-acceptance']
 
 permissions:
   contents: read
 
 jobs:
   windows-amd64:
+    name: F2 and F3 workspace on Windows amd64
     runs-on: windows-2022
     timeout-minutes: 60
     steps:

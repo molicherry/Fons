@@ -12,6 +12,8 @@ The branch with the [application kits](../../../f4-apps.md) has diverged in scop
 
 Preserve every ancestor with a merge commit. Run read-only checks on the proposed merge and on pushes to `main`. Reuse the existing Windows F2a and F2/F3 checks, Linux builder comparison and offline review. Use a new entry point for the measured F4 programs and both application kits. Check the event, repository, checked-out commit and base, and compare measured bytes to the existing reports. Keep the old release workflows and observations intact. Export bounded reports only from the new jobs. Run the longer Linux database and recovery checks on the actual integrated commit, separate from the hosted checks.
 
+Trigger [processor](../../../../.github/workflows/f2a-processors.yml) and [workspace](../../../../.github/workflows/f2-workspace.yml) acceptance independently. Calling both from a single workflow in [the first PR run](https://github.com/molicherry/Fons/actions/runs/52484095477) assigned one run ID to two jobs. The [F3 reviewer](../../../../scripts/review-f3.py) requires two distinct runs. Preserve that check. On PRs targeting `main` and pushes to `main`, run both suites even when the changed paths exceed GitHub's comparison window.
+
 Keep every F0 Linux case. Give the amd64-only run a distinct registry identity and verify the operating system and CPU. Omit the Windows ARM64 cross-build only in this mode. Preserve the original full registry and the blocked native verdict. Keep the default executable unchanged.
 
 ## Alternatives considered
