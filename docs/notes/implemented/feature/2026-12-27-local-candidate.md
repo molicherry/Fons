@@ -37,3 +37,7 @@ The inventory is a preview regression check. Source compatibility still requires
 The existing Windows smoke command uses the repository's developer `replace` directive. Run those same four application tests with the existing isolated E01 consumer instead. Populate the reviewed dependencies in the runner's normal cache first. Keep the sparse framework archive private to the test directory. Require matching SDK bytes, application sources and locks across Linux and Windows. Check both native Go profiles and reuse the existing Linux dependency validator. Keep the complete migration, load, browser and bundle trials on Linux. The Windows smoke result cannot qualify a Windows delivery package.
 
 A separate Linux check opened ten modified ZIPs with recalculated test pins. Duplicate names, symlinks, a directory, compression, parent and backslash paths, truncation and wrong types or modes were all refused before extraction. The original archive extracted 59 regular files including its manifest. The remaining 58 hashes and modes matched. These checks supplement the in-tree tests and do not authenticate an untrusted pin.
+
+## Windows delivery follow-up
+
+The separate [Windows rehearsal](2026-12-29-windows-delivery.md) now covers native packaging and E08 on the measured product inputs. The original smoke result keeps its narrower scope. See [the SDK comparison](../testing/2026-12-29-sdk-compatibility.md) for the two protocols.
