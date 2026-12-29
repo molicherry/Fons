@@ -62,7 +62,7 @@ jobs:
         env:
           GOPROXY: 'off'
         run: |
-          python -B -m unittest discover -s scripts -p 'ci_mainline_test.py'
+          python -B -m unittest discover -s scripts -p 'ci_*_test.py'
           python -B -m unittest discover -s tests/f4 -p '*_test.py'
           cd tooling
           go vet -mod=readonly ./...
