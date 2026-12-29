@@ -119,11 +119,14 @@ def main(argv=None):
     parser.add_argument("--base", default="02f6259", help="pre-change Git commit identifying the reviewed baseline")
     parser.add_argument("--timeout", type=float, default=600, help="maximum seconds for each subprocess")
     parser.add_argument("--native-report", type=pathlib.Path, help="copy original native Windows arm64 report into this run; never infer it from Linux")
+    parser.add_argument("--amd64-only", action="store_true", help="run all Linux cases without an ARM64 build")
     parser.add_argument("--require-linux", action="store_true")
     parser.add_argument("--require-native", action="store_true")
     args = parser.parse_args(argv)
     if platform.system() != "Linux":
         parser.error("this entry point runs Linux experiments; use the native PowerShell probe on Windows arm64")
+    if args.amd64_only and (args.native_report or args.require_native or platform.machine().lower() != "x86_64"):
+        parser.error("--amd64-only needs native Linux x86_64 without a Windows report or native gate")
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
     output = output_directory(args.out)
@@ -135,6 +138,8 @@ def main(argv=None):
         base = git("rev-parse", "--verify", args.base + "^{commit}")
         head = git("rev-parse", "HEAD")
         registry = coverage.validate_registry(json.loads((HERE / "acceptance-cases.json").read_text()))
+        if args.amd64_only:
+            registry = coverage.amd64_registry(registry)
         before = coverage.source_snapshot(REPO, [output])
     except (subprocess.CalledProcessError, OSError, ValueError) as error:
         parser.error(str(error))
@@ -154,6 +159,9 @@ def main(argv=None):
                 "provenance": {"base_sha": base, "head_sha": head, "working_tree_status": git("status", "--porcelain"), "source_before": before,
                                "specification": file_identities([REPO / "docs/acceptance-spec.md", REPO / "docs/acceptance-spec.zh-CN.md", REPO / "docs/contracts/processor-v1.schema.json"]),
                                "locks": file_identities([HERE / "go.mod", HERE / "go.sum", HERE / "p3-react/pnpm-lock.yaml", HERE / "requirements.txt"])} }
+    if args.amd64_only:
+        manifest["command"].append("--amd64-only")
+        manifest["scope"] = registry["scope"]
     versions = {}
     versions["go"] = runner.version("go", [go_path, "version"])
     versions["go-env"] = runner.version("go-env", [go_path, "env", "GOVERSION", "GOOS", "GOARCH", "GOTOOLCHAIN"])
@@ -171,7 +179,8 @@ def main(argv=None):
     runner.run("p2", [go_path, "run", "./p2-processor", "-wasm", wasm, "-out", output / "p2-processor.json", "-database-dsn-env", "F0_PG_DSN"], needs=["guest-build"])
     runner.run("p2-schema", [sys.executable, "p2-processor/schema-check.py", "--dir", output / "p2-envelopes", "--out", output / "p2-schema.json"], needs=["version-jsonschema"])
     runner.run("p4-linux", [go_path, "run", "./p4-windows-arm64/smoke", "-wasm", wasm, "-out", output / "p4-windows-arm64-linux.json", "-minimum-os-candidate", "Linux probe only", "-os-description", platform.platform()], needs=["guest-build"])
-    runner.run("p4-windows-arm64-build", [go_path, "build", "-o", output / "bin/p4-windows-arm64.exe", "./p4-windows-arm64/smoke"], env={"GOOS": "windows", "GOARCH": "arm64", "CGO_ENABLED": "0"}, needs=["version-go"])
+    if not args.amd64_only:
+        runner.run("p4-windows-arm64-build", [go_path, "build", "-o", output / "bin/p4-windows-arm64.exe", "./p4-windows-arm64/smoke"], env={"GOOS": "windows", "GOARCH": "arm64", "CGO_ENABLED": "0"}, needs=["version-go"])
     p3 = HERE / "p3-react"
     runner.run("p3-install", [args.pnpm, "install", "--frozen-lockfile"], cwd=p3, needs=["version-pnpm", "version-node"])
     runner.run("p3-tests", [args.pnpm, "test"], cwd=p3, needs=["p3-install"])

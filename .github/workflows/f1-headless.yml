@@ -13,38 +13,42 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
           go-version: '1.26.0'
           cache: true
           cache-dependency-path: go.sum
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
       - name: Native Linux regression and separate Windows cross-build
         run: npm run verify:f1 -- --out "$RUNNER_TEMP/f1-evidence"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: f1-linux-amd64-evidence
-          path: ${{ runner.temp }}/f1-evidence
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/f1-evidence/*.json
+            ${{ runner.temp }}/f1-evidence/*.log
 
   windows-amd64:
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
           go-version: '1.26.0'
           cache: true
           cache-dependency-path: go.sum
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
       - name: Prepare an ordinary local account for negative ACL acceptance
@@ -71,8 +75,12 @@ jobs:
           if ($env:FONS_WINDOWS_TEST_USERNAME) {
             Remove-LocalUser -Name $env:FONS_WINDOWS_TEST_USERNAME -ErrorAction Stop
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: f1-windows-amd64-native-evidence
-          path: ${{ runner.temp }}/f1-windows-evidence
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/f1-windows-evidence/*.json
+            ${{ runner.temp }}/f1-windows-evidence/*.log

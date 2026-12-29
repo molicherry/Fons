@@ -1,0 +1,101 @@
+"""Re-run the frozen F4 checks on GitHub's proposed or actual mainline commit."""
+
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tests/qualification"), str(ROOT / "tooling")]
+
+import native
+import verify_rc
+from notebook_build import git, require
+
+EVIDENCE = ROOT / "docs/evidence/f4"
+
+
+def event_identity(env, payload, revision, parents):
+    """Do not attribute a PR head, another branch or another run to main."""
+    event, ref = env["GITHUB_EVENT_NAME"], env["GITHUB_REF"]
+    require(env["GITHUB_REPOSITORY"] == "molicherry/Fons" and env["GITHUB_SHA"] == revision
+            and re.fullmatch("[a-f0-9]{40}", revision), "unexpected repository or checkout")
+    if event == "pull_request":
+        pr = payload["pull_request"]
+        require(env["GITHUB_BASE_REF"] == pr["base"]["ref"] == "main"
+                and ref == f"refs/pull/{payload['number']}/merge"
+                and parents == [pr["base"]["sha"], pr["head"]["sha"]], "wrong pull request merge")
+    else:
+        require(event == "push" and payload["ref"] == ref == "refs/heads/main"
+                and payload["after"] == revision, "expected main push")
+    run, attempt = int(env["GITHUB_RUN_ID"]), int(env["GITHUB_RUN_ATTEMPT"])
+    require(run > 0 and attempt > 0, "invalid run")
+    return dict(event=event, ref=ref, revision=revision, parents=parents, run=run, attempt=attempt)
+
+
+def read(path):
+    return verify_rc.parse(verify_rc.read(path, 32768))
+
+
+def check_kits(report, system, event):
+    revision = event["revision"]
+    candidate = verify_rc.check_native(report, system, revision)
+    require(report["ci"] == dict(run=event["run"], attempt=event["attempt"]), "wrong application run")
+    recorded = read(verify_rc.EVIDENCE / (system + ".json"))
+    require(candidate == recorded["candidate"], "application kit bytes changed")
+    return candidate
+
+
+def windows_delivery(folder, event):
+    previous = EVIDENCE / "amd64-preview-20261229"
+    original = read(previous / "windows.json")
+    sdk = read(previous / "windows-sdk.json")
+    require(read(folder / "report.json") == dict(original, tooling=event["revision"],
+            run_id=event["run"], attempt=event["attempt"]), "Windows handoff drift")
+    require(read(folder / "sdk.json") == dict(sdk, tooling=event["revision"]), "Windows SDK drift")
+    verify_rc.pinned(folder / "candidate.zip", original["sha256"], original["bytes"])
+    return original["sha256"]
+
+
+def main():
+    require(sys.version_info[:2] == (3, 12), "use Python 3.12")
+    revision = native.preview.checkout()
+    parents = git("show", "-s", "--format=%P", revision).decode().split()
+    event = event_identity(os.environ, json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes()),
+                           revision, parents)
+    out = Path(os.environ["RUNNER_TEMP"]).resolve()
+    require(not out.is_relative_to(ROOT), "reports must be outside Git")
+    with tempfile.TemporaryDirectory(dir=out) as work:
+        root = Path(work).resolve()
+        machine = native.host(root)
+        system = "windows" if os.name == "nt" else machine["os"]
+        require(system in ("windows", "ubuntu"), "expected native GitHub runner")
+        kits = check_kits(read(out / "apps.json"), system, event)
+        delivery = windows_delivery(out / "f4-windows", event) if system == "windows" else None
+        # The original CLI only accepts the historical feature-branch ref.
+        # Reuse its native checks and bind their result to the actual event.
+        os.environ.update(GOENV="off", GOWORK="off", GOTOOLCHAIN="local", GOFLAGS="", GOPROXY="off",
+                          GOMAXPROCS="4", GOOS=machine["target"].split("/")[0], GOARCH="amd64",
+                          GOAMD64="v1", CGO_ENABLED="1", GOEXPERIMENT="")
+        os.environ.pop("NOTEBOOK_EVIDENCE", None)
+        require(native.preview.go("version") == "go version go1.26.0 " + machine["target"], "Go toolchain")
+        policy = native.preview.read(native.modules.POLICY)
+        result = native.qualify(root, machine, policy)
+    expected = read(EVIDENCE / "amd64-review-20261229" / (system + ".json"))
+    for key in ("ci", "tooling", "started_at", "finished_at"):
+        del expected[key]
+    require(result == dict(expected, python=result["python"]), "native Go client or system drift")
+    require(native.preview.checkout() == revision, "checkout changed")
+    record = dict(schema="fons.mainline/v1", ci=event, native=result, windows_delivery=delivery,
+                  products=kits["products"], public_release=False)
+    raw = native.delivery.encode(record)
+    require(len(raw) <= 32768, "oversized mainline record")
+    with (out / "mainline.json").open("xb") as f:
+        f.write(raw)
+    print("Verified", event["ref"], revision, machine["target"], "and the private candidate bytes")
+
+
+if __name__ == "__main__":
+    main()

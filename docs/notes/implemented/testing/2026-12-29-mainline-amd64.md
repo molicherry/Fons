@@ -1,0 +1,27 @@
+# Agent Note: Recheck the merge result on amd64
+
+Status: implemented
+
+English | [简体中文](2026-12-29-mainline-amd64.zh-CN.md)
+
+## Problem
+
+The branch with the [application kits](../../../f4-apps.md) has diverged in scope from the F0 baseline on the default branch. Several native workflows run only on the old acceptance branch. Historical [release verification](../../../f4-production.md) checks exact workflow files, program sources and ancestry.
+
+## Decision
+
+Preserve every ancestor with a merge commit. Run read-only checks on the proposed merge and on pushes to `main`. Reuse the existing Windows F2a and F2/F3 checks, Linux builder comparison and offline review. Use a new entry point for the measured F4 programs and both application kits. Check the event, repository, checked-out commit and base, and compare measured bytes to the existing reports. Keep the old release workflows and observations intact. Export bounded reports only from the new jobs. Run the longer Linux database and recovery checks on the actual integrated commit, separate from the hosted checks.
+
+Keep every F0 Linux case. Give the amd64-only run a distinct registry identity and verify the operating system and CPU. Omit the Windows ARM64 cross-build only in this mode. Preserve the original full registry and the blocked native verdict. Keep the default executable unchanged.
+
+## Alternatives considered
+
+Rewriting the three measured workflows would invalidate the input checks. Squashing would discard the history required by the SDK and migration probes. Running a contribution with write permissions would give tests unnecessary repository access.
+
+## Verification
+
+[The workflow](../../../../.github/workflows/mainline-amd64.yml) passed actionlint 1.7.9. Four event and artifact tests passed, including swapped merge parents, incorrect run identity and substituted kit bytes. All 22 F0 evidence tests, four schema checks and 22 note tests passed. The [amd64-only mode](../../../f0-prototypes.md) kept the native verdict blocked. Retain separate PR and push run IDs with their actual commit IDs. A workflow definition alone does not establish a native pass.
+
+## Consequences
+
+Hosted images and performance vary. Retain failures and rerun the same assertions after correction. An automated run grants no release authority. ARM64 stays deferred.

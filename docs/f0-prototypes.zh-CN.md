@@ -78,6 +78,8 @@ pwsh -File prototypes/f0/p4-windows-arm64/verify.ps1 -Out C:\f0-evidence\p4-wind
 
 ## 回归与 CI
 
+ARM64 暂缓期间，CI 向 `run-evidence.py` 和 `coverage.py` 同时传入 `--amd64-only --require-linux`。此范围使用独立的登记表摘要，保留全部 Linux 用例，要求本机探针报告 `linux/amd64`，省略 Windows ARM64 交叉编译，F0-E04 保持受阻。上文未使用此选项的命令仍按原范围执行。
+
 ```sh
 npm run test:f0-evidence
 cd prototypes/f0
