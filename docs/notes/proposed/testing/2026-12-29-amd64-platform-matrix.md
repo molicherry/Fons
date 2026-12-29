@@ -14,6 +14,8 @@ Record the exact native environments behind the F3 and F4 results. Exercise an i
 
 The Ubuntu 24.04 native result differed from the Debian build with the same source, Go version, program size and ordered package graph. Compare the content of compiled archives on both systems. Separate packages using cgo, their dependents and the rest. Build an otherwise identical diagnostic control with cgo disabled. Keep the original release flags, hashes and workload limits. The control is not authorized for deployment.
 
+Keep this diagnostic in a separate index linked to the native reports. Check both original program hashes on each platform offline and reject a changed control or a change outside the cgo dependency chain. Recheck the release evidence on branch changes to any product input or underlying F3 and F4 checks.
+
 ## Alternatives considered
 
 Declaring every OS above a Go version floor would extend A07, A11 and A12 claims to untested systems. A single component list would incorrectly allow combining independent measurements.

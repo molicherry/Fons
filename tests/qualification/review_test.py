@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 import review
+import builds
 import drill
 import matrix
 import modules
@@ -47,6 +48,39 @@ class Review(unittest.TestCase):
             (folder / "windows.json").unlink()
             with self.assertRaisesRegex(ValueError, "expected four"):
                 review.inputs(folder, PIN)
+
+    def test_linux_builder_evidence(self):
+        folder = review.EVIDENCE.with_name("amd64-builds-20261229")
+        raw = review.read(folder / "index.json")
+        self.assertEqual(review.delivery.sha(raw), "bb98902e33e6f2353c7a1d0625d3ad8ed95d42cf16d501a93a8998cd16ba96aa")
+        index = review.canonical(raw)
+        self.assertEqual(index["primary_review_sha256"], PIN)
+        self.assertEqual(index["source"], preview.SOURCE)
+        self.assertIs(index["control_for_release"], False)
+        records = {}
+        for name in ("debian", "ubuntu"):
+            raw = review.read(folder / (name + ".json"))
+            self.assertEqual(review.delivery.sha(raw), index["reports"][name + ".json"])
+            observation = self.reports[name]
+            record = records[name] = review.canonical(raw)
+            self.assertEqual(record["tooling"], index["tooling"])
+            self.assertEqual(record["system"], observation["system"])
+            for program, expected in (("default", observation["default"]["sha256"]),
+                                      ("notebook", observation["checks"]["programs"]["sparse"])):
+                self.assertEqual(record["binaries"][program]["original"]["program"], expected)
+
+        debian, ubuntu = records["debian"], records["ubuntu"]
+        builds.compare(debian, ubuntu)
+        with self.assertRaisesRegex(ValueError, "different inputs"):
+            builds.compare(debian, dict(ubuntu, control_for_release=True))
+        changed = deepcopy(ubuntu)
+        changed["binaries"]["default"]["control"]["program"] = "c" * 64
+        with self.assertRaisesRegex(ValueError, "different control"):
+            builds.compare(debian, changed)
+        changed = deepcopy(ubuntu)
+        changed["binaries"]["notebook"]["original"]["independent"]["packages"] += 1
+        with self.assertRaisesRegex(ValueError, "unexpected difference"):
+            builds.compare(debian, changed)
 
     def test_preserve_foreign_and_measured_directories(self):
         with tempfile.TemporaryDirectory() as parent:
