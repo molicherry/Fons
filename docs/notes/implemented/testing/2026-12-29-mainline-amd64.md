@@ -22,9 +22,13 @@ Rewriting the three measured workflows would invalidate the input checks. Squash
 
 ## Verification
 
-[The workflow](../../../../.github/workflows/mainline-amd64.yml) passed actionlint 1.7.9. Seven event and artifact tests passed, including swapped merge parents, incorrect run identity, substituted kit bytes, fresh database copies, duplicate digests and altered replay counts. All 22 F0 evidence tests, four schema checks and 22 note tests passed. The [amd64-only mode](../../../f0-prototypes.md) kept the native verdict blocked. Retain separate PR and push run IDs with their actual commit IDs. A workflow definition alone does not establish a native pass.
+[The workflow](../../../../.github/workflows/mainline-amd64.yml) passed actionlint 1.7.9. Eight event, system and artifact tests passed, including swapped merge parents, incorrect run identity, substituted kit bytes, fresh database copies, duplicate digests and altered replay counts. All 22 F0 evidence tests, four schema checks and 22 note tests passed. The [amd64-only mode](../../../f0-prototypes.md) kept the native verdict blocked. Retain separate PR and push run IDs with their actual commit IDs. A workflow definition alone does not establish a native pass.
 
 [The first Windows job](https://github.com/molicherry/Fons/actions/runs/52484095477/job/162365653730) reached the new report comparison and failed. A fresh SQLite database carries a new execution identity, so its rollback copy digests vary. Use the existing [E08 upgrade verifier](../../../../scripts/review-f4.py) to require distinct SHA-256 values and exact transition results. Still compare every stable field, package byte, program digest, SDK report and run identity.
+
+On [the third PR revision](https://github.com/molicherry/Fons/actions/runs/52485745465) the unchanged F1 workload missed the 250 ms p95 ceiling twice (269.49 and 338.85 ms, zero errors). The earlier observations were 7.2 and 7.0 ms. Eight local checks passed, including four on the workspace disk (p95 14.95–25.49 ms). They do not establish a cause. Respect an explicit short private F1 data directory for disk-backed checks. Select a separate fixed runner filesystem when available before measuring. Record the filesystem and synchronization probe separately. Disable Go cache restoration on this Linux job to reduce concurrent disk activity. Keep WAL, FULL synchronization, concurrency, sample count and the single-run gate. Do not promote a best-of series.
+
+The [Ubuntu SDK rerun on AWS](https://github.com/molicherry/Fons/actions/runs/52485380971/job/162369929492) failed the comparison with the Azure observation. Record the actual kernel for mainline checks. Limit the additional Ubuntu profile to the observed AWS kernel and match all other system fields, tool and program hashes, independent client results and compiler controls. Historical qualification retains the exact platform and stays separate.
 
 ## Consequences
 

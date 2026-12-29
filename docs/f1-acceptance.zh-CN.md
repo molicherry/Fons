@@ -25,6 +25,8 @@
 
 通过 `npm run verify:f1 -- --go /path/to/go1.26.0/bin/go` 复现；保留原始测试输出、源码摘要、环境、指标和独立构建结果。已保留运行在 [evidence/f1](evidence/f1/) 下。Linux 限定范围通过不等于原四平台 F1 全部验收通过；Windows 原生使用 `npm run verify:f1:windows`，须单独提供普通测试账户；运行器将缺少前置条件记录为 blocked。证据索引固定已测试源码提交，并保留两平台原生 CI 报告；工作流存在本身仍不能代替执行证据。
 
+Linux 磁盘测量时，将 `FONS_F1_DATA_DIR` 设为私有本地文件系统中的短绝对路径。每个测试在此处新建独立临时目录。默认目录 `/tmp` 可能位于内存中。[CI](../.github/workflows/f1-headless.yml) 优先选用运行器上独立的 ext4 或 XFS 磁盘，否则使用本地系统盘。测试前后分别记录 64 次 4 KiB 同步追加写入。探针结果不参与选盘，也不改变[预算](../tests/f1/budgets.json)。对比时保留失败记录。
+
 ## 并发写入
 
 写入在借用连接前等待，上限为 3 秒与调用方剩余期限的较小值。WAL 读取共享 4 个连接的池。[写入回归](notes/implemented/bug-fix/2026-12-23-f1-sqlite-writers.zh-CN.md)对比两个版本各 7 轮运行，记录不变的持久化设置、吞吐、尾延迟与 RSS。Linux 复现命令为 `go test -v -count=7 -run '^TestF1PerformanceBudget$' ./tests/f1`。

@@ -38,6 +38,24 @@ class MainlineTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ci.event_identity(env, changed, self.revision, self.parents)
 
+    def test_hosted_ubuntu_preserves_the_actual_kernel_and_pins(self):
+        native = ci.read(ci.EVIDENCE / "amd64-review-20261229/ubuntu.json")
+        for key in ("ci", "tooling", "started_at", "finished_at"):
+            del native[key]
+        ci.check_native(native, "ubuntu")
+        native["system"]["kernel"] = "7.0.0-1018-aws"
+        ci.check_native(native, "ubuntu")
+        self.assertEqual(native["system"]["kernel"], "7.0.0-1018-aws")
+        for key in ("target", "release", "glibc", "kernel", "os", "filesystem"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                ci.check_native(dict(native, system=dict(native["system"], **{key: "changed"})), "ubuntu")
+        for key in ("default", "checks", "plugins", "binary", "go", "python", "public_release"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                ci.check_native(dict(native, **{key: "changed"}), "ubuntu")
+        windows = ci.read(ci.EVIDENCE / "amd64-review-20261229/windows.json")["system"]
+        with self.assertRaises(ValueError):
+            ci.check_machine(dict(windows, kernel="7.0.0-1018-aws"), windows)
+
     def windows(self):
         report = ci.read(ci.EVIDENCE / "amd64-preview-20261229/windows.json")
         report.update(tooling=self.revision, run_id=17, attempt=2)

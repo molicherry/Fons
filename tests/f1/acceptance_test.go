@@ -115,7 +115,16 @@ func TestF1ProcessAcceptance(t *testing.T) {
 
 func newFixture(t *testing.T, binary string) *fixture {
 	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "f1-")
+	// Keep the default short enough for the Unix socket. CI may supply a
+	// private parent on a separate local volume for the SQLite workload.
+	parent := os.Getenv("FONS_F1_DATA_DIR")
+	if parent == "" {
+		parent = "/tmp"
+	}
+	if !filepath.IsAbs(parent) {
+		t.Fatal("FONS_F1_DATA_DIR must be absolute")
+	}
+	dir, err := os.MkdirTemp(parent, "f1-")
 	if err != nil {
 		t.Fatal(err)
 	}

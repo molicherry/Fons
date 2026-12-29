@@ -19,13 +19,31 @@ jobs:
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
           go-version: '1.26.0'
-          cache: true
-          cache-dependency-path: go.sum
+          cache: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
+      - name: Select disk-backed storage before measuring SQLite
+        shell: bash
+        run: |
+          set -euo pipefail
+          parent=/tmp
+          if mountpoint -q /mnt && [[ $(stat -c %d /mnt) != "$(stat -c %d /tmp)" ]] &&
+             [[ $(findmnt -n -o FSTYPE -T /mnt) =~ ^(ext4|xfs)$ ]]; then
+            # Only create a private directory on the runner's local data disk.
+            parent=$(sudo -n mktemp -d /mnt/f1.XXXXXXXX)
+            sudo -n chown "$(id -u):$(id -g)" "$parent"
+          fi
+          echo "FONS_F1_DATA_DIR=$parent" >> "$GITHUB_ENV"
+          python3 -B scripts/ci_f1_storage.py "$parent" > "$RUNNER_TEMP/f1-before.json"
       - name: Native Linux regression and separate Windows cross-build
         run: npm run verify:f1 -- --out "$RUNNER_TEMP/f1-evidence"
+      - name: Record storage after the workload
+        if: ${{ !cancelled() && env.FONS_F1_DATA_DIR != '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/f1-evidence"
+          mv "$RUNNER_TEMP/f1-before.json" "$RUNNER_TEMP/f1-evidence/storage-before.json"
+          python3 -B scripts/ci_f1_storage.py "$FONS_F1_DATA_DIR" > "$RUNNER_TEMP/f1-evidence/storage-after.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

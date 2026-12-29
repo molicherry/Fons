@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/f4-linux-builds.yml'
       - 'tests/qualification/builds.py'
+      - 'scripts/ci_builder.py'
 
 permissions:
   contents: read
@@ -35,7 +36,7 @@ jobs:
       - name: Reproduce original Ubuntu bytes and collect diagnostic hashes
         env:
           GOPROXY: 'off'
-        run: python -B tests/qualification/builds.py --out "$RUNNER_TEMP/comparison.json"
+        run: python -B scripts/ci_builder.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: f4-linux-build-comparison

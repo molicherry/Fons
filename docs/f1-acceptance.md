@@ -25,6 +25,8 @@ This maps the delivered fixed, local SQLite application to the relevant [accepta
 
 Reproduce with `npm run verify:f1 -- --go /path/to/go1.26.0/bin/go`. It retains raw test output, source hashes, environment, metrics and separate build results. The retained run is under [evidence/f1](evidence/f1/). Linux scoped passage is distinct from complete original four-platform F1 acceptance. Native Windows uses `npm run verify:f1:windows` with a separately provisioned ordinary account; its runner records missing prerequisites as blocked. The evidence index pins the tested source commit and retains both native CI reports. Workflow presence alone remains insufficient evidence.
 
+For Linux disk measurements set `FONS_F1_DATA_DIR` to a short absolute directory on a private local filesystem. Each fixture creates its own temporary directory inside it. The default is `/tmp`, which can be memory-backed. [CI](../.github/workflows/f1-headless.yml) selects a separate ext4 or XFS runner disk when available, otherwise the local system disk. It records 64 synchronized 4 KiB appends before and after the suite. The probe neither selects the volume nor changes the [budget](../tests/f1/budgets.json). Keep failed attempts when comparing runs.
+
 ## Concurrent writes
 
 Writers wait up to three seconds or the earlier caller deadline before borrowing a connection. WAL readers share the four-connection pool. The [writer regression](notes/implemented/bug-fix/2026-12-23-f1-sqlite-writers.md) compares seven runs on each revision and records the unchanged durability settings, throughput, tail latency and RSS. Reproduce on Linux with `go test -v -count=7 -run '^TestF1PerformanceBudget$' ./tests/f1`.

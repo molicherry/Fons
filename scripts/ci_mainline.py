@@ -72,6 +72,24 @@ def windows_delivery(folder, event):
     return pin
 
 
+def check_machine(machine, expected):
+    # The same ubuntu-24.04 runner label serves two observed kernel builds.
+    # Preserve the actual observation and keep qualification reports immutable.
+    if expected["os"] == "ubuntu" and machine["kernel"] == "7.0.0-1018-aws":
+        expected = dict(expected, kernel=machine["kernel"])
+    require(machine == expected, "unexpected runner profile")
+
+
+def check_native(result, system):
+    expected = read(EVIDENCE / "amd64-review-20261229" / (system + ".json"))
+    for key in ("ci", "tooling", "started_at", "finished_at"):
+        del expected[key]
+    check_machine(result["system"], expected["system"])
+    require(re.fullmatch(r"3\.12\.[0-9]+", result["python"])
+            and result == dict(expected, python=result["python"], system=result["system"]),
+            "native Go client drift")
+
+
 def main():
     require(sys.version_info[:2] == (3, 12), "use Python 3.12")
     revision = native.preview.checkout()
@@ -84,6 +102,7 @@ def main():
         root = Path(work).resolve()
         machine = native.host(root)
         system = "windows" if os.name == "nt" else machine["os"]
+        print("Observed runner", machine, flush=True)
         require(system in ("windows", "ubuntu"), "expected native GitHub runner")
         kits = check_kits(read(out / "apps.json"), system, event)
         delivery = windows_delivery(out / "f4-windows", event) if system == "windows" else None
@@ -96,10 +115,7 @@ def main():
         require(native.preview.go("version") == "go version go1.26.0 " + machine["target"], "Go toolchain")
         policy = native.preview.read(native.modules.POLICY)
         result = native.qualify(root, machine, policy)
-    expected = read(EVIDENCE / "amd64-review-20261229" / (system + ".json"))
-    for key in ("ci", "tooling", "started_at", "finished_at"):
-        del expected[key]
-    require(result == dict(expected, python=result["python"]), "native Go client or system drift")
+    check_native(result, system)
     require(native.preview.checkout() == revision, "checkout changed")
     record = dict(schema="fons.mainline/v1", ci=event, native=result, windows_delivery=delivery,
                   products=kits["products"], public_release=False)
