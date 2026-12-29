@@ -12,6 +12,8 @@ The [release design](../../../design.md#section-11) asks for minimum systems and
 
 Record the exact native environments behind the F3 and F4 results. Exercise an independent Go client and the default CLI on Windows Server 2022 and Linux, including a second Linux environment when available. Separate packaged bytes, native source builds and optional service coverage. Require evidence for every advertised combination, with ARM64 deferred.
 
+The Ubuntu 24.04 native result differed from the Debian build with the same source, Go version, program size and ordered package graph. Compare the content of compiled archives on both systems. Separate packages using cgo, their dependents and the rest. Build an otherwise identical diagnostic control with cgo disabled. Keep the original release flags, hashes and workload limits. The control is not authorized for deployment.
+
 ## Alternatives considered
 
 Declaring every OS above a Go version floor would extend A07, A11 and A12 claims to untested systems. A single component list would incorrectly allow combining independent measurements.
