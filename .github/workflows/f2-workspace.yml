@@ -1,0 +1,107 @@
+name: F2 and F3 workspace native Windows acceptance
+
+# Keep an independent run ID for scripts/review-f3.py on both merge events.
+# Path filters can miss files in large changes.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, 'feat/f2a-acceptance']
+
+permissions:
+  contents: read
+
+jobs:
+  windows-amd64:
+    name: F2 and F3 workspace on Windows amd64
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          # Rebuild the exact F2 revision for the isolated upgrade drill.
+          fetch-depth: 0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.0'
+          cache-dependency-path: go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install pinned validators
+        run: python -m pip install --disable-pip-version-check -r prototypes/f0/requirements.txt
+      # The independent consumer copies only locked third-party downloads
+      # into its isolated cache. Its Fons module comes from the E01 file proxy.
+      - name: Cache locked modules for offline consumer checks
+        run: go mod download
+      - name: Exercise the native Web Host, plugins, database and workers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The Windows image's PGBIN may point to PG 14. Test the same
+          # server version as Linux and verify it before executing any code.
+          $archive = Join-Path $env:RUNNER_TEMP 'postgresql-17.12.zip'
+          $url = 'https://get.enterprisedb.com/postgresql/postgresql-17.12-1-windows-x64-binaries.zip'
+          curl.exe --fail --silent --show-error --location --retry 2 --max-time 240 --output $archive $url
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash -Algorithm SHA256 $archive).Hash -ne 'a2cd8a774389347b70be7748ac4a37ef43cb6ee539c5fc3e85ae264b15e4a04c') {
+            throw 'PostgreSQL package verification failed'
+          }
+          tar.exe -xf $archive -C $env:RUNNER_TEMP pgsql/bin pgsql/lib pgsql/share
+          if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL extraction failed' }
+          $bin = Join-Path $env:RUNNER_TEMP 'pgsql\bin'
+          $env:PATH = "$bin;$env:PATH"
+          & "$bin\postgres.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL unavailable' }
+          $env:FONS_F2_BROWSER = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe") |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $env:FONS_F2_BROWSER) { throw 'Local Chromium browser required' }
+          $directory = Join-Path $env:RUNNER_TEMP 'fons-pg-test'
+          $auth = Join-Path $env:RUNNER_TEMP 'fons-pg-auth'
+          $secret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+          Write-Output "::add-mask::$secret"
+          $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+          $listener.Start()
+          $port = $listener.LocalEndpoint.Port
+          $listener.Stop()
+          try {
+            Set-Content -Path $auth -Value $secret -Encoding ascii
+            & "$bin\initdb.exe" -D $directory -U fons -A scram-sha-256 -E UTF8 --locale=C --pwfile=$auth
+            if ($LASTEXITCODE -ne 0) { throw 'Database initialization failed' }
+          } finally {
+            Remove-Item -LiteralPath $auth -ErrorAction SilentlyContinue
+          }
+          & "$bin\pg_ctl.exe" -D $directory -l "$env:RUNNER_TEMP\fons-pg.log" -o "-h 127.0.0.1 -p $port" -w start
+          if ($LASTEXITCODE -ne 0) { throw 'Database start failed' }
+          try {
+            $env:FONS_TEST_PG = "postgres://fons:$secret@127.0.0.1:$port/postgres?sslmode=disable"
+            npm run verify:f2:windows -- --out "$env:RUNNER_TEMP/f2-native"
+            if ($LASTEXITCODE -ne 0) { throw 'Native F2 verification failed' }
+            npm run verify:f3:windows -- --f2 "$env:RUNNER_TEMP/f2-native" --out "$env:RUNNER_TEMP/f3-native"
+            if ($LASTEXITCODE -ne 0) { throw 'Native F3 verification failed' }
+          } finally {
+            & "$bin\pg_ctl.exe" -D $directory -m fast -w stop
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: f2-workspace-windows-amd64
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/f2-native/**/*.json
+            ${{ runner.temp }}/f2-native/**/*.log
+            ${{ runner.temp }}/f2-native/**/*.png
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: f3-workspace-windows-amd64
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/f3-native/**/*.json
+            ${{ runner.temp }}/f3-native/**/*.log

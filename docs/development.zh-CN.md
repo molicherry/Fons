@@ -103,7 +103,7 @@
 
 ## 9. 统一检查与 CI
 
-开发检查需要 **Node.js 22+**；CI 使用 Node.js 24。脚本只使用 Node 内建模块，无 npm 依赖、无需 npx 下载执行器，也不构成 Fons 后端的生产运行依赖。
+笔记检查需要 **Node.js 22+**，只使用内建模块。CI 使用 Node 24。可选 [F2 工作区](f2-workspace.zh-CN.md)使用 Node 24 和锁定的 npm 依赖分别构建三个独立项目，各项目执行 `npm ci --ignore-scripts`。源码清单排除生成的 `node_modules` 和 `dist`。后端运行时无需 Node 服务。
 
 在仓库根目录运行：
 

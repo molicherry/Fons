@@ -1,0 +1,115 @@
+name: F2a native Windows acceptance
+
+# Keep an independent run ID for scripts/review-f3.py on both merge events.
+# Path filters can miss files in large changes.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, 'feat/f2a-acceptance']
+
+permissions:
+  contents: read
+
+jobs:
+  windows-amd64:
+    name: F2a processors on Windows amd64
+    runs-on: windows-2022
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: current
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: current
+      - name: Check out the first native Windows processor baseline
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: f6bcafa6e1a0ceb568bfb22c4a26014a4d688fbc
+          persist-credentials: false
+          path: previous
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.0'
+          cache: true
+          cache-dependency-path: current/go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install the pinned schema checker for test fixtures
+        run: python -m pip install --disable-pip-version-check -r prototypes/f0/requirements.txt
+      - name: Rebuild the pinned previous Host in a separate checkout
+        working-directory: previous
+        shell: pwsh
+        run: go build -tags fons_wasm -trimpath -buildvcs=false '-ldflags=-s -w' -o "$env:RUNNER_TEMP/fons-prior.exe" ./cmd/fons
+      - name: Prepare an ordinary local account for negative ACL acceptance
+        id: prepare
+        shell: pwsh
+        run: |
+          $testUser = 'fons_acl_' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+          $testPassword = 'F1!a9' + [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+          Write-Output "::add-mask::$testPassword"
+          $securePassword = ConvertTo-SecureString $testPassword -AsPlainText -Force
+          $account = New-LocalUser -Name $testUser -Password $securePassword -AccountNeverExpires -PasswordNeverExpires -ErrorAction Stop
+          "FONS_WINDOWS_TEST_USERNAME=$testUser" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $users = Get-LocalGroup -SID 'S-1-5-32-545'
+          if (-not (Get-LocalGroupMember -Group $users -ErrorAction Stop | Where-Object { $_.SID -eq $account.SID })) {
+            Add-LocalGroupMember -Group $users -Member $account -ErrorAction Stop
+          }
+          "FONS_WINDOWS_TEST_PASSWORD=$testPassword" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $tempDrive = [IO.Path]::GetPathRoot([IO.Path]::GetTempPath())
+          $other = @($env:RUNNER_TEMP, $env:USERPROFILE) | Where-Object {
+            [IO.Path]::GetPathRoot($_) -ne $tempDrive -and (Test-Path $_)
+          } | Select-Object -First 1
+          if (-not $other) { throw 'A second writable NTFS volume is required' }
+          "FONS_OTHER_VOLUME=$other" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Native Windows workflow, pipe, identity and file acceptance
+        shell: pwsh
+        run: node scripts/verify-f1-windows.mjs --out "$env:RUNNER_TEMP/f1-windows-evidence"
+      - name: Native processor, publication, recovery and performance cases
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          npm run verify:f2a:windows -- --runner-data --budget-runs 3 --out "$env:RUNNER_TEMP/f2a-windows-evidence" `
+            --previous "$env:RUNNER_TEMP/fons-prior.exe" `
+            --previous-pin sha256:19c7a335fecd57914630ef3512c1f904a6561f9ae5012d8df0435b60d2f1ce0e
+      - name: Remove the temporary test account
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:FONS_WINDOWS_TEST_USERNAME) {
+            Remove-LocalUser -Name $env:FONS_WINDOWS_TEST_USERNAME -ErrorAction Stop
+          }
+      - name: Measure native processor pressure, reactivation and idle resources
+        id: pressure
+        env:
+          FONS_WINDOWS_TEST_PASSWORD: ''
+          FONS_WINDOWS_TEST_USERNAME: ''
+        shell: pwsh
+        run: |
+          npm run verify:f3:processors:windows -- --runner-data --f2a "$env:RUNNER_TEMP/f2a-windows-evidence" `
+            --out "$env:RUNNER_TEMP/f2a-windows-evidence/processor-load.json"
+      - name: Compare NTFS write latency outside native acceptance
+        if: ${{ !cancelled() && (steps.pressure.outcome == 'success' || steps.pressure.outcome == 'failure') }}
+        shell: pwsh
+        env:
+          FONS_WINDOWS_TEST_PASSWORD: ''
+          FONS_WINDOWS_TEST_USERNAME: ''
+        run: python -B tests/f2a/volumes.py --f2a "$env:RUNNER_TEMP/f2a-windows-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: f2a-windows-amd64-native-evidence
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/f1-windows-evidence/*.json
+            ${{ runner.temp }}/f1-windows-evidence/*.log
+            ${{ runner.temp }}/f2a-windows-evidence/*.json
+            ${{ runner.temp }}/f2a-windows-evidence/*.log

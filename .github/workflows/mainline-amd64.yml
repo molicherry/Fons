@@ -1,0 +1,92 @@
+name: Mainline amd64 acceptance
+
+# Exercise the proposed merge on PRs, then the actual commit on main.
+# Large integrations can exceed GitHub's changed-path window.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Windows processor and workspace checks have separate run IDs for F3.
+  builder:
+    uses: ./.github/workflows/f4-linux-builds.yml
+  evidence:
+    uses: ./.github/workflows/f4-qualification.yml
+
+  # The historical delivery, module and kit workflows are themselves
+  # evidence inputs. Exercise their programs on the current merge tree.
+  native:
+    name: SDK and application kits on ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+      GOWORK: 'off'
+      GOTOOLCHAIN: local
+      GOMAXPROCS: '4'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.0'
+          cache: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Prepare the locked dependencies and reviewed Web inputs
+        run: |
+          go mod download
+          npm ci --prefix web --ignore-scripts --no-audit --no-fund
+          npm ci --prefix examples/web/editor --ignore-scripts --no-audit --no-fund
+          npm run build --prefix web
+          npm run build --prefix examples/web/editor
+      - name: Check event binding, archive inspectors and separate tools
+        env:
+          GOPROXY: 'off'
+        run: |
+          python -B -m unittest discover -s scripts -p 'ci_mainline_test.py'
+          python -B -m unittest discover -s tests/f4 -p '*_test.py'
+          cd tooling
+          go vet -mod=readonly ./...
+          go test -mod=readonly -count=1 ./...
+      - name: Exercise the original native Windows delivery and SDK handoff
+        if: runner.os == 'Windows'
+        env:
+          GOPROXY: 'off'
+        run: |
+          python -B scripts/verify-f4-windows.py --out "$RUNNER_TEMP/f4-windows"
+          python -B scripts/verify-f4-sdk.py --out "$RUNNER_TEMP/f4-windows/sdk.json"
+      - name: Rebuild both kits and exercise application recovery
+        env:
+          GOPROXY: 'off'
+        run: python -B tooling/accept.py --out "$RUNNER_TEMP/apps.json"
+      - name: Verify native Go clients, merge identity and retained package digests
+        env:
+          GOPROXY: 'off'
+        run: python -B scripts/ci_mainline.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f4-mainline-${{ matrix.image }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/apps.json
+            ${{ runner.temp }}/mainline.json

@@ -1,0 +1,721 @@
+{
+  "version": 4,
+  "budget_runs": 3,
+  "started_at": "2026-12-23T15:20:46.855705+00:00",
+  "scope": "Optional local processors, native windows amd64",
+  "system": "win32",
+  "commit": "1c51f8d459e2accecd5a5752ce035058be7b66f8",
+  "ci_run": "51366075191",
+  "kernel": "2022Server",
+  "arch": "AMD64",
+  "python": "3.12.10",
+  "logical_cpus": 2,
+  "commands": [
+    {
+      "id": "version",
+      "args": [
+        "version"
+      ],
+      "exit_code": 0,
+      "seconds": 0.031,
+      "log_sha256": "66142c2732b3583ce21e6d15b36f990c44f3e34dfa3915575ffb6c7749e35f06"
+    },
+    {
+      "id": "vet",
+      "args": [
+        "vet",
+        "-tags",
+        "fons_wasm",
+        "./..."
+      ],
+      "exit_code": 0,
+      "seconds": 3.265,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "test",
+      "args": [
+        "test",
+        "-count=1",
+        "-p",
+        "1",
+        "-json",
+        "-tags",
+        "fons_wasm",
+        "./..."
+      ],
+      "exit_code": 0,
+      "seconds": 42.829,
+      "log_sha256": "876cea7b7d917fb04c4fec8809872335956acb1a6b6ac499ed18eb0a75227527"
+    },
+    {
+      "id": "default-deps",
+      "args": [
+        "list",
+        "-buildvcs=false",
+        "-deps",
+        "./cmd/fons"
+      ],
+      "exit_code": 0,
+      "seconds": 0.172,
+      "log_sha256": "8388ecc6de01e20f74b4972635fb662989c4e29f127e9b611ed96b541e1e58c4"
+    },
+    {
+      "id": "default",
+      "args": [
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-o",
+        "<temporary>/default",
+        "./cmd/fons"
+      ],
+      "exit_code": 0,
+      "seconds": 2.609,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "processors-deps",
+      "args": [
+        "list",
+        "-tags",
+        "fons_wasm",
+        "-buildvcs=false",
+        "-deps",
+        "./cmd/fons"
+      ],
+      "exit_code": 0,
+      "seconds": 0.204,
+      "log_sha256": "c895429cabfc06d3992ee1e79be28cbb1af3dca8cf3de3930d1ef9c99526954d"
+    },
+    {
+      "id": "processors",
+      "args": [
+        "build",
+        "-tags",
+        "fons_wasm",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-o",
+        "<temporary>/processors",
+        "./cmd/fons"
+      ],
+      "exit_code": 0,
+      "seconds": 2.343,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "binaries": {
+    "default": {
+      "bytes": 7785472,
+      "sha256": "3fc9af6c4888b55bf0a4b4a2bc66c19ff6f6b316a36dccefb3a22311e7135edc",
+      "packages": 168,
+      "packages_sha256": "8388ecc6de01e20f74b4972635fb662989c4e29f127e9b611ed96b541e1e58c4"
+    },
+    "processors": {
+      "bytes": 11236352,
+      "sha256": "83511e823fc7d5b715382c2d7132ebd1431d5d1f1bf545f929056439f122548b",
+      "packages": 207,
+      "packages_sha256": "c895429cabfc06d3992ee1e79be28cbb1af3dca8cf3de3930d1ef9c99526954d"
+    }
+  },
+  "verdict": "passed",
+  "go": "go version go1.26.0 windows/amd64",
+  "os_release": "10.0.20348",
+  "sources_sha256": "0a75335ec77f908f045cec38f17f584529eb30f7846de87add88944c278a35ef",
+  "budget_sha256": "3631a7345a4ea007df159016625bc0d1b5eff17167beaad09c09eed9c4597ddd",
+  "abi": {
+    "abi": "processor/v1",
+    "profile_sha256": "7ad2b0be8e92a8bf98895289918fe09851ecb22378817ffd36701f34322a9567",
+    "schema_sha256": "280f41fbef2e0615835f1dee2cfd4fae50db50124db5b959efb5e5a2c0b66688",
+    "vectors_sha256": "f3ffc61f0116931b5a25ba49e672e8046545e3370aee1020ce6f59a7db34390d",
+    "jsonschema": "4.26.0",
+    "guest_sha256": "8ac3ba42dd6d67f80f1b554f9ceb7b21d96a7532f30abcf71c30b34473aec5ea",
+    "cases": [
+      "empty",
+      "utf8",
+      "minimum",
+      "maximum",
+      "overflow"
+    ],
+    "accepted_documents": 18,
+    "rejected_documents": 15,
+    "compile_us": 1027428,
+    "instantiate_us": 484,
+    "original_segments": 37125,
+    "initial_bytes": 2818048,
+    "initial_memory_sha256": "9fe64ce59a1fde824e69e4ae4fc31708a44aaef0a9f349a3a979044f22d7d341"
+  },
+  "tests_passed_including_subtests": 424,
+  "required_tests": [
+    "TestBoundedScheduler",
+    "TestF1WindowsNativeAcceptance",
+    "TestGoGuestQueriesAndReclamation",
+    "TestGuestProtocolAndExecutionLimits",
+    "TestLocalArtifactPublication",
+    "TestPluginPublicationCrash/published",
+    "TestPluginPublicationCrash/registered",
+    "TestPluginPublicationCrash/staged",
+    "TestProcessorBackupIncludesWALAndValidatesEmptySet",
+    "TestProcessorV1ContractLock",
+    "TestProcessorV1FreshMemory",
+    "TestProcessorV1IndependentGuest",
+    "TestProcessorV1Initializers",
+    "TestProcessorV1InvalidRequestNeverAdmitted",
+    "TestProcessorV1ModuleBoundaries",
+    "TestProcessorV1QueryTransport",
+    "TestReleaseSwitchLostAckRecoversExactLedgerTarget",
+    "TestRollbackRevalidatesCurrentAuthorityAndFencesOldPlans",
+    "TestWindowsPipeExplicitACLAndCrossAccountDenial",
+    "TestWindowsProcessorAlternateStreamsAndReparsePoints",
+    "TestWindowsProcessorCrossVolumeMove",
+    "TestWindowsProcessorFilesDenyOtherAccount",
+    "TestWindowsProcessorPrivatePublication"
+  ],
+  "functional": {
+    "records": 7,
+    "receipts": 7,
+    "installed_releases": 6,
+    "binding_revision": "9",
+    "cases": [
+      "opt-in",
+      "install replay",
+      "separate activation",
+      "binding CAS",
+      "order",
+      "module readiness",
+      "disable",
+      "grant validation",
+      "authorization scope",
+      "revocation",
+      "replacement",
+      "candidate rejection",
+      "intermediate plan rejection",
+      "incompatible offline migration",
+      "restart",
+      "recovery",
+      "receipt replay",
+      "tamper and explicit repair",
+      "concurrent binding CAS"
+    ]
+  },
+  "recovery": {
+    "source_schema": 1,
+    "target_schema": 2,
+    "old_host_rollback": true,
+    "switched_after_restore": true,
+    "registered": 3,
+    "copied": 3,
+    "included_orphans": 0,
+    "records": 3,
+    "receipts": 3,
+    "cases": [
+      "offline exclusion",
+      "WAL-aware F1 upgrade",
+      "old binary rollback",
+      "source and manifest pins",
+      "historical artifact required",
+      "orphan exclusion",
+      "tamper before destination",
+      "fresh authority",
+      "revoked grant and configuration",
+      "retained receipts",
+      "selection CAS and operation replay",
+      "durable rollback after restore",
+      "old F2a host upgrade and rollback",
+      "previous F2a receipt replay"
+    ],
+    "previous_binary": "sha256:19c7a335fecd57914630ef3512c1f904a6561f9ae5012d8df0435b60d2f1ce0e",
+    "legacy_f2a_upgrade_and_rollback": true,
+    "legacy_f2a_receipt_replayed": true
+  },
+  "repeat_performance": [
+    {
+      "workload": {
+        "text_bytes": 1024,
+        "warmup_commands": 10,
+        "measured_commands": 200,
+        "concurrency": 8
+      },
+      "thresholds": {
+        "p95_ms": 250,
+        "p99_ms": 1000,
+        "throughput_per_second": 20,
+        "max_rss_kib": 262144,
+        "errors": 0
+      },
+      "runs": {
+        "builtin": {
+          "p50_ms": 36.24509999997372,
+          "p95_ms": 68.45829999997477,
+          "p99_ms": 96.50829999998223,
+          "named_pipe_ms": {
+            "connect": {
+              "p95": 0.10530000008657225,
+              "maximum": 15.16829999991387
+            },
+            "write": {
+              "p95": 0.006799999937356915,
+              "maximum": 0.0390000000152213
+            },
+            "response": {
+              "p95": 68.30289999993511,
+              "maximum": 96.95759999999609
+            }
+          },
+          "max_rss_kib": 20216,
+          "measured_seconds": 1.0124754999999368,
+          "throughput_per_second": 197.5356440723874,
+          "records": 210,
+          "receipts": 210,
+          "errors": 0,
+          "passed": true,
+          "providers": [
+            "builtin.ascii"
+          ],
+          "cold_activation_ms": []
+        },
+        "single": {
+          "p50_ms": 47.81830000001719,
+          "p95_ms": 89.87280000008013,
+          "p99_ms": 134.8856000000751,
+          "named_pipe_ms": {
+            "connect": {
+              "p95": 0.10959999997339764,
+              "maximum": 30.806600000005346
+            },
+            "write": {
+              "p95": 0.006900000016685226,
+              "maximum": 0.011299999982838926
+            },
+            "response": {
+              "p95": 89.66720000000805,
+              "maximum": 136.06349999997747
+            }
+          },
+          "max_rss_kib": 160248,
+          "measured_seconds": 1.3664927000000944,
+          "throughput_per_second": 146.36009398366065,
+          "records": 210,
+          "receipts": 210,
+          "errors": 0,
+          "passed": true,
+          "providers": [
+            "example.final"
+          ],
+          "cold_activation_ms": [
+            1088.4179999999333
+          ]
+        },
+        "pipeline": {
+          "p50_ms": 95.73409999995874,
+          "p95_ms": 122.25309999996625,
+          "p99_ms": 151.73110000000634,
+          "named_pipe_ms": {
+            "connect": {
+              "p95": 0.17950000005839684,
+              "maximum": 50.280499999985295
+            },
+            "write": {
+              "p95": 0.008800000045994238,
+              "maximum": 0.06380000002081943
+            },
+            "response": {
+              "p95": 118.29629999999725,
+              "maximum": 140.91670000004797
+            }
+          },
+          "max_rss_kib": 183024,
+          "measured_seconds": 2.479477700000075,
+          "throughput_per_second": 80.66214912922749,
+          "records": 210,
+          "receipts": 210,
+          "errors": 0,
+          "passed": true,
+          "providers": [
+            "example.trim",
+            "example.lower",
+            "example.final"
+          ],
+          "cold_activation_ms": [
+            1056.4761000000544,
+            1055.4573000000573,
+            1052.090000000021
+          ]
+        }
+      },
+      "release_pins": {
+        "example.final": "sha256:68c8e92b6c3ba3e332f7db3dd7c5caf6cea889d86e4b19f7e0f648625f66a3ed",
+        "example.lower": "sha256:a651a43d2ac702b894b65c9dd424bb9f6298b3222e77e4e40652815de809088a",
+        "example.trim": "sha256:85f6b115cfc5fce1f14b88d032d24e899e0a71b2d607e7ac4569f6112169623e"
+      },
+      "exported_pins_match": true
+    },
+    {
+      "workload": {
+        "text_bytes": 1024,
+        "warmup_commands": 10,
+        "measured_commands": 200,
+        "concurrency": 8
+      },
+      "thresholds": {
+        "p95_ms": 250,
+        "p99_ms": 1000,
+        "throughput_per_second": 20,
+        "max_rss_kib": 262144,
+        "errors": 0
+      },
+      "runs": {
+        "builtin": {
+          "p50_ms": 36.20150000006106,
+          "p95_ms": 97.15300000004845,
+          "p99_ms": 129.24859999998262,
+          "named_pipe_ms": {
+            "connect": {
+              "p95": 0.14709999993556266,
+              "maximum": 10.554000000070118
+            },
+            "write": {
+              "p95": 0.007099999947968172,
+              "maximum": 0.01550000001770968
+            },
+            "response": {
+              "p95": 96.99940000007246,
+              "maximum": 130.65359999995962
+            }
+          },
+          "max_rss_kib": 20220,
+          "measured_seconds": 1.101946699999985,
+          "throughput_per_second": 181.49698165982323,
+          "records": 210,
+          "receipts": 210,
+          "errors": 0,
+          "passed": true,
+          "providers": [
+            "builtin.ascii"
+          ],
+          "cold_activation_ms": []
+        },
+        "single": {
+          "p50_ms": 49.69030000006569,
+          "p95_ms": 104.69190000003437,
+          "p99_ms": 116.17250000006152,
+          "named_pipe_ms": {
+            "connect": {
+              "p95": 0.1602999999477106,
+              "maximum": 33.89930000003005
+            },
+            "write": {
+              "p95": 0.008200000024771725,
+              "maximum": 0.03449999996973929
+            },
+            "response": {
+              "p95": 104.50489999993806,
+              "maximum": 118.161500000042
+            }
+          },
+          "max_rss_kib": 174528,
+          "measured_seconds": 1.468657300000018,
+          "throughput_per_second": 136.1788076769152,
+          "records": 210,
+          "receipts": 210,
+          "errors": 0,
+          "passed": true,
+          "providers": [
+            "example.final"
+          ],
+          "cold_activation_ms": [
+            1097.5404000000708
+          ]
+        },
+        "pipeline": {
+          "p50_ms": 88.55270000003657,
+          "p95_ms": 138.51270000009208,
+          "p99_ms": 174.44530000000213,
+          "named_pipe_ms": {
+            "connect": {
+              "p95": 0.11610000001383014,
+              "maximum": 64.29149999996753
+            },
+            "write": {
+              "p95": 0.0074999999242209014,
+              "maximum": 0.015600000097037992
+            },
+            "response": {
+              "p95": 128.29420000002756,
+              "maximum": 186.96150000005218
+            }
+          },
+          "max_rss_kib": 213236,
+          "measured_seconds": 2.3700800999999956,
+          "throughput_per_second": 84.3853336433652,
+          "records": 210,
+          "receipts": 210,
+          "errors": 0,
+          "passed": true,
+          "providers": [
+            "example.trim",
+            "example.lower",
+            "example.final"
+          ],
+          "cold_activation_ms": [
+            1082.1573999999146,
+            1050.1847000000453,
+            1025.3900999999814
+          ]
+        }
+      },
+      "release_pins": {
+        "example.final": "sha256:68c8e92b6c3ba3e332f7db3dd7c5caf6cea889d86e4b19f7e0f648625f66a3ed",
+        "example.lower": "sha256:a651a43d2ac702b894b65c9dd424bb9f6298b3222e77e4e40652815de809088a",
+        "example.trim": "sha256:85f6b115cfc5fce1f14b88d032d24e899e0a71b2d607e7ac4569f6112169623e"
+      },
+      "exported_pins_match": true
+    }
+  ],
+  "performance": {
+    "workload": {
+      "text_bytes": 1024,
+      "warmup_commands": 10,
+      "measured_commands": 200,
+      "concurrency": 8
+    },
+    "thresholds": {
+      "p95_ms": 250,
+      "p99_ms": 1000,
+      "throughput_per_second": 20,
+      "max_rss_kib": 262144,
+      "errors": 0
+    },
+    "runs": {
+      "builtin": {
+        "p50_ms": 38.62939999999071,
+        "p95_ms": 122.31869999993705,
+        "p99_ms": 148.3570000000327,
+        "named_pipe_ms": {
+          "connect": {
+            "p95": 0.11229999995521212,
+            "maximum": 23.35850000008577
+          },
+          "write": {
+            "p95": 0.009299999987888441,
+            "maximum": 0.035899999943467265
+          },
+          "response": {
+            "p95": 122.20830000001115,
+            "maximum": 148.9341000000195
+          }
+        },
+        "max_rss_kib": 19728,
+        "measured_seconds": 1.2229922000000215,
+        "throughput_per_second": 163.533340605113,
+        "records": 210,
+        "receipts": 210,
+        "errors": 0,
+        "passed": true,
+        "providers": [
+          "builtin.ascii"
+        ],
+        "cold_activation_ms": []
+      },
+      "single": {
+        "p50_ms": 48.13920000003691,
+        "p95_ms": 69.75409999995463,
+        "p99_ms": 93.6659999999847,
+        "named_pipe_ms": {
+          "connect": {
+            "p95": 0.22020000005795737,
+            "maximum": 25.07109999999102
+          },
+          "write": {
+            "p95": 0.007800000048518996,
+            "maximum": 0.07210000001123262
+          },
+          "response": {
+            "p95": 57.215100000007624,
+            "maximum": 97.1146999999064
+          }
+        },
+        "max_rss_kib": 173980,
+        "measured_seconds": 1.2649112000000287,
+        "throughput_per_second": 158.11386601683617,
+        "records": 210,
+        "receipts": 210,
+        "errors": 0,
+        "passed": true,
+        "providers": [
+          "example.final"
+        ],
+        "cold_activation_ms": [
+          1084.0948000000026
+        ]
+      },
+      "pipeline": {
+        "p50_ms": 93.68380000000798,
+        "p95_ms": 127.88869999997132,
+        "p99_ms": 137.69560000002912,
+        "named_pipe_ms": {
+          "connect": {
+            "p95": 2.603399999998146,
+            "maximum": 39.34689999994134
+          },
+          "write": {
+            "p95": 0.013700000067728979,
+            "maximum": 0.0778999999511143
+          },
+          "response": {
+            "p95": 126.39190000004419,
+            "maximum": 137.48259999999846
+          }
+        },
+        "max_rss_kib": 193620,
+        "measured_seconds": 2.488926200000037,
+        "throughput_per_second": 80.35593823553185,
+        "records": 210,
+        "receipts": 210,
+        "errors": 0,
+        "passed": true,
+        "providers": [
+          "example.trim",
+          "example.lower",
+          "example.final"
+        ],
+        "cold_activation_ms": [
+          1077.6098999999704,
+          1032.1358999999575,
+          1026.6050000000178
+        ]
+      }
+    },
+    "release_pins": {
+      "example.final": "sha256:68c8e92b6c3ba3e332f7db3dd7c5caf6cea889d86e4b19f7e0f648625f66a3ed",
+      "example.lower": "sha256:a651a43d2ac702b894b65c9dd424bb9f6298b3222e77e4e40652815de809088a",
+      "example.trim": "sha256:85f6b115cfc5fce1f14b88d032d24e899e0a71b2d607e7ac4569f6112169623e"
+    },
+    "exported_pins_match": true
+  },
+  "previous_performance": {
+    "workload": {
+      "text_bytes": 1024,
+      "warmup_commands": 10,
+      "measured_commands": 200,
+      "concurrency": 8
+    },
+    "thresholds": {
+      "p95_ms": 250,
+      "p99_ms": 1000,
+      "throughput_per_second": 20,
+      "max_rss_kib": 262144,
+      "errors": 0
+    },
+    "runs": {
+      "builtin": {
+        "p50_ms": 36.92419999993035,
+        "p95_ms": 47.63839999998254,
+        "p99_ms": 71.88939999991817,
+        "named_pipe_ms": {
+          "connect": {
+            "p95": 0.10600000007343624,
+            "maximum": 12.279699999908189
+          },
+          "write": {
+            "p95": 0.007000000096013537,
+            "maximum": 0.05199999998239946
+          },
+          "response": {
+            "p95": 47.31390000006286,
+            "maximum": 74.61929999999484
+          }
+        },
+        "max_rss_kib": 19836,
+        "measured_seconds": 0.9732624999999189,
+        "throughput_per_second": 205.4944066991348,
+        "records": 210,
+        "receipts": 210,
+        "errors": 0,
+        "passed": true,
+        "providers": [
+          "builtin.ascii"
+        ],
+        "cold_activation_ms": []
+      },
+      "single": {
+        "p50_ms": 64.18379999990975,
+        "p95_ms": 99.86170000001948,
+        "p99_ms": 132.18749999998636,
+        "named_pipe_ms": {
+          "connect": {
+            "p95": 0.10829999996531114,
+            "maximum": 42.09329999991951
+          },
+          "write": {
+            "p95": 0.007699999969190685,
+            "maximum": 0.06319999999959691
+          },
+          "response": {
+            "p95": 90.51690000001145,
+            "maximum": 134.2743000000155
+          }
+        },
+        "max_rss_kib": 86092,
+        "measured_seconds": 1.7200671000000511,
+        "throughput_per_second": 116.2745337085943,
+        "records": 210,
+        "receipts": 210,
+        "errors": 0,
+        "passed": true,
+        "providers": [
+          "example.final"
+        ],
+        "cold_activation_ms": [
+          1111.178099999961
+        ]
+      },
+      "pipeline": {
+        "p50_ms": 144.0929000000324,
+        "p95_ms": 236.74650000009478,
+        "p99_ms": 301.5531999999439,
+        "named_pipe_ms": {
+          "connect": {
+            "p95": 0.1264999999648353,
+            "maximum": 82.18319999991763
+          },
+          "write": {
+            "p95": 0.007600000003549212,
+            "maximum": 0.07070000003750465
+          },
+          "response": {
+            "p95": 216.23969999996007,
+            "maximum": 327.828400000044
+          }
+        },
+        "max_rss_kib": 202400,
+        "measured_seconds": 3.8697667999999794,
+        "throughput_per_second": 51.68270088006364,
+        "records": 210,
+        "receipts": 210,
+        "errors": 0,
+        "passed": true,
+        "providers": [
+          "example.trim",
+          "example.lower",
+          "example.final"
+        ],
+        "cold_activation_ms": [
+          971.3239999999814,
+          963.3718000000044,
+          973.1808000000228
+        ]
+      }
+    },
+    "release_pins": {
+      "example.final": "sha256:68c8e92b6c3ba3e332f7db3dd7c5caf6cea889d86e4b19f7e0f648625f66a3ed",
+      "example.lower": "sha256:a651a43d2ac702b894b65c9dd424bb9f6298b3222e77e4e40652815de809088a",
+      "example.trim": "sha256:85f6b115cfc5fce1f14b88d032d24e899e0a71b2d607e7ac4569f6112169623e"
+    },
+    "exported_pins_match": true
+  },
+  "finished_at": "2026-12-23T15:23:00.192945+00:00"
+}

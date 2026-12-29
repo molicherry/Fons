@@ -1,0 +1,63 @@
+name: F4 Go module and platform review
+
+on:
+  push:
+    branches: ['feat/f2a-acceptance']
+    paths:
+      - '.github/workflows/f4-review.yml'
+      - 'docs/evidence/go.mod'
+      - 'tests/qualification/native.py'
+      - 'tests/qualification/modules.py'
+      - 'tests/qualification/client.py'
+      - 'tests/qualification/freeze.json'
+      - 'tests/qualification/testdata/**'
+      - 'tests/f4/**'
+      - 'scripts/review-f4.py'
+      - 'sdk/go/**'
+      - 'sdk/host/**'
+      - 'go.mod'
+      - 'go.sum'
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Go clients on ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: '1'
+      GOWORK: 'off'
+      GOTOOLCHAIN: local
+      GOMAXPROCS: '4'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.0'
+          cache: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Populate locked third-party downloads
+        run: go mod download
+      - name: Check native clients against the pinned private and full modules
+        shell: bash
+        env:
+          GOPROXY: 'off'
+        run: python -B tests/qualification/native.py --out "$RUNNER_TEMP/qualification.json"
+      # Only the observations leave this job. Never export a module cache or a signing key.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f4-module-${{ matrix.image }}
+          retention-days: 7
+          if-no-files-found: error
+          path: ${{ runner.temp }}/qualification.json

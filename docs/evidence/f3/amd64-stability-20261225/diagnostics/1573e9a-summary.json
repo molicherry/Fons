@@ -1,0 +1,394 @@
+{
+  "commit": "1573e9a2e67382b22ab695912ee7b285ecc98aaf",
+  "scope": "Pre-cache Linux/amd64 short suite, combined race and file limits. No extended phases or Windows claim.",
+  "reports": {
+    "f1": {
+      "verdict": "passed",
+      "sha256": "326d8a71ab21d6029d78513b2bf86839e47592fca029d3afb8b4d95b838c52e6"
+    },
+    "f2a": {
+      "verdict": "passed",
+      "sha256": "cc557907f170cd9d5d7fd6ac90596970ed9b85c4cef98965a2600eefa199e8c1"
+    },
+    "processors": {
+      "verdict": "passed",
+      "sha256": "c6f84eec96c517a2d7808de5cbac66f4465ddeaa1491b93bd5cde0d4b88a8611"
+    },
+    "f2": {
+      "verdict": "passed",
+      "sha256": "c8e1d3297f210e4d996d6d5e01919a725fa8cee4422827cce625c4ee1997c351"
+    },
+    "f3": {
+      "verdict": "passed",
+      "sha256": "9f6221c454ef3af2ca952afb69f9c0c5e38e35e32d698939e9788e259bc7b156"
+    },
+    "combined": {
+      "passed": 820,
+      "race": true,
+      "sha256": "32314177a1d9b9e909a037cf9ed2cdc8dd6df13dea261b9dd490d5c8e3122570"
+    },
+    "limit": {
+      "verdict": "passed",
+      "sha256": "de3b1d7a2046b0f679839e3c9dbcc9c6a004c6c26a01e441b498a2c330add4a7"
+    }
+  },
+  "binaries": {
+    "default": {
+      "bytes": 8122633,
+      "dependencies": 151,
+      "packages_sha256": "286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b",
+      "sha256": "dc90f4729e632f45e421aeaa328da3bb80480eb7797e3cec66daa2456014000f"
+    },
+    "full": {
+      "bytes": 18669833,
+      "sha256": "80a15b80b00600d39d6062221c145ee6eed817ce826a19acbd73e9ab009a4998"
+    },
+    "previous": {
+      "bytes": 18600201,
+      "sha256": "5d9a9fcafd345e37b473dfed475bb23b4ec8cb28dd836185a695923c807af354"
+    },
+    "recovery": {
+      "bytes": 17379593,
+      "sha256": "14b16224cbc8a8a191efe3c310dfdfb2cf8da6e07c59a5ada60b6c28539ea8b0"
+    }
+  },
+  "maintenance": 274,
+  "browser": 8,
+  "load": {
+    "postgres": {
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 6.163,
+          "p95_ms": 9.216,
+          "p99_ms": 10.65,
+          "requests": 192,
+          "seconds": 1.239994495,
+          "throughput_rps": 154.83939708942015
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 5.908,
+          "p95_ms": 8.305,
+          "p99_ms": 15.073,
+          "requests": 192,
+          "seconds": 1.192807427,
+          "throughput_rps": 160.9647925171747
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 5.666,
+          "p95_ms": 8.125,
+          "p99_ms": 12.603,
+          "requests": 192,
+          "seconds": 1.142887482,
+          "throughput_rps": 167.9955402643915
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 17.99,
+          "p95_ms": 24.104,
+          "p99_ms": 27.323,
+          "requests": 192,
+          "seconds": 0.449429286,
+          "throughput_rps": 427.20847523941734
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 19.187,
+          "p95_ms": 25.325,
+          "p99_ms": 27.17,
+          "requests": 192,
+          "seconds": 0.472376963,
+          "throughput_rps": 406.4550455226158
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 17.733,
+          "p95_ms": 22.99,
+          "p99_ms": 27.283,
+          "requests": 192,
+          "seconds": 0.433957321,
+          "throughput_rps": 442.43982232529265
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 70.627,
+          "p95_ms": 83.84,
+          "p99_ms": 86.746,
+          "requests": 192,
+          "seconds": 0.437809032,
+          "throughput_rps": 438.54737103733396
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 72.779,
+          "p95_ms": 85.137,
+          "p99_ms": 87.12,
+          "requests": 192,
+          "seconds": 0.446137475,
+          "throughput_rps": 430.36061922392867
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 68.851,
+          "p95_ms": 83.279,
+          "p99_ms": 87.491,
+          "requests": 192,
+          "seconds": 0.432133708,
+          "throughput_rps": 444.3069273364808
+        }
+      ],
+      "cycles": 90,
+      "verified": {
+        "active": 0,
+        "events": 12737,
+        "floor": 12737,
+        "receipts": 1,
+        "records": 12737,
+        "releases": 3,
+        "retained_tasks": 1,
+        "tasks": 91
+      },
+      "shutdown": {
+        "ms": 6,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "drain": 25751
+    },
+    "sqlite": {
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 4.1,
+          "p95_ms": 5.949,
+          "p99_ms": 9.796,
+          "requests": 192,
+          "seconds": 0.843380139,
+          "throughput_rps": 227.65534913788147
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 4.516,
+          "p95_ms": 7.486,
+          "p99_ms": 10.977,
+          "requests": 192,
+          "seconds": 0.924846882,
+          "throughput_rps": 207.60193253265464
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 4.009,
+          "p95_ms": 5.542,
+          "p99_ms": 7.729,
+          "requests": 192,
+          "seconds": 0.802681547,
+          "throughput_rps": 239.19822340203865
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 14.643,
+          "p95_ms": 18.819,
+          "p99_ms": 20.492,
+          "requests": 192,
+          "seconds": 0.362941795,
+          "throughput_rps": 529.010443671829
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 14.523,
+          "p95_ms": 19.275,
+          "p99_ms": 24.042,
+          "requests": 192,
+          "seconds": 0.361849927,
+          "throughput_rps": 530.6067119919579
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 15.71,
+          "p95_ms": 24.75,
+          "p99_ms": 28.305,
+          "requests": 192,
+          "seconds": 0.403782316,
+          "throughput_rps": 475.5037365232211
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 66.602,
+          "p95_ms": 81.322,
+          "p99_ms": 84.49,
+          "requests": 192,
+          "seconds": 0.428058182,
+          "throughput_rps": 448.53715703534897
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 58.166,
+          "p95_ms": 65.019,
+          "p99_ms": 70.865,
+          "requests": 192,
+          "seconds": 0.356147953,
+          "throughput_rps": 539.1017929000984
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 62.835,
+          "p95_ms": 74.155,
+          "p99_ms": 77.729,
+          "requests": 192,
+          "seconds": 0.393304199,
+          "throughput_rps": 488.17175226751135
+        }
+      ],
+      "cycles": 90,
+      "verified": {
+        "active": 0,
+        "events": 12737,
+        "floor": 12737,
+        "receipts": 1,
+        "records": 12737,
+        "releases": 3,
+        "retained_tasks": 1,
+        "tasks": 91
+      },
+      "shutdown": {
+        "ms": 13,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "drain": 10864
+    }
+  },
+  "default_go_client": {
+    "budgets_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+    "workload": {
+      "text_bytes": 1024,
+      "warmup_commands": 10,
+      "measured_commands": 200,
+      "concurrency": 8
+    },
+    "medians": {
+      "p50_ms": 5.068311,
+      "p95_ms": 8.232144,
+      "p99_ms": 10.476449,
+      "throughput_per_second": 1469.1357677358644,
+      "max_rss_kib": 18588,
+      "errors": 0
+    },
+    "runs": [
+      {
+        "p50_ms": 5.718957,
+        "p95_ms": 14.582699,
+        "p99_ms": 17.105398,
+        "throughput_per_second": 1171.9636091470188,
+        "max_rss_kib": 19440,
+        "errors": 0
+      },
+      {
+        "p50_ms": 4.530317,
+        "p95_ms": 7.717197,
+        "p99_ms": 9.905624,
+        "throughput_per_second": 1605.9251830130404,
+        "max_rss_kib": 18360,
+        "errors": 0
+      },
+      {
+        "p50_ms": 5.414185,
+        "p95_ms": 9.165553,
+        "p99_ms": 11.253093,
+        "throughput_per_second": 1395.4358961832254,
+        "max_rss_kib": 18756,
+        "errors": 0
+      },
+      {
+        "p50_ms": 4.980625,
+        "p95_ms": 8.102284,
+        "p99_ms": 10.109173,
+        "throughput_per_second": 1469.1357677358644,
+        "max_rss_kib": 18316,
+        "errors": 0
+      },
+      {
+        "p50_ms": 4.968297,
+        "p95_ms": 7.164903,
+        "p99_ms": 8.194259,
+        "throughput_per_second": 1544.7601673333645,
+        "max_rss_kib": 19120,
+        "errors": 0
+      },
+      {
+        "p50_ms": 5.568282,
+        "p95_ms": 10.898132,
+        "p99_ms": 117.424051,
+        "throughput_per_second": 787.8200064795044,
+        "max_rss_kib": 18260,
+        "errors": 0
+      },
+      {
+        "p50_ms": 5.068311,
+        "p95_ms": 8.232144,
+        "p99_ms": 10.476449,
+        "throughput_per_second": 1485.759103000874,
+        "max_rss_kib": 18588,
+        "errors": 0
+      }
+    ]
+  }
+}

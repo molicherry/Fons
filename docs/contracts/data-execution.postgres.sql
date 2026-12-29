@@ -1,5 +1,5 @@
--- Fons data/execution design DDL v0.1, 2026-10-30 UTC.
--- Design attachment, not an installation/migration implementation.
+-- Fons data/execution DDL v0.2, 2026-12-23 UTC.
+-- F2 module contracts. The Host migrates groups separately after acquiring ownership.
 -- Apply only the enabled table groups in their documented transaction domain.
 -- IDs/JSON payloads also require contract validation; SQL cannot prove ownership protocols.
 
@@ -53,13 +53,14 @@ CREATE TABLE data_source_observations (
 -- Fixed slot prevents per-alias ownership rows; compare full tuple under row lock.
 
 CREATE TABLE source_ownership (
-    slot BIGINT NOT NULL PRIMARY KEY CHECK (slot = 1),
-    app_id TEXT NOT NULL UNIQUE,
-    storage_identity TEXT NOT NULL UNIQUE,
-    owner_lineage TEXT NOT NULL,
-    owner_term BIGINT NOT NULL CHECK (owner_term > 0),
-    host_epoch TEXT NOT NULL,
-    changed_at BIGINT NOT NULL
+ slot BIGINT PRIMARY KEY CHECK (slot=1),
+ app_id TEXT NOT NULL UNIQUE,
+ storage_identity TEXT NOT NULL UNIQUE CHECK (storage_identity ~ '^[a-f0-9]{32}$'),
+ owner_lineage TEXT NOT NULL CHECK (owner_lineage ~ '^[a-f0-9]{32}$'),
+ owner_term BIGINT NOT NULL CHECK (owner_term>0),
+ host_epoch TEXT NOT NULL CHECK (host_epoch ~ '^[a-f0-9]{32}$'),
+ changed_at BIGINT NOT NULL,
+ format_version INTEGER NOT NULL DEFAULT 1 CHECK (format_version=1)
 );
 
 -- Source transaction domain: events, subscriptions, fanout, retirement.
@@ -157,6 +158,12 @@ CREATE TABLE event_retirement_acks (
     FOREIGN KEY (app_id, operation_id) REFERENCES event_retirements(app_id, operation_id)
 );
 
+ALTER TABLE event_subscriptions ADD COLUMN acknowledged_sequence BIGINT NOT NULL DEFAULT 0 CHECK (acknowledged_sequence>=0);
+CREATE TABLE event_capacity(slot INTEGER PRIMARY KEY CHECK(slot=1),streams INTEGER NOT NULL CHECK(streams BETWEEN 0 AND 256),events INTEGER NOT NULL CHECK(events BETWEEN 0 AND 32768));
+INSERT INTO event_capacity VALUES(1,0,0);
+CREATE UNIQUE INDEX event_one_retirement ON event_retirements(app_id,source_namespace,stream_id) WHERE state='pending';
+CREATE INDEX outbox_history ON outbox_events(app_id,source_namespace,stream_id,stream_sequence,created_at);
+
 -- Consumer effect transaction domain. No cross-database foreign keys.
 
 CREATE TABLE consumer_offsets (
@@ -186,6 +193,14 @@ CREATE TABLE inbox_receipts (
     PRIMARY KEY (app_id, source_namespace, event_id, consumer_id),
     UNIQUE (app_id, consumer_id, source_namespace, stream_id, stream_sequence),
     FOREIGN KEY (app_id, consumer_id, source_namespace, stream_id) REFERENCES consumer_offsets(app_id, consumer_id, source_namespace, stream_id)
+);
+
+CREATE TABLE consumer_capacity(slot INTEGER PRIMARY KEY CHECK(slot=1),streams INTEGER NOT NULL CHECK(streams BETWEEN 0 AND 256));
+INSERT INTO consumer_capacity VALUES(1,0);
+CREATE TABLE consumer_retirements(
+ app_id TEXT NOT NULL,consumer_id TEXT NOT NULL,source_namespace TEXT NOT NULL,stream_id TEXT NOT NULL,
+ operation_id TEXT NOT NULL,old_floor BIGINT NOT NULL,new_floor BIGINT NOT NULL,
+ PRIMARY KEY(app_id,consumer_id,source_namespace,operation_id)
 );
 
 -- Task effect transaction domain, enabled only with persistent tasks.
@@ -283,3 +298,12 @@ CREATE TABLE schedule_firings (
     FOREIGN KEY (app_id, task_id) REFERENCES tasks(app_id, task_id),
     UNIQUE (app_id, task_id)
 );
+
+ALTER TABLE tasks ADD COLUMN recovery_policy TEXT NOT NULL DEFAULT 'idempotent_retry' CHECK(recovery_policy IN ('idempotent_retry','query_then_decide','manual_unknown'));
+ALTER TABLE tasks ADD COLUMN target_ref TEXT NOT NULL DEFAULT '';
+ALTER TABLE task_attempts ADD COLUMN deadline BIGINT NOT NULL DEFAULT 0;
+CREATE TABLE task_capacity(slot INTEGER PRIMARY KEY CHECK (slot=1), active INTEGER NOT NULL CHECK(active BETWEEN 0 AND 4096), retained INTEGER NOT NULL CHECK(retained BETWEEN 0 AND 32768));
+INSERT INTO task_capacity VALUES(1,0,0);
+CREATE TABLE task_reconciliations(app_id TEXT NOT NULL, task_id TEXT NOT NULL, attempt INTEGER NOT NULL, evidence TEXT NOT NULL, outcome TEXT NOT NULL, checked_at BIGINT NOT NULL, PRIMARY KEY(app_id,task_id,attempt), FOREIGN KEY(app_id,task_id) REFERENCES tasks(app_id,task_id));
+CREATE INDEX attempts_in_progress ON task_attempts(app_id,outcome,deadline);
+CREATE INDEX schedules_due ON task_schedules(app_id,enabled,next_run_at);

@@ -78,6 +78,8 @@ The script builds its guest, restores GOOS/GOARCH on every exit, records OS/proc
 
 ## Regression and CI
 
+During ARM64 deferral CI passes `--amd64-only --require-linux` to both `run-evidence.py` and `coverage.py`. This scope uses a distinct registry digest. It keeps all Linux cases, requires the local probe to report `linux/amd64`, omits the Windows ARM64 cross-build and leaves F0-E04 blocked. The commands above without that option retain the original scope.
+
 ```sh
 npm run test:f0-evidence
 cd prototypes/f0

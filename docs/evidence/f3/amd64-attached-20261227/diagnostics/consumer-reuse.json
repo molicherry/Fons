@@ -1,0 +1,725 @@
+{
+  "cases": {
+    "A01-01": {
+      "consumers": [
+        "E05"
+      ],
+      "fields": [
+        {
+          "field": "peer.trials",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "shutdown.overlap",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/tests/f1/TestF1ProcessAcceptance/fixed_slot_exclusion_and_recovery"
+      ]
+    },
+    "A01-02": {
+      "consumers": [
+        "E05"
+      ],
+      "fields": [
+        {
+          "field": "maintenance",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "maintenance",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/storage/postgres/TestPrimaryHandover",
+        "fons.dev/fons/internal/storage/postgres/TestQueuedOwnershipChecks",
+        "fons.dev/fons/internal/storage/sqlite/TestEpochHandoverAndApplicationMismatch",
+        "fons.dev/fons/internal/workspace/TestStopPrimaryLoss"
+      ]
+    },
+    "A02-01": {
+      "consumers": [
+        "E01"
+      ],
+      "fields": [
+        {
+          "field": "application_smoke.assembly",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/lifecycle/TestDeclarationsRejectInvalidGraphsBeforeAnyStart",
+        "fons.dev/fons/internal/lifecycle/TestOptionalAbsenceIsExplicitDegradation"
+      ]
+    },
+    "A02-02": {
+      "consumers": [
+        "E01",
+        "E05"
+      ],
+      "fields": [
+        {
+          "field": "application_smoke.assembly",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/lifecycle/TestPartialStartupCleansOnceAndBlocksDependentsOnly",
+        "fons.dev/fons/internal/lifecycle/TestScopeCancellationAndReverseExactlyOnceCleanup"
+      ]
+    },
+    "A02-03": {
+      "consumers": [
+        "E05"
+      ],
+      "fields": [
+        {
+          "field": "peer.trials",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "application_smoke.assembly",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/lifecycle/TestDisableValidatesImpactBeforeMutationAndNewGenerationOnEnable",
+        "fons.dev/fons/internal/lifecycle/TestStableTopologicalLayersAndReverseStop",
+        "fons.dev/fons/internal/lifecycle/TestStopTimeoutPreservesProviderUntilDependentActuallyExits"
+      ]
+    },
+    "A02-04": {
+      "consumers": [
+        "E01",
+        "E05"
+      ],
+      "fields": [
+        {
+          "field": "peer.trials",
+          "file": "linux/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/storage/sqlite/TestControlSelectionCASAndOperationReplay",
+        "fons.dev/fons/tests/f1/TestF1ProcessAcceptance/module_CAS_desired_observed_and_replay",
+        "fons.dev/fons/internal/storage/sqlite/TestControlCommittedSelectionCanReconcileAfterRestart"
+      ]
+    },
+    "A03-01": {
+      "consumers": [
+        "E02"
+      ],
+      "fields": [
+        {
+          "field": "web_writer",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "web_writer",
+          "file": "windows/f2.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/tests/f1/TestF1ProcessKilledWithFactAndReceiptStillUncommitted",
+        "fons.dev/fons/internal/core/TestBusinessCommitCannotBorrowAnotherOwnersPrivateRepository",
+        "fons.dev/fons/internal/storage/sqlite/TestControlReceiptIsAtomicAndImmutable"
+      ]
+    },
+    "A03-02": {
+      "consumers": [
+        "E03"
+      ],
+      "fields": [
+        {
+          "field": "maintenance",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "maintenance",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/core/TestConcurrentCASUsesExplicitPlanBarrier",
+        "fons.dev/fons/internal/core/TestCollectionPredicateAndRevisionPreventConcurrentCardinalityViolation",
+        "fons.dev/fons/internal/workspace/TestConcurrentRecordReplay"
+      ]
+    },
+    "A03-03": {
+      "consumers": [
+        "E02",
+        "E06"
+      ],
+      "fields": [
+        {
+          "field": "http_restart",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "web_writer",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "web_writer",
+          "file": "windows/f2.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/core/TestRollbackBeforeCommitAndResponseLossAfterCommit",
+        "fons.dev/fons/internal/core/TestTenConcurrentRetriesReturnOneAtomicReceipt",
+        "fons.dev/fons/internal/core/TestFixedFlowAtomicReplayAndDigestConflict"
+      ]
+    },
+    "A03-06": {
+      "consumers": [
+        "E03"
+      ],
+      "fields": [
+        {
+          "field": "maintenance",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "maintenance",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/core/TestOperationWindowsRetirementClockRollbackAndRestart",
+        "fons.dev/fons/internal/storage/sqlite/TestControlCleanupWatermarkSurvivesClockRollback",
+        "fons.dev/fons/internal/workspace/TestRecoveryHistoricalRetirement"
+      ]
+    },
+    "A04-01": {
+      "consumers": [
+        "E04"
+      ],
+      "fields": [
+        {
+          "field": "required_tests",
+          "file": "linux/f2a.json"
+        },
+        {
+          "field": "required_tests",
+          "file": "windows/f2a.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/plugin/TestCallerGrantIntersectionAndStalePlans",
+        "fons.dev/fons/internal/core/TestNestedNamedReadCannotBroadenTheCallerScope"
+      ]
+    },
+    "A04-02": {
+      "consumers": [
+        "E04",
+        "E06"
+      ],
+      "fields": [
+        {
+          "field": "unit",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "unit",
+          "file": "windows/f2.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/core/TestPolicyRevocationAppliesToReplayQueryAndCommit",
+        "fons.dev/fons/internal/modules/webapi/TestStreamRevocation"
+      ]
+    },
+    "A04-03": {
+      "consumers": [
+        "E04"
+      ],
+      "fields": [
+        {
+          "field": "tests.race.TestIndependentIngress",
+          "file": "linux/application.json"
+        },
+        {
+          "field": "application_smoke.notebook",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [],
+      "scope": "Local authentication and expiry only. The notebook configures no external policy service or remote cache. No claim about a remote revocation window."
+    },
+    "A04-04": {
+      "consumers": [
+        "E04"
+      ],
+      "fields": [
+        {
+          "field": "unit",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "unit",
+          "file": "windows/f2.json"
+        },
+        {
+          "field": "required_tests",
+          "file": "windows/f2a.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/core/TestRegistrationRequiresAnExplicitAccessModeAndPolicy",
+        "fons.dev/fons/internal/modules/webapi/TestHTTPBudgetAndIdentity"
+      ]
+    },
+    "A05-02": {
+      "consumers": [
+        "E04"
+      ],
+      "fields": [
+        {
+          "field": "required_tests",
+          "file": "linux/f2a.json"
+        },
+        {
+          "field": "required_tests",
+          "file": "windows/f2a.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/core/TestBindingChangeRejectsOldPlanAndHasNoReceipt",
+        "fons.dev/fons/internal/plugin/TestCallerGrantIntersectionAndStalePlans",
+        "fons.dev/fons/internal/core/TestReadAuthorizationIsRecheckedForEveryDependencyAtCommit"
+      ]
+    },
+    "A05-04": {
+      "consumers": [
+        "E02",
+        "E04"
+      ],
+      "fields": [
+        {
+          "field": "pressure",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "pressure",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/core/TestCancellationWhileWaitingForCommitGateReleasesAdmission",
+        "fons.dev/fons/internal/storage/sqlite/TestWriterWaitKeepsReadersAndHonorsDeadline",
+        "fons.dev/fons/internal/core/TestBusinessCallbackCannotUpgradeSharedGate"
+      ]
+    },
+    "A06-01": {
+      "consumers": [
+        "E08"
+      ],
+      "fields": [
+        {
+          "field": "abi",
+          "file": "linux/f2a.json"
+        },
+        {
+          "field": "abi",
+          "file": "windows/f2a.json"
+        },
+        {
+          "field": "required_tests",
+          "file": "linux/f2a.json"
+        },
+        {
+          "field": "required_tests",
+          "file": "windows/f2a.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/plugin/wasm/TestProcessorV1IndependentGuest",
+        "fons.dev/fons/internal/plugin/wasm/TestProcessorV1ContractLock",
+        "fons.dev/fons/internal/plugin/wasm/TestGoGuestQueriesAndReclamation",
+        "fons.dev/fons/internal/plugin/wasm/TestProcessorV1QueryTransport"
+      ]
+    },
+    "A06-02": {
+      "consumers": [
+        "E08"
+      ],
+      "fields": [
+        {
+          "field": "abi",
+          "file": "linux/f2a.json"
+        },
+        {
+          "field": "abi",
+          "file": "windows/f2a.json"
+        },
+        {
+          "field": "required_tests",
+          "file": "linux/f2a.json"
+        },
+        {
+          "field": "required_tests",
+          "file": "windows/f2a.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/plugin/wasm/TestGuestProtocolAndExecutionLimits",
+        "fons.dev/fons/internal/plugin/wasm/TestProcessorV1InvalidRequestNeverAdmitted",
+        "fons.dev/fons/internal/plugin/wasm/TestProcessorV1ModuleBoundaries"
+      ]
+    },
+    "A07-03": {
+      "consumers": [
+        "E08"
+      ],
+      "fields": [
+        {
+          "field": "recovery",
+          "file": "linux/f2a.json"
+        },
+        {
+          "field": "recovery",
+          "file": "windows/f2a.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/plugin/TestReactivationRevalidatesReleaseAndAuthority",
+        "fons.dev/fons/internal/plugin/TestRollbackRevalidatesCurrentAuthorityAndFencesOldPlans",
+        "fons.dev/fons/internal/plugin/TestReleaseSwitchLostAckRecoversExactLedgerTarget"
+      ],
+      "scope": "The processor switch, grants and recovery cases apply to the independent WASI program."
+    },
+    "A07-04": {
+      "consumers": [
+        "E08"
+      ],
+      "fields": [
+        {
+          "field": "required_tests",
+          "file": "linux/f2a.json"
+        },
+        {
+          "field": "required_tests",
+          "file": "windows/f2a.json"
+        },
+        {
+          "field": "browser.web.upgrade",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "browser.web.upgrade",
+          "file": "windows/f2.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/plugin/react/TestRetentionAndRelease",
+        "fons.dev/fons/internal/plugin/wasm/TestDisableDuringQuery",
+        "fons.dev/fons/internal/plugin/wasm/TestDisabledImageOwnership"
+      ],
+      "scope": "Processor reclamation and Web release retention belong to their respective native suites."
+    },
+    "A08-01": {
+      "consumers": [
+        "E06"
+      ],
+      "fields": [
+        {
+          "field": "browser",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "browser",
+          "file": "windows/f2.json"
+        },
+        {
+          "field": "artifacts",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "artifacts",
+          "file": "windows/f2.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/plugin/react/TestIndependentBuilds",
+        "fons.dev/fons/internal/plugin/react/TestGraphAndManifest"
+      ]
+    },
+    "A08-02": {
+      "consumers": [
+        "E06",
+        "E08"
+      ],
+      "fields": [
+        {
+          "field": "browser.web.upgrade",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "browser.web.upgrade",
+          "file": "windows/f2.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/plugin/react/TestRolloutAndIntegrity",
+        "fons.dev/fons/internal/plugin/react/TestRetentionAndRelease"
+      ]
+    },
+    "A08-03": {
+      "consumers": [
+        "E06"
+      ],
+      "fields": [
+        {
+          "field": "browser.web.notification",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "browser.web.notification",
+          "file": "windows/f2.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/modules/webapi/TestRegisteredBeforeSnapshotAndReplay",
+        "fons.dev/fons/internal/modules/webapi/TestCursorAndBudget"
+      ]
+    },
+    "A08-04": {
+      "consumers": [
+        "E06"
+      ],
+      "fields": [
+        {
+          "field": "browser.web.cases",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "browser.web.cases",
+          "file": "windows/f2.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/modules/webapi/TestStreamRevocation",
+        "fons.dev/fons/internal/modules/webapi/TestLostInitializationExpiresAndCancellation"
+      ]
+    },
+    "A09-04": {
+      "consumers": [
+        "E03"
+      ],
+      "fields": [
+        {
+          "field": "unit",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "unit",
+          "file": "windows/f2.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/control/sources/TestForeignQuotaCannotAuthorize",
+        "fons.dev/fons/internal/workspace/TestDisplayFallback"
+      ],
+      "scope": "The multi-source rejection belongs to the separate workspace. The notebook uses only one SQLite file per Host."
+    },
+    "A11-01": {
+      "consumers": [
+        "E01",
+        "E03",
+        "E08"
+      ],
+      "fields": [
+        {
+          "field": "upgrade",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "upgrade",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/storage/sqlite/TestMigrationInventoryAndTransactionalRollback",
+        "fons.dev/fons/internal/storage/sqlite/TestSQLiteMigrationCut",
+        "fons.dev/fons/internal/storage/postgres/TestPostgresMigrationCut"
+      ]
+    },
+    "A11-02": {
+      "consumers": [
+        "E03"
+      ],
+      "fields": [
+        {
+          "field": "maintenance",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "maintenance",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/workspace/TestOwnerPurge",
+        "fons.dev/fons/internal/workspace/TestPurgeDependencies"
+      ]
+    },
+    "A11-04": {
+      "consumers": [
+        "E08"
+      ],
+      "fields": [
+        {
+          "field": "upgrade",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "upgrade",
+          "file": "windows/f3.json"
+        },
+        {
+          "field": "recovery",
+          "file": "linux/f2a.json"
+        },
+        {
+          "field": "recovery",
+          "file": "windows/f2a.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/workspace/TestRecoveryManifestFailures",
+        "fons.dev/fons/internal/workspace/TestRecoveryExternal",
+        "fons.dev/fons/internal/workspace/TestRecoveryWebBindings",
+        "fons.dev/fons/internal/workspace/TestRecoveryReceiptHistory",
+        "fons.dev/fons/internal/workspace/TestInterruptedRecovery"
+      ]
+    },
+    "A12-01": {
+      "consumers": [
+        "E07"
+      ],
+      "fields": [
+        {
+          "field": "tests",
+          "file": "linux/f1.json"
+        },
+        {
+          "field": "tests",
+          "file": "windows/f1.json"
+        },
+        {
+          "field": "required_tests",
+          "file": "linux/f2a.json"
+        },
+        {
+          "field": "required_tests",
+          "file": "windows/f2a.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/tests/f1/TestF1ProcessAcceptance/fixed_slot_exclusion_and_recovery",
+        "fons.dev/fons/internal/plugin/wasm/TestProcessorV1IndependentGuest",
+        "fons.dev/fons/internal/plugin/TestPluginPublicationCrash/published",
+        "fons.dev/fons/tests/f1/TestF1ProcessAcceptance/malformed_frames_have_no_effects"
+      ],
+      "scope": "Native amd64 subset. No ARM64 execution or four-platform verdict."
+    },
+    "A12-02": {
+      "consumers": [
+        "E05"
+      ],
+      "fields": [
+        {
+          "field": "shutdown",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "shutdown",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/tests/f3/TestNativeSignal",
+        "fons.dev/fons/internal/workspace/TestStopLateReadDeadline",
+        "fons.dev/fons/internal/workspace/TestStopPrimaryLoss",
+        "fons.dev/fons/internal/workspace/TestStopBarrier"
+      ]
+    },
+    "A12-03": {
+      "consumers": [
+        "E02",
+        "E07"
+      ],
+      "fields": [
+        {
+          "field": "pressure",
+          "file": "linux/f3.json"
+        },
+        {
+          "field": "pressure",
+          "file": "windows/f3.json"
+        },
+        {
+          "field": "profiles",
+          "file": "linux/processors.json"
+        },
+        {
+          "field": "profiles",
+          "file": "windows/processors.json"
+        },
+        {
+          "field": "smoke",
+          "file": "linux/f2.json"
+        },
+        {
+          "field": "lifecycles",
+          "file": "windows/f3.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/tests/f1/TestF1PerformanceBudget",
+        "fons.dev/fons/internal/plugin/wasm/TestBoundedScheduler",
+        "fons.dev/fons/internal/core/TestPublisherSaturation",
+        "fons.dev/fons/internal/core/TestBoundedAdmissionAndBlockedTermCannotReopen"
+      ]
+    },
+    "A12-04": {
+      "consumers": [
+        "E03",
+        "E05",
+        "E07"
+      ],
+      "fields": [
+        {
+          "field": "lifecycles",
+          "file": "linux/f3-extended.json"
+        },
+        {
+          "field": "profiles.pipeline.lifecycle",
+          "file": "linux/processors-extended.json"
+        },
+        {
+          "field": "lifecycles",
+          "file": "windows/f3.json"
+        },
+        {
+          "field": "profiles.pipeline.lifecycle",
+          "file": "windows/processors.json"
+        }
+      ],
+      "passed_race_tests": [
+        "fons.dev/fons/internal/lifecycle/TestScopeCancellationAndReverseExactlyOnceCleanup",
+        "fons.dev/fons/internal/plugin/react/TestRetentionAndRelease",
+        "fons.dev/fons/internal/storage/sqlite/TestControlCleanupWatermarkSurvivesClockRollback"
+      ],
+      "scope": "Linux extended processor and workspace cases, Windows standard phases and the notebook quiet samples have different durations."
+    }
+  },
+  "commit": "68dabfc12f7382daa72334c3b805b9c1ee97c842",
+  "consumer": "linux/application.json",
+  "consumer_sha256": "91009fe9ff3a6cdb181b79028c0be63148a188ea82c2e45940f59ef6f55942eb",
+  "race": "diagnostics/linux-combined-race.json",
+  "race_sha256": "d8decbd93dd88fcace41f0196a4a0eb38a8f426a4239af1d8ffc74a049b64439",
+  "schema": "fons.application-reuse/v1"
+}

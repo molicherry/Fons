@@ -1,0 +1,420 @@
+{
+  "version": 1,
+  "scope": "Additional Linux amd64 diagnostic only, outside the standard F1 workload. Compare the F1 writer fix alone (B) with the handoff change (D) using a single Go 1.26.0 client. Each successful run checks 522 records and 522 receipts including warmup.",
+  "procedure": "Export cmd, internal, examples, tests/f1, go.mod and go.sum for B and D. Use GOTOOLCHAIN=local and GOFLAGS=-buildvcs=false. Compile the unchanged cc58891 client with go test -c ./tests/f1 and run it in each tests/f1 directory with -test.v -test.run ^TestF1PerformanceBudget$. In two temporary copies only, change workload.measured_commands to 512 and workload.concurrency to 16 or 32. Preserve all other values, including the 3000 ms deadline and original thresholds. Run eight paired rounds per load. Alternate order within pairs and load order across rounds. Keep all samples.",
+  "original_budget_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+  "variants": {
+    "B": {
+      "ref": "883b3e82f15dece8c53f45c6a0b6a4f2a7a3e636",
+      "stripped_bytes": 8102153,
+      "packages": 151,
+      "packages_sha256": "286717e825ed3c61b9a44cab61f72b85f1b7c68a2feb958d2884512a69ad232b",
+      "stripped_sha256": "efd7ea54164ef1d062d418ef173c1aead476fd8d1b093a2739be31b5cbde10f8"
+    },
+    "D": {
+      "ref": "B plus the controlwire handoff change",
+      "files": {
+        "internal/controlwire/wire.go": "425dd8811c43d6652ecb83405bc3f7f99dacb77c753f4e63fb555aafb5846902",
+        "internal/controlwire/handoff_test.go": "3a6c04be382355c2257be69754cd76db24d8c71341886f29ce6a330e63bb27fe"
+      }
+    }
+  },
+  "started_at": "2026-12-23T13:36:29.428891+00:00",
+  "series": [
+    {
+      "round": 1,
+      "concurrency": 16,
+      "variant": "B",
+      "process_exit": 0,
+      "p95_ms": 22.824503,
+      "p99_ms": 27.765121,
+      "throughput_per_second": 1175.9961986106628,
+      "max_rss_kib": 18864,
+      "errors": 0
+    },
+    {
+      "round": 1,
+      "concurrency": 16,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 24.441235,
+      "p99_ms": 26.996783,
+      "throughput_per_second": 1053.487030342159,
+      "max_rss_kib": 18864,
+      "errors": 0
+    },
+    {
+      "round": 1,
+      "concurrency": 32,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 167.921779,
+      "p99_ms": 181.290237,
+      "throughput_per_second": 758.858373522159,
+      "max_rss_kib": 19992,
+      "errors": 0
+    },
+    {
+      "round": 1,
+      "concurrency": 32,
+      "variant": "B",
+      "process_exit": 1,
+      "p95_ms": 33.606898,
+      "p99_ms": 35.43244,
+      "throughput_per_second": 1322.4142040199713,
+      "max_rss_kib": 20196,
+      "errors": 14,
+      "first_error": "broken pipe"
+    },
+    {
+      "round": 2,
+      "concurrency": 32,
+      "variant": "B",
+      "process_exit": 1,
+      "p95_ms": 57.953706,
+      "p99_ms": 61.710094,
+      "throughput_per_second": 1195.5500729621792,
+      "max_rss_kib": 20416,
+      "errors": 8,
+      "first_error": "broken pipe"
+    },
+    {
+      "round": 2,
+      "concurrency": 32,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 79.725347,
+      "p99_ms": 104.582878,
+      "throughput_per_second": 861.740537208647,
+      "max_rss_kib": 19756,
+      "errors": 0
+    },
+    {
+      "round": 2,
+      "concurrency": 16,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 21.714252,
+      "p99_ms": 25.034086,
+      "throughput_per_second": 1078.3411950689758,
+      "max_rss_kib": 19132,
+      "errors": 0
+    },
+    {
+      "round": 2,
+      "concurrency": 16,
+      "variant": "B",
+      "process_exit": 0,
+      "p95_ms": 18.790967,
+      "p99_ms": 22.154566,
+      "throughput_per_second": 1216.7295696050612,
+      "max_rss_kib": 19032,
+      "errors": 0
+    },
+    {
+      "round": 3,
+      "concurrency": 16,
+      "variant": "B",
+      "process_exit": 0,
+      "p95_ms": 23.734744,
+      "p99_ms": 38.261737,
+      "throughput_per_second": 1064.0571087264423,
+      "max_rss_kib": 19268,
+      "errors": 0
+    },
+    {
+      "round": 3,
+      "concurrency": 16,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 24.230302,
+      "p99_ms": 30.647626,
+      "throughput_per_second": 978.567205101037,
+      "max_rss_kib": 18684,
+      "errors": 0
+    },
+    {
+      "round": 3,
+      "concurrency": 32,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 53.236328,
+      "p99_ms": 56.786786,
+      "throughput_per_second": 1195.3526361133863,
+      "max_rss_kib": 20000,
+      "errors": 0
+    },
+    {
+      "round": 3,
+      "concurrency": 32,
+      "variant": "B",
+      "process_exit": 1,
+      "p95_ms": 38.741136,
+      "p99_ms": 41.061967,
+      "throughput_per_second": 1215.2850386970968,
+      "max_rss_kib": 20380,
+      "errors": 16,
+      "first_error": "broken pipe"
+    },
+    {
+      "round": 4,
+      "concurrency": 32,
+      "variant": "B",
+      "process_exit": 1,
+      "p95_ms": 138.238826,
+      "p99_ms": 168.640248,
+      "throughput_per_second": 750.3978761230962,
+      "max_rss_kib": 19484,
+      "errors": 7,
+      "first_error": "connection reset by peer"
+    },
+    {
+      "round": 4,
+      "concurrency": 32,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 35.119142,
+      "p99_ms": 40.980462,
+      "throughput_per_second": 1122.9879614418398,
+      "max_rss_kib": 19868,
+      "errors": 0
+    },
+    {
+      "round": 4,
+      "concurrency": 16,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 18.23563,
+      "p99_ms": 21.062257,
+      "throughput_per_second": 1147.6758469100753,
+      "max_rss_kib": 18760,
+      "errors": 0
+    },
+    {
+      "round": 4,
+      "concurrency": 16,
+      "variant": "B",
+      "process_exit": 0,
+      "p95_ms": 20.595178,
+      "p99_ms": 23.605621,
+      "throughput_per_second": 1101.2174466465094,
+      "max_rss_kib": 18668,
+      "errors": 0
+    },
+    {
+      "round": 5,
+      "concurrency": 16,
+      "variant": "B",
+      "process_exit": 0,
+      "p95_ms": 26.546996,
+      "p99_ms": 33.21833,
+      "throughput_per_second": 975.2268959181799,
+      "max_rss_kib": 18868,
+      "errors": 0
+    },
+    {
+      "round": 5,
+      "concurrency": 16,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 35.536038,
+      "p99_ms": 41.250341,
+      "throughput_per_second": 665.8200305493054,
+      "max_rss_kib": 18736,
+      "errors": 0
+    },
+    {
+      "round": 5,
+      "concurrency": 32,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 89.914486,
+      "p99_ms": 107.333513,
+      "throughput_per_second": 628.1152083762696,
+      "max_rss_kib": 19752,
+      "errors": 0
+    },
+    {
+      "round": 5,
+      "concurrency": 32,
+      "variant": "B",
+      "process_exit": 1,
+      "p95_ms": 49.311039,
+      "p99_ms": 53.784688,
+      "throughput_per_second": 954.1608297229016,
+      "max_rss_kib": 19704,
+      "errors": 14,
+      "first_error": "broken pipe"
+    },
+    {
+      "round": 6,
+      "concurrency": 32,
+      "variant": "B",
+      "process_exit": 1,
+      "p95_ms": 173.946031,
+      "p99_ms": 178.743489,
+      "throughput_per_second": 834.4197644355104,
+      "max_rss_kib": 20132,
+      "errors": 23,
+      "first_error": "connection reset by peer"
+    },
+    {
+      "round": 6,
+      "concurrency": 32,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 38.626232,
+      "p99_ms": 40.998819,
+      "throughput_per_second": 1096.147059997316,
+      "max_rss_kib": 20464,
+      "errors": 0
+    },
+    {
+      "round": 6,
+      "concurrency": 16,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 13.511161,
+      "p99_ms": 20.167543,
+      "throughput_per_second": 1511.1276012910603,
+      "max_rss_kib": 18900,
+      "errors": 0
+    },
+    {
+      "round": 6,
+      "concurrency": 16,
+      "variant": "B",
+      "process_exit": 0,
+      "p95_ms": 21.440075,
+      "p99_ms": 25.758335,
+      "throughput_per_second": 1099.2440086735849,
+      "max_rss_kib": 18780,
+      "errors": 0
+    },
+    {
+      "round": 7,
+      "concurrency": 16,
+      "variant": "B",
+      "process_exit": 0,
+      "p95_ms": 26.688151,
+      "p99_ms": 29.985175,
+      "throughput_per_second": 970.8722804658574,
+      "max_rss_kib": 18812,
+      "errors": 0
+    },
+    {
+      "round": 7,
+      "concurrency": 16,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 40.036952,
+      "p99_ms": 106.137694,
+      "throughput_per_second": 760.2288916152597,
+      "max_rss_kib": 18812,
+      "errors": 0
+    },
+    {
+      "round": 7,
+      "concurrency": 32,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 94.688852,
+      "p99_ms": 98.314286,
+      "throughput_per_second": 776.8988766981502,
+      "max_rss_kib": 19524,
+      "errors": 0
+    },
+    {
+      "round": 7,
+      "concurrency": 32,
+      "variant": "B",
+      "process_exit": 1,
+      "p95_ms": 38.524329,
+      "p99_ms": 42.576537,
+      "throughput_per_second": 1112.0747982551877,
+      "max_rss_kib": 20048,
+      "errors": 20,
+      "first_error": "broken pipe"
+    },
+    {
+      "round": 8,
+      "concurrency": 32,
+      "variant": "B",
+      "process_exit": 1,
+      "p95_ms": 166.483875,
+      "p99_ms": 193.20252,
+      "throughput_per_second": 593.6867800036762,
+      "max_rss_kib": 19672,
+      "errors": 3,
+      "first_error": "connection reset by peer"
+    },
+    {
+      "round": 8,
+      "concurrency": 32,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 37.875171,
+      "p99_ms": 46.233268,
+      "throughput_per_second": 1106.2197019090079,
+      "max_rss_kib": 20036,
+      "errors": 0
+    },
+    {
+      "round": 8,
+      "concurrency": 16,
+      "variant": "D",
+      "process_exit": 0,
+      "p95_ms": 19.750139,
+      "p99_ms": 23.157626,
+      "throughput_per_second": 1176.7330954332954,
+      "max_rss_kib": 18948,
+      "errors": 0
+    },
+    {
+      "round": 8,
+      "concurrency": 16,
+      "variant": "B",
+      "process_exit": 0,
+      "p95_ms": 22.547286,
+      "p99_ms": 25.407713,
+      "throughput_per_second": 1046.139919416169,
+      "max_rss_kib": 19056,
+      "errors": 0
+    }
+  ],
+  "summary": {
+    "16": {
+      "B": {
+        "p95_ms": 22.6858945,
+        "p99_ms": 26.761727999999998,
+        "throughput_per_second": 1081.6505587000136,
+        "max_rss_kib": 18866.0,
+        "errors": 0.0
+      },
+      "D": {
+        "p95_ms": 22.972277,
+        "p99_ms": 26.015434499999998,
+        "throughput_per_second": 1065.9141127055673,
+        "max_rss_kib": 18838.0,
+        "errors": 0.0
+      }
+    },
+    "32": {
+      "B": {
+        "p95_ms": 53.6323725,
+        "p99_ms": 57.747391,
+        "throughput_per_second": 1033.1178139890446,
+        "max_rss_kib": 20090.0,
+        "errors": 14.0
+      },
+      "D": {
+        "p95_ms": 66.4808375,
+        "p99_ms": 77.550536,
+        "throughput_per_second": 978.9437986029816,
+        "max_rss_kib": 19930.0,
+        "errors": 0.0
+      }
+    }
+  },
+  "finished_at": "2026-12-23T13:37:14.148209+00:00"
+}

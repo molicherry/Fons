@@ -1,0 +1,269 @@
+{
+ "schema": "fons.cross-build/v4",
+ "commit": "386a352fb22c9d4cf43e39b197d38a81a12b569b",
+ "reference": "1478e693fab8f316e5a274c372c3f14065f42321",
+ "platform": "linux/amd64",
+ "target": "windows/amd64",
+ "native_tests": false,
+ "started_at": "2026-12-26T17:24:08.723190+00:00",
+ "go": "go version go1.26.0 linux/amd64",
+ "env": {
+  "GOOS": "windows",
+  "GOARCH": "amd64",
+  "CGO_ENABLED": "1",
+  "GOMAXPROCS": "2"
+ },
+ "flags": [
+  "-trimpath",
+  "-buildvcs=false",
+  "-ldflags=-s -w"
+ ],
+ "tags": "fons_web,fons_data,fons_recovery,fons_service,fons_wasm",
+ "binaries": {
+  "default": {
+   "sha256": "3fc9af6c4888b55bf0a4b4a2bc66c19ff6f6b316a36dccefb3a22311e7135edc",
+   "bytes": 7785472,
+   "machine": 34404,
+   "main": "./cmd/fons",
+   "tags": "",
+   "packages": 168,
+   "packages_sha256": "8388ecc6de01e20f74b4972635fb662989c4e29f127e9b611ed96b541e1e58c4",
+   "same_binary_as_reference": true
+  },
+  "processors": {
+   "sha256": "d29b3d7319daaf522dfcfc887a8f7e4b5c6497ad5a0777ee479382ac7e5f217b",
+   "bytes": 11244544,
+   "machine": 34404,
+   "main": "./cmd/fons",
+   "tags": "fons_wasm",
+   "packages": 207,
+   "packages_sha256": "c895429cabfc06d3992ee1e79be28cbb1af3dca8cf3de3930d1ef9c99526954d",
+   "same_binary_as_reference": true
+  },
+  "web": {
+   "sha256": "c9360e5c74ff0bd2f775fafb964d449aa0fd5870e1794d8301cec07bfa5df459",
+   "bytes": 11749376,
+   "machine": 34404,
+   "main": "./cmd/fons-workspace",
+   "tags": "fons_web",
+   "packages": 242,
+   "packages_sha256": "3bead08157743797b35839e282ac5a148bbf969e36a159b4bb071f7c3c3f2a57",
+   "same_binary_as_reference": false
+  },
+  "data": {
+   "sha256": "7373c5e9b0e47e7e5362519d2ffd0a201b2b9efff27c0cce9656263267009724",
+   "bytes": 17482752,
+   "machine": 34404,
+   "main": "./cmd/fons-workspace",
+   "tags": "fons_data",
+   "packages": 277,
+   "packages_sha256": "8945f80b0e04235b42ea5ca7ca41fa7056dd01847b06823fb21b5d4361007ce6",
+   "same_binary_as_reference": false
+  },
+  "full": {
+   "sha256": "1d4fdf8517be284f820b7f3f1500147ae3674818ab575b730b55e886171bbe30",
+   "bytes": 19018752,
+   "machine": 34404,
+   "main": "./cmd/fons-workspace",
+   "tags": "fons_web,fons_data",
+   "packages": 301,
+   "packages_sha256": "c31a550921ea70f38e573898267ec11babc287e8d9138e82836498417f6e795b",
+   "same_binary_as_reference": false
+  },
+  "recovery": {
+   "sha256": "03dfb96c132ea12fcffe4c8632fc789f58eb7887c9079f9b46c015f405652e85",
+   "bytes": 17628672,
+   "machine": 34404,
+   "main": "./cmd/fons-recovery",
+   "tags": "fons_web,fons_data,fons_recovery",
+   "packages": 312,
+   "packages_sha256": "60e5a7a10c7c3f7f8ecad2b27475f65faa15e101cfaa2339675d0053b4b8a890",
+   "same_binary_as_reference": false
+  },
+  "service": {
+   "sha256": "5d2d438d1c541d3b779d0c9fd12090fa3a24d057528240828730a3e1fdfcfeb5",
+   "bytes": 18997760,
+   "machine": 34404,
+   "main": "./cmd/fons-service",
+   "tags": "fons_web,fons_data,fons_service",
+   "packages": 301,
+   "packages_sha256": "89888e1eab8fba06cf8d7afcbee04af39113bdc718d0b382d84a87f179712b00",
+   "same_binary_as_reference": false
+  }
+ },
+ "test_builds": {
+  "fons.dev/fons/examples/headless": {
+   "sha256": "64b65e97a8c21fd73fc468840de1e767e5722030c5a90b816f2a7144e14e9ce4",
+   "bytes": 5449216,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/app": {
+   "sha256": "cf8660205e929b3df0f7fab42d4769a7667cb35cdca2af656f206a89b3063e45",
+   "bytes": 17582080,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/cli": {
+   "sha256": "b8206ffb5684941e01a8f33b2c35e6ec583d1cbe3d8d27014982b42b138e4bdc",
+   "bytes": 17455616,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/control/sources": {
+   "sha256": "ceaf8afa0960c6203caf022b650e2d996987d68c85b6c19aaf4809760288933c",
+   "bytes": 21661184,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/controlwire": {
+   "sha256": "183de6a58fe242cdb45a713177c2088cf3733a119f0c88d78917f7dcde3ff214",
+   "bytes": 5321728,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/core": {
+   "sha256": "e35e2ad0e6baa79f1d1d644090a9e73adb38337d95d6dd1a6f8d3dc2cf4557c0",
+   "bytes": 12391936,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/jsonwire": {
+   "sha256": "483a91bc237c7168e13c1912091ac5926fb1141fbdeabc7bfbfe5bfdce3cd0ca",
+   "bytes": 4966912,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/lifecycle": {
+   "sha256": "5a269679b88dcd50cb1afcd62874724e4be21bdeea389075ec26af37aa60fd99",
+   "bytes": 4649472,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/local": {
+   "sha256": "0ffe87f642c1ead34f5e43c78bd50b8c74b5cbcd3a915df9e2cbb0445316c9ee",
+   "bytes": 5492224,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/modules/events": {
+   "sha256": "c8a9b39088a017617be71e94b7159d01fe58c6d9197e34cd7e178151cbd4be07",
+   "bytes": 21973504,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/modules/execution": {
+   "sha256": "a84fe98b2a45dd01404862529232331f94a610e5d7338d069e92a02398bb9780",
+   "bytes": 4993024,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/modules/tasks": {
+   "sha256": "41077ca497144b85d121c454ed9b22f62079e32237964b5ec961d0b0ed3990ca",
+   "bytes": 22402560,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/modules/webapi": {
+   "sha256": "331bd1346d461367642272dc4c57688b3fb612548195a3d40f8e168bee5ea64e",
+   "bytes": 11484672,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/plugin": {
+   "sha256": "cff2bed91708d8c6914e6e626f1eaee471f49af38e4b7afcba08a1d70b2c0467",
+   "bytes": 17071104,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/plugin/artifact": {
+   "sha256": "e543cf13e01db78e76a01adc6693519b3a8cc077d28201751eb95e7032f360a0",
+   "bytes": 5968896,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/plugin/react": {
+   "sha256": "84fe91ded312ed25c7c88f9098c1d215691314881072c04a3f99505615fc4f66",
+   "bytes": 12736000,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/plugin/wasm": {
+   "sha256": "b41fe1c48c76f94bc53b2edec65c0e5a61e22ea07e3ad7fae81ee6ad6008030b",
+   "bytes": 10339840,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/storage/postgres": {
+   "sha256": "09e3645ff7966f10e27b25328b316491ae2e3d5468a1376374e365ff0489146a",
+   "bytes": 15328768,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/storage/redis": {
+   "sha256": "8db6d26d8e3796dbb1e9f56b458fa3c3dabb4919dda105f1fda6e8c981fbf6bd",
+   "bytes": 18557952,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/storage/sqlite": {
+   "sha256": "cbfd0ce084d7583ba3d1738964de09c6fd77c3fccff45c42de04fbe322c8b712",
+   "bytes": 12400128,
+   "machine": 34404
+  },
+  "fons.dev/fons/internal/workspace": {
+   "sha256": "e7e151a7641983f6ee612828e3d6deb57ab8875b274736a1bd79781dc8d67d10",
+   "bytes": 30681088,
+   "machine": 34404
+  },
+  "fons.dev/fons/sdk/host": {
+   "sha256": "a268f64db1d06c5cc51c63a067bf91492de018e734b8a8a133e483697224bd6a",
+   "bytes": 14073344,
+   "machine": 34404
+  },
+  "fons.dev/fons/tests/f1": {
+   "sha256": "e4fc32c43b2c98833760997f9bdaf3fafd2dc50609d68164bdd780cb977d5bb9",
+   "bytes": 11924480,
+   "machine": 34404
+  },
+  "fons.dev/fons/tests/f2": {
+   "sha256": "e4f380d046f92bbe203f8a6e6073ca734f13cb440fdf20fc4d3e9d14d745173b",
+   "bytes": 21285376,
+   "machine": 34404
+  },
+  "fons.dev/fons/tests/f3": {
+   "sha256": "77cf3c3aa9b11fdc8933709c34f00f17ee2de1596ec17fd7d6565b8fc200331a",
+   "bytes": 22422016,
+   "machine": 34404
+  }
+ },
+ "vet": "passed",
+ "web_writer": {
+  "tags": "fons_web",
+  "vet": "passed",
+  "tests": {
+   "fons.dev/fons/internal/storage/sqlite": {
+    "sha256": "1c76ef4b996fa98f21b20c1a1684af38295c9a09d4080e08717c233c3cf2cc32",
+    "bytes": 12118528,
+    "machine": 34404
+   },
+   "fons.dev/fons/internal/workspace": {
+    "sha256": "dd43ff3d6a2cd7c255d68c2b9e576f83867abf6acff48b4cd0b1923252c31955",
+    "bytes": 15209984,
+    "machine": 34404
+   }
+  }
+ },
+ "notebook": {
+  "headless": {
+   "tags": "",
+   "vet": "passed",
+   "binary": {
+    "sha256": "6ea2b7a50834e58864ce55bf70edf3815a582b7cd64430e5585297f333c5ac83",
+    "bytes": 7589888,
+    "machine": 34404
+   },
+   "tests": {
+    "sha256": "4e13a28927bc0bc3939b642fe6aca4266eecc11cb6d52325465e0b6e1069bdda",
+    "bytes": 12286464,
+    "machine": 34404
+   }
+  },
+  "web": {
+   "tags": "fons_web",
+   "vet": "passed",
+   "binary": {
+    "sha256": "0986581c9436aae6a0e43777399001d967751dcb0fae2e365a6388cbc5ee374f",
+    "bytes": 11637760,
+    "machine": 34404
+   },
+   "tests": {
+    "sha256": "ee1aa6bd6580ce70e9c41c3135dad2a0af48f42706db67fba948017e2bbf9df0",
+    "bytes": 14227968,
+    "machine": 34404
+   }
+  }
+ },
+ "finished_at": "2026-12-26T17:24:49.316289+00:00"
+}

@@ -1,0 +1,98 @@
+// Read only aggregate wait counts for the disposable Fons test database.
+// The service stays connected to the test administration database during teardown.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"os"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"golang.org/x/sys/unix"
+)
+
+const query = `SELECT
+ count(DISTINCT datid), count(*) FILTER (WHERE state='active'),
+ count(*) FILTER (WHERE state='active' AND wait_event_type='IO' AND wait_event='WalSync'),
+ count(*) FILTER (WHERE state='active' AND wait_event_type='IO' AND wait_event='WalWrite'),
+ count(*) FILTER (WHERE state='active' AND wait_event_type='IO' AND wait_event NOT IN ('WalSync','WalWrite')),
+ count(*) FILTER (WHERE state='active' AND wait_event_type='Lock'),
+ count(*) FILTER (WHERE state='active' AND wait_event_type IN ('LWLock','BufferPin')),
+ count(*) FILTER (WHERE state='active' AND wait_event_type IS NOT NULL AND wait_event_type NOT IN ('IO','Lock','LWLock','BufferPin')),
+ count(*) FILTER (WHERE state='active' AND wait_event_type='Lock' AND wait_event='transactionid'),
+ count(*) FILTER (WHERE state='active' AND wait_event_type='LWLock' AND wait_event='WALWrite')
+ FROM pg_stat_activity
+ WHERE backend_type='client backend'
+ AND datname ~ '^fons_test_[0-9a-f]{24}$'
+ AND usename=current_user`
+
+func check(ok bool) {
+	if !ok {
+		os.Exit(2)
+	}
+}
+func clock() int64 {
+	var stamp unix.Timespec
+	check(unix.ClockGettime(unix.CLOCK_MONOTONIC, &stamp) == nil)
+	return stamp.Nano()
+}
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 205*time.Second)
+	defer cancel()
+	check(len(os.Args) == 2 && os.Getenv("FONS_TEST_PG") != "")
+	cfg, e := pgx.ParseConfig(os.Getenv("FONS_TEST_PG"))
+	check(e == nil)
+	cfg.RuntimeParams["default_transaction_read_only"] = "on"
+	cfg.RuntimeParams["statement_timeout"] = "5000"
+	cfg.RuntimeParams["application_name"] = "fons_test_external_observer"
+	conn, e := pgx.ConnectConfig(ctx, cfg)
+	check(e == nil)
+	defer conn.Close(context.Background())
+	var readonly, version string
+	check(conn.QueryRow(ctx, "SELECT current_setting('transaction_read_only'),current_setting('server_version_num')").Scan(&readonly, &version) == nil && readonly == "on" && version == "170012")
+	// A WAL writer lock and a write syscall have different names on PostgreSQL 17.
+	const readiness = `SELECT current_setting('fsync')='on'
+ AND current_setting('synchronous_commit')='on'
+ AND current_setting('wal_sync_method')='fdatasync'
+ AND (SELECT count(*)=4 FROM pg_catalog.pg_wait_events
+ WHERE (type,name) IN (('IO','WalSync'),('IO','WalWrite'),
+ ('Lock','transactionid'),('LWLock','WALWrite')))`
+	var verified bool
+	check(conn.QueryRow(ctx, readiness).Scan(&verified) == nil && verified)
+	type counts [12]int64
+	sample := func() counts {
+		var c counts
+		c[0] = clock()
+		err := conn.QueryRow(ctx, query).Scan(&c[2], &c[3], &c[4], &c[5], &c[6], &c[7], &c[8], &c[9], &c[10], &c[11])
+		c[1] = clock()
+		check(err == nil && c[2] <= 1 && c[10] <= c[7] && c[11] <= c[8])
+		return c
+	}
+	check(sample()[2] == 0)
+	done := make(chan struct{})
+	go func() {
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		close(done)
+	}()
+	rows := make([]counts, 0, 1800)
+	tick := time.NewTicker(10 * time.Millisecond)
+	defer tick.Stop()
+	_, e = os.Stdout.WriteString("ready\n")
+	check(e == nil)
+	for {
+		select {
+		case <-ctx.Done():
+			os.Exit(3)
+		case <-done:
+			out, err := os.OpenFile(os.Args[1], os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+			check(err == nil)
+			check(json.NewEncoder(out).Encode(rows) == nil)
+			check(out.Close() == nil)
+			return
+		case <-tick.C:
+			rows = append(rows, sample())
+		}
+	}
+}

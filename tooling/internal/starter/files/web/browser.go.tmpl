@@ -1,0 +1,92 @@
+//go:build fons_web
+
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"fons.dev/fons/sdk/host"
+)
+
+// The builder embeds the checked contribution. A fresh database activates it once.
+var editorPin = "EDITOR_PIN"
+var webRevision = flag.Int64("web-revision", 1, "expected persisted editor activation")
+
+// The editor demonstrates an ASCII transformation, with UTF-8 preserved.
+func normalize(text string) string {
+	return strings.Map(func(r rune) rune {
+		if 'a' <= r && r <= 'z' {
+			return r - 'a' + 'A'
+		}
+		return r
+	}, strings.Trim(text, " "))
+}
+
+func start(ctx context.Context, c host.Config, p project, s settings, check bool) error {
+	path, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	assets := filepath.Join(filepath.Dir(path), "web")
+	v := host.WebOptions{
+		Address: "127.0.0.1:49152", Command: put, Slot: "workspace.editor", PluginID: "fons-example.editor",
+		Runtime: "sha256:RUNTIME_PIN", RuntimePath: filepath.Join(assets, "runtime"),
+		Plugin: "sha256:" + editorPin, PluginPath: filepath.Join(assets, "editor"),
+	}
+	if !c.Create {
+		v.Expected = *webRevision
+	}
+	var listener net.Listener
+	if !check {
+		listener, err = net.Listen("tcp4", "127.0.0.1:0")
+		if err != nil {
+			return err
+		}
+		defer listener.Close()
+		v.Address = listener.Addr().String()
+	}
+	h, web, err := host.OpenWeb(ctx, c, v)
+	if err != nil {
+		return err
+	}
+	if check {
+		return errors.Join(serve(ctx, h, p, s, true, "", nil), h.Close(context.Background()))
+	}
+	var active atomic.Int32
+	server := &http.Server{Handler: web, ReadTimeout: 5 * time.Second, ReadHeaderTimeout: 3 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10,
+		ConnState: func(conn net.Conn, state http.ConnState) {
+			switch state {
+			case http.StateNew:
+				if active.Add(1) > 128 {
+					_ = conn.Close()
+				}
+			case http.StateClosed, http.StateHijacked:
+				active.Add(-1)
+			}
+		}}
+	done := make(chan error, 1)
+	go func() { done <- server.Serve(listener) }()
+	issue := func(ctx context.Context) (any, error) {
+		user, err := c.Authenticate(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return web.Issue(ctx, user.Name, user.Role)
+	}
+	err = serve(ctx, h, p, s, false, "http://"+v.Address, issue)
+	closeErr := server.Close()
+	serverErr := <-done
+	if errors.Is(serverErr, http.ErrServerClosed) {
+		serverErr = nil
+	}
+	return errors.Join(err, serverErr, closeErr, h.Close(context.Background()))
+}

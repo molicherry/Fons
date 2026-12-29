@@ -1,0 +1,197 @@
+{
+  "source": "62bf44482ff4d3799c94d086cc40d6605e2f247c",
+  "go": "1.26.0",
+  "GOMAXPROCS": "2",
+  "cpus": [
+    0,
+    1
+  ],
+  "system": "Linux amd64",
+  "procedure": "Build the tagged internal/plugin/wasm test in an exported source tree with -tags fons_wasm,fons_cost -trimpath -buildvcs=false. Run TestProcessorV1Costs/wasm3. Each row covers 10 warmups and 100 measured invocations per combination, 18 combinations per process. Report the worst p95, p99 and minimum throughput across those 18 combinations and retain process-level peak RSS.",
+  "scope": "Diagnostic Linux amd64 experiments on two pinned logical CPUs with Go 1.26.0. Each group ran forward then in reverse order. These trial builds predate the addition of intermediate high water probes and the final extraction of the validation helper. Other work on different cores could affect timings. Use the native acceptance reports for shipped behavior.",
+  "validation": "All six variants validate the unmodified input with the interpreter first. Prefix gc adds a single explicit collection after preparing a large coalesced module and closing the interpreter, before execution compilation. No GC tuning on invocation.",
+  "guest_pin": "sha256:9b7454779ba1964ab57bcb4f09addbee6c29f146bc9b99d8d3a017c3c3a133b3",
+  "modes": {
+    "zero": "Original new capacity per call",
+    "strong": "At most four cleared 4 MiB blocks until last program retirement",
+    "weak": "Same bound and retirement rule with weak references eligible for collection"
+  },
+  "tests_sha256": {
+    "zero": "93a0a474d9afe0f8a5311015d8f5cff22b7646e4545682c00071314db86af351",
+    "strong": "7f1b48f777a29e19903cc7e406ebd83d26fde74b8bcd1f64e0153b61d5c03d12",
+    "weak": "e30663ebaac610b8542d5a1bbc78c85c84658263966cbacae0c5679eeace3e06",
+    "gczero": "bf4e2835bd7a9fd8f60907b4aff2d7acc4b01cf77367b876d45c83194e86c113",
+    "gcstrong": "8a15950997e4e3919985ad43db00b5b5d446eb473d1fad74f18ce7fe9f567b1b",
+    "gcweak": "0fb1b6c997297fb30a09f1874ccd4378bb5d107c68dcc526f0a763ade336dd50"
+  },
+  "runs": [
+    {
+      "mode": "zero",
+      "commands": 1800,
+      "rss_kib": 187556,
+      "worst_p95_ms": 207.655754,
+      "worst_p99_ms": 267.073604,
+      "minimum_calls_per_second": 28.561606561350484,
+      "log_sha256": "ab93d4bf83a4f28a24583a095781946ac2e866d4170e49b059d1cf3e94369217",
+      "cold_compilation_us": [
+        1662519,
+        1860725,
+        1378159
+      ]
+    },
+    {
+      "mode": "strong",
+      "commands": 1800,
+      "rss_kib": 202576,
+      "worst_p95_ms": 186.686819,
+      "worst_p99_ms": 196.915707,
+      "minimum_calls_per_second": 30.957189200895357,
+      "log_sha256": "153ae1c9131c0f2828b2b9336a73ca77d231a7474f1d441d0123ec272ed4cf04",
+      "cold_compilation_us": [
+        1741200,
+        1740217,
+        1887857
+      ]
+    },
+    {
+      "mode": "weak",
+      "commands": 1800,
+      "rss_kib": 150700,
+      "worst_p95_ms": 195.920185,
+      "worst_p99_ms": 221.570334,
+      "minimum_calls_per_second": 28.764881125081533,
+      "log_sha256": "e086b3819ba42cc4c14108ef4ec49c93aa6861c4545338bc7f8a0193e97681a8",
+      "cold_compilation_us": [
+        1414891,
+        1448477,
+        1362461
+      ]
+    },
+    {
+      "mode": "weak",
+      "commands": 1800,
+      "rss_kib": 187592,
+      "worst_p95_ms": 194.280259,
+      "worst_p99_ms": 203.201385,
+      "minimum_calls_per_second": 28.218064082731974,
+      "log_sha256": "203915d90889e10d7069808dd4e4263d5036bdc998f779a6a4669588eda6415e",
+      "cold_compilation_us": [
+        1879827,
+        1887999,
+        1874558
+      ]
+    },
+    {
+      "mode": "strong",
+      "commands": 1800,
+      "rss_kib": 188296,
+      "worst_p95_ms": 183.512348,
+      "worst_p99_ms": 201.145067,
+      "minimum_calls_per_second": 29.97619223965418,
+      "log_sha256": "34dd3731b0bd54d75815decdc059269caa8fa8aa465aee7704dca33e9abb06c1",
+      "cold_compilation_us": [
+        1447517,
+        1882874,
+        1600322
+      ]
+    },
+    {
+      "mode": "zero",
+      "commands": 1800,
+      "rss_kib": 196160,
+      "worst_p95_ms": 209.041527,
+      "worst_p99_ms": 218.203269,
+      "minimum_calls_per_second": 24.042601264056735,
+      "log_sha256": "4b8a8d2c305aa62480bc610be5b07cec11d14cf79175cc48afd6f57e80e14038",
+      "cold_compilation_us": [
+        1416239,
+        1446284,
+        1922678
+      ]
+    },
+    {
+      "mode": "gczero",
+      "commands": 1800,
+      "rss_kib": 177612,
+      "worst_p95_ms": 200.006123,
+      "worst_p99_ms": 228.772534,
+      "minimum_calls_per_second": 26.43489634440042,
+      "log_sha256": "ff16dcd02e398633dad8151147df77c050d01cb587671fd268c126a3c7e4a322",
+      "cold_compilation_us": [
+        1941175,
+        2036908,
+        1970176
+      ]
+    },
+    {
+      "mode": "gcstrong",
+      "commands": 1800,
+      "rss_kib": 130896,
+      "worst_p95_ms": 194.581282,
+      "worst_p99_ms": 204.027296,
+      "minimum_calls_per_second": 29.574641634263326,
+      "log_sha256": "c68300005bc8e4c26d58159dc2a574aa0fe502fce23680409fc5ef54548afe4e",
+      "cold_compilation_us": [
+        1567728,
+        2021324,
+        1593497
+      ]
+    },
+    {
+      "mode": "gcweak",
+      "commands": 1800,
+      "rss_kib": 129256,
+      "worst_p95_ms": 223.958468,
+      "worst_p99_ms": 272.596044,
+      "minimum_calls_per_second": 27.410833405242226,
+      "log_sha256": "d843cb42261d90cf246ce458558f819e578a2e3c43697deaf9e83532135e9b84",
+      "cold_compilation_us": [
+        1716492,
+        1595329,
+        1600494
+      ]
+    },
+    {
+      "mode": "gcweak",
+      "commands": 1800,
+      "rss_kib": 137016,
+      "worst_p95_ms": 169.383885,
+      "worst_p99_ms": 183.281081,
+      "minimum_calls_per_second": 25.82544354411611,
+      "log_sha256": "f83dd8b245c166c8e8a16da15c54553418a59244c35777692a942af54038b7b8",
+      "cold_compilation_us": [
+        1394532,
+        1617771,
+        1619881
+      ]
+    },
+    {
+      "mode": "gcstrong",
+      "commands": 1800,
+      "rss_kib": 129160,
+      "worst_p95_ms": 204.727147,
+      "worst_p99_ms": 246.357722,
+      "minimum_calls_per_second": 27.941364649515613,
+      "log_sha256": "eebc643dce9c193cef970e372d364bd588a516ec4659f0578fcb8469ddf534a8",
+      "cold_compilation_us": [
+        1530153,
+        1823627,
+        1560747
+      ]
+    },
+    {
+      "mode": "gczero",
+      "commands": 1800,
+      "rss_kib": 172756,
+      "worst_p95_ms": 197.165101,
+      "worst_p99_ms": 240.548131,
+      "minimum_calls_per_second": 27.726088377791164,
+      "log_sha256": "e0b1b0c722d5566af9dcffba0d9c2a2609ace5b8054930f4071fcdf8209316cc",
+      "cold_compilation_us": [
+        1658028,
+        1453257,
+        1592061
+      ]
+    }
+  ]
+}

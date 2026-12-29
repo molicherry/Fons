@@ -5,13 +5,13 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档标识 | FONS-DD-DATA |
-| 文档版本 | 0.1 |
-| 更新日期 | 2026-10-31 |
-| 状态 | 详细设计草案；未实现、未运行验收；未决项见 DATA-12 |
+| 文档版本 | 0.3 |
+| 更新日期 | 2026-12-24 |
+| 状态 | 已实现 F2c 工作区和 F3 离线恢复组合，完整发行范围见 DATA-12 |
 | 范围 | F2c 数据源/Redis/可靠事件/任务；F3 联合备份恢复 |
 | 上位约束 | [总体设计](../design.zh-CN.md) §4、§8、§9、§11；[架构约束](../architecture-constraints.zh-CN.md) AR02～AR08、AR11、AR12 |
 
-本文规定跨模块可依赖的行为及持久状态。框架的配置、操作与普通业务命令回执以[内核详细设计](core.zh-CN.md)为基础；此处不另造第二套主库控制模型。所有字段和接口都是目标契约。本文未选定驱动的精确版本，也未宣称 PostgreSQL、Redis 或任一平台已经通过验收。
+本文规定跨模块可依赖的行为及持久状态。框架的配置、操作与普通业务命令回执以[内核详细设计](core.zh-CN.md)为基础；此处不另造第二套主库控制模型。可选的 `fons_data` 组合采用 pgx v5.12.0、modernc SQLite v1.61.0 与 go-redis v9.23.0。[负载预算](../../tests/f2/budget.json)固定 PostgreSQL 17.12 与 Redis 8.0.2。Host 在接管前要求 PostgreSQL 16 以上（含 16）和 UTF-8。语法的最低版本要求不能替代对其他版本的验收。
 
 物理约束附件为 [SQLite DDL](../contracts/data-execution.sqlite.sql)、[PostgreSQL DDL](../contracts/data-execution.postgres.sql)；按控制源、事件来源、消费效果源、任务源分组，实际部署只建立已启用组。它们是设计声明，不是可直接投入生产的迁移程序。备份结构见 [backup/v1 Schema](../contracts/backup-v1.schema.json)及[合法结构示例](../contracts/examples/backup.valid.json)，示例中的摘要、版本与定位均不构成备份证据。
 
@@ -85,7 +85,7 @@ PG 主库每个物理数据库只允许一个 Application 槽位。实例锁使�
 
 主库换代必须等旧事务提交或回滚；新元组确认提交后才能继续迁移及目标源接管。锁超时或结果不明保持未就绪。主库与业务共用一个物理事务域时，只使用 fons_ownership，不再建立第二个 source_ownership。
 
-附加 PG 事务域维护固定 `slot=1` 的 source_ownership：`app_id, storage_identity, owner_lineage, owner_term, host_epoch`，slot 为主键。所有该域 writer 都在目标事务起始锁定核对同一行。接管携带从主库获得的元组，在目标源 `SELECT ... FOR UPDATE` 后按以下规则更新：
+附加 PG 事务域维护固定 `slot=1` 的 source_ownership：`app_id, storage_identity, owner_lineage, owner_term, host_epoch, changed_at, format_version`，slot 为主键。所有该域 writer 都在目标事务起始锁定核对同一行。接管携带从主库获得的元组，在目标源 `SELECT ... FOR UPDATE` 后按以下规则更新：
 
 | 当前目标记录与请求 | 结果 |
 | --- | --- |
@@ -98,7 +98,7 @@ PG 主库每个物理数据库只允许一个 Application 槽位。实例锁使�
 
 其他源的自动接管必须实现同样的目标原子比较与更新；普通业务操作在同一目标原子域核对完整 tuple。旧 writer 只能持自己原来的主库元组，不能请求任意提高 term。无法落实持久排序或旧 writer 仍能覆盖新 fence 的适配器不声明 `fence/v1`。主库当前 epoch 的一次查询、handle generation 或本地 gate 均不能替代目标源屏障。
 
-首版 Redis 事实存储默认采用维护窗口接管：确认所有旧 writer 已停止、待决操作已核对，再启用新写者。允许实现经验证的 fence 模式，但必须先关闭 DATA-U02；不能借由 Redis 的单条命令原子性直接宣称已具有跨重启/主从切换的持久 fencing。仅依赖本地 gate 的源不允许自动接管要求即时撤销的写任务。
+工作区每次接管 Redis 事实都要经过人工维护。停止原写入者，在 `facts.open` 前用 `facts.inspect` 和只读的 `facts.review` 核对效果。检查记录的存储身份、预期原写入者、应用、谱系、所有权任期和代次规则。返回结果前核对回执摘要。不得降低屏障。写入结果未定时拒绝其他写入。使用 `EVAL_RO`，维护者在未接管写入的情况下即可核对回执。
 
 ## DATA-05：依赖、谓词、回执与未知结果
 
@@ -128,6 +128,8 @@ SQLite 必须在适当写事务内验证，处理 busy/snapshot 冲突；PG 按 
 
 Redis 拥有业务事实时，另行声明持久化配置、淘汰规则、容许数据丢失边界、备份及恢复验证。不可丢事实不得因 TTL 或 maxmemory eviction 自动删除；幂等记录也遵守保留窗口。事实、版本、回执及目标 fence 必须在同一 Lua/Function 或其他经验证原子单元核对更新，脚本资源有上限。Redis Cluster 跨 slot 操作不得宣称原子；首版 Cluster、主从故障转移和持久 fence 支持范围未锁定，关闭 DATA-U02 前不承诺这些组合。
 
+工作区中每条新缓存物理连接都须通过缓存角色检查，才能读取、预留或修改任何字段。重连不能沿用旧连接的角色判断。工作区要求管理配置稳定，在建立连接时检查角色。展示探测发生传输故障时，同一代次的后续探测暂缓 1 秒。SQL 授权、当前绑定和条件更新规则继续有效。调用方取消与缓存未命中均不视为服务故障。换代清除暂缓状态。见[缓存操作](../f2-workspace.zh-CN.md)。
+
 ## DATA-07：可靠事件的存储与投递
 
 仅启用可靠事件时创建以下表；在 SQLite 中使用 TEXT/INTEGER，PG 对应 TEXT/BIGINT，payload 采用校验后的 JSON 或受界限的 bytes。所有 payload 与摘要的算法版本随 event_contract 固定，不允许同一身份在重投中变内容。
@@ -135,20 +137,32 @@ Redis 拥有业务事实时，另行声明持久化配置、淘汰规则、容�
 | 表 | 必需字段 | 约束与索引 |
 | --- | --- | --- |
 | `event_streams` | `app_id, source_namespace, stream_id, last_sequence, retention_floor` | PK `(app_id, source_namespace, stream_id)`；last_sequence 初始 0；retention_floor 初始 1，永不后退；序号与事件同事务分配 |
-| `event_subscriptions` | `app_id, source_namespace, stream_id, consumer_id, start_sequence, end_sequence, state, revision` | PK `(app_id, source_namespace, stream_id, consumer_id)`；引用 event_streams；state=`active/draining/retired`，active 的 end_sequence 为空，其他状态固定最后纳入的序号 |
+| `event_subscriptions` | `app_id, source_namespace, stream_id, consumer_id, start_sequence, end_sequence, state, revision, acknowledged_sequence` | PK `(app_id, source_namespace, stream_id, consumer_id)`；引用 event_streams；state=`active/draining/retired`，active 的 end_sequence 为空，其他状态固定最后纳入的序号 |
 | `outbox_events` | `app_id, source_namespace, event_id, stream_id, stream_sequence, event_contract, contract_version, owner_id, aggregate_key, aggregate_revision, payload, payload_digest, created_at` | PK `(app_id, source_namespace, event_id)`；UNIQUE `(app_id, source_namespace, stream_id, stream_sequence)`；FK 指向 event_streams；事件内容不可变 |
 | `outbox_deliveries` | `app_id, source_namespace, event_id, consumer_id, state, attempt, claim_id, claim_lineage, claim_term, claim_epoch, claimed_at, claim_deadline, next_attempt_at, last_error_code, acknowledged_at` | PK `(app_id, source_namespace, event_id, consumer_id)`；FK 指向 outbox_events；state=`pending/dispatching/acknowledged/failed`；领取与完成都用 state/attempt/claim_id CAS；索引 `(app_id, state, next_attempt_at)` |
 | `inbox_receipts` | `app_id, source_namespace, event_id, stream_id, stream_sequence, consumer_id, event_contract, payload_digest, received_at, result_ref` | PK `(app_id, source_namespace, event_id, consumer_id)`；UNIQUE `(app_id, consumer_id, source_namespace, stream_id, stream_sequence)`；写在效果所在数据源，不独立预提交 |
 | `consumer_offsets` | `app_id, consumer_id, source_namespace, stream_id, ordered, last_sequence, retention_floor, revision` | PK `(app_id, consumer_id, source_namespace, stream_id)`；last_sequence 初始 0；floor 初始 1；与 inbox/效果同事务推进；同时保存无序消费者的已接受连续水位 |
 | `event_retirements` / `event_retirement_acks` | 退役操作保存 app_id、operation_id、source_namespace、stream_id、old_floor、new_floor、required_consumers、state；ACK 保存 app_id、operation_id、consumer_id、confirmed_floor、confirmed_at | 操作 PK(app_id,operation_id)，ACK PK(app_id,operation_id,consumer_id)；state=`pending/confirmed`；确认不可由普通业务 ACK 替代 |
 
-创建 outbox 的业务事务先锁定所属 event_streams 行，再读取源内 active 订阅，分配序号、写事件并为当前接收集合建立 pending delivery；四者同事务提交。订阅新增/停用同样先锁定该流，再按 revision CAS 更新，防止与事件创建竞态。无消费者时可以记录事件，但不承诺对未来消费者无限回放。
+F2c 使用从第一条事件开始的有序订阅。只认领 `acknowledged_sequence` 的下一条，先核验原始摘要与认领凭证再更新投递。ACK 与水位一起提交。达到五次尝试后，管理员可按事件 ID 和预期次数恢复失败投递，每次只允许再认领一次，次数不清零。`event_capacity` 和 `consumer_capacity` 限制流数和保留事件数。效果侧 `consumer_retirements` 记录退役操作与新旧水位。
+
+可选的工作区线程通常每 250 毫秒轮询一次。只要至少一个来源用满配额且整轮事件处理成功，工作线程就会检查取消状态，随即开始新一轮，重新列出全部就绪来源，不能因先前某个来源有积压就跳过其他来源。出错后等一个轮询间隔。任务单独轮询。经过准入的只读快照可跳过无工作的一轮。事件探针使用与首次认领相同的候选条件。任务探针检查到期队列及重试、运行中或取消中的尝试，以及到期的启用调度。发现候选工作时仍未取得租约或权限。所有变更须在新事务中执行原有写入者隔离、选择、授权和 CAS 检查。读取错误返回给工作线程。无工作时，快照之后到达的工作由下一轮检查。
+
+工作区线程每轮每个来源至多投递 64 条。目标提交确认后，`AcknowledgeAndClaim` 可在一个来源事务中确认原认领、推进订阅并认领一条合格后继。只有确认来源事务提交后才调用下一项目标。SQL 出错时两项来源变更一起回滚。提交未知时不返回工作项并暂停该来源。后继内容无效时不认领该项，前一确认提交后报告内容错误。最后一个配额、目标错误和单项调用仍用 `Finish`。每条事件分别执行目标事务。
+
+PostgreSQL 使用一条带数据变更的公用表表达式完成确认和订阅更新。只有原认领匹配才能推进相应水位。水位 CAS 失败时一并回滚确认。执行目标效果前，PostgreSQL 锁住消费进度行，SQLite 沿用 `BEGIN IMMEDIATE` 的写入占位。处理下一条连续序号时，必须成功插入同时满足事件 ID 和流序号唯一约束的回执，才能执行效果。收到保留下限与当前水位之间的重复事件时，含两端在内，回执的 ID、流、序号和摘要必须全部一致。
+
+工作区在同一事务内先写入所有者记录与不可变命令回执，再取得事件序号。仅新插入的成功回执可以发布 `example.record.saved` 事件。须核对内置记录契约和目标一致性。只使用不透明键及已保存的修订号，不包含业务文本。重放不经过回执插入路径。拒绝发布时一并回滚记录、回执、序号和投递。
+
+创建发件箱事件时，业务事务用一条带条件的 `UPDATE … RETURNING` 锁定所属 `event_streams` 行并递增 `last_sequence`。随后检查容量、写入事件，并为该源的活动订阅建立待处理投递。所有变更一起提交。序号耗尽或容量不足时拒绝发布，所有者须回滚事务。新增及停用订阅同样先锁定所属流，再按修订号执行 CAS，使变更与事件发布有序。无消费者时也可以记录事件。重放仍受保留策略限制。
 
 新订阅在管理契约中明确选择从头/保留范围重放，或从经过验证的应用快照水位开始。只接收后续事件时，事务内固定 start_sequence=last_sequence+1，消费者以该声明的起始水位初始化；这表示从该时点订阅，不宣称已处理历史事件。需要历史重放时，要求 start_sequence 不小于源 retention_floor，并为保留范围补建 delivery，使用同一复合唯一键防重。停止订阅固定 end_sequence=当时 last_sequence，进入 draining；已纳入的 delivery 必须确认或按显式取消协议核对后才可 retired，不因删订阅而丢弃未 ACK 的事实。
 
 aggregate_key/aggregate_revision 可以同时 NULL，两者是可选业务版本，不能作为连续投递序号。每个事件必须有独立 stream_id/stream_sequence；使用锁定 event_streams 行并在同一业务事务把 last_sequence 加 1 的方式分配，回滚连同序号回滚，不使用可能产生回滚缺口的 PG sequence/自增号。每个 seq 恰好一个事件。有序订阅必须有权接收该流的完整公开事件信封；不关心的事件仍以原 ID、摘要和内容登记 inbox、推进水位，只是不产生业务效果。需要不同内容或授权范围时由 owner 定义不同 stream，不能在同一有序流中静默过滤中间序号或为同一身份改写 payload。
 
 claim 六字段在未领取时全部 NULL，领取后同时非空；acknowledged_at 仅已确认时非空，last_error_code 无错误时可空，result_ref 无结果时可空；其他字段均非空。attempt 初始 0，每次领取加 1，不回绕；payload 上限在事件契约中必填。
+
+F2c 提交时，事件载荷与任务输入各限 65,536 个 UTF-8 字节，任务资源对象限 4,096 字节。新建调度模板同样按原始字节数检查。PostgreSQL JSONB 重读可能增加空格，两种引擎的嵌套模板序列化都可能把一个 ASCII 字符转成六字节 JSON 转义。仅在读取已准入字段且存储表示超过原限额时，允许在原限额六倍内规范解码。结果必须符合原限额，使用前仍须复核信封与适用的摘要。不得压缩超限的新提交来绕过检查，也不得改变幂等身份。
 
 `source_namespace` 标识来源事件历史，包含稳定来源身份与历史分支标识。正常重启不更换历史分支；从旧备份分叉并开始产生新事件前须新建分支，已有备份事件保留原身份，以防恢复后复用旧 ID。outbox 创建与业务效果必须同源同事务；派发器只能读取已提交记录。
 
@@ -170,11 +184,13 @@ claim 六字段在未领取时全部 NULL，领取后同时非空；acknowledged
 
 | 表 | 必需字段 | 约束与索引 |
 | --- | --- | --- |
-| `tasks` | `app_id, task_id, owner_id, task_contract, contract_version, input, input_digest, idempotency_scope, idempotency_key, initiator_ref, execution_identity_ref, resource_scope, processor_release, state, attempt, next_run_at, created_at, completed_at, last_error_code` | PK `(app_id, task_id)`；UNIQUE `(app_id, owner_id, task_contract, idempotency_scope, idempotency_key)`；state 见下表；索引 `(app_id, state, next_run_at)`；身份为受控引用，不保存可复用明文凭据 |
-| `task_attempts` | `app_id, task_id, attempt, attempt_id, owner_lineage, owner_term, host_epoch, source_generation, processor_release, started_at, finished_at, outcome, checkpoint, result_ref` | PK `(app_id, task_id, attempt)`；UNIQUE `(app_id, attempt_id)`；所有完成/检查点写入按当前 attempt_id CAS；迟到旧 attempt 不覆盖新状态 |
+| `tasks` | `app_id, task_id, owner_id, task_contract, contract_version, input, input_digest, idempotency_scope, idempotency_key, initiator_ref, execution_identity_ref, resource_scope, processor_release, state, attempt, next_run_at, created_at, completed_at, last_error_code, recovery_policy, target_ref` | PK `(app_id, task_id)`；UNIQUE `(app_id, owner_id, task_contract, idempotency_scope, idempotency_key)`；state 见下表；索引 `(app_id, state, next_run_at)`；身份为受控引用，不保存可复用明文凭据 |
+| `task_attempts` | `app_id, task_id, attempt, attempt_id, owner_lineage, owner_term, host_epoch, source_generation, processor_release, started_at, finished_at, outcome, checkpoint, result_ref, deadline` | PK `(app_id, task_id, attempt)`；UNIQUE `(app_id, attempt_id)`；所有完成/检查点写入按当前 attempt_id CAS；迟到旧 attempt 不覆盖新状态 |
 | `task_steps`（需要外部步骤时） | `app_id, task_id, step_id, contract_version, target_ref, idempotency_key, request_digest, state, target_receipt_ref, last_checked_at` | PK `(app_id, task_id, step_id)`；step_id 不随重试变化；目标幂等键在每次重试中相同；不得把任务 attempt 当作新的副作用幂等身份 |
 | `task_schedules` | `app_id, schedule_id, owner_id, task_contract, task_template, schedule_contract, expression, timezone, tzdb_version, misfire_policy, catch_up_limit, last_evaluated_at, next_run_at, revision, enabled` | PK(app_id,schedule_id)；schedule_contract 固定 cron/v1，规则见下文；模板必须包含任务契约版本与执行策略 |
 | `schedule_firings` | `app_id, schedule_id, schedule_revision, scheduled_at_utc, task_id` | PK(app_id,schedule_id,schedule_revision,scheduled_at_utc)；task_id 唯一，引用 schedules/tasks；触发记录、任务和扫描水位同事务 |
+
+F2c 随任务保存恢复策略和适用的外部目标引用，每次认领租期 30 秒。`task_reconciliations` 按应用、任务、尝试编号记录证据、结论和核对时间。`task_capacity` 限制活动任务为 4,096 条、保留任务为 32,768 条。每轮最多扫描全部 64 份计划。只能显式指定本地终态任务 ID，每批最多 64 个，创建和完成都满 24 小时后可退役，保留调度水位。保留期已过但未退役的键重放时返回冲突，显式退役后该键不再保证去重。外部证据与未决工作不能通过此路径退役。
 
 attempt 初始 0，领取后为正整数；attempts/steps 通过 `(app_id, task_id)` 引用 tasks。completed_at、finished_at、result_ref、target_receipt_ref、last_checked_at、last_error_code 在事实尚不存在时为 NULL；checkpoint 初始为空对象，其余定义字段非空。step state 为 `pending/running/succeeded/failed/unknown`，开始和完成遵守与任务相同的幂等/未知结果规则；没有外部步骤的任务不创建 task_steps。
 
@@ -247,9 +263,19 @@ ownership.lineage 与 storage_identity 使用内核规定的 32 位小写十六�
 
 备份恢复测试必须比较数据数量、业务不变量、回执与效果一致性、事件重复/缺口、任务结果及秘密恢复可用性。仅能启动进程不构成恢复成功。
 
+### 工作区维护组合
+
+[离线工具](../f3-recovery.zh-CN.md)要求维护窗口和隔离目标。它保留 SQL 写入权，备份含 WAL 的 SQLite，按编译时布局导出 PostgreSQL 行，并在 SQL 快照前后核对两份 Redis 事实映像。记录指定前台或服务程序的 SHA-256 摘要，固定所有保留的 Web 制品。用独立密钥、AES-256-GCM 和各自的随机数封装每个来源及清单详情。最终清单的固定摘要和密钥版本另行保管。单靠锁无法排除未受管的写入者。
+
+恢复后的主库增加 `fons.workspace/0002`、固定的恢复谱系和历史回执路由，原部署保留旧格式。程序不兼容或分支不匹配须在接管前拒绝。轮换命令窗口，重新授予任务权限。以原任务步骤身份核对独立目标的正向回执。依次提交附加 SQL 库、主库和事实，回读后最后发布配置。隔离部分完成的目标。接受新写入后若要切回原部署，须单独对账。
+
+历史事件只在同一物理库上按已确认的命名空间、下界和保留条件回收。`record.cleanup` 使用 Host 时钟。`purge-copy` 必须使用全新隔离副本，仅允许合格的单个所有者，不得有剩余回执或依赖引用，且须显式核对存储和行数。原部署与迁移账本保留。
+
+提交期间传输超时使结果未知。恢复调用方停止等待后，已发出的请求仍可能送达。适配器禁止在另一会话续写。核对前序参与者和当前目标，保留备份并阻止不完整发布被启用。再次恢复必须使用全新目标。缺失确认不能作为向既有目标重发的依据。
+
 ## DATA-11：开发与验收交接
 
-以下要求细化[验收规格](../acceptance-spec.zh-CN.md) A09～A11；现阶段均为预期结果，尚无实际证据。
+以下要求细化[验收规格](../acceptance-spec.zh-CN.md)的 A09～A11。对照 [F2 结果](../f2-acceptance.zh-CN.md)和 [F3 检查](../f3-acceptance.zh-CN.md)。[F2a 恢复](../f2a-recovery.zh-CN.md)单独覆盖 SQLite 与 Wasm 清单。
 
 | 验收点 | 触发与观测要求 | 必须保持的最终结果 |
 | --- | --- | --- |
@@ -265,17 +291,17 @@ ownership.lineage 与 storage_identity 使用内核规定的 32 位小写十六�
 
 每项测试必须记录精确驱动/服务版本、OS/架构、连接配置与隔离级别、故障屏障位置、最终数据库记录和 operation/event/task 身份。并发测试用显式测试屏障控制时序，不依赖 sleep 碰运气；生产构建不暴露故障注入接口。
 
-## DATA-12：未决项与冻结条件
+## DATA-12. 设计决定与剩余发布条件
 
 未决值不是实现者可自行填入的跨模块兼容契约。相关设计负责人收到实验或需求依据后更新本文件和验收规格；其余确定部分可先审阅和实现，不把局部阻塞扩展成全项目停工。
 
-| 编号 | 未决内容 | 关闭所需输入 | 阻塞范围 |
+| ID | 当前决定 | 证据 | 剩余范围 |
 | --- | --- | --- | --- |
-| DATA-U01 | PG/SQLite 精确驱动及服务版本和已规定锁/隔离协议的运行证据 | 按已定义固定 advisory 键、lineage/term、隔离及恢复契约执行真实数据库实验 | 相应适配器契约冻结与平台支持声明 |
-| DATA-U02 | Redis 事实模式的持久化/丢失预算、拓扑、脚本原子边界及可选 fencing | 部署需求和真实断电/重启/故障转移数据；默认 maintenance-only 不因预留字段变为自动接管 | Redis 事实存储及自动接管；不阻塞缓存语义 |
-| DATA-U03 | 连接/队列/事务/批量预算及回执、inbox/outbox 保留窗口数值 | 固定负载与恢复测量、应用允许重试时间；按已定义持久 floor 与窗口协议执行清理，缺有限预算的组合拒绝启用 | 性能验收、发行配置与容量支持声明 |
-| DATA-U04 | 调度器与 tzdb 精确版本及 cron/v1 日历/时钟规则的运行证据 | 实现已定义的表达式、DST/跳时和水位规则，并执行 A10-07 | 周期任务支持声明；不阻塞一次性任务 |
-| DATA-U05 | 已提供 DDL 在实际驱动中的约束/执行计划、迁移和恢复验证 | 对设计附件建立版本迁移并运行真实数据库检查；不能省略键和原子边界 | 数据格式兼容冻结和已有数据升级 |
-| DATA-U06 | 各源备份命令、快照格式、密钥托管方式和恢复时间预算 | 部署环境、密钥责任方与隔离恢复演练结果 | 发布级恢复承诺；不以 manifest 草案替代演练 |
+| DATA-U01 | pgx v5.12.0 与 PostgreSQL 17.12，modernc v1.61.0 与 SQLite 3.54.1 | 两个 amd64 平台实测原生锁、等待接管、进程退出、延迟低任期、丢确认和恢复 | 其他数据库与系统版本 |
+| DATA-U02 | Linux 单机 Redis 8.0.2。AOF always，禁止淘汰或 TTL，管理配置固定，人工接管 | 丢回复、强制终止、完整 AOF 恢复已确认写入零丢失、内存压力、过期和回执核对 | 断电、集群、副本、自动故障转移及独立备份 |
+| DATA-U03 | [F2 限额](../../tests/f2/budget.json)与 [F3 资源](../../tests/f3/budget.json) | 24 小时窗口、已确认下界和显式清理。Redis 事实回执到达容量后停止写入。 | 部署级容量与长期增长 |
+| DATA-U04 | 内置 cron/v1，使用 Go 1.26.0 内嵌 IANA 2025c | A10-07 覆盖纽约夏令时、错过分钟、补赶、回拨及计划修订 | 额外语法或时区库版本 |
+| DATA-U05 | 分组的版本迁移与两份 DDL 附件一致 | 两个数据库均执行附件，拒绝五类非法任务变更。在 4,096 条任务只有一条到期时均使用 `tasks_due`。工作区从真实分组账本重启。 | 通用磁盘格式冻结、其他负载分布及历史库升级 |
+| DATA-U06 | [离线工具](../f3-recovery.zh-CN.md)使用加密 SQL 和事实快照、版本化密钥引用以及已核验的 Web 制品 | 隔离恢复、所有权轮换、旧版本与回退。每个来源明文上限 128 MiB，每条命令限时 120 秒。 | 部署密钥保管、恢复时间目标与发布矩阵 |
 
-这些未决项与全局设计交付状态一并维护，见[详细设计索引](README.zh-CN.md)。本文新增契约的实现和验证尚未完成，当前不能据此宣称 F2c/F3 已通过验收。
+[工作区](../f2-workspace.zh-CN.md)与处理器部署保持分离。带有附加库的工作区不能用 F2a 单库恢复命令。每种部署均须核对[剩余发行门槛](README.zh-CN.md)。

@@ -1,0 +1,61 @@
+{
+  "schema": "fons.web-compatibility/v1",
+  "runtime": {
+    "schema": "fons.runtime/v1",
+    "versions": {
+      "react": "19.3.1",
+      "react_dom": "19.3.1",
+      "web_sdk": "1.0.0"
+    },
+    "imports": {
+      "react": "react.js",
+      "react/jsx-runtime": "jsx.js",
+      "react/jsx-dev-runtime": "jsxdev.js",
+      "react-dom": "dom.js",
+      "react-dom/client": "client.js",
+      "@fons/web": "sdk.js"
+    }
+  },
+  "sha256": {
+    "docs/contracts/web-contribution.schema.json": "67558a36f2366be084e9be6c6438bafe41cac555cbafd8ec10b955229c601738",
+    "docs/contracts/plugin-manifest.schema.json": "6334195b50df2009b35595a2afb275f65955a66525aa6e191b2b054a876f5db9",
+    "sdk/web/build.mjs": "61606df96f29db148bc98c277f3e8c28d616b5ba7cf77a1aeeaba44470d9a980",
+    "sdk/web/index.d.ts": "e1fdeca0ed4d291cb98d014bb561cb4411e7f5216f5c775ead7f6b5a3db5a591",
+    "sdk/web/index.js": "163c8eabe7a125adc41195df92a599d7d3b50da1a5b9572b25eff4fd9a47cdbe",
+    "sdk/web/package.json": "b54155889d5b19f305685dc8b5a37ca924b4e16d329e7a7ac774a7e5593e437a"
+  },
+  "artifacts": {
+    "web": "sha256:986778d646c1542c06bea9ac32b36c4c03f171438c1996105595f6b3c3ceae53",
+    "examples/web/editor": "sha256:0d4bbe490eb56f8f0ae9f56ded64a747a3f443f0081f9f0e5aca678ece5bcd9e",
+    "examples/web/inspector": "sha256:744bf47b046cdce96d108bc1db31bc117e2bbdb55b01bf38e4a7eb1a799b76df"
+  },
+  "editor_upgrade": "sha256:2877f07cfc2fb25515ee7d435c2faaa3a2c3fb06e21b29005e2e924d0b75f9e0",
+  "sdk_cases": [
+    "scope cancels before LIFO disposals, detaches owners and aggregates failures",
+    "a stuck disposer cannot prevent other releases or claim completion",
+    "only retry identical bytes after an authoritative miss for this operation",
+    "coalesce identical in-flight reads only and discard responses after abort"
+  ],
+  "browser_cases": [
+    "A08-01 shared runtime, hooks, theme and routing",
+    "A08-04 role isolation, forged plugin and private manifest",
+    "A08-03 hidden command response, receipt after reload, concurrent edit",
+    "A08-04 late registration, repeated mount, CSS and stream cleanup",
+    "A08-03 external HTTP commit through both rendered projections",
+    "A08-03 reconnect from cursor before failed requery",
+    "A08-03 cursor replay, identity, duplicate delivery and overflow reset",
+    "A08-02 reconcile a missing request after fencing its binding, retain draft without resubmitting",
+    "A08-02 real release replacement, stale writes, conditional manifest and immutable L1",
+    "A08-04 active revocation, identity switch and logout",
+    "A08-02 corrupt bytes denied before delivery, cold recovery and explicit rollback"
+  ],
+  "data_cases": [
+    "A09 business source and ordered delivery after Web recovery"
+  ],
+  "notification": {
+    "warmup": 1,
+    "samples": 24,
+    "p95_ms": 2000,
+    "max_ms": 5000
+  }
+}

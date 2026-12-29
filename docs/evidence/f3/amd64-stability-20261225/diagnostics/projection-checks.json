@@ -1,0 +1,205 @@
+{
+ "schema": "fons.projection-checks/v1",
+ "platform": "linux/amd64",
+ "go": "1.26.0",
+ "tags": [
+  "fons_data",
+  "fons_web",
+  "fons_wasm",
+  "fons_recovery",
+  "fons_service"
+ ],
+ "race": true,
+ "original_sha256": "27bd5c6d3d09738c93353b026d757d21d6f8e13b63c8c10737cb7ee4034f4c45",
+ "inputs": {
+  "internal/workspace/cache.go": "7cf49a6e90fd90e181e6aac26793e05aa81aaa40676ba862a6089e4384a20d23",
+  "internal/workspace/redis.go": "d2dbab1b4b838f972e193b1ea7fb7bf199fa5cb4caa88a0aa84067abd6fa4df3",
+  "internal/workspace/cache_linux_test.go": "ae549116c4f145681b6b1533916288fe9b6e86272acd9af4134d39a0fa42a357",
+  "internal/workspace/redis_test.go": "058baa84d1076c0b51bbaadeaa0374f3684047d31eb9daae9cc6d3076c1d6984",
+  "internal/workspace/cache_startup_linux_test.go": "644aea8b5cadb43865890c3596e0863d0133f19f7cd2b88f727d92862104afb1"
+ },
+ "suites": {
+  "prepared": {
+   "log_sha256": "cef0e7be36800c49e17ddabdd54569ec5b26c92cfa1f1e7b0dd2da9bc6461de6",
+   "passed": {
+    "TestConcurrentProjection": 10,
+    "TestConcurrentProjection/sqlite": 10,
+    "TestConcurrentProjection/postgres": 10,
+    "TestPausedRedisCommit": 10,
+    "TestCacheOpening": 10,
+    "TestDisplayWarmup": 10,
+    "TestDisplayWarmup/sqlite": 10,
+    "TestDisplayWarmup/postgres": 10,
+    "TestFirstProjection": 10,
+    "TestFirstProjection/sqlite": 10,
+    "TestFirstProjection/postgres": 10,
+    "TestInterruptedProjection": 10,
+    "TestInterruptedProjection/sqlite": 10,
+    "TestInterruptedProjection/postgres": 10
+   },
+   "failed": {},
+   "cuts": 0,
+   "rebuild_ms": [],
+   "pause_us": [
+    42055,
+    34253,
+    36373,
+    35185,
+    34655,
+    35226,
+    35130,
+    34223,
+    48532,
+    35713
+   ]
+  },
+  "stress": {
+   "log_sha256": "7c026a42694dff469379f8644301852ade82d87fedfc8a7c57c133f980d937b6",
+   "passed": {
+    "TestConcurrentProjection": 100,
+    "TestConcurrentProjection/sqlite": 100,
+    "TestConcurrentProjection/postgres": 100,
+    "TestDisplayWarmup": 100,
+    "TestDisplayWarmup/sqlite": 100,
+    "TestDisplayWarmup/postgres": 100,
+    "TestFirstProjection": 100,
+    "TestFirstProjection/sqlite": 100,
+    "TestFirstProjection/postgres": 100,
+    "TestInterruptedProjection": 100,
+    "TestInterruptedProjection/sqlite": 100,
+    "TestInterruptedProjection/postgres": 100
+   },
+   "failed": {},
+   "cuts": 0,
+   "rebuild_ms": [
+    35.741858
+   ],
+   "pause_us": []
+  },
+  "forced": {
+   "log_sha256": "d6dd9b98c2451ccf8cfc9e762536d0e7e2fbafd3512a6fac8446cb872fb85013",
+   "passed": {
+    "TestConcurrentProjection": 4,
+    "TestConcurrentProjection/sqlite": 4,
+    "TestConcurrentProjection/postgres": 4,
+    "TestPausedRedisCommit": 4,
+    "TestDisplayWarmup": 4,
+    "TestDisplayWarmup/sqlite": 4,
+    "TestDisplayWarmup/postgres": 4,
+    "TestFirstProjection": 4,
+    "TestFirstProjection/sqlite": 4,
+    "TestFirstProjection/postgres": 4,
+    "TestInterruptedProjection": 4,
+    "TestInterruptedProjection/sqlite": 4,
+    "TestInterruptedProjection/postgres": 4,
+    "TestIndependentRedisProfiles": 4,
+    "TestIndependentRedisProfiles/sqlite": 4,
+    "TestIndependentRedisProfiles/postgres": 4
+   },
+   "failed": {},
+   "cuts": 68,
+   "rebuild_ms": [
+    40.897744,
+    27.25877,
+    38.566381,
+    28.083835,
+    37.862624,
+    40.329004,
+    40.548827,
+    36.757741,
+    36.829933,
+    37.217989,
+    43.236985,
+    43.787,
+    27.71297,
+    39.760732,
+    27.979023,
+    44.601024,
+    39.168598,
+    43.637695,
+    42.850255,
+    36.385641,
+    37.682265,
+    39.263186,
+    39.319769,
+    27.769927,
+    36.128793,
+    27.509743,
+    81.727909,
+    40.801503,
+    38.751403,
+    41.566631,
+    35.804715,
+    38.204041,
+    47.761342,
+    37.098614,
+    27.991331,
+    37.539586,
+    27.938397,
+    39.25727,
+    46.925187,
+    40.993326,
+    39.299238,
+    35.657714,
+    42.208332,
+    43.546043
+   ],
+   "pause_us": [
+    37254,
+    36142,
+    36814,
+    38847
+   ]
+  },
+  "extra_scripts": {
+   "log_sha256": "a12cb8f47b4f4cc2d46e216179bd1881f839ac12ef3235697629f832ee32543c",
+   "passed": {
+    "TestConcurrentProjection": 1,
+    "TestConcurrentProjection/sqlite": 1,
+    "TestConcurrentProjection/postgres": 1,
+    "TestDisplayWarmup": 1,
+    "TestDisplayWarmup/sqlite": 1,
+    "TestDisplayWarmup/postgres": 1
+   },
+   "failed": {
+    "TestFirstProjection": 1,
+    "TestFirstProjection/sqlite": 1,
+    "TestFirstProjection/postgres": 1
+   },
+   "cuts": 0,
+   "rebuild_ms": [],
+   "pause_us": []
+  },
+  "no_warmup": {
+   "log_sha256": "a3d94c09438c60f3e064327b5ac1a12d25e62d505ba23f48d0cd0415efefde38",
+   "passed": {
+    "TestFirstProjection": 1,
+    "TestFirstProjection/sqlite": 1,
+    "TestFirstProjection/postgres": 1
+   },
+   "failed": {
+    "TestConcurrentProjection": 1,
+    "TestConcurrentProjection/sqlite": 1,
+    "TestConcurrentProjection/postgres": 1,
+    "TestDisplayWarmup": 1,
+    "TestDisplayWarmup/sqlite": 1,
+    "TestDisplayWarmup/postgres": 1
+   },
+   "cuts": 0,
+   "rebuild_ms": [],
+   "pause_us": []
+  }
+ },
+ "budget_ms": 25,
+ "overlay_sha256": {
+  "cache": "1ae4f61b9be8fff38cfafcaa54860577daf2b4a7336b7c6ee45415ad6d6c0c2b",
+  "skip": "fda33e0bc9359663f5c0dcec358eb0be0f17909118a6cf5c38181fc31f63ee9d",
+  "lose": "07937f59e62d6c4dc1e25229272424f5e70af956f744ff04f7cc0ee4d4992180"
+ },
+ "preparation": "The ten-round setup trial preceded the public refill assertion. The 100-round trial preceded moving that helper into the shared Redis suite. Forced and negative controls use the recorded test inputs.",
+ "cuts": "The temporary overlay waits for the live context deadline immediately inside a post-commit loader. Only loaders with a marker added by cacheCommit are delayed.",
+ "mutations": {
+  "skip": "remove the first-revision early return",
+  "lose": "omit all requested post-commit fills"
+ }
+}

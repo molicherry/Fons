@@ -1,0 +1,47 @@
+{
+  "schema": "fons.redis-output-overlay/v1",
+  "control_driver": "86c8014b23c6a724250dd47fe3d8431b5db99bc4",
+  "driver_sha256": "f7b5e08827fe152c1cc297ac022a1bafade1aed4bee9b266f604b70c1ff235d6",
+  "started_at": "2026-12-25T08:46:17.635856+00:00",
+  "finished_at": "2026-12-25T08:46:24.068868+00:00",
+  "exit": 0,
+  "programs": {
+    "PREVIOUS": "5d9a9fcafd345e37b473dfed475bb23b4ec8cb28dd836185a695923c807af354",
+    "TOOL": "2e2102dd368319f62d5ce812bc4ad1aac930ad4b0a4e45f0d659d44bb9062f2a",
+    "HOST": "a90939e94bcbb9a19f3864bcfe575573f8433ea3ca969bf9cf615756048d67fa"
+  },
+  "test_overlays": {
+    "process_test.go": "99c061bcadfcf9dfcc3615b62bf5a005de483fcd954d76aa32488ad3129e7e92",
+    "upgrade_test.go": "3c5d0a965e00fd90d246381d9b702a2e076943aca31cdfc609bd183e3081fc49"
+  },
+  "description": "Separate stdout and stderr in a test-only CLI observer. Synthetic marker in a nonexistent Unix socket under a private temporary directory. Facts inspection runs after publication and before activation. The Host cache falls back to SQL. Retain only counts, marker flags and known error labels.",
+  "checks": [
+    {
+      "primary": "sqlite",
+      "facts_stderr_lines": 1,
+      "facts_marker": false,
+      "whole_error_json": true,
+      "code": "NOT_READY",
+      "reason": "recovery.restored-facts",
+      "cache_stderr_lines": 0,
+      "cache_marker": false,
+      "authoritative_read": true
+    },
+    {
+      "primary": "postgres",
+      "facts_stderr_lines": 1,
+      "facts_marker": false,
+      "whole_error_json": true,
+      "code": "NOT_READY",
+      "reason": "recovery.restored-facts",
+      "cache_stderr_lines": 0,
+      "cache_marker": false,
+      "authoritative_read": true
+    }
+  ],
+  "base_commit": "86c8014b23c6a724250dd47fe3d8431b5db99bc4",
+  "client_source": "internal/storage/redis/client.go",
+  "client_sha256": "9d97c74aaaa2164e894827cac76c4b41ec73fb855c0899c9157e8e92063be87c",
+  "original_sha256": "826981ba0671fbe9ef895d3a1d350a25187d8168592d229fda7044dbf88b37fa",
+  "only_change": "Install an empty go-redis logger once before creating the first optional client. The same test executable sampled separate output and error streams. The initial observer build had an omitted bytes import. It never invoked a workload until corrected."
+}

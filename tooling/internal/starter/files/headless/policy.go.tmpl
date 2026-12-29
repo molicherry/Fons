@@ -1,0 +1,48 @@
+package main
+
+import (
+	"context"
+	"crypto/subtle"
+	"encoding/hex"
+	"errors"
+	"os"
+
+	fons "fons.dev/fons/sdk/go"
+	"fons.dev/fons/sdk/host"
+)
+
+// The launcher supplies two separate random 32-byte hex credentials.
+// Keep the control pipe private. No credential is embedded in an artifact.
+func policy(c *host.Config, check bool) error {
+	editor, reader := os.Getenv("FONS_EDITOR_TOKEN"), os.Getenv("FONS_READER_TOKEN")
+	valid := func(s string) bool {
+		b, err := hex.DecodeString(s)
+		return err == nil && len(b) == 32 && hex.EncodeToString(b) == s
+	}
+	if !check && (!valid(editor) || !valid(reader) || editor == reader) {
+		return errors.New("credentials required")
+	}
+	c.Authenticate = func(ctx context.Context) (fons.Principal, error) {
+		token, _ := ctx.Value(credential{}).(string)
+		if !check && subtle.ConstantTimeCompare([]byte(token), []byte(editor)) == 1 {
+			return fons.Principal{Name: "writer", Role: "editor"}, nil
+		}
+		if !check && subtle.ConstantTimeCompare([]byte(token), []byte(reader)) == 1 {
+			return fons.Principal{Name: "viewer", Role: "reader"}, nil
+		}
+		return fons.Principal{}, &fons.Error{Code: "UNAUTHENTICATED"}
+	}
+	c.Authorize = func(_ context.Context, p fons.Principal, a fons.Action) error {
+		if p.Role == "editor" {
+			return nil
+		}
+		// A projection is authorized again as a result. Keep the same scope
+		// for both checks and for reading a receipt's original target.
+		var t target
+		if p.Role == "reader" && (a.Kind == "query" || a.Kind == "result") && host.Decode(a.Target, &t) == nil && validID(t.ID) && t.ID != "private" {
+			return nil
+		}
+		return errors.New("denied")
+	}
+	return nil
+}

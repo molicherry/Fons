@@ -9,6 +9,26 @@
     "verify-notes": "node scripts/verify-notes.mjs",
     "test:notes": "node --test scripts/verify-notes.test.mjs",
     "test:f0-evidence": "python3 -m unittest discover -s prototypes/f0 -p '*_test.py' && python3 prototypes/f0/p2-processor/schema_check_test.py",
-    "verify:f0": "python3 prototypes/f0/run-evidence.py"
+    "verify:f0": "python3 prototypes/f0/run-evidence.py",
+    "verify:f1": "node scripts/verify-f1.mjs",
+    "verify:f1:windows": "node scripts/verify-f1-windows.mjs",
+    "verify:f2": "python3 -B scripts/verify-f2.py",
+    "verify:f2:windows": "python -B scripts/verify-f2.py --windows",
+    "verify:f2a": "python3 -B scripts/verify-f2a.py",
+    "verify:f2a:windows": "python -B scripts/verify-f2a.py --windows",
+    "verify:licenses": "python3 -B scripts/verify-licenses.py",
+    "verify:f3": "python3 -B scripts/verify-f3.py",
+    "verify:f3:application": "python3 -B tests/f3/notebook.py",
+    "verify:f3:processors": "python3 -B tests/f3/processors.py",
+    "verify:f3:processors:windows": "python -B tests/f3/processors.py",
+    "verify:f3:windows": "python -B scripts/verify-f3.py --windows",
+    "verify:f4:api": "go run -mod=readonly ./tests/f4/api",
+    "verify:f4": "python3 -B scripts/verify-f4.py",
+    "verify:f4:windows": "python -B scripts/verify-f4-windows.py",
+    "verify:f4:sdk": "python3 -B scripts/verify-f4-sdk.py",
+    "verify:f4:module": "python3 -B tests/qualification/native.py",
+    "verify:f4:review": "python3 -B tests/qualification/review.py",
+    "test:f4:review": "python3 -B -m unittest discover -s tests/qualification -p \"*_test.py\"",
+    "test:f4": "python3 -B -m unittest discover -s tests/f4 -p \"*_test.py\""
   }
 }

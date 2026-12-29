@@ -1,0 +1,1328 @@
+{
+  "branch": "feat/f2a-acceptance",
+  "candidate": "b9aefc483c2044b6fbf8737c47b256f02125cbb9",
+  "earlier_processor_hosts": {
+    "linux": {
+      "commit": "71cac1ecdb11ae846a94fd0aa662e20a4c44b551",
+      "pin": "sha256:7e8edfa9a77e5dcb77dfef6a00cf6b2105a0f5f9912cae63f9197148c799200b"
+    },
+    "windows": {
+      "commit": "f6bcafa6e1a0ceb568bfb22c4a26014a4d688fbc",
+      "pin": "sha256:19c7a335fecd57914630ef3512c1f904a6561f9ae5012d8df0435b60d2f1ce0e"
+    }
+  },
+  "history": {
+    "comparisons": {
+      "cached": {
+        "file": "internal/storage/postgres/store.go",
+        "file_sha256": "e308e196d1e944e646c0cdc87151d260bf06e473bdfa34cec9894048f6fd74ed",
+        "initial_drain_ms": 86059,
+        "matching_file_at": "c9c468423cf8703594fb77a8ac811a7a56eb43f7",
+        "test_log_sha256": "707c8af410db5251a427e7b4fb176d9691a9ee5ad895187253fa67af3b07583d"
+      },
+      "handoff": {
+        "GOMAXPROCS": 4,
+        "benchmark_source_sha256": "5bdd6aed41afdda44992ae8178e339f32d6168f0865ca03c9fbe59a898377fba",
+        "events": 2048,
+        "ordered_batch_limit": 64,
+        "payload_bytes": 1024,
+        "samples": [
+          {
+            "events_per_second": 83.58,
+            "ns_per_event": 11964312,
+            "source_commits": 4096,
+            "variant": "separate"
+          },
+          {
+            "events_per_second": 275.9,
+            "ns_per_event": 3625044,
+            "source_commits": 2080,
+            "variant": "combined"
+          },
+          {
+            "events_per_second": 209.1,
+            "ns_per_event": 4782520,
+            "source_commits": 2080,
+            "variant": "combined"
+          },
+          {
+            "events_per_second": 110.1,
+            "ns_per_event": 9080482,
+            "source_commits": 4096,
+            "variant": "separate"
+          }
+        ],
+        "source": "PostgreSQL 17.12",
+        "target": "SQLite 3.54.1"
+      },
+      "uncached": {
+        "file": "internal/storage/postgres/store.go",
+        "file_sha256": "717b1616eca3d77ad5b5bfdb1e3aeda91ab2e07061dee86166ff8ad83f689361",
+        "initial_drain_ms": 115190,
+        "matching_file_at": "5e4ae09a62e43e8c61100fb981bd777de98a4c26",
+        "test_log_sha256": "a1647316c3b288ec273629a23b7b0d7bd7468ae37d8fa91840250ed9991ed8f4"
+      }
+    },
+    "linux_extended": [
+      {
+        "commit": "c88ae3da667327cc611e7c7405b1d747f9f4532e",
+        "failure": {
+          "completed_cycles": 620,
+          "last_saved_cycles": 620,
+          "log_sha256": "38bf11f1ad8dbaf5aae17d7f7d6f1d8cde6fb13ffc17dd6b9c3a5e5e136e0a91",
+          "measurement": {
+            "concurrency": 8,
+            "error_rate": 0,
+            "errors": 0,
+            "name": "tick.621",
+            "p50_ms": 1125.411,
+            "p95_ms": 1191.51,
+            "p99_ms": 1191.51,
+            "requests": 8,
+            "seconds": 1.193596014,
+            "throughput_rps": 6.702435251262493
+          },
+          "observations": [
+            {
+              "Action": "output",
+              "Output": "    endurance_test.go:92: load exceeded map[concurrency:8 error_rate:0 errors:0 name:tick.621 p50_ms:1125.411 p95_ms:1191.51 p99_ms:1191.51 requests:8 seconds:1.193596014 throughput_rps:6.702435251262493] <nil>\n",
+              "Package": "fons.dev/fons/internal/workspace",
+              "Test": "TestNativeLifecycle/sqlite",
+              "Time": "2026-12-24T05:26:44.920627968Z"
+            }
+          ],
+          "stage": "lifecycle-sqlite-extended"
+        },
+        "finished_at": "2026-12-24T05:26:45.158079+00:00",
+        "name": "c88ae3d",
+        "sha256": "d904112d236dfa770546c844f7ab4b2a1f2caac3e4ae0f5b77e3547761f7aad5",
+        "started_at": "2026-12-24T05:04:57.715550+00:00",
+        "verdict": "failed"
+      },
+      {
+        "commit": "c88ae3da667327cc611e7c7405b1d747f9f4532e",
+        "external_observer": "linux-c88ae3d-repeat-extended-counters.json",
+        "failure": {
+          "completed_cycles": 382,
+          "last_saved_cycles": 380,
+          "log_sha256": "a5f01da5caed0ea41d16f5b5dccf2e287ff580eff503f334c63d05e4bd65d6fe",
+          "measurement": {
+            "concurrency": 8,
+            "error_rate": 0,
+            "errors": 0,
+            "name": "tick.383",
+            "p50_ms": 1095.026,
+            "p95_ms": 1138.574,
+            "p99_ms": 1138.574,
+            "requests": 8,
+            "seconds": 1.138782911,
+            "throughput_rps": 7.025043950628795
+          },
+          "observations": [
+            {
+              "Action": "output",
+              "Output": "    endurance_test.go:92: load exceeded map[concurrency:8 error_rate:0 errors:0 name:tick.383 p50_ms:1095.026 p95_ms:1138.574 p99_ms:1138.574 requests:8 seconds:1.138782911 throughput_rps:7.025043950628795] <nil>\n",
+              "Package": "fons.dev/fons/internal/workspace",
+              "Test": "TestNativeLifecycle/postgres",
+              "Time": "2026-12-24T06:44:30.069457623Z"
+            }
+          ],
+          "stage": "lifecycle-postgres-extended"
+        },
+        "finished_at": "2026-12-24T06:44:30.593131+00:00",
+        "name": "c88ae3d-repeat",
+        "sha256": "da4db3f83fcfd46b9f9d61d1af4b0424f8a54b921207f864fe762c8dca4f76ab",
+        "started_at": "2026-12-24T05:28:45.431673+00:00",
+        "verdict": "failed"
+      },
+      {
+        "commit": "c88ae3da667327cc611e7c7405b1d747f9f4532e",
+        "finished_at": "2026-12-24T08:49:05.012960+00:00",
+        "name": "c88ae3d-clean",
+        "sha256": "71fcbf2531cf5c87701ba888c0b293ba37c93246433846aac0cbf2cc5f0d2552",
+        "started_at": "2026-12-24T06:45:26.131264+00:00",
+        "verdict": "passed"
+      }
+    ],
+    "linux_file_write_limit": "passed",
+    "linux_preliminary": [
+      {
+        "commit": "f05b91b2ad537ab19065cc3b861c44a80c8a5e00",
+        "maintenance_passes": 156,
+        "profiles": {
+          "postgres": {
+            "cycles": 90,
+            "initial_drain_ms": 66018,
+            "shutdown": {
+              "ms": 7,
+              "sessions": 0,
+              "streams": 0,
+              "workers": 0
+            },
+            "verified": {
+              "active": 0,
+              "events": 12737,
+              "floor": 12737,
+              "receipts": 1,
+              "records": 12737,
+              "releases": 3,
+              "retained_tasks": 1,
+              "tasks": 91
+            }
+          },
+          "sqlite": {
+            "cycles": 90,
+            "initial_drain_ms": 33688,
+            "shutdown": {
+              "ms": 41,
+              "sessions": 0,
+              "streams": 0,
+              "workers": 0
+            },
+            "verified": {
+              "active": 0,
+              "events": 12737,
+              "floor": 12737,
+              "receipts": 1,
+              "records": 12737,
+              "releases": 3,
+              "retained_tasks": 1,
+              "tasks": 91
+            }
+          }
+        },
+        "reports": {
+          "f1": {
+            "finished_at": "2026-12-24T01:42:28.668Z",
+            "sha256": "6634ac112a04ccf20d8ea306f232abc1c678d4c3552d0161686120fda5ae2cf0",
+            "started_at": "2026-12-24T01:42:04.969Z",
+            "verdict": "passed"
+          },
+          "f2": {
+            "finished_at": "2026-12-24T01:44:03.907179+00:00",
+            "sha256": "21b5130600b2306ee5527598799a88d5ad239d4d378a4f093d7352737f4ed13f",
+            "started_at": "2026-12-24T01:39:33.354207+00:00",
+            "verdict": "passed"
+          },
+          "f2a": {
+            "finished_at": "2026-12-24T01:52:07.904734+00:00",
+            "sha256": "21dec7797c5960144003ab1070c006ac5b07f8b5ce6b7ad927d39ac1b84e6556",
+            "started_at": "2026-12-24T01:42:29.097923+00:00",
+            "verdict": "passed"
+          },
+          "f3": {
+            "finished_at": "2026-12-24T02:03:43.599199+00:00",
+            "sha256": "05affd678079058b9129055315c2679afc1dd5842515f4e7f4fe1a4878308c96",
+            "started_at": "2026-12-24T01:44:04.594545+00:00",
+            "verdict": "passed"
+          }
+        },
+        "signal": {
+          "blocked_sessions": 2,
+          "elapsed_ms": 32,
+          "incomplete_control_frame": true,
+          "incomplete_http_request": true,
+          "revision_after_replay": "2",
+          "revision_on_restart": "1",
+          "signal": "SIGTERM",
+          "task_effects": "1"
+        }
+      },
+      {
+        "commit": "84cb777f7f964864680e5e1036a624293ac408de",
+        "maintenance_passes": 163,
+        "profiles": {
+          "postgres": {
+            "cycles": 90,
+            "initial_drain_ms": 66256,
+            "shutdown": {
+              "ms": 10,
+              "sessions": 0,
+              "streams": 0,
+              "workers": 0
+            },
+            "verified": {
+              "active": 0,
+              "events": 12737,
+              "floor": 12737,
+              "receipts": 1,
+              "records": 12737,
+              "releases": 3,
+              "retained_tasks": 1,
+              "tasks": 91
+            }
+          },
+          "sqlite": {
+            "cycles": 90,
+            "initial_drain_ms": 31013,
+            "shutdown": {
+              "ms": 19,
+              "sessions": 0,
+              "streams": 0,
+              "workers": 0
+            },
+            "verified": {
+              "active": 0,
+              "events": 12737,
+              "floor": 12737,
+              "receipts": 1,
+              "records": 12737,
+              "releases": 3,
+              "retained_tasks": 1,
+              "tasks": 91
+            }
+          }
+        },
+        "reports": {
+          "f1": {
+            "finished_at": "2026-12-24T02:04:33.299Z",
+            "sha256": "3dd2bfc2b32bef4d83e5b664501d81d937d68ff947c08c792866fb9b4784ae28",
+            "started_at": "2026-12-24T02:04:03.314Z",
+            "verdict": "passed"
+          },
+          "f2": {
+            "finished_at": "2026-12-24T02:19:13.510236+00:00",
+            "sha256": "9cee44f16e23237c2fb961b3007a65743dd7f7784d88a3ea6d571232e96575c3",
+            "started_at": "2026-12-24T02:14:40.031213+00:00",
+            "verdict": "passed"
+          },
+          "f2a": {
+            "finished_at": "2026-12-24T02:14:26.302208+00:00",
+            "sha256": "039a1ec12e17b372f1b911b402205a235d6b1ad997e5010c765a8247fab01237",
+            "started_at": "2026-12-24T02:04:33.903086+00:00",
+            "verdict": "passed"
+          },
+          "f3": {
+            "finished_at": "2026-12-24T02:39:12.440802+00:00",
+            "sha256": "f7510f53e3dc4eaa87286a2203f6fc39c189e561b61933445134161b44ebf5ce",
+            "started_at": "2026-12-24T02:19:14.015104+00:00",
+            "verdict": "passed"
+          }
+        },
+        "signal": {
+          "blocked_sessions": 2,
+          "elapsed_ms": 63,
+          "incomplete_control_frame": true,
+          "incomplete_http_request": true,
+          "revision_after_replay": "2",
+          "revision_on_restart": "1",
+          "signal": "SIGTERM",
+          "task_effects": "1"
+        }
+      },
+      {
+        "commit": "c88ae3da667327cc611e7c7405b1d747f9f4532e",
+        "maintenance_passes": 184,
+        "profiles": {
+          "postgres": {
+            "cycles": 90,
+            "initial_drain_ms": 47285,
+            "shutdown": {
+              "ms": 10,
+              "sessions": 0,
+              "streams": 0,
+              "workers": 0
+            },
+            "verified": {
+              "active": 0,
+              "events": 12737,
+              "floor": 12737,
+              "receipts": 1,
+              "records": 12737,
+              "releases": 3,
+              "retained_tasks": 1,
+              "tasks": 91
+            }
+          },
+          "sqlite": {
+            "cycles": 90,
+            "initial_drain_ms": 12314,
+            "shutdown": {
+              "ms": 18,
+              "sessions": 0,
+              "streams": 0,
+              "workers": 0
+            },
+            "verified": {
+              "active": 0,
+              "events": 12737,
+              "floor": 12737,
+              "receipts": 1,
+              "records": 12737,
+              "releases": 3,
+              "retained_tasks": 1,
+              "tasks": 91
+            }
+          }
+        },
+        "reports": {
+          "f1": {
+            "finished_at": "2026-12-24T03:14:09.078Z",
+            "sha256": "43a6affe5b1df0b5c056380320047c821fc6b64f199a0f61a2d462414f93189d",
+            "started_at": "2026-12-24T03:13:47.930Z",
+            "verdict": "passed"
+          },
+          "f2": {
+            "finished_at": "2026-12-24T03:33:31.109733+00:00",
+            "sha256": "bbc13dbccbd9d41e14b6ec06838058043680a66108ea9f9dcf8c024812ed3000",
+            "started_at": "2026-12-24T03:29:35.240785+00:00",
+            "verdict": "passed"
+          },
+          "f2a": {
+            "finished_at": "2026-12-24T03:22:18.128035+00:00",
+            "sha256": "e63e058beead4e2757f88c5123c08b38ce9839874b1d94b6e89ad4963cd86623",
+            "started_at": "2026-12-24T03:14:09.393781+00:00",
+            "verdict": "passed"
+          },
+          "f3": {
+            "finished_at": "2026-12-24T03:52:02.114690+00:00",
+            "sha256": "ee0bfc100811a2097f1dd0bc1cd6b64c568011b7117fcf61cad1e32b961cad24",
+            "started_at": "2026-12-24T03:33:31.343884+00:00",
+            "verdict": "passed"
+          }
+        },
+        "signal": {
+          "blocked_sessions": 2,
+          "elapsed_ms": 15,
+          "incomplete_control_frame": true,
+          "incomplete_http_request": true,
+          "revision_after_replay": "2",
+          "revision_on_restart": "1",
+          "signal": "SIGTERM",
+          "task_effects": "1"
+        }
+      }
+    ],
+    "linux_processors": [
+      {
+        "budget_sha256": "ae571f716b7293be261688ae60baeae86303f9a3c530f52e234d5b60d586ee44",
+        "commit": "fed97d41f7721755fa92398e20945e325649b1de",
+        "f2a_sha256": "e5c38ff766e00be1edfc72732d32d415f8b72459510280195586521dddbe73c7",
+        "failure": [
+          {
+            "profile": "pipeline",
+            "row": {
+              "accepted": 64,
+              "accepted_per_second": 72.52594581196253,
+              "activation_ms": 2089.476906003256,
+              "clients": 8,
+              "denied_ms": {},
+              "disable_check_ms": 90.10652799770469,
+              "errors": 0,
+              "name": "cycle-2",
+              "passed": false,
+              "reasons": {},
+              "rejected": 0,
+              "requests": 64,
+              "retried": 0,
+              "retry_ms": {},
+              "seconds": 0.8824428179941606,
+              "success_ms": {
+                "p100_ms": 317.0824900007574,
+                "p50_ms": 62.34072600636864,
+                "p95_ms": 307.4898730046698,
+                "p99_ms": 317.0824900007574
+              },
+              "wave_accepted": [
+                8,
+                8,
+                8,
+                8,
+                8,
+                8,
+                8,
+                8
+              ]
+            }
+          }
+        ],
+        "finished_at": "2026-12-24T03:02:30.584534+00:00",
+        "mode": "short",
+        "name": "fed97d4",
+        "sha256": "2e7130a7a86b1ce42b0124b541fda5deb08805f7a30a6c6f6f7798f55ba4fdf4",
+        "started_at": "2026-12-24T02:59:06.161433+00:00",
+        "verdict": "failed"
+      },
+      {
+        "budget_sha256": "ae571f716b7293be261688ae60baeae86303f9a3c530f52e234d5b60d586ee44",
+        "commit": "fed97d41f7721755fa92398e20945e325649b1de",
+        "cpu_window": {
+          "first": {
+            "burst_usec": 0,
+            "nice_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 232132,
+            "nr_throttled": 6144,
+            "system_usec": 4601528518,
+            "throttled_usec": 304882518,
+            "usage_usec": 25357345382,
+            "user_usec": 20755816863
+          },
+          "first_time_ns": "1798081398920944768",
+          "input_sha256": "2d1dc3963196c358c610b8482d82140cd38a7bfe39d933413b1deee2436d5779",
+          "last": {
+            "burst_usec": 0,
+            "nice_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 238280,
+            "nr_throttled": 6144,
+            "system_usec": 4751891261,
+            "throttled_usec": 304882518,
+            "usage_usec": 25704750817,
+            "user_usec": 20952859555
+          },
+          "last_time_ns": "1798082020632750294",
+          "samples": 2482,
+          "scope": "Linux test cgroup cpu.stat, external observer, repeat only"
+        },
+        "f2a_sha256": "e5c38ff766e00be1edfc72732d32d415f8b72459510280195586521dddbe73c7",
+        "finished_at": "2026-12-24T03:13:40.629409+00:00",
+        "mode": "short",
+        "name": "fed97d4-repeat",
+        "sha256": "83763f0ad3f96a0db930d69d513d8bc7a227cacc1610b6992134f99aa2c93913",
+        "started_at": "2026-12-24T03:03:19.389680+00:00",
+        "verdict": "passed"
+      },
+      {
+        "budget_sha256": "ae571f716b7293be261688ae60baeae86303f9a3c530f52e234d5b60d586ee44",
+        "commit": "3bd56ed7c052c7c485ebbaf27387109be9fa88fa",
+        "f2a_sha256": "e8e33bded447ed6e4c83e3c8eb84fea5199543b8a4fcbfabc1297838b663b537",
+        "finished_at": "2026-12-24T09:12:48.065772+00:00",
+        "mode": "short",
+        "name": "3bd56ed",
+        "sha256": "39232c720ba73aeb6bc1d8862be7795a5a6d99c7a1e05e21189b614ba1cbc11e",
+        "started_at": "2026-12-24T09:05:14.180472+00:00",
+        "verdict": "passed"
+      },
+      {
+        "budget_sha256": "ae571f716b7293be261688ae60baeae86303f9a3c530f52e234d5b60d586ee44",
+        "commit": "b9aefc483c2044b6fbf8737c47b256f02125cbb9",
+        "f2a_sha256": "ace4a8b4509bbe567560129e91d9bd026a945b3637af97538e899d8f2611f9be",
+        "failure": [
+          {
+            "profile": "pipeline",
+            "row": {
+              "accepted": 32,
+              "accepted_per_second": 19.960717582279333,
+              "clients": 1,
+              "denied_ms": {},
+              "errors": 0,
+              "name": "c1-r3-warm",
+              "passed": false,
+              "reasons": {},
+              "rejected": 0,
+              "requests": 32,
+              "retried": 0,
+              "retry_ms": {},
+              "seconds": 1.6031487779982854,
+              "success_ms": {
+                "p100_ms": 84.91133300412912,
+                "p50_ms": 45.6740380031988,
+                "p95_ms": 76.95941599376965,
+                "p99_ms": 84.91133300412912
+              },
+              "timing": {
+                "kernel_ms": 180.0,
+                "reply_offsets_ms": [
+                  84.91627000330482
+                ],
+                "slowest_wave": 12,
+                "user_ms": 1470.0
+              },
+              "wave_accepted": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ],
+        "finished_at": "2026-12-24T09:33:56.548905+00:00",
+        "mode": "short",
+        "name": "b9aefc4",
+        "sha256": "5d2f4d015da5d0d1483ab5fecf1c8dd532330809be495b6b155a88be71029e77",
+        "started_at": "2026-12-24T09:32:59.319461+00:00",
+        "verdict": "failed"
+      }
+    ],
+    "linux_race_tests_including_subtests": 740,
+    "windows": [
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:ca9e75813673be778749feb1f8a51816ca35582f063b9b753127a6f137883ae9",
+            "id": 17726447184,
+            "name": "f2-workspace-windows-amd64",
+            "size_in_bytes": 284877
+          },
+          {
+            "digest": "sha256:b9ab924748038e747c01589c1a44da4b22c00f8d97e08dd93d8ad0b34ded604d",
+            "id": 17726342442,
+            "name": "f3-workspace-windows-amd64",
+            "size_in_bytes": 12619
+          }
+        ],
+        "commit": "f05b91b2ad537ab19065cc3b861c44a80c8a5e00",
+        "conclusion": "failure",
+        "failure": {
+          "observations": [
+            {
+              "Action": "output",
+              "Output": "    service_windows_test.go:144: SCM exit win32=1066 service=1\n",
+              "Package": "fons.dev/fons/internal/workspace",
+              "Test": "TestNativeSCM",
+              "Time": "2026-12-24T01:44:32.5678536Z"
+            }
+          ],
+          "stage": "maintenance"
+        },
+        "id": 51484393420,
+        "job": 159104562542,
+        "reports": {
+          "f2": {
+            "finished_at": "2026-12-24T01:43:21.993687+00:00",
+            "sha256": "b3fc907b3e6938d14c0c3a36c16bdfa85241f8cf52f79362a6e37e01a29872e8",
+            "started_at": "2026-12-24T01:40:42.594192+00:00",
+            "verdict": "passed"
+          },
+          "f3": {
+            "finished_at": "2026-12-24T01:44:36.320967+00:00",
+            "sha256": "a845a3523100bf7abd96658ac75f9e0a1da09255d00f5c6c0480584bab14c7e0",
+            "started_at": "2026-12-24T01:43:22.370781+00:00",
+            "verdict": "failed"
+          }
+        },
+        "suite": "workspace",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51484393420"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:6a435617a65a77d6decd0368596048724cdc45cd69abd8d7bf805a367c244c9f",
+            "id": 17726916312,
+            "name": "f2a-windows-amd64-native-evidence",
+            "size_in_bytes": 83809
+          }
+        ],
+        "commit": "f05b91b2ad537ab19065cc3b861c44a80c8a5e00",
+        "conclusion": "success",
+        "id": 51484393551,
+        "job": 159104562705,
+        "reports": {
+          "f1": {
+            "finished_at": "2026-12-24T01:41:31.967Z",
+            "sha256": "a54c9564e812b72d5b889489dd2a618f2a9435c2876413e842194b09fb28b162",
+            "started_at": "2026-12-24T01:41:13.701Z",
+            "verdict": "passed"
+          },
+          "f2a": {
+            "finished_at": "2026-12-24T01:44:43.734945+00:00",
+            "sha256": "62e5fa401524e7fbc1d5bd8a2dae02ce22597f92c49ff92c79fb556496e18801",
+            "started_at": "2026-12-24T01:41:33.209894+00:00",
+            "verdict": "passed"
+          }
+        },
+        "suite": "processors",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51484393551"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:50aba580b99e3644224188d44ade2dc89dd9d46929820d983d4688c72ce2a830",
+            "id": 17726153900,
+            "name": "f2a-windows-amd64-native-evidence",
+            "size_in_bytes": 83889
+          }
+        ],
+        "commit": "b4fe2c26a7b70cbc536830693b06709e8bd97f41",
+        "conclusion": "success",
+        "id": 51485872504,
+        "job": 159109463594,
+        "reports": {
+          "f1": {
+            "finished_at": "2026-12-24T01:51:05.600Z",
+            "sha256": "daa92fb8fcc8006b96a3ddff07fe0d90caed3caa8ce1da8ad5cf252d35ea43c5",
+            "started_at": "2026-12-24T01:50:48.473Z",
+            "verdict": "passed"
+          },
+          "f2a": {
+            "finished_at": "2026-12-24T01:53:53.302787+00:00",
+            "sha256": "a7f11c577c16e2e5953449687668077c11e0e2d58ef6d73b9ed038f9ddd60465",
+            "started_at": "2026-12-24T01:51:06.647652+00:00",
+            "verdict": "passed"
+          }
+        },
+        "suite": "processors",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51485872504"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:3b57922af243d44730d049192bd1ad2f1071e4a2e52f67ad167d5029ecbdf234",
+            "id": 17727239411,
+            "name": "f2-workspace-windows-amd64",
+            "size_in_bytes": 285096
+          },
+          {
+            "digest": "sha256:59cf040e089736696ee04c322bb9ae96062fd1520d0af9e02ca814662ef4ca4a",
+            "id": 17726389926,
+            "name": "f3-workspace-windows-amd64",
+            "size_in_bytes": 12801
+          }
+        ],
+        "commit": "b4fe2c26a7b70cbc536830693b06709e8bd97f41",
+        "conclusion": "failure",
+        "failure": {
+          "observations": [
+            {
+              "Action": "output",
+              "Output": "    service_windows_test.go:153: SCM exit win32=1066 service=29\n",
+              "Package": "fons.dev/fons/internal/workspace",
+              "Test": "TestNativeSCM",
+              "Time": "2026-12-24T01:56:42.245825Z"
+            }
+          ],
+          "stage": "maintenance"
+        },
+        "id": 51485872582,
+        "job": 159109463691,
+        "reports": {
+          "f2": {
+            "finished_at": "2026-12-24T01:54:57.755048+00:00",
+            "sha256": "31f669eadfb25ebc05e38e0d49ab313a654f8b521e190d18536f5f525a2e2961",
+            "started_at": "2026-12-24T01:50:55.593998+00:00",
+            "verdict": "passed"
+          },
+          "f3": {
+            "finished_at": "2026-12-24T01:56:47.736125+00:00",
+            "sha256": "9b5c1b0654aeec1e969a14367ff381c451a41e31294847ed4ad427312f032ae1",
+            "started_at": "2026-12-24T01:54:58.364732+00:00",
+            "verdict": "failed"
+          }
+        },
+        "suite": "workspace",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51485872582"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:b778503a31f93e6633a9765e28e37d2424ee2d8f035d1228e4af3184f771cb61",
+            "id": 17730200746,
+            "name": "f3-workspace-windows-amd64",
+            "size_in_bytes": 36636
+          },
+          {
+            "digest": "sha256:2b0fbc05320b9b0e038bbe8e6e1702c17f4d919942e2f9f7f21d12be3457a62c",
+            "id": 17728924621,
+            "name": "f2-workspace-windows-amd64",
+            "size_in_bytes": 285309
+          }
+        ],
+        "commit": "84cb777f7f964864680e5e1036a624293ac408de",
+        "conclusion": "success",
+        "id": 51488017783,
+        "initial_drain_ms": {
+          "postgres": 36613,
+          "sqlite": 95213
+        },
+        "job": 159116550857,
+        "reports": {
+          "f2": {
+            "finished_at": "2026-12-24T02:07:55.891301+00:00",
+            "sha256": "7647377bdd3f1a61ccfa05839ef4dbbc03d4b87a8e0c5224f2642517b472e588",
+            "started_at": "2026-12-24T02:05:01.901126+00:00",
+            "verdict": "passed"
+          },
+          "f3": {
+            "finished_at": "2026-12-24T02:25:25.047761+00:00",
+            "sha256": "4f558c4c5f32aded1543f8d228b53f5768aa6b5a5229383c019918beb116b660",
+            "started_at": "2026-12-24T02:07:56.361869+00:00",
+            "verdict": "passed"
+          }
+        },
+        "service_stop_ms": [
+          150,
+          25
+        ],
+        "suite": "workspace",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51488017783"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:c9bb003be33ecef60f6779c2e39f843547ef55dcf7712eb1a7956653666af9c8",
+            "id": 17727642908,
+            "name": "f2a-windows-amd64-native-evidence",
+            "size_in_bytes": 85062
+          }
+        ],
+        "commit": "84cb777f7f964864680e5e1036a624293ac408de",
+        "conclusion": "success",
+        "id": 51488017803,
+        "job": 159116551258,
+        "reports": {
+          "f1": {
+            "finished_at": "2026-12-24T02:05:44.746Z",
+            "sha256": "b40152a171b8df5948298d8da349eabf08a38aa8f2ddc24848f5b43d2acbb99b",
+            "started_at": "2026-12-24T02:05:25.691Z",
+            "verdict": "passed"
+          },
+          "f2a": {
+            "finished_at": "2026-12-24T02:09:13.619614+00:00",
+            "sha256": "cfbe83ba466a6cfc5739ee47cf4488ce489d6034ad0b169c79c623e3762880e9",
+            "started_at": "2026-12-24T02:05:46.618318+00:00",
+            "verdict": "passed"
+          }
+        },
+        "suite": "processors",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51488017803"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:0892d39aa0ce71fc0fce3ff8aa9771259cce87c159f35501166fa116fc26e0b8",
+            "id": 17730312235,
+            "name": "f3-workspace-windows-amd64",
+            "size_in_bytes": 29283
+          },
+          {
+            "digest": "sha256:1923d42e33c0a66d66d5ed4132ed9d8cebeecaf616cb6593e389995b8758915a",
+            "id": 17729743349,
+            "name": "f2-workspace-windows-amd64",
+            "size_in_bytes": 285858
+          }
+        ],
+        "commit": "3b08a9751b088528ce2d895022ab8eac0a7030a1",
+        "conclusion": "failure",
+        "failure": {
+          "observations": [
+            {
+              "Action": "output",
+              "Output": "    endurance_test.go:88: drain timed out map[active_tasks:0 event_effects:11980 grant_expires_at_ms:1798094159653 grant_revision:2 retained_tasks:0 task_effects:0 worker_errors:0 workers:2] map[acknowledged_sequence:11980 failed:0 last_sequence:12016 retention_floor:1 source_namespace:65243555eb85a4447ea41319871f1bf4.b5b0c1f3d8015b24cc1422ee55b2cb45]\n",
+              "Package": "fons.dev/fons/internal/workspace",
+              "Test": "TestNativeLifecycle/sqlite",
+              "Time": "2026-12-24T02:38:55.3821147Z"
+            }
+          ],
+          "stage": "lifecycle-sqlite"
+        },
+        "id": 51491665342,
+        "job": 159128757667,
+        "reports": {
+          "f2": {
+            "finished_at": "2026-12-24T02:33:37.553125+00:00",
+            "sha256": "99cce70e922964599a55d6e0ea085bd1bc33a07cb29cfb250f08ddbb4a7f285e",
+            "started_at": "2026-12-24T02:29:29.892125+00:00",
+            "verdict": "passed"
+          },
+          "f3": {
+            "finished_at": "2026-12-24T02:38:56.060206+00:00",
+            "sha256": "5c81ce98edf6e7c883c58edb17a85a7bb81e7b826e7d9ee5f8e313248c6795d0",
+            "started_at": "2026-12-24T02:33:38.209998+00:00",
+            "verdict": "failed"
+          }
+        },
+        "suite": "workspace",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51491665342"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:3f95a4dffa54d0573c6a4ea709fb8dd7ce467b75ebc7c4b4da2d69c23bca6277",
+            "id": 17731525287,
+            "name": "f2a-windows-amd64-native-evidence",
+            "size_in_bytes": 91395
+          }
+        ],
+        "commit": "3b08a9751b088528ce2d895022ab8eac0a7030a1",
+        "conclusion": "failure",
+        "failure": {
+          "message": "AssertionError: latency order",
+          "metric": "p50_ms",
+          "profile": "builtin",
+          "reason": "Windows Python 3.12 monotonic() yielded zero-duration requests. Retest uses perf_counter().",
+          "round": "c1-r1-warm",
+          "stage": "processor-load.validate",
+          "value": 0
+        },
+        "id": 51491665491,
+        "job": 159128758111,
+        "reports": {
+          "f1": {
+            "finished_at": "2026-12-24T02:29:50.214Z",
+            "sha256": "bcc8c75eed9aee4b4b717799a97f0fa6aac38b5aecf8c47c232685332becf918",
+            "started_at": "2026-12-24T02:29:32.789Z",
+            "verdict": "passed"
+          },
+          "f2a": {
+            "finished_at": "2026-12-24T02:33:07.017009+00:00",
+            "sha256": "85083cec5c1c526e5c293ddf9c06f3e8c03c573db1980c30488ef8fb5dacc6fa",
+            "started_at": "2026-12-24T02:29:51.553005+00:00",
+            "verdict": "passed"
+          },
+          "processor_load": {
+            "finished_at": "2026-12-24T02:45:53.915174+00:00",
+            "sha256": "ed53a2d5491b9c998bafdd3934ea1867946409781a91a5d6189a28a1df9e0b7a",
+            "started_at": "2026-12-24T02:33:09.106150+00:00",
+            "verdict": "failed"
+          }
+        },
+        "suite": "processors",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51491665491"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:780dc1717086d8ac24178e4b29c268aa883a0cdbdcab47306e743d3845048fcc",
+            "id": 17731428765,
+            "name": "f2a-windows-amd64-native-evidence",
+            "size_in_bytes": 94063
+          }
+        ],
+        "commit": "fed97d41f7721755fa92398e20945e325649b1de",
+        "conclusion": "success",
+        "id": 51494994740,
+        "job": 159139686006,
+        "reports": {
+          "f1": {
+            "finished_at": "2026-12-24T02:51:59.412Z",
+            "sha256": "0f27e5a5c322916d2ee4b54358f31a96377f1959e6ee68ccda19e3af55b62296",
+            "started_at": "2026-12-24T02:51:42.810Z",
+            "verdict": "passed"
+          },
+          "f2a": {
+            "finished_at": "2026-12-24T02:55:06.765054+00:00",
+            "sha256": "3d1acf8ce159379cf682253085c6ce9d66faa21c9860b5f7b62599380640402c",
+            "started_at": "2026-12-24T02:52:00.643176+00:00",
+            "verdict": "passed"
+          },
+          "processor_load": {
+            "finished_at": "2026-12-24T03:07:22.562345+00:00",
+            "sha256": "848ae49b16527310ae34e4168b049c2408a52b70706dc22ed14abbc83cd9b9cd",
+            "started_at": "2026-12-24T02:55:08.735341+00:00",
+            "verdict": "passed"
+          }
+        },
+        "suite": "processors",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51494994740"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:b8cbcc4b82c028d7e2a1f92e43e5dfbeb4660de8e567376132821b6ff62e4e21",
+            "id": 17732652352,
+            "name": "f2-workspace-windows-amd64",
+            "size_in_bytes": 287603
+          },
+          {
+            "digest": "sha256:7ea78f221672e488428f58ef0cecb865fa76aa4edbd8a349f0a361bbff40de93",
+            "id": 17732102853,
+            "name": "f3-workspace-windows-amd64",
+            "size_in_bytes": 41571
+          }
+        ],
+        "commit": "fed97d41f7721755fa92398e20945e325649b1de",
+        "conclusion": "success",
+        "id": 51494994741,
+        "initial_drain_ms": {
+          "postgres": 81100,
+          "sqlite": 70258
+        },
+        "job": 159139686086,
+        "reports": {
+          "f2": {
+            "finished_at": "2026-12-24T02:55:41.856211+00:00",
+            "sha256": "e513475544de05bd4e0bfbdb8ff955a345056bc71da38367c911873f0d213f06",
+            "started_at": "2026-12-24T02:51:54.106747+00:00",
+            "verdict": "passed"
+          },
+          "f3": {
+            "finished_at": "2026-12-24T03:14:56.208021+00:00",
+            "sha256": "463bf63671062ba1123ff920b434e498a6796d30c009afea0db11be14c7cbeb4",
+            "started_at": "2026-12-24T02:55:42.450388+00:00",
+            "verdict": "passed"
+          }
+        },
+        "service_stop_ms": [
+          150,
+          25
+        ],
+        "suite": "workspace",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51494994741"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:8ed2e4f54a3c3702fe318649513b7d36be6b4f09988c6497467041f7945f1387",
+            "id": 17734236514,
+            "name": "f3-workspace-windows-amd64",
+            "size_in_bytes": 41557
+          },
+          {
+            "digest": "sha256:3cd4433ca93168395b00d0fdb2ad1c823a2de818d4ca653048bedcc7854b9fb9",
+            "id": 17733873504,
+            "name": "f2-workspace-windows-amd64",
+            "size_in_bytes": 287561
+          }
+        ],
+        "commit": "c88ae3da667327cc611e7c7405b1d747f9f4532e",
+        "conclusion": "success",
+        "id": 51498701252,
+        "initial_drain_ms": {
+          "postgres": 91483,
+          "sqlite": 103144
+        },
+        "job": 159151745001,
+        "reports": {
+          "f2": {
+            "finished_at": "2026-12-24T03:20:52.823762+00:00",
+            "sha256": "97a7924de211056f278934889889c93669de08eda4fa3b0bed17dacf7d0096f4",
+            "started_at": "2026-12-24T03:16:40.511597+00:00",
+            "verdict": "passed"
+          },
+          "f3": {
+            "finished_at": "2026-12-24T03:41:35.558487+00:00",
+            "sha256": "7b4e63e5ca8028d9f4604c9d3e56752626bce2514db4cf06e5c2cd16f7072219",
+            "started_at": "2026-12-24T03:20:53.480575+00:00",
+            "verdict": "passed"
+          }
+        },
+        "service_stop_ms": [
+          151,
+          25
+        ],
+        "suite": "workspace",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51498701252"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:0ab1243592f065ecf6a1b7a81d10932e55e2a3bbb664563748d8d9341c34724c",
+            "id": 17733550899,
+            "name": "f2a-windows-amd64-native-evidence",
+            "size_in_bytes": 101961
+          }
+        ],
+        "commit": "c88ae3da667327cc611e7c7405b1d747f9f4532e",
+        "conclusion": "success",
+        "id": 51498701300,
+        "job": 159151745388,
+        "reports": {
+          "f1": {
+            "finished_at": "2026-12-24T03:16:40.196Z",
+            "sha256": "9a00bb2ad9735ba5b97fc3f73e01fd16b92ff29e01a0b0ac3cf32be07a91845e",
+            "started_at": "2026-12-24T03:16:25.250Z",
+            "verdict": "passed"
+          },
+          "f2a": {
+            "finished_at": "2026-12-24T03:18:54.529760+00:00",
+            "sha256": "eda3566c892a1d54210685b9d1a3c95a093373b1c726aacfe86035cb8b3dcee7",
+            "started_at": "2026-12-24T03:16:41.584616+00:00",
+            "verdict": "passed"
+          },
+          "processor_load": {
+            "finished_at": "2026-12-24T03:25:58.475612+00:00",
+            "sha256": "2faaa84bc9f0c4ed3f4c13b3ec9756a29539e62c2c39178b69ae0d5f8047a8b7",
+            "started_at": "2026-12-24T03:18:55.861853+00:00",
+            "verdict": "passed"
+          }
+        },
+        "suite": "processors",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51498701300"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:31dd181017c09ccbe288be3d2a07e7289723ca892154bed4d98b2c2bb88d3e95",
+            "id": 17754530671,
+            "name": "f2a-windows-amd64-native-evidence",
+            "size_in_bytes": 103969
+          }
+        ],
+        "commit": "3bd56ed7c052c7c485ebbaf27387109be9fa88fa",
+        "conclusion": "success",
+        "id": 51550155173,
+        "job": 159319958907,
+        "reports": {
+          "f1": {
+            "finished_at": "2026-12-24T08:57:31.596Z",
+            "sha256": "fd3fceaaa329f5e022de6e6184e24d4c1c917016353a8f4204105f87b94a872b",
+            "started_at": "2026-12-24T08:57:13.624Z",
+            "verdict": "passed"
+          },
+          "f2a": {
+            "finished_at": "2026-12-24T09:01:00.238387+00:00",
+            "sha256": "7dc5c0646414373acce2c11d2e0f8f46225a8b3aa35faf4d70a407dc886265fe",
+            "started_at": "2026-12-24T08:57:32.830315+00:00",
+            "verdict": "passed"
+          },
+          "processor_load": {
+            "finished_at": "2026-12-24T09:08:54.455952+00:00",
+            "sha256": "c00c2d069b17ddac6d6026922f3bc68a5d85954b7dbba80116a2bc3caacb2029",
+            "started_at": "2026-12-24T09:01:02.366051+00:00",
+            "verdict": "passed"
+          }
+        },
+        "suite": "processors",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51550155173"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:b3b072b564b550f96ac4cd338e53e9a5f9fb735401204243b0a7725ba0b90b95",
+            "id": 17754395852,
+            "name": "f3-workspace-windows-amd64",
+            "size_in_bytes": 39409
+          },
+          {
+            "digest": "sha256:7db81ff9cc4e3b8d62702bb37ecec1d214ee527ceb8ee1de5c9bebb52734e655",
+            "id": 17753552512,
+            "name": "f2-workspace-windows-amd64",
+            "size_in_bytes": 289311
+          }
+        ],
+        "commit": "3bd56ed7c052c7c485ebbaf27387109be9fa88fa",
+        "conclusion": "failure",
+        "failure": {
+          "message": "ValueError: cycle 4 latency",
+          "original_sha256": "11638df19573b468162e18ce3ac769613af0a2467af3c285091f2f34d3525501",
+          "reason": "Zero duration on the Go Windows interrupt-time clock. The revised HTTP load driver records QueryPerformanceCounter ticks.",
+          "rejected_us": [
+            0,
+            548,
+            12572,
+            12572,
+            12572,
+            12572,
+            24480,
+            27813
+          ],
+          "stage": "lifecycle-sqlite.validate",
+          "upstream_test_exit_code": 0
+        },
+        "id": 51550155205,
+        "job": 159319959193,
+        "reports": {
+          "f2": {
+            "finished_at": "2026-12-24T08:59:59.508419+00:00",
+            "sha256": "025a874a0da7fba9222273141567604ab696d5364eb38a03634cb9189e5f6ce9",
+            "started_at": "2026-12-24T08:56:53.010048+00:00",
+            "verdict": "passed"
+          },
+          "f3": {
+            "finished_at": "2026-12-24T09:09:55.391476+00:00",
+            "sha256": "3fffa53f2127037ff634f9bbe31e0f2484079d0573d3733c0eb3108bf179eb9d",
+            "started_at": "2026-12-24T08:59:59.977670+00:00",
+            "verdict": "failed"
+          }
+        },
+        "suite": "workspace",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51550155205"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:9fe16dfbf0f7151720346b81c2ef32d8b0698b8ef8c22aa931cdb23172472ce7",
+            "id": 17755609173,
+            "name": "f3-workspace-windows-amd64",
+            "size_in_bytes": 54557
+          },
+          {
+            "digest": "sha256:aaadd8a8b1174cb8a040b8c05a3b1c76ec07fdc9eeab32a505e4ffa17e661725",
+            "id": 17755424551,
+            "name": "f2-workspace-windows-amd64",
+            "size_in_bytes": 289465
+          }
+        ],
+        "commit": "b9aefc483c2044b6fbf8737c47b256f02125cbb9",
+        "conclusion": "success",
+        "id": 51554740544,
+        "initial_drain_ms": {
+          "postgres": 63642,
+          "sqlite": 89790
+        },
+        "job": 159335079591,
+        "reports": {
+          "f2": {
+            "finished_at": "2026-12-24T09:28:03.515196+00:00",
+            "sha256": "00e9ce4f8a3cc0095cfab7c502622d76d1ddb45f7fc0f880f7cd28bdb6dba44a",
+            "started_at": "2026-12-24T09:24:10.788795+00:00",
+            "verdict": "passed"
+          },
+          "f3": {
+            "finished_at": "2026-12-24T09:47:30.521269+00:00",
+            "sha256": "3f6a1f93b826b120cbd26a829ffb7ab0382a7b96e5cd348e32d5e390d4f98cb9",
+            "started_at": "2026-12-24T09:28:04.124711+00:00",
+            "verdict": "passed"
+          }
+        },
+        "service_stop_ms": [
+          151,
+          29
+        ],
+        "suite": "workspace",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51554740544"
+      },
+      {
+        "artifacts": [
+          {
+            "digest": "sha256:00ed5581c60f5b0fa3428d549247c66da7e9bc1442cbdc87cb3111bf7feddbef",
+            "id": 17756675068,
+            "name": "f2a-windows-amd64-native-evidence",
+            "size_in_bytes": 103326
+          }
+        ],
+        "commit": "b9aefc483c2044b6fbf8737c47b256f02125cbb9",
+        "conclusion": "success",
+        "id": 51554740713,
+        "job": 159335080339,
+        "reports": {
+          "f1": {
+            "finished_at": "2026-12-24T09:24:46.643Z",
+            "sha256": "a384454d7e521e7dfde9a6cc419c8c75d9ae1bf63ec4a8ca878136c924fe1130",
+            "started_at": "2026-12-24T09:24:26.352Z",
+            "verdict": "passed"
+          },
+          "f2a": {
+            "finished_at": "2026-12-24T09:28:23.475195+00:00",
+            "sha256": "7c33e8230e3f6407bcb82c202d1cc94c3bc2928a839dadd478c663ade0835a66",
+            "started_at": "2026-12-24T09:24:48.470585+00:00",
+            "verdict": "passed"
+          },
+          "processor_load": {
+            "finished_at": "2026-12-24T09:36:15.883568+00:00",
+            "sha256": "64c9df89ff4c9c58f94f4fedcc2c9a18d90c64ff6482ea875c6be2f8904a3c3b",
+            "started_at": "2026-12-24T09:28:25.539879+00:00",
+            "verdict": "passed"
+          }
+        },
+        "suite": "processors",
+        "url": "https://github.com/molicherry/Fons/actions/runs/51554740713"
+      }
+    ],
+    "worker_reference": "c88ae3da667327cc611e7c7405b1d747f9f4532e"
+  },
+  "limitations": [
+    "Native ARM64 deferred",
+    "Power loss and media failure unverified",
+    "Underlying causes of earlier latency variation unconfirmed",
+    "No support claim for other workloads, versions, operating systems or service deployments"
+  ],
+  "previous_workspace": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+  "representation": "F1 metadata uses tool and output placeholders. Original F1 report hashes are retained. Native F2a, F2, F3, processor and public manifest files are byte copies. Checksums cover repository-relative files beneath this index. No service credentials, private bundles or recovery secrets.",
+  "schema": "fons.f3-evidence/v1",
+  "scope": "Native Linux and Windows Server 2022 amd64. Extended phases and Redis process tests on Linux only.",
+  "sha256": {
+    "diagnostics/event-drain.json": "9b34e62573856b765905e2c0c485ae1b4df36a6e44c7bd517e182604763b0b2f",
+    "diagnostics/linux-3bd56ed-processors.json": "39232c720ba73aeb6bc1d8862be7795a5a6d99c7a1e05e21189b614ba1cbc11e",
+    "diagnostics/linux-84cb777-failed.json": "bfa622620467f13e03306b7e3c5d120164c8c405b7fb1a60a9f716845db57ce1",
+    "diagnostics/linux-84cb777-load.json": "fe3a9c3403f9e583767b2050d6f9621e22307d68d6add4d9ea684231712f9ef8",
+    "diagnostics/linux-84cb777-repeat.json": "9cee44f16e23237c2fb961b3007a65743dd7f7784d88a3ea6d571232e96575c3",
+    "diagnostics/linux-b9aefc4-processors.json": "5d2f4d015da5d0d1483ab5fecf1c8dd532330809be495b6b155a88be71029e77",
+    "diagnostics/linux-c88ae3d-clean-extended.json": "71fcbf2531cf5c87701ba888c0b293ba37c93246433846aac0cbf2cc5f0d2552",
+    "diagnostics/linux-c88ae3d-extended-sqlite-extended-partial.json": "5c3e447241dae7c2765f4031180ff0d0308fc6488d917e04faf9c07d59a65d18",
+    "diagnostics/linux-c88ae3d-extended.json": "d904112d236dfa770546c844f7ab4b2a1f2caac3e4ae0f5b77e3547761f7aad5",
+    "diagnostics/linux-c88ae3d-repeat-extended-counters.json": "00dea33d407328fc25b387de088eb71cfb88a02be349cf297611982db3458fb2",
+    "diagnostics/linux-c88ae3d-repeat-extended-postgres-extended-partial.json": "cdb0faf4eae124a28dff9bb1535dd9f92a09fe32cd23f2ab47de4ebf8ccbc1d1",
+    "diagnostics/linux-c88ae3d-repeat-extended.json": "da4db3f83fcfd46b9f9d61d1af4b0424f8a54b921207f864fe762c8dca4f76ab",
+    "diagnostics/linux-combined-race.json": "36adcd7be4458e0694e02eb3b8e2441abb46fe10935a91f2ae27c6bf937744e2",
+    "diagnostics/linux-fed97d4-processors.json": "2e7130a7a86b1ce42b0124b541fda5deb08805f7a30a6c6f6f7798f55ba4fdf4",
+    "diagnostics/linux-fed97d4-repeat-processors.json": "83763f0ad3f96a0db930d69d513d8bc7a227cacc1610b6992134f99aa2c93913",
+    "diagnostics/linux-file-limit.json": "d3e21bab99d229dc2051940a9faf5f0395d90a891c17ad1f3a2ee00a7ba01299",
+    "diagnostics/postgres-cached.json": "5d9bcb919bdf9710e4177d6a44d81bacdad400c343ac724eca163ef95dc758bf",
+    "diagnostics/postgres-uncached.json": "a56a46c8d126a9065d0955d837c2642a3815781a12d5308f0451ce07d3e42e32",
+    "diagnostics/windows-51484393420-f3.json": "a845a3523100bf7abd96658ac75f9e0a1da09255d00f5c6c0480584bab14c7e0",
+    "diagnostics/windows-51485872582-f3.json": "9b5c1b0654aeec1e969a14367ff381c451a41e31294847ed4ad427312f032ae1",
+    "diagnostics/windows-51491665342-f3.json": "5c81ce98edf6e7c883c58edb17a85a7bb81e7b826e7d9ee5f8e313248c6795d0",
+    "diagnostics/windows-51491665342-lifecycle-sqlite.json": "9069c27d4e47f552640079b32c17f0bc8b29c102bbf71aa579d22c9e9504c60b",
+    "diagnostics/windows-51491665491-processors.json": "ed53a2d5491b9c998bafdd3934ea1867946409781a91a5d6189a28a1df9e0b7a",
+    "diagnostics/windows-51550155205-f3.json": "3fffa53f2127037ff634f9bbe31e0f2484079d0573d3733c0eb3108bf179eb9d",
+    "diagnostics/windows-51550155205-lifecycle-sqlite.json": "11638df19573b468162e18ce3ac769613af0a2467af3c285091f2f34d3525501",
+    "diagnostics/worker-control.json": "2dc16472ec692dc062211d2bbde10c2a5ceef2480d7927e050facc57d9a83079",
+    "linux/f1-metrics.json": "f7e6cdcdd3bf2d4615eb7cc1597a1ecc3be1ebc1129a13386cff0339f69080bd",
+    "linux/f1.json": "9d165a82a166e7fd2920919fe76b3f248a9427bd45c6ab6ce0a20055dfbb160c",
+    "linux/f2.json": "a3e281d82bdff8bfae79715200a430d43832a380b84a9aa86afb65ae45d03fd9",
+    "linux/f2a.json": "ace4a8b4509bbe567560129e91d9bd026a945b3637af97538e899d8f2611f9be",
+    "linux/f3-extended.json": "f6e5bfe1a6d49b0570ffc2cf8d876a8caa3d5c39c723054f8a8aad78c1069d49",
+    "linux/f3.json": "b04193f1d45eb628c96b673e59d5dfa768d55a51c0d4626cb7d3a2ae5b3f96ed",
+    "linux/manifest-postgres-original.json": "6386129249c8a20261f0af50ea253667f274ddd0608346a0020379aeb05f4a93",
+    "linux/manifest-postgres-updated.json": "43b807edfafa9fae70acee96ba18cd3625f8ac53fa969e10e16751773af1c2a0",
+    "linux/manifest-sqlite-original.json": "543c742f88d549c57b1781e09867efdf9700970e4c8b6f32d0bb7976de9ffedf",
+    "linux/manifest-sqlite-updated.json": "a46726fb96482c819e00fe991473470cd0e01c153f13aea7f467e84bafa7561c",
+    "linux/processors-extended.json": "7c63492033893babb726ef987f9399a79c1da76870eb985c94fa7572f3f60dae",
+    "linux/processors.json": "fb177e015492f45508284a459a572e3671d82c739851a94c08e5cdefaa1a7079",
+    "notices-index.json": "3c065753f7a5e24cdfc3f3b4d1bc03790040623b79fd2e1b4f72fe4a9c66f52d",
+    "processor-sources.json": "a52179cf5ad69d46aacf15f253056502deb50fcaee8892a446c8e3d83aa51ee7",
+    "sources.json": "782e4d60d0ae4758691fa7b82dee5adfb8b46cdd1a6aac20e17553dc5a9a4d88",
+    "windows/f1.json": "92b82716fbeaf938da325f46abf85ee7bf86ace6561537dbbe154e0581238dbc",
+    "windows/f2.json": "00e9ce4f8a3cc0095cfab7c502622d76d1ddb45f7fc0f880f7cd28bdb6dba44a",
+    "windows/f2a.json": "7c33e8230e3f6407bcb82c202d1cc94c3bc2928a839dadd478c663ade0835a66",
+    "windows/f3.json": "3f6a1f93b826b120cbd26a829ffb7ab0382a7b96e5cd348e32d5e390d4f98cb9",
+    "windows/manifest-postgres-original.json": "7858966e36c812280ee9f202b6a87bf91ed29ee633fdb6874fcfeca979428ddb",
+    "windows/manifest-postgres-updated.json": "ca96204164876cff4d545f2c4f48b55a7939d1ff6a8f06b668db2a9f5dd64927",
+    "windows/manifest-service.json": "2cf4c5198b894a736e2509b22969dc30d7faa4e9277c09e4112fcf0c6b386195",
+    "windows/manifest-sqlite-original.json": "0e0f8bf924edf7abdd7f5b28c5d0cb753346056810b44bf574ff5d460d820258",
+    "windows/manifest-sqlite-updated.json": "bfb99e65c2dcc9ac5337814151c7cf2cadfc0e11d48bf14dae736bbffd232412",
+    "windows/processors.json": "64c9df89ff4c9c58f94f4fedcc2c9a18d90c64ff6482ea875c6be2f8904a3c3b"
+  },
+  "targets": {
+    "linux": {
+      "native_target": "linux/amd64",
+      "phases": [
+        "short",
+        "extended"
+      ],
+      "raw_f1_sha256": "021f7d3ad91f8bc5c5d9d581b3cc563208ec040d4ad30a5b8492ae6916ebb375",
+      "services": {
+        "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+        "redis": "Redis server v=8.0.2 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=b843bbd074c0e1da",
+        "sqlite": "3.54.1",
+        "sqlite_source_id": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76"
+      }
+    },
+    "windows": {
+      "native_target": "windows/amd64",
+      "phases": [
+        "short"
+      ],
+      "processor_run": 51554740713,
+      "raw_f1_sha256": "a384454d7e521e7dfde9a6cc419c8c75d9ae1bf63ec4a8ca878136c924fe1130",
+      "services": {
+        "postgres": "17.12",
+        "sqlite": "3.54.1",
+        "sqlite_source_id": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76"
+      },
+      "workspace_run": 51554740544
+    }
+  },
+  "verification": "python3 -B scripts/review-f3.py --test-rejections <evidence-folder>"
+}

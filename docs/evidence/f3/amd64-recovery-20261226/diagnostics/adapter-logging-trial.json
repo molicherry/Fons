@@ -1,0 +1,281 @@
+{
+  "schema": "fons.redis-logger-trial/v1",
+  "base": "c75ee01fee382bb3b61f2b8015d1f2b2e44e7e95",
+  "changes": {
+    "internal/storage/redis/client.go": {
+      "before": "fe4dd7429aa346514bd790ed003426027f9cfefee2867864b347679d52a21f77",
+      "after": "91e823ea8b578772dc848dbb273f56e124ab3cb0c33f53a1a10b53a95d1bd363",
+      "delta": "--- a/internal/storage/redis/client.go\n+++ b/internal/storage/redis/client.go\n@@ -7,10 +7,10 @@\n import (\n \t\"context\"\n \t\"errors\"\n+\t\"net\"\n \t\"net/url\"\n \t\"regexp\"\n \t\"strings\"\n-\t\"sync\"\n \t\"time\"\n \n \tdriver \"github.com/redis/go-redis/v9\"\n@@ -21,14 +21,13 @@\n var name = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9:_.-]{0,254}$`)\n var identity = regexp.MustCompile(`^[0-9a-f]{32}$`)\n \n-// The driver has a process-wide logger. Its raw dial errors include the\n-// endpoint and can precede the recovery CLI's single JSON error. Install\n-// the sink once, before the first optional client starts its pool.\n+// SilenceCommandLogs is only for dedicated executables that own stderr.\n+// The driver's logger is process-wide. Never change it when opening a client.\n+func SilenceCommandLogs() { driver.SetLogger(discardDriverLog{}) }\n+\n type discardDriverLog struct{}\n \n func (discardDriverLog) Printf(context.Context, string, ...any) {}\n-\n-var configureDriver sync.Once\n \n func client(address string, timeout time.Duration) (*driver.Client, error) {\n \toptions, err := clientOptions(address, timeout)\n@@ -58,7 +57,23 @@\n \toptions.ContextTimeoutEnabled = true\n \toptions.Protocol = 2\n \toptions.DisableIdentity = true\n-\tconfigureDriver.Do(func() { driver.SetLogger(discardDriverLog{}) })\n+\t// The pool logs dial failures before returning them to its caller. Keep\n+\t// the driver's transport and TLS settings but strip endpoint details\n+\t// before they can reach the application's logger.\n+\tdial := driver.NewDialer(options)\n+\toptions.Dialer = func(ctx context.Context, network, addr string) (net.Conn, error) {\n+\t\tconn, err := dial(ctx, network, addr)\n+\t\tswitch {\n+\t\tcase err == nil:\n+\t\t\treturn conn, nil\n+\t\tcase errors.Is(err, context.Canceled):\n+\t\t\treturn nil, context.Canceled\n+\t\tcase errors.Is(err, context.DeadlineExceeded):\n+\t\t\treturn nil, context.DeadlineExceeded\n+\t\tdefault:\n+\t\t\treturn nil, fault.New(\"DEPENDENCY_BLOCKED\", \"redis.connection\")\n+\t\t}\n+\t}\n \treturn options, nil\n }\n \n"
+    },
+    "internal/workspace/cache.go": {
+      "before": "025f093bb0be066a54ebe3374536cef36fe491791e3b14f31efe13a00be93ad3",
+      "after": "51a75d586980766f7ee0f71edf43163e6ccbfd691771ab09fe498a0d0eee599e",
+      "delta": "--- a/internal/workspace/cache.go\n+++ b/internal/workspace/cache.go\n@@ -15,6 +15,10 @@\n )\n \n const cacheWriteBudget = 25 * time.Millisecond\n+\n+// ConfigureCommandOutput reserves stderr for this standalone program's\n+// structured diagnostics. Embedded callers own their own driver logging.\n+func ConfigureCommandOutput() { redis.SilenceCommandLogs() }\n \n // Called only under the active binding lease. A generation change waits for\n // all users of the old cache. No cache connection exists before first use.\n"
+    },
+    "cmd/fons-workspace/output_data.go": {
+      "before": null,
+      "after": "3bf262d5ae688fd6fefdba2e92a71aea01686f2a03723dab0573d3abf1b988da",
+      "delta": "--- /dev/null\n+++ b/cmd/fons-workspace/output_data.go\n@@ -0,0 +1,8 @@\n+//go:build fons_data\n+\n+package main\n+\n+import \"fons.dev/fons/internal/workspace\"\n+\n+// Only the standalone program owns the process-wide driver logger.\n+func init() { workspace.ConfigureCommandOutput() }\n"
+    },
+    "cmd/fons-recovery/main.go": {
+      "before": "7a6ae69b4c79a1b4da7e15a3de8500bc4db361a7b98fe06afddf1710b6becec4",
+      "after": "0b0b19fbc661a20dccf00a6a9fe6b44bc9381ce386fac33af364ff317e9c0cdf",
+      "delta": "--- a/cmd/fons-recovery/main.go\n+++ b/cmd/fons-recovery/main.go\n@@ -19,6 +19,7 @@\n )\n \n func main() {\n+\tworkspace.ConfigureCommandOutput()\n \tif len(os.Args) == 1 || os.Args[1] == \"-h\" || os.Args[1] == \"--help\" {\n \t\tfmt.Println(`fons-recovery backup -root DIR -bundle NEW -host EXE -key-id ID -operation ID -writers-stopped\n     [-pin-out NEW_PRIVATE_DIRECTORY]\n"
+    },
+    "cmd/fons-service/output_data_windows.go": {
+      "before": null,
+      "after": "da90dcf53e87275872a7e48f98c5fb5f8afade82f3605498f9172f84a260b5d0",
+      "delta": "--- /dev/null\n+++ b/cmd/fons-service/output_data_windows.go\n@@ -0,0 +1,8 @@\n+//go:build windows && fons_service && fons_data\n+\n+package main\n+\n+import \"fons.dev/fons/internal/workspace\"\n+\n+// Only the standalone program owns the process-wide driver logger.\n+func init() { workspace.ConfigureCommandOutput() }\n"
+    }
+  },
+  "programs": {
+    "default": {
+      "sha256": "dc90f4729e632f45e421aeaa328da3bb80480eb7797e3cec66daa2456014000f",
+      "bytes": 8122633,
+      "dependencies_equal": true,
+      "base_sha256": "dc90f4729e632f45e421aeaa328da3bb80480eb7797e3cec66daa2456014000f",
+      "packages": 151,
+      "flags": [
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w"
+      ]
+    },
+    "web": {
+      "sha256": "1ec7197c76c2776234cf4c57f1f758dcca4578208ae27dcc7aa13f18775e5d12",
+      "bytes": 11608329,
+      "dependencies_equal": true,
+      "base_sha256": "1ec7197c76c2776234cf4c57f1f758dcca4578208ae27dcc7aa13f18775e5d12",
+      "packages": 225,
+      "flags": [
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web"
+      ]
+    },
+    "data": {
+      "sha256": "1392ca33df7b61ec5b8fbc78eb388f977faaa3e71847ed82867f130af0177b94",
+      "bytes": 17240329,
+      "dependencies_equal": true,
+      "base_sha256": "3106be63fe46323337a54c5dac75b0aa553ced8ffe0f9fa59d368dcb9d0b86a9",
+      "packages": 262,
+      "flags": [
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_data"
+      ]
+    },
+    "full": {
+      "sha256": "33c0ae9b466aaa3097b911df6b0579b649a74703dab86448d1c5e03fd5c05d99",
+      "bytes": 18702601,
+      "dependencies_equal": true,
+      "base_sha256": "78182adab345115580719f064a16f5691264998a294bd1a0c8d049040be00f0e",
+      "packages": 286,
+      "flags": [
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data"
+      ]
+    },
+    "recovery": {
+      "sha256": "c11bd5f66b4478a817983e3d85cf9f142d023c96b2f33d8be7760102ea2b28aa",
+      "bytes": 17404169,
+      "dependencies_equal": true,
+      "base_sha256": "ed670a6afd14b577c9f7283887bd754c59ef4f6dfb2b0862193d3b04908654b5",
+      "packages": 297,
+      "flags": [
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-tags",
+        "fons_web,fons_data,fons_recovery"
+      ]
+    }
+  },
+  "observer_sha256": "e56d36ca988324e476669fae9176e9afb48f36473b24d71e29c80c7b90d6956b",
+  "source_sha256": "5828833c0ae14879802ea6e3f317246b38546cb1ceffb93d87d510e3e81439a1",
+  "script_sha256": "285c0a5aa7056ba2d021a1e207f854100e770349bd0675300ab60e2217d48d26",
+  "checks": [
+    {
+      "role": "control",
+      "result": {
+        "after": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        },
+        "before": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        }
+      },
+      "exit": 0,
+      "stderr": 0
+    },
+    {
+      "role": "adapter",
+      "result": {
+        "after": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        },
+        "before": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        },
+        "cache": {
+          "client_logs": 0,
+          "logs": 1,
+          "marker": false,
+          "open_failed": true
+        }
+      },
+      "exit": 0,
+      "stderr": 0
+    },
+    {
+      "role": "adapter",
+      "result": {
+        "after": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        },
+        "before": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        },
+        "cache": {
+          "client_logs": 0,
+          "logs": 1,
+          "marker": false,
+          "open_failed": true
+        }
+      },
+      "exit": 0,
+      "stderr": 0
+    },
+    {
+      "role": "control",
+      "result": {
+        "after": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        },
+        "before": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        }
+      },
+      "exit": 0,
+      "stderr": 0
+    },
+    {
+      "role": "control",
+      "result": {
+        "after": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        },
+        "before": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        }
+      },
+      "exit": 0,
+      "stderr": 0
+    },
+    {
+      "role": "adapter",
+      "result": {
+        "after": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        },
+        "before": {
+          "Calls": 1,
+          "LogCallbacks": 1,
+          "ClientLogCallbacks": 1,
+          "OperationFailed": true
+        },
+        "cache": {
+          "client_logs": 0,
+          "logs": 1,
+          "marker": false,
+          "open_failed": true
+        }
+      },
+      "exit": 0,
+      "stderr": 0
+    }
+  ],
+  "cli": {
+    "schema": "fons.redis-output-sample/v1",
+    "commit": "c75ee01fee382bb3b61f2b8015d1f2b2e44e7e95",
+    "control_driver": "86c8014b23c6a724250dd47fe3d8431b5db99bc4",
+    "driver_sha256": "f7b5e08827fe152c1cc297ac022a1bafade1aed4bee9b266f604b70c1ff235d6",
+    "started_at": "2026-12-26T04:55:17.059411+00:00",
+    "finished_at": "2026-12-26T04:55:22.404683+00:00",
+    "exit": 0,
+    "programs": {
+      "PREVIOUS": "5d9a9fcafd345e37b473dfed475bb23b4ec8cb28dd836185a695923c807af354",
+      "TOOL": "c11bd5f66b4478a817983e3d85cf9f142d023c96b2f33d8be7760102ea2b28aa",
+      "HOST": "33c0ae9b466aaa3097b911df6b0579b649a74703dab86448d1c5e03fd5c05d99"
+    },
+    "test_overlays": {
+      "process_test.go": "99c061bcadfcf9dfcc3615b62bf5a005de483fcd954d76aa32488ad3129e7e92",
+      "upgrade_test.go": "3c5d0a965e00fd90d246381d9b702a2e076943aca31cdfc609bd183e3081fc49"
+    },
+    "description": "Separate stdout and stderr in a test-only CLI observer. Synthetic marker in a nonexistent Unix socket under a private temporary directory. Facts inspection runs after publication and before activation. The Host cache falls back to SQL. Retain only counts, marker flags and known error labels.",
+    "checks": [
+      {
+        "primary": "sqlite",
+        "facts_stderr_lines": 1,
+        "facts_marker": false,
+        "whole_error_json": true,
+        "code": "NOT_READY",
+        "reason": "recovery.restored-facts",
+        "cache_stderr_lines": 0,
+        "cache_marker": false,
+        "authoritative_read": true
+      },
+      {
+        "primary": "postgres",
+        "facts_stderr_lines": 1,
+        "facts_marker": false,
+        "whole_error_json": true,
+        "code": "NOT_READY",
+        "reason": "recovery.restored-facts",
+        "cache_stderr_lines": 0,
+        "cache_marker": false,
+        "authoritative_read": true
+      }
+    ]
+  }
+}

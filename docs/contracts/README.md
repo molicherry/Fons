@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Version: 0.1. Updated: 2026-10-31. Status: design attachments, not production validators, database migrations, or released SDKs.
+Version 0.2, updated 2026-12-23. These shared contracts constrain the corresponding implementations. The F2 checks resolve the Web references offline and verify the enabled SQL groups against deployed migrations in both dialects.
 
 These files express some detailed-design field constraints as parseable Schemas, SQL, and fixed examples. Implementations must preserve their semantics. Design SQL is not an installation script that already handles migration versions, ownership acquisition, or failure recovery. See the [detailed design delivery index](../detailed-design/README.md) for status and outstanding runtime validation.
 

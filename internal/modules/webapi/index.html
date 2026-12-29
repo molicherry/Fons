@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Fons · 文本工作区</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23126553'/%3E%3Cpath fill='%23C4F394' d='M9 9h20l-4 5H9zm0 8h14l-4 5h-4v6H9z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{css}}">
+</head>
+<body>
+  <div id="root">
+    <main class="login">
+      <section class="login-card">
+        <div class="brand">
+          <svg class="brand-logo" viewBox="0 0 36 36" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="#126553"/><path fill="#c4f394" d="M9 9h20l-4 5H9zm0 8h14l-4 5h-4v6H9z"/>
+          </svg>Fons
+        </div>
+        <h1>连接本地工作区</h1>
+        <p id="message" role="status">正在确认会话…</p>
+        <form hidden id="login" autocomplete="off">
+          <label for="token">访问令牌</label>
+          <input type="password" required id="token" maxlength="64" autocomplete="off" placeholder="粘贴本机签发的令牌">
+          <button type="submit" class="primary">进入工作区 →</button>
+        </form>
+        <button class="reload" id="retry" type="button" hidden>重新加载</button>
+      </section>
+    </main>
+  </div>
+  <script nonce="{{nonce}}">
+    (() => {
+      window.addEventListener('pageshow',e=>{ if (e.persisted) location.reload() })
+      const button = document.querySelector('#retry')
+      const message = document.querySelector('#message')
+      const form = document.querySelector('#login')
+      const token = document.querySelector('#token')
+      const nonce = document.currentScript.nonce
+      const shell = '{{shell}}'
+      const base = shell.slice(0, shell.lastIndexOf('/')+1)
+      const expected = {react:'react.js','react/jsx-runtime':'jsx.js','react/jsx-dev-runtime':'jsxdev.js','react-dom':'dom.js','react-dom/client':'client.js','@fons/web':'sdk.js'}
+      const login = text => {message.textContent=text;form.hidden=false;token.focus()}
+      function failure() {
+        form.hidden=true
+        message.textContent='工作区暂不可用。请检查宿主和已安装的插件，再重新加载。'
+        button.hidden=false
+      }
+      function clearOldInputs(session) {
+        for(let i=sessionStorage.length-1;i>=0;i--){
+          const k=sessionStorage.key(i)
+          if(k.startsWith('["fons.pending/v1",')&&!k.includes(',"'+session+'",')) sessionStorage.removeItem(k)
+        }
+      }
+      async function manifest() {
+        const response=await fetch('/api/fons/v1/ui/manifest',{cache:'no-cache',redirect:'error',signal:AbortSignal.timeout(5000)})
+        if (response.status===401) {clearOldInputs(null);return null}
+        if (!response.ok) throw Error('Manifest unavailable')
+        const data=await response.json()
+        const session=response.headers.get('X-Fons-Session')
+        clearOldInputs(session)
+        const {versions,imports}=data.shared_runtime
+        if (!session||data.schema!=='fons.ui-manifest/v1'||versions.react!=='19.3.1'||versions.react_dom!=='19.3.1'||versions.web_sdk!=='1.0.0'||Object.keys(imports).length!==6||
+          Object.entries(expected).some(([k,v])=>imports[k]!==base+v)) throw Error('Reload required')
+        return {data,session,role:response.headers.get('X-Fons-Role'),subject:response.headers.get('X-Fons-Subject')}
+      }
+      async function start(){
+        const view=await manifest()
+        if (!view) {login('使用管理命令 web.issue 获取访问令牌。');return}
+        const map=document.createElement('script')
+        map.type='importmap'
+        map.nonce=nonce
+        map.textContent=JSON.stringify({imports:view.data.shared_runtime.imports})
+        document.head.appendChild(map)
+        const {mount}=await import(shell)
+        mount(view,manifest,url=>import(url))
+      }
+      button.onclick=()=>location.reload()
+      form.addEventListener('submit',async e=>{
+        e.preventDefault()
+        const secret=token.value.trim()
+        token.value=''
+        form.hidden=true
+        try {
+          const response=await fetch('/api/fons/v1/session',{method:'POST',headers:{Authorization:'Bearer '+secret},redirect:'error',signal:AbortSignal.timeout(5000)})
+          if (!response.ok) {login('令牌无效或已过期，请重新获取。');return}
+          await start()
+        } catch { failure() }
+      })
+      start().catch(failure)
+    })()
+  </script>
+</body>
+</html>

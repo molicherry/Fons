@@ -1,0 +1,2588 @@
+{
+  "columns": [
+    "closes",
+    "live_handles_at_close",
+    "SQLITE_STMTSTATUS_RUN",
+    "SQLITE_STMTSTATUS_REPREPARE"
+  ],
+  "go": "1.26.0",
+  "gomaxprocs": 4,
+  "groups": {
+    "candidate": {
+      "patch": "4824a8d3dd826b513800313194b285fdc21579fa04857fabd55287704576c662",
+      "raw_log_sha256": "bb560127d39e5a01510ca72f00fa05b252e8b71839d207ab927583138013de05",
+      "runs": {
+        "consecutive": {
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            0
+          ]
+        },
+        "guard": {
+          "BEGIN": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            256,
+            256,
+            256,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            128
+          ],
+          "PRAGMA query_only=OFF": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "SELECT * FROM counter": [
+            128,
+            128,
+            128,
+            0
+          ]
+        },
+        "interleaved": {
+          "BEGIN": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            256,
+            256,
+            256,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            0
+          ],
+          "SELECT * FROM counter": [
+            128,
+            128,
+            128,
+            0
+          ]
+        },
+        "mixed1": {
+          "BEGIN": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            768,
+            768,
+            768,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            129,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            129,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            129,
+            1,
+            129,
+            0
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            128,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            129,
+            1,
+            258,
+            0
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            129,
+            0
+          ]
+        },
+        "mixed32": {
+          "BEGIN": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            768,
+            768,
+            768,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            129,
+            1
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            129,
+            1
+          ],
+          "PRAGMA query_only=OFF": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            127,
+            1,
+            131,
+            3
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            128,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            127,
+            1,
+            260,
+            3
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            512,
+            1,
+            130,
+            2
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        },
+        "mixed8": {
+          "BEGIN": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            768,
+            768,
+            768,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            129,
+            6
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            129,
+            6
+          ],
+          "PRAGMA query_only=OFF": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            128,
+            1,
+            130,
+            7
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            128,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            128,
+            1,
+            259,
+            7
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            129,
+            6
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        },
+        "nochange": {
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            128
+          ],
+          "PRAGMA query_only=OFF": [
+            128,
+            128,
+            128,
+            0
+          ]
+        },
+        "read1": {
+          "BEGIN": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            1,
+            1,
+            2,
+            0
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            1,
+            0
+          ]
+        },
+        "read32": {
+          "BEGIN": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            1,
+            1,
+            2,
+            0
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            1,
+            0
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        },
+        "read8": {
+          "BEGIN": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            1,
+            1,
+            2,
+            0
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            1,
+            0
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        },
+        "write1": {
+          "BEGIN": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            1536,
+            1536,
+            1536,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            513,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            513,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            513,
+            1,
+            513,
+            0
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            512,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            513,
+            1,
+            1026,
+            0
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            513,
+            0
+          ]
+        },
+        "write32": {
+          "BEGIN": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            1536,
+            1536,
+            1536,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            513,
+            1
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            513,
+            1
+          ],
+          "PRAGMA query_only=OFF": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            503,
+            1,
+            523,
+            11
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            512,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            503,
+            1,
+            1036,
+            11
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            509,
+            1,
+            517,
+            5
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        },
+        "write8": {
+          "BEGIN": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            1536,
+            1536,
+            1536,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            513,
+            1
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            513,
+            1
+          ],
+          "PRAGMA query_only=OFF": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            512,
+            1,
+            514,
+            2
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            512,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            512,
+            1,
+            1027,
+            2
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            512,
+            1,
+            514,
+            2
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        }
+      },
+      "source": {
+        "internal/storage/sqlite/prepared_writer.go": "27ec60ae683bb86c1a0d4dcb397c601765c82273425ffb3cb17fe5ea316f689f",
+        "internal/workspace/host.go": "370b09f7cf687da04787d59e3deef9bbbb2fffea757b5996f9e6a6f49f606791",
+        "internal/workspace/records.go": "7114309e0f00d899bbb3eec528a46ad8402921ce95feb56f1e52ed189ee31fc2"
+      }
+    },
+    "shared": {
+      "patch": "feac3d383ee46959ec3e2474ef0858c5a0854f735acc10eb6befce03aa32e461",
+      "raw_log_sha256": "b8f34b468055af2fae6c456f1d9455864c1d3e93177ba7d3d370a6446e7cacae",
+      "runs": {
+        "consecutive": {
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            0
+          ]
+        },
+        "guard": {
+          "BEGIN": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            256,
+            256,
+            256,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            128
+          ],
+          "PRAGMA query_only=OFF": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "SELECT * FROM counter": [
+            128,
+            128,
+            128,
+            0
+          ]
+        },
+        "interleaved": {
+          "BEGIN": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            256,
+            256,
+            256,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            0
+          ],
+          "SELECT * FROM counter": [
+            128,
+            128,
+            128,
+            0
+          ]
+        },
+        "mixed1": {
+          "BEGIN": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            768,
+            768,
+            768,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            129,
+            128
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            129,
+            128
+          ],
+          "PRAGMA query_only=OFF": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            1,
+            1,
+            258,
+            257
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            128,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            1,
+            1,
+            387,
+            257
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            385,
+            1,
+            258,
+            257
+          ]
+        },
+        "mixed32": {
+          "BEGIN": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            768,
+            768,
+            768,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            4,
+            4,
+            129,
+            86
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            4,
+            4,
+            129,
+            86
+          ],
+          "PRAGMA query_only=OFF": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            4,
+            4,
+            258,
+            215
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            128,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            4,
+            4,
+            387,
+            215
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            388,
+            4,
+            258,
+            215
+          ],
+          "pragma busy_timeout(3000)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            3,
+            3,
+            3,
+            0
+          ]
+        },
+        "mixed8": {
+          "BEGIN": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            768,
+            768,
+            768,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            4,
+            4,
+            129,
+            90
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            4,
+            4,
+            129,
+            90
+          ],
+          "PRAGMA query_only=OFF": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            4,
+            4,
+            258,
+            219
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            128,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            4,
+            4,
+            387,
+            219
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            388,
+            4,
+            258,
+            219
+          ],
+          "pragma busy_timeout(3000)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            3,
+            3,
+            3,
+            0
+          ]
+        },
+        "nochange": {
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            128
+          ],
+          "PRAGMA query_only=OFF": [
+            128,
+            128,
+            128,
+            0
+          ]
+        },
+        "read1": {
+          "BEGIN": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            1,
+            1,
+            2,
+            1
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            1,
+            1,
+            3,
+            1
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            2,
+            1
+          ]
+        },
+        "read32": {
+          "BEGIN": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            1,
+            1,
+            2,
+            1
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            1,
+            1,
+            3,
+            1
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            2,
+            1
+          ],
+          "pragma busy_timeout(3000)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            3,
+            3,
+            3,
+            0
+          ]
+        },
+        "read8": {
+          "BEGIN": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            1,
+            1,
+            2,
+            1
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            1,
+            1,
+            3,
+            1
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            2,
+            1
+          ],
+          "pragma busy_timeout(3000)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            3,
+            3,
+            3,
+            0
+          ]
+        },
+        "write1": {
+          "BEGIN": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            1536,
+            1536,
+            1536,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            513,
+            512
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            513,
+            512
+          ],
+          "PRAGMA query_only=OFF": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            1,
+            1,
+            1026,
+            1025
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            512,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            1,
+            1,
+            1539,
+            1025
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            1,
+            1,
+            1026,
+            1025
+          ]
+        },
+        "write32": {
+          "BEGIN": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            1536,
+            1536,
+            1536,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            3,
+            3,
+            513,
+            62
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            3,
+            3,
+            513,
+            62
+          ],
+          "PRAGMA query_only=OFF": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            4,
+            4,
+            1026,
+            574
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            512,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            4,
+            4,
+            1539,
+            574
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            4,
+            4,
+            1026,
+            574
+          ],
+          "pragma busy_timeout(3000)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            3,
+            3,
+            3,
+            0
+          ]
+        },
+        "write8": {
+          "BEGIN": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            1536,
+            1536,
+            1536,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            3,
+            3,
+            513,
+            346
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            3,
+            3,
+            513,
+            346
+          ],
+          "PRAGMA query_only=OFF": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            4,
+            4,
+            1026,
+            858
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            512,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            4,
+            4,
+            1539,
+            858
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            4,
+            4,
+            1026,
+            858
+          ],
+          "pragma busy_timeout(3000)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            3,
+            3,
+            3,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            3,
+            3,
+            3,
+            0
+          ]
+        }
+      },
+      "source": {
+        "internal/storage/sqlite/prepared_writer.go": "36e5c637ff757e33ce2fca4cb6670de21c3f34f352a7d2f1b398573ecc0db531",
+        "internal/workspace/host.go": "36ec64b07a49259c46cb0c88c4d0ed5f8cb3d53ba10c96611e2d711c5cfb25ca",
+        "internal/workspace/records.go": "7114309e0f00d899bbb3eec528a46ad8402921ce95feb56f1e52ed189ee31fc2"
+      }
+    },
+    "split": {
+      "patch": "c0cc7e8b51df264f2fb13c8d036bb0e86bcf0a773f894ff1f69c613f8a862690",
+      "raw_log_sha256": "e0767e56509d2b88db451de96e919055c989080236415617b436cd22416b1c24",
+      "runs": {
+        "consecutive": {
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            0
+          ]
+        },
+        "guard": {
+          "BEGIN": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            256,
+            256,
+            256,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            128
+          ],
+          "PRAGMA query_only=OFF": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "SELECT * FROM counter": [
+            128,
+            128,
+            128,
+            0
+          ]
+        },
+        "interleaved": {
+          "BEGIN": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            256,
+            256,
+            256,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            0
+          ],
+          "SELECT * FROM counter": [
+            128,
+            128,
+            128,
+            0
+          ]
+        },
+        "mixed1": {
+          "BEGIN": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            768,
+            768,
+            768,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            129,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            129,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            129,
+            1,
+            129,
+            0
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            128,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            129,
+            1,
+            258,
+            0
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            129,
+            0
+          ]
+        },
+        "mixed32": {
+          "BEGIN": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            768,
+            768,
+            768,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            129,
+            1
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            129,
+            1
+          ],
+          "PRAGMA query_only=OFF": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            127,
+            1,
+            131,
+            3
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            128,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            127,
+            1,
+            260,
+            3
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            512,
+            1,
+            130,
+            2
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        },
+        "mixed8": {
+          "BEGIN": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            768,
+            768,
+            768,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            129,
+            2
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            129,
+            2
+          ],
+          "PRAGMA query_only=OFF": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            640,
+            640,
+            640,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            128,
+            1,
+            130,
+            3
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            128,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            128,
+            1,
+            259,
+            3
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            512,
+            1,
+            130,
+            3
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        },
+        "nochange": {
+          "BEGIN IMMEDIATE": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "COMMIT": [
+            128,
+            128,
+            128,
+            0
+          ],
+          "INSERT INTO counter VALUES(?,?)": [
+            1,
+            1,
+            128,
+            128
+          ],
+          "PRAGMA query_only=OFF": [
+            128,
+            128,
+            128,
+            0
+          ]
+        },
+        "read1": {
+          "BEGIN": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            1,
+            1,
+            2,
+            0
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            1,
+            0
+          ]
+        },
+        "read32": {
+          "BEGIN": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            1,
+            1,
+            2,
+            0
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            1,
+            0
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        },
+        "read8": {
+          "BEGIN": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            1,
+            1,
+            2,
+            0
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            1,
+            0
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        },
+        "write1": {
+          "BEGIN": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            1536,
+            1536,
+            1536,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            513,
+            0
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            513,
+            0
+          ],
+          "PRAGMA query_only=OFF": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            513,
+            1,
+            513,
+            0
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            512,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            513,
+            1,
+            1026,
+            0
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            513,
+            1,
+            513,
+            0
+          ]
+        },
+        "write32": {
+          "BEGIN": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            1536,
+            1536,
+            1536,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            513,
+            2
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            513,
+            2
+          ],
+          "PRAGMA query_only=OFF": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            508,
+            1,
+            518,
+            7
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            512,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            508,
+            1,
+            1031,
+            7
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            512,
+            1,
+            514,
+            3
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        },
+        "write8": {
+          "BEGIN": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "BEGIN IMMEDIATE": [
+            512,
+            512,
+            512,
+            0
+          ],
+          "COMMIT": [
+            1536,
+            1536,
+            1536,
+            0
+          ],
+          "INSERT INTO example_transform_records(app_id,record_id,text,revision,last_operation_id) VALUES(?,?,?,1,?) ON CONFLICT(app_id,record_id) DO NOTHING": [
+            1,
+            1,
+            513,
+            1
+          ],
+          "INSERT INTO fons_command_receipts(app_id,command_id,idempotency_scope,operation_id,issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)": [
+            1,
+            1,
+            513,
+            1
+          ],
+          "PRAGMA query_only=OFF": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "PRAGMA query_only=ON": [
+            1024,
+            1024,
+            1024,
+            0
+          ],
+          "SELECT command_id,window_epoch,retry_window_ms,retired_before FROM fons_idempotency_windows WHERE app_id=? AND command_id=?": [
+            510,
+            1,
+            516,
+            4
+          ],
+          "SELECT host_epoch FROM fons_ownership WHERE slot=1 AND app_id=?": [
+            512,
+            0,
+            0,
+            0
+          ],
+          "SELECT issued_at,window_epoch,contract_version,request_digest,target_scope_json,outcome,result_contract,result_json,error_code,host_epoch,source_generation,committed_at,retain_until FROM fons_command_receipts WHERE app_id=? AND command_id=? AND idempotency_scope=? AND operation_id=?": [
+            510,
+            1,
+            1029,
+            4
+          ],
+          "SELECT text,revision FROM example_transform_records WHERE app_id=? AND record_id=?": [
+            509,
+            1,
+            517,
+            5
+          ],
+          "pragma busy_timeout(3000)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma foreign_keys(1)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma journal_mode(WAL)": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "pragma synchronous(FULL)": [
+            2,
+            2,
+            2,
+            0
+          ]
+        }
+      },
+      "source": {
+        "internal/storage/sqlite/prepared_writer.go": "4f83dae3df75ff9ac74515b81f6df21c50f9b3b8786e90e58861ff216a7e0da0",
+        "internal/workspace/host.go": "370b09f7cf687da04787d59e3deef9bbbb2fffea757b5996f9e6a6f49f606791",
+        "internal/workspace/records.go": "7114309e0f00d899bbb3eec528a46ad8402921ce95feb56f1e52ed189ee31fc2"
+      }
+    }
+  },
+  "inputs": {
+    "caller": "a61557960be6c8a9dd767bfae29b15ad8ca58bb90f4adeac2bc5777e20e48baa",
+    "files": {
+      "caller": "package workspace\nimport (\n \"database/sql\"\n \"encoding/json\"\n \"fmt\"\n \"os\"\n \"sync\"\n \"testing\"\n \"fons.dev/fons/internal/core\"\n sqlite3 \"modernc.org/sqlite\"\n)\nfunc TestDirectCounters(t *testing.T){\n ctx:=t.Context()\n for _,method:=range []string{\"consecutive\",\"interleaved\",\"guard\",\"nochange\"}{\n    db,err:=sql.Open(\"sqlite\",\":memory:\");if err!=nil{t.Fatal(err)}\n    db.SetMaxOpenConns(1);db.SetMaxIdleConns(1)\n    if _,err=db.Exec(\"CREATE TABLE counter(id INTEGER PRIMARY KEY, value TEXT)\");err!=nil{t.Fatal(err)}\n    c,err:=db.Conn(ctx);if err!=nil{t.Fatal(err)}\n    st,err:=c.PrepareContext(ctx,\"INSERT INTO counter VALUES(?,?)\");if err!=nil{t.Fatal(err)}\n    sqlite3.F3Start()\n    for i:=0;i<128;i++{\n        for _,q:=range map[string][]string{\"interleaved\":{\"BEGIN\",\"SELECT * FROM counter\",\"COMMIT\"},\"guard\":{\"PRAGMA query_only=ON\",\"BEGIN\",\"SELECT * FROM counter\",\"COMMIT\",\"PRAGMA query_only=OFF\"},\"nochange\":{\"PRAGMA query_only=OFF\"}}[method] {\n            if _,err=c.ExecContext(ctx,q);err!=nil{t.Fatal(err)}\n        }\n        if _,err=c.ExecContext(ctx,\"BEGIN IMMEDIATE\");err!=nil{t.Fatal(err)}\n        if _,err=st.ExecContext(ctx,i,\"x\");err!=nil{t.Fatal(err)}\n        if _,err=c.ExecContext(ctx,\"COMMIT\");err!=nil{t.Fatal(err)}\n    }\n    if err=st.Close();err!=nil{t.Fatal(err)}\n    if err=c.Close();err!=nil{t.Fatal(err)}\n    if err=db.Close();err!=nil{t.Fatal(err)}\n    fmt.Println(\"F3\",method,sqlite3.F3End())\n }\n}\nfunc TestRealCounters(t *testing.T){\n ctx:=t.Context()\n for _,cc:=range []int{1,8,32}{\n  for _,mode:=range []string{\"write\",\"read\",\"mixed\"}{\n    root:=t.TempDir()\n    cfg,err:=Init(ctx,root,Config{App:\"commands\",Driver:\"sqlite\"});if err!=nil{t.Fatal(err)}\n    h,err:=open(ctx,root,cfg,false,\"\");if err!=nil{t.Fatal(err)}\n    w,err:=h.window(ctx,actor{name:\"test\",edit:true});if err!=nil{t.Fatal(err)}\n    operation:=func()string{return fmt.Sprint(w.WindowEpoch,\".\",w.NowMS,\".\",core.Identity())}\n    add:=func(n int){\n        input := json.RawMessage(fmt.Sprintf(`{\"record_id\":\"row%d\",\"expected_revision\":\"0\",\"text\":\"first\"}`,n))\n        if _,err:=h.invoke(ctx,actor{name:\"test\",edit:true},operation(),input);err!=nil{t.Error(err)}\n    }\n    add(0)\n    sqlite3.F3Start()\n    var group sync.WaitGroup\n    for slot:=0;slot<cc;slot++{\n        group.Go(func(){\n            for n:=slot+1;n<=512;n+=cc{\n                if mode==\"write\"||mode==\"mixed\"&&n%4==0{add(n)}else{\n                    if _,err:=h.read(ctx,actor{name:\"test\",edit:true},json.RawMessage(`{\"record_id\":\"row0\"}`));err!=nil{t.Error(err)}\n                }\n            }\n        })\n    }\n    group.Wait()\n    h.close()\n    fmt.Println(\"F3\",fmt.Sprintf(\"%s%d\",mode,cc),sqlite3.F3End())\n  }\n }\n _=os.Getpid()\n}\n",
+      "helper": "package sqlite\n\nimport (\n    \"sync\"\n    \"encoding/json\"\n    \"modernc.org/libc\"\n    sqlite3 \"modernc.org/sqlite/lib\"\n)\nvar f3M sync.Mutex\nvar f3Rows map[string][4]int64\nfunc F3Start() {f3M.Lock();f3Rows=map[string][4]int64{};f3M.Unlock()}\nfunc F3End() string {f3M.Lock();defer f3M.Unlock();out,_:=json.Marshal(f3Rows);f3Rows=nil;return string(out)}\nfunc f3Note(s *stmt) {\n    f3M.Lock();defer f3M.Unlock()\n    if f3Rows==nil||s.psql==0{return}\n    sql:=libc.GoString(s.psql)\n    v:=f3Rows[sql];v[0]++\n    if s.pstmt!=0{\n        v[1]++\n        v[2]+=int64(sqlite3.Xsqlite3_stmt_status(s.c.tls,s.pstmt,sqlite3.SQLITE_STMTSTATUS_RUN,0))\n        v[3]+=int64(sqlite3.Xsqlite3_stmt_status(s.c.tls,s.pstmt,sqlite3.SQLITE_STMTSTATUS_REPREPARE,0))\n    }\n    f3Rows[sql]=v\n}\n"
+    },
+    "helper": "89552492844f4bac978cbecf43725a84dbfb8e76893d7cedf3ac2852bd4f03ef",
+    "insert": "f3Note(s)",
+    "old_stmt": "edcc10c69d08ee91b3dfe65354fc29d5950b54f0d75de6723e529ccf443a8ebb",
+    "source_map": "5c3c84357d9d7691a14dfab16700f7a3abd17cc3b5a3930d18283ab9dddc7966",
+    "stmt": "65c28b59704acf327a63eb84fe3c0e16be79f1318f183190a4dbb350cd8ba1bb"
+  },
+  "instrumented": true,
+  "module": "modernc.org/sqlite@v1.61.0",
+  "platform": "linux/amd64",
+  "schema": "fons.web-preparation-trace/v1",
+  "tag": "fons_web"
+}

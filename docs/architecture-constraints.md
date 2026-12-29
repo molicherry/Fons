@@ -5,8 +5,8 @@ English | [简体中文](architecture-constraints.zh-CN.md)
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-ARCH |
-| Version / date | 0.1 / 2026-10-31 |
-| Status | Design constraints; not implemented or verified |
+| Version / date | 0.3 / 2026-12-29 |
+| Status | Architecture constraints. Evidence covers [F1](f1-acceptance.md), [F2a](f2a-acceptance.md) and the [F2 workspace](f2-acceptance.md) at their stated boundaries. |
 | Governing document | [Project design](design.md) |
 | Related deliverables | [Detailed design index](detailed-design/README.md), [acceptance specification](acceptance-spec.md) |
 
@@ -39,6 +39,7 @@ These constraints describe the target source layout; they do not require creatin
 | --- | --- | --- | --- |
 | `cmd/fons` / Application composition layer | Startup parameters, module selection, adapter injection, CLI | Public composition entry points below | Implementing business rules or bypassing the management coordinator |
 | `sdk/go` | Stable types and service contracts for applications and trusted modules | Go standard library and explicitly defined lightweight shared types | Importing Host implementations, drivers, or private application models |
+| `sdk/host` (composition) | [Local Go preview](go-preview.md), required module graph and explicit presentation | `sdk/go`, core, control, local lock and SQLite adapter, Web only under its build tag | Adding concrete drivers to `sdk/go`, process-wide registration, returning transactions or credentials |
 | `storage/contracts` | Source capabilities, transaction and migration interfaces | Public identity/error types in `sdk/go` | Providing a default global SQL executor or simulated cross-database transaction |
 | `control` | Control-record model, CAS, and operation-recovery contracts | `sdk/go`, `storage/contracts` | Depending directly on a concrete SQL driver or business table |
 | `core` | Dependency graph, lifecycle, gate, call admission, recovery coordination | `sdk/go`, `control`, `storage/contracts` | Importing Wasm, Web, or business-module implementations |
@@ -125,7 +126,7 @@ Each detailed design defines the key scope for request digests, atomic receipts,
 | Platforms | Targets and minimum-OS candidates; file/lock/channel protocols | The same dependency lock runs natively on all four targets |
 | Performance and retention | Metrics, units, workload, limit configuration, and over-limit behavior | Target thresholds defined before measurement; measured results and capacity boundaries reported |
 
-Exact dependency versions, minimum OS versions, distribution licensing, and resource thresholds remain open. Limit fields and measurement plans can be designed without final numbers, but that does not establish performance compliance, unlimited retention, or official platform support. Responsibilities, affected scope, and closure conditions are tracked in the [design delivery index](detailed-design/README.md).
+The [F4 Go source review](f4-freeze.md), [measured minimum systems](f4-support.md) and [dependency inventory](third-party.md) cover named configurations. Public API stability, distribution licensing, unmeasured platforms and general capacity remain open. Limit fields and measurement plans can be designed without final numbers, but that does not establish performance compliance, unlimited retention, or official platform support. Responsibilities, affected scope, and closure conditions are tracked in the [design delivery index](detailed-design/README.md).
 
 ## 7. Architecture changes and design review
 

@@ -1,0 +1,360 @@
+{
+ "schema": "fons.cache-reconnect/v1",
+ "source": "86c8014b23c6a724250dd47fe3d8431b5db99bc4",
+ "platform": "linux/amd64",
+ "redis": "8.0.2",
+ "postgres": "17.12",
+ "go": "1.26.0",
+ "scope": "Private test-only overlays against a disposable cache and an empty AOF service. Wait for CLIENT PAUSE 2000 ALL to succeed. Check four display reads against SQL and unpause. The control is expected to fail the new assertions. Only counters and timings are included.",
+ "runs": [
+  {
+   "build": "control",
+   "overlay": {
+    "internal/storage/redis/cache_reconnect_linux_test.go": "761752d58d006aea9cd45a5d11a70dd4a5e257887c84bcd7a848f37a9f99b385",
+    "internal/workspace/cache_linux_test.go": "309b354345a0d6ceb1d8ffbb26d25c52e6fd2266286992b0cdc99ee0c94e58ca"
+   },
+   "command": [
+    "go",
+    "test",
+    "-p",
+    "1",
+    "-count=1",
+    "-json",
+    "-race",
+    "-tags",
+    "fons_data",
+    "-timeout=2m",
+    "-vet=off",
+    "-run",
+    "^(TestCacheReconnect|TestDisplayFallback)$",
+    "./internal/storage/redis",
+    "./internal/workspace"
+   ],
+   "log_sha256": "20d4d1807a2b092eecc05213a64a57a1e6b7046eb339c145a712081e62fd4ef2",
+   "started_at": "2026-12-25T09:19:50.802420+00:00",
+   "finished_at": "2026-12-25T09:20:06.899515+00:00",
+   "exit": 1,
+   "measurements": [
+    [
+     "TestCacheReconnect/restart",
+     "cache link=restart read_blocked=false write_blocked=false loads=1 fact_keys=1"
+    ],
+    [
+     "TestCacheReconnect/grow",
+     "cache link=grow read_blocked=false write_blocked=false loads=1 fact_keys=1"
+    ],
+    [
+     "TestDisplayFallback/sqlite",
+     "display driver=sqlite first_us=203006 later_us=[203184 203074 202853] backoff=false"
+    ],
+    [
+     "TestDisplayFallback/postgres",
+     "display driver=postgres first_us=203305 later_us=[203767 203373 203265] backoff=false"
+    ]
+   ],
+   "passed": [],
+   "failed": [
+    "TestCacheReconnect/restart",
+    "TestCacheReconnect/grow",
+    "TestCacheReconnect",
+    "TestDisplayFallback/sqlite",
+    "TestDisplayFallback/postgres",
+    "TestDisplayFallback"
+   ],
+   "other_lines": 0
+  },
+  {
+   "build": "patch",
+   "overlay": {
+    "internal/storage/redis/cache_reconnect_linux_test.go": "761752d58d006aea9cd45a5d11a70dd4a5e257887c84bcd7a848f37a9f99b385",
+    "internal/workspace/cache_linux_test.go": "309b354345a0d6ceb1d8ffbb26d25c52e6fd2266286992b0cdc99ee0c94e58ca",
+    "internal/workspace/cache.go": "d025f11df218d83a143c5308d9820249b5c33a5b7bcbe4ddc97ee09d6a155b31",
+    "internal/storage/redis/cache.go": "19061ec4bc16d704186d420e9b951885ec55ffb33bc6c27ceea32f85f50265ed",
+    "internal/storage/redis/client.go": "fe4dd7429aa346514bd790ed003426027f9cfefee2867864b347679d52a21f77",
+    "internal/workspace/cache_startup_linux_test.go": "5ae15bd65dd2b7f57728dc07e6d7005f4cc413394e869d2ab15bcb995b2034af"
+   },
+   "command": [
+    "go",
+    "test",
+    "-p",
+    "1",
+    "-count=1",
+    "-json",
+    "-race",
+    "-tags",
+    "fons_data",
+    "-timeout=2m",
+    "-vet=off",
+    "-run",
+    "^(TestCacheReconnect|TestDisplayFallback)$",
+    "./internal/storage/redis",
+    "./internal/workspace"
+   ],
+   "log_sha256": "c971514cb337bc6e8da88e646f1245592bbf01f42452d4914e4de2494cd61ece",
+   "started_at": "2026-12-25T09:20:06.904783+00:00",
+   "finished_at": "2026-12-25T09:20:20.842880+00:00",
+   "exit": 1,
+   "measurements": [
+    [
+     "TestCacheReconnect/restart",
+     "cache link=restart read_blocked=true write_blocked=true loads=0 fact_keys=0"
+    ],
+    [
+     "TestCacheReconnect/grow",
+     "cache link=grow read_blocked=true write_blocked=true loads=0 fact_keys=0"
+    ],
+    [
+     "TestDisplayFallback/sqlite",
+     "display driver=sqlite first_us=204274 later_us=[2025 4437 2537] backoff=false"
+    ],
+    [
+     "TestDisplayFallback/postgres",
+     "display driver=postgres first_us=203475 later_us=[1770 1678 1794] backoff=false"
+    ]
+   ],
+   "passed": [
+    "TestCacheReconnect/restart",
+    "TestCacheReconnect/grow",
+    "TestCacheReconnect"
+   ],
+   "failed": [
+    "TestDisplayFallback/sqlite",
+    "TestDisplayFallback/postgres",
+    "TestDisplayFallback"
+   ],
+   "other_lines": 0
+  },
+  {
+   "build": "control",
+   "overlay": {
+    "internal/storage/redis/cache_reconnect_linux_test.go": "761752d58d006aea9cd45a5d11a70dd4a5e257887c84bcd7a848f37a9f99b385",
+    "internal/workspace/cache_linux_test.go": "24d78da4b50665e35f6ce7567c81c2bd02e075b62f106767ae18e29521e21aeb"
+   },
+   "command": [
+    "go",
+    "test",
+    "-p",
+    "1",
+    "-count=1",
+    "-json",
+    "-race",
+    "-tags",
+    "fons_data",
+    "-timeout=2m",
+    "-vet=off",
+    "-run",
+    "^(TestCacheReconnect|TestDisplayFallback)$",
+    "./internal/storage/redis",
+    "./internal/workspace"
+   ],
+   "log_sha256": "e3b173b09c78e42d8a60b3c572652bfb943556167b320b4240f52bcc33431cdc",
+   "started_at": "2026-12-25T09:21:24.781116+00:00",
+   "finished_at": "2026-12-25T09:21:34.897914+00:00",
+   "exit": 1,
+   "measurements": [
+    [
+     "TestCacheReconnect/restart",
+     "cache link=restart read_blocked=false write_blocked=false loads=1 fact_keys=1"
+    ],
+    [
+     "TestCacheReconnect/grow",
+     "cache link=grow read_blocked=false write_blocked=false loads=1 fact_keys=1"
+    ],
+    [
+     "TestDisplayFallback/sqlite",
+     "display driver=sqlite first_us=202916 later_us=[203465 239909 205042] backoff=false control_us=721406"
+    ],
+    [
+     "TestDisplayFallback/postgres",
+     "display driver=postgres first_us=203953 later_us=[274718 209928 206079] backoff=false control_us=625840"
+    ]
+   ],
+   "passed": [],
+   "failed": [
+    "TestCacheReconnect/restart",
+    "TestCacheReconnect/grow",
+    "TestCacheReconnect",
+    "TestDisplayFallback/sqlite",
+    "TestDisplayFallback/postgres",
+    "TestDisplayFallback"
+   ],
+   "other_lines": 0
+  },
+  {
+   "build": "patch",
+   "overlay": {
+    "internal/storage/redis/cache_reconnect_linux_test.go": "761752d58d006aea9cd45a5d11a70dd4a5e257887c84bcd7a848f37a9f99b385",
+    "internal/workspace/cache_linux_test.go": "24d78da4b50665e35f6ce7567c81c2bd02e075b62f106767ae18e29521e21aeb",
+    "internal/workspace/cache.go": "d025f11df218d83a143c5308d9820249b5c33a5b7bcbe4ddc97ee09d6a155b31",
+    "internal/storage/redis/cache.go": "19061ec4bc16d704186d420e9b951885ec55ffb33bc6c27ceea32f85f50265ed",
+    "internal/storage/redis/client.go": "fe4dd7429aa346514bd790ed003426027f9cfefee2867864b347679d52a21f77",
+    "internal/workspace/cache_startup_linux_test.go": "5ae15bd65dd2b7f57728dc07e6d7005f4cc413394e869d2ab15bcb995b2034af"
+   },
+   "command": [
+    "go",
+    "test",
+    "-p",
+    "1",
+    "-count=1",
+    "-json",
+    "-race",
+    "-tags",
+    "fons_data",
+    "-timeout=2m",
+    "-vet=off",
+    "-run",
+    "^(TestCacheReconnect|TestDisplayFallback)$",
+    "./internal/storage/redis",
+    "./internal/workspace"
+   ],
+   "log_sha256": "2ecf92ef11e8d7df1a4e9a9ad810c9e2348a9759a7baf967a41cab16d8c5cb28",
+   "started_at": "2026-12-25T09:21:34.905117+00:00",
+   "finished_at": "2026-12-25T09:21:46.700635+00:00",
+   "exit": 0,
+   "measurements": [
+    [
+     "TestCacheReconnect/restart",
+     "cache link=restart read_blocked=true write_blocked=true loads=0 fact_keys=0"
+    ],
+    [
+     "TestCacheReconnect/grow",
+     "cache link=grow read_blocked=true write_blocked=true loads=0 fact_keys=0"
+    ],
+    [
+     "TestDisplayFallback/sqlite",
+     "display driver=sqlite first_us=202892 later_us=[3543 1127 1410] backoff=true control_us=1616904"
+    ],
+    [
+     "TestDisplayFallback/postgres",
+     "display driver=postgres first_us=203508 later_us=[1740 2864 1443] backoff=true control_us=1522397"
+    ]
+   ],
+   "passed": [
+    "TestCacheReconnect/restart",
+    "TestCacheReconnect/grow",
+    "TestCacheReconnect",
+    "TestDisplayFallback/sqlite",
+    "TestDisplayFallback/postgres",
+    "TestDisplayFallback"
+   ],
+   "failed": [],
+   "other_lines": 0
+  },
+  {
+   "build": "patch",
+   "overlay": {
+    "internal/storage/redis/cache_reconnect_linux_test.go": "761752d58d006aea9cd45a5d11a70dd4a5e257887c84bcd7a848f37a9f99b385",
+    "internal/workspace/cache_linux_test.go": "24d78da4b50665e35f6ce7567c81c2bd02e075b62f106767ae18e29521e21aeb",
+    "internal/workspace/cache.go": "d025f11df218d83a143c5308d9820249b5c33a5b7bcbe4ddc97ee09d6a155b31",
+    "internal/storage/redis/cache.go": "19061ec4bc16d704186d420e9b951885ec55ffb33bc6c27ceea32f85f50265ed",
+    "internal/storage/redis/client.go": "fe4dd7429aa346514bd790ed003426027f9cfefee2867864b347679d52a21f77",
+    "internal/workspace/cache_startup_linux_test.go": "5ae15bd65dd2b7f57728dc07e6d7005f4cc413394e869d2ab15bcb995b2034af"
+   },
+   "command": [
+    "go",
+    "test",
+    "-p",
+    "1",
+    "-count=1",
+    "-json",
+    "-race",
+    "-tags",
+    "fons_data",
+    "-timeout=2m",
+    "-vet=off",
+    "-run",
+    "^(TestCacheReconnect|TestDisplayFallback)$",
+    "./internal/storage/redis",
+    "./internal/workspace"
+   ],
+   "log_sha256": "eecd783b22087bc6e1ffcf6d4ba4e2f8a35f0e2a104cfbdc4cb679759f3837f8",
+   "started_at": "2026-12-25T09:21:46.709204+00:00",
+   "finished_at": "2026-12-25T09:21:56.288293+00:00",
+   "exit": 0,
+   "measurements": [
+    [
+     "TestCacheReconnect/restart",
+     "cache link=restart read_blocked=true write_blocked=true loads=0 fact_keys=0"
+    ],
+    [
+     "TestCacheReconnect/grow",
+     "cache link=grow read_blocked=true write_blocked=true loads=0 fact_keys=0"
+    ],
+    [
+     "TestDisplayFallback/sqlite",
+     "display driver=sqlite first_us=203627 later_us=[1685 1392 1234] backoff=true control_us=1579071"
+    ],
+    [
+     "TestDisplayFallback/postgres",
+     "display driver=postgres first_us=204545 later_us=[2755 2827 2477] backoff=true control_us=1562504"
+    ]
+   ],
+   "passed": [
+    "TestCacheReconnect/restart",
+    "TestCacheReconnect/grow",
+    "TestCacheReconnect",
+    "TestDisplayFallback/sqlite",
+    "TestDisplayFallback/postgres",
+    "TestDisplayFallback"
+   ],
+   "failed": [],
+   "other_lines": 0
+  },
+  {
+   "build": "control",
+   "overlay": {
+    "internal/storage/redis/cache_reconnect_linux_test.go": "761752d58d006aea9cd45a5d11a70dd4a5e257887c84bcd7a848f37a9f99b385",
+    "internal/workspace/cache_linux_test.go": "24d78da4b50665e35f6ce7567c81c2bd02e075b62f106767ae18e29521e21aeb"
+   },
+   "command": [
+    "go",
+    "test",
+    "-p",
+    "1",
+    "-count=1",
+    "-json",
+    "-race",
+    "-tags",
+    "fons_data",
+    "-timeout=2m",
+    "-vet=off",
+    "-run",
+    "^(TestCacheReconnect|TestDisplayFallback)$",
+    "./internal/storage/redis",
+    "./internal/workspace"
+   ],
+   "log_sha256": "878335800a676b12b08176a2dd8ae45cebaa48f6cbef701f74b70d55b43a13db",
+   "started_at": "2026-12-25T09:21:56.289849+00:00",
+   "finished_at": "2026-12-25T09:22:03.697230+00:00",
+   "exit": 1,
+   "measurements": [
+    [
+     "TestCacheReconnect/restart",
+     "cache link=restart read_blocked=false write_blocked=false loads=1 fact_keys=1"
+    ],
+    [
+     "TestCacheReconnect/grow",
+     "cache link=grow read_blocked=false write_blocked=false loads=1 fact_keys=1"
+    ],
+    [
+     "TestDisplayFallback/sqlite",
+     "display driver=sqlite first_us=203448 later_us=[204235 203943 203102] backoff=false control_us=791866"
+    ],
+    [
+     "TestDisplayFallback/postgres",
+     "display driver=postgres first_us=204130 later_us=[203528 203769 206306] backoff=false control_us=706513"
+    ]
+   ],
+   "passed": [],
+   "failed": [
+    "TestCacheReconnect/restart",
+    "TestCacheReconnect/grow",
+    "TestCacheReconnect",
+    "TestDisplayFallback/sqlite",
+    "TestDisplayFallback/postgres",
+    "TestDisplayFallback"
+   ],
+   "other_lines": 0
+  }
+ ]
+}

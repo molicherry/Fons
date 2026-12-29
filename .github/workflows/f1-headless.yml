@@ -1,0 +1,104 @@
+name: F1 headless application
+
+on:
+  push:
+    branches: [main, 'feat/f1-*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-amd64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.0'
+          cache: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Select disk-backed storage before measuring SQLite
+        shell: bash
+        run: |
+          set -euo pipefail
+          parent=/tmp
+          if mountpoint -q /mnt && [[ $(stat -c %d /mnt) != "$(stat -c %d /tmp)" ]] &&
+             [[ $(findmnt -n -o FSTYPE -T /mnt) =~ ^(ext4|xfs)$ ]]; then
+            # Only create a private directory on the runner's local data disk.
+            parent=$(sudo -n mktemp -d /mnt/f1.XXXXXXXX)
+            sudo -n chown "$(id -u):$(id -g)" "$parent"
+          fi
+          echo "FONS_F1_DATA_DIR=$parent" >> "$GITHUB_ENV"
+          python3 -B scripts/ci_f1_storage.py "$parent" > "$RUNNER_TEMP/f1-before.json"
+      - name: Native Linux regression and separate Windows cross-build
+        run: npm run verify:f1 -- --out "$RUNNER_TEMP/f1-evidence"
+      - name: Record storage after the workload
+        if: ${{ !cancelled() && env.FONS_F1_DATA_DIR != '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/f1-evidence"
+          mv "$RUNNER_TEMP/f1-before.json" "$RUNNER_TEMP/f1-evidence/storage-before.json"
+          python3 -B scripts/ci_f1_storage.py "$FONS_F1_DATA_DIR" > "$RUNNER_TEMP/f1-evidence/storage-after.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: f1-linux-amd64-evidence
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/f1-evidence/*.json
+            ${{ runner.temp }}/f1-evidence/*.log
+
+  windows-amd64:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.0'
+          cache: true
+          cache-dependency-path: go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Prepare an ordinary local account for negative ACL acceptance
+        shell: pwsh
+        run: |
+          $testUser = 'fons_acl_' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+          $testPassword = 'F1!a9' + [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+          Write-Output "::add-mask::$testPassword"
+          $securePassword = ConvertTo-SecureString $testPassword -AsPlainText -Force
+          $account = New-LocalUser -Name $testUser -Password $securePassword -AccountNeverExpires -PasswordNeverExpires -ErrorAction Stop
+          "FONS_WINDOWS_TEST_USERNAME=$testUser" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $users = Get-LocalGroup -SID 'S-1-5-32-545'
+          if (-not (Get-LocalGroupMember -Group $users -ErrorAction Stop | Where-Object { $_.SID -eq $account.SID })) {
+            Add-LocalGroupMember -Group $users -Member $account -ErrorAction Stop
+          }
+          "FONS_WINDOWS_TEST_PASSWORD=$testPassword" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Native Windows workflow, pipe, identity and file acceptance
+        shell: pwsh
+        run: node scripts/verify-f1-windows.mjs --out "$env:RUNNER_TEMP/f1-windows-evidence"
+      - name: Remove the temporary test account
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:FONS_WINDOWS_TEST_USERNAME) {
+            Remove-LocalUser -Name $env:FONS_WINDOWS_TEST_USERNAME -ErrorAction Stop
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: f1-windows-amd64-native-evidence
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/f1-windows-evidence/*.json
+            ${{ runner.temp }}/f1-windows-evidence/*.log

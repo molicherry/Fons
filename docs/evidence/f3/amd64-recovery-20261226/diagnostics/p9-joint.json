@@ -1,0 +1,377 @@
+{
+ "schema": "fons.external-settlement-interruptions/v1",
+ "commit": "6d5ddb279fd776552bafc847d93b51d80feea149",
+ "go": "1.26.0",
+ "gomaxprocs": 4,
+ "tags": "fons_web,fons_data,fons_recovery",
+ "race": true,
+ "host": {
+  "bytes": 18702601,
+  "sha256": "33c0ae9b466aaa3097b911df6b0579b649a74703dab86448d1c5e03fd5c05d99"
+ },
+ "scope": "Linux amd64 diagnostic on PostgreSQL 17.12 and Redis 8.0.2. A separate process persists synthetic receipts. Requests are counted before handling. For each of the six independent targets TestInterruptedRecovery exits with code 84 after the named step. The SQLite inventory uses a disposable copy of the stopped database with any sidecars.",
+ "edits": [
+  [
+   "import (",
+   "import (\n\"database/sql\"\n\"fons.dev/fons/internal/storage/redis\""
+  ],
+  [
+   "id := strings.Split(s.Key",
+   "attempts,e:=os.OpenFile(filepath.Join(string(d),\"attempts\"),os.O_CREATE|os.O_APPEND|os.O_WRONLY,0600)\nif e!=nil{panic(\"attempt log\")}\nif n,e:=attempts.WriteString(\"x\");e!=nil||n!=1||attempts.Sync()!=nil||attempts.Close()!=nil{panic(\"attempt sync\")}\nid := strings.Split(s.Key"
+  ],
+  [
+   "if driver == \"postgres\" {\n\t\t\t\tt.Setenv(\"FONS_PRIMARY\", testdb.Postgres(t))\n\t\t\t}\n\t\t\tif _, e := Init(ctx, root, Config{App: \"studio\", Driver: driver, Tasks: true}); e != nil {\n\t\t\t\tt.Fatal(e)\n\t\t\t}",
+   "freshServices:=func()(*testdb.Redis,*testdb.Redis) {\n    if driver==\"postgres\"{t.Setenv(\"FONS_PRIMARY\",testdb.Postgres(t))}\n    t.Setenv(\"FONS_SOURCE_EXTRA\",testdb.Postgres(t))\n    facts,cache:=testdb.StartRedis(t,\"facts\"),testdb.StartRedis(t,\"cache\")\n    t.Setenv(\"FONS_FACTS\",facts.URL)\n    t.Setenv(\"FONS_CACHE\",cache.URL)\n    return facts,cache\n}\nsrcFacts,srcCache:=freshServices()\ncfg,e:=Init(ctx,root,Config{App:\"studio\",Driver:driver,Tasks:true,Sources:true,Events:true,Facts:true,Cache:true})\nif e!=nil{t.Fatal(e)}\nseed,halt:=start(t,root,cfg)\nseed.call(\"source.register\",args{\"source_id\":\"extra\",\"connection_ref\":\"FONS_SOURCE_EXTRA\",\"operation_id\":\"new.extra\"})\none:=seed.save(\"doc\",\"0\",\"primary\")\nseed.bind(records.Owner,records.ID,\"extra\",\"1\")\ntwo:=seed.save(\"doc\",\"0\",\"extra\")\nseed.wait(\"event.status\",args{\"source_id\":\"primary\"},\"acknowledged_sequence\",\"1\")\nseed.wait(\"event.status\",args{\"source_id\":\"extra\"},\"acknowledged_sequence\",\"1\")\nfact:=args{\"operation_id\":\"deposit\",\"key\":\"one\",\"expected_revision\":\"0\",\"value\":args{\"amount\":17}}\nid:=seed.call(\"facts.status\",args{})[\"storage_identity\"].(string)\nseed.call(\"facts.open\",args{\"storage_identity\":id,\"writers_stopped\":true,\"reconciled\":true})\nif seed.call(\"facts.put\",fact)[\"revision\"]!=\"1\"{t.Fatal(\"fact missing\")}\nhalt()\ncheckRemote:=func(){\n    n:=fileBytes(t,filepath.Join(remote,\"attempts\"))\n    if string(n)!=\"xx\"{t.Fatal(\"unexpected external sends\",len(n))}\n}\n"
+  ],
+  [
+   "if driver == \"postgres\" {\n\t\t\t\tt.Setenv(\"FONS_PRIMARY\", testdb.Postgres(t))\n\t\t\t}\n\t\t\tdst := newBranch(t, verify)",
+   "dst := newBranch(t, verify)"
+  ],
+  [
+   "write(export)\n\t\t\tresult := mustRecovery(t, \"restore\", dst)",
+   "write(export)\ncheckRemote()\nif src.EventEffects!=2||len(src.Databases)!=2||src.Facts==nil||src.Facts.Receipts!=1{t.Fatal(\"incomplete backup\")}\nsrcFacts.Kill()\nsrcCache.Kill()\nvar result RecoveryReport\nvar finalFacts,finalCache *testdb.Redis\nfor j,cut:=range []string{\"rotated\",\"commit/extra\",\"commit/primary\",\"facts\",\"before-bootstrap\",\"bootstrap-published\"}{\n    freshFacts,freshCache:=freshServices()\n    dst=newBranch(t,dst)\n    p9Cut(t,dst,cut)\n    extra,primary,written,published:=j>0,j>1,j>2,j==5\n    settlements:=0\n    if primary{settlements=2}\n    p9Database(t,dst.Root,driver,false,extra,0,two,nil)\n    own:=p9Database(t,dst.Root,driver,true,primary,settlements,one,export.Receipts)\n    if primary {\n        if rec.Ownership(own).Lineage==src.Original.Lineage||rec.Ownership(own).Epoch==src.Original.Epoch{t.Fatal(\"owner unchanged\")}\n    }else if driver==\"sqlite\"&&rec.Ownership(own)!=src.Original{t.Fatal(\"partial owner change\")}\n    writer,err:=redis.InspectWriter(ctx,freshFacts.URL,id)\n    if err!=nil||(writer!=\"\")!=written{t.Fatal(\"staged facts\",cut,err)}\n    if written {\n        f,err:=redis.CaptureFacts(ctx,freshFacts.URL,own,id)\n        if err!=nil||rec.Ownership(f.Owner)!=rec.Ownership(own)||f.Objects!=1||f.Receipts!=1{t.Fatal(\"facts image\",err)}\n        receipt,err:=redis.InspectReceipt(ctx,freshFacts.URL,own,id,writer,\"deposit\")\n        if err!=nil||receipt.Revision!=1||receipt.Key!=\"one\"{t.Fatal(\"staged fact receipt\",err)}\n    }\n    refuse(t,\"restore\",dst)\n    if !published{\n        missing(t,filepath.Join(dst.Root,\"workspace.json\"))\n        refuse(t,\"check-restore\",dst)\n        freshFacts.Kill()\n        freshCache.Kill()\n    }else{\n        result=mustRecovery(t,\"check-restore\",dst)\n        freshFacts.Kill()\n        refuse(t,\"check-restore\",dst)\n        freshFacts.Start()\n        checkPublished(t,dst,result)\n        saved:=fileBytes(t,dst.Evidence)\n        overwrite(t,dst.Evidence,append(slices.Clone(saved),' '))\n        refuse(t,\"check-restore\",dst)\n        overwrite(t,dst.Evidence,saved)\n        checkPublished(t,dst,result)\n        finalFacts,finalCache=freshFacts,freshCache\n    }\n    if mustRecovery(t,\"verify\",verify).Pending!=2{t.Fatal(\"backup changed\")}\n    checkRemote()\n    t.Logf(\"P9_CUT %s %s extra=%t primary=%t settled=%d facts=%t published=%t\",driver,cut,extra,primary,settlements,written,published)\n}\nif result.Restored==nil||!result.Takeover||!result.RenewGrant{t.Fatal(\"missing maintenance boundaries\")}\n"
+  ],
+  [
+   "stop()\n\t\t\tagain := backupRequest(t, dst.Root)\n\t\t\tafter := mustRecovery(t, \"backup\", again)\n\t\t\tif after.Pending != 0 || after.TaskEffects != 1 || after.Tasks != 3 {\n\t\t\t\tt.Fatal(\"cannot take second cut\")\n\t\t\t}",
+   "stop()\nrefuse(t,\"check-restore\",dst)\nagain := backupRequest(t,dst.Root)\nafter:=mustRecovery(t,\"backup\",again)\nif after.Pending!=0||after.TaskEffects!=1||after.Tasks!=3||after.EventEffects!=2||after.Active!=0{t.Fatal(\"cannot take second cut\")}\nfinalFacts.Kill()\nfinalCache.Kill()\nnextFacts,nextCache:=freshServices()\nagainDST:=newBranch(t,verifyRequest(again,after.Pin))\noldProof:=againDST\noldProof.Evidence,oldProof.EvidencePin=dst.Evidence,dst.EvidencePin\nrefuse(t,\"restore\",oldProof)\nmissing(t,againDST.Root)\nsecond:=mustRecovery(t,\"restore\",againDST)\nif second.Restored==nil||second.Pending!=0||second.Settled!=0||second.EvidencePin!=\"\"||second.Restored.Lineage==src.Original.Lineage||\nsecond.Restored.Lineage==result.Restored.Lineage ||second.Original.Lineage!=result.Restored.Lineage{t.Fatal(\"confirmation reapplied\")}\ncheckPublished(t,againDST,second)\np9Database(t,againDST.Root,driver,false,true,0,two,nil)\np9Database(t,againDST.Root,driver,true,true,2,one,export.Receipts)\nrestored,done:=start(t,againDST.Root,readConfig(t,againDST.Root))\nfor _,cmd:=range []args{one,two} {\n    if v:=restored.call(\"record.result\",args{\"operation_id\":cmd[\"operation_id\"]});v[\"outcome\"]!=\"succeeded\"{t.Fatal(\"receipt lost\")}\n}\nif slot,err:=foreignQueue(restored.h).Claim(ctx);err!=nil||slot!=nil{t.Fatal(\"repeated external claim\",err)}\nfor _,p:=range export.Receipts{\n    restored.reject(\"task.get\",args{\"task_id\":p.Sent.ID},\"UNSUPPORTED_VERSION\")\n}\nif all:=restored.call(\"task.list\",args{});len(all[\"tasks\"].([]any))!=1{t.Fatal(\"wrong local history\")}\nif v:=restored.call(\"execution.status\",args{});v[\"event_effects\"]!=\"2\"||v[\"task_effects\"]!=\"1\"{t.Fatal(\"duplicated effects\")}\nst:=restored.call(\"facts.inspect\",args{})\nif st[\"attached\"]!=false||st[\"initialized\"]!=true{t.Fatal(\"unexpected fact writer\")}\nif v:=restored.call(\"facts.review\",args{\"previous_writer\":st[\"previous_writer\"],\"operation_id\":\"deposit\"});v[\"revision\"]!=\"1\"{t.Fatal(\"fact history\")}\nrestored.call(\"facts.open\",args{\"storage_identity\":id,\"previous_writer\":st[\"previous_writer\"],\"writers_stopped\":true,\"reconciled\":true})\nif restored.call(\"facts.put\",fact)[\"revision\"]!=\"1\"{t.Fatal(\"duplicate fact\")}\ndone()\nrefuse(t,\"check-restore\",againDST)\ncheckRemote()\nnextFacts.Kill()\nnextCache.Kill()\nt.Logf(\"P9_END %s remote=2 receipts=2 unknown=2 tasks=3 local=1 claimed=0 events=2 facts=1 pending=0 resettled=0\",driver)\n"
+  ],
+  [
+   "func TestRecoveryExternal(t *testing.T) {",
+   "\n// Read the evidence on a different connection. A SQLite process stopped\n// before COMMIT can leave a hot journal. Inspect a private byte copy of\n// that isolated, inactive image and journal. Never activate those services.\nfunc p9Database(t *testing.T,root,driver string,primary,committed bool,settled int,cmd args,proof []confirmedReceipt) (out storage.Ownership) {\n    t.Helper()\n    kind,dsn:=\"pgx\",os.Getenv(\"FONS_SOURCE_EXTRA\")\n    if primary {\n        dsn=os.Getenv(\"FONS_PRIMARY\")\n        if driver==\"sqlite\"{\n            kind=\"sqlite\"\n            orig:=Location(root)\n            tmp:=Location(t.TempDir())\n            data:=fileBytes(t,orig)\n            overwrite(t,tmp,data)\n            for _,s:=range []string{\"-journal\",\"-wal\",\"-shm\"}{\n                body,e:=os.ReadFile(orig+s)\n                if e==nil{overwrite(t,tmp+s,body)}else if !errors.Is(e,os.ErrNotExist){t.Fatal(\"sidecar\")}\n            }\n            dsn=tmp\n        }\n    }\n    db,e:=sql.Open(kind,dsn)\n    if e!=nil{t.Fatal(\"readback connection\")}\n    defer db.Close()\n    q:=db.QueryRowContext\n    c:=t.Context()\n    if kind==\"pgx\" {\n        var n int\n        if e=q(c,\"SELECT count(*) FROM pg_catalog.pg_class WHERE relnamespace='public'::regnamespace AND relkind='r'\").Scan(&n);e!=nil||(n>0)!=committed{t.Fatal(\"PG commit boundary\",n,primary,e)}\n        if n==0{return}\n    }\n    var n int\n    if e=q(c,`SELECT count(*) FROM example_transform_records r JOIN fons_command_receipts c\n        ON c.operation_id=r.last_operation_id AND c.app_id=r.app_id\n        WHERE r.revision=1 AND c.operation_id=$1 AND c.outcome='succeeded'`,cmd[\"operation_id\"]).Scan(&n);e!=nil||n!=1{t.Fatal(\"receipt mismatch\",e,n)}\n    if !primary{return}\n    if e=q(c,\"SELECT app_id,storage_identity,owner_lineage,owner_term,host_epoch FROM fons_ownership WHERE slot=1 AND format_version=1\").Scan(\n        &out.AppID,&out.StorageIdentity,&out.OwnerLineage,&out.OwnerTerm,&out.HostEpoch);e!=nil||out.AppID!=\"studio\"{t.Fatal(\"owner query\",e)}\n    if e=q(c,\"SELECT count(*) FROM task_reconciliations\").Scan(&n);e!=nil||n!=settled{t.Fatal(\"settlement count\",n,e)}\n    if settled>0 {\n        for _,p:=range proof{\n            var ok bool\n            if e=q(c,`SELECT count(*)=1 FROM tasks t JOIN task_reconciliations r ON r.task_id=t.task_id AND r.app_id=t.app_id\n                JOIN task_attempts a ON a.app_id=t.app_id AND a.task_id=t.task_id AND a.attempt=r.attempt\n                JOIN task_steps s ON s.app_id=t.app_id AND s.task_id=t.task_id\n                WHERE t.task_id=$1 AND r.evidence=$2 AND s.idempotency_key=$3 AND s.request_digest=$4\n                AND t.state='succeeded' AND r.outcome='succeeded' AND s.state='succeeded' AND s.target_receipt_ref=r.evidence\n                AND a.outcome='unknown' AND t.attempt=r.attempt AND r.attempt=1`,\n                p.Sent.ID,p.Reference,p.Sent.Key,p.Sent.Digest).Scan(&ok);e!=nil||!ok{t.Fatal(\"settled evidence or audit mismatch\",e)}\n        }\n    }\n    return\n}\n\nfunc p9Cut(t *testing.T,r RecoveryRequest,cut string){\n    t.Helper()\n    cmd:=exec.CommandContext(t.Context(),os.Args[0],\"-test.run=^TestInterruptedRecovery$\")\n    cmd.Env=append(os.Environ(),\"FONS_TEST_RECOVERY_ACTION=restore\",\"FONS_TEST_RECOVERY_CUT=\"+cut,\"FONS_TEST_RECOVERY_ARGS=\"+string(encoded(r)))\n    output,err:=cmd.CombinedOutput()\n    var status *exec.ExitError\n    if !errors.As(err,&status)||status.ExitCode()!=84||len(output)>0{t.Fatalf(\"cut=%s, exit=%v, bytes=%d\",cut,err,len(output))}\n}\n\nfunc TestRecoveryExternal(t *testing.T) {"
+  ]
+ ],
+ "test": "internal/workspace/recovery_external_test.go",
+ "base_sha256": "0af68b323a1669c094e9d3b0a1ec390be43f97ee52c3eeef97c651682075c250",
+ "overlay_sha256": "f66f26b407ff82ec81b7256fee88ba68c24de861ad1048e83a19766924c8c418",
+ "binary_sha256": "057afb0d23731817c28da34fdb3aba4d9b867a0769d4c67bb6f6e3c64f0372e1",
+ "runs": [
+  {
+   "number": 1,
+   "started_at": "2026-12-26T05:52:58.448296+00:00",
+   "finished_at": "2026-12-26T05:53:41.508136+00:00",
+   "exit": 0,
+   "exe_sha256": "057afb0d23731817c28da34fdb3aba4d9b867a0769d4c67bb6f6e3c64f0372e1",
+   "probe_sha256": "f66f26b407ff82ec81b7256fee88ba68c24de861ad1048e83a19766924c8c418",
+   "profiles": [
+    {
+     "primary": "sqlite",
+     "invalid_exports": [
+      "backup",
+      "key",
+      "digest",
+      "target",
+      "attempt",
+      "negative",
+      "reference",
+      "duplicate",
+      "partial",
+      "pin"
+     ],
+     "cuts": [
+      {
+       "point": "rotated",
+       "extra": false,
+       "primary": false,
+       "settled": 0,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "commit/extra",
+       "extra": true,
+       "primary": false,
+       "settled": 0,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "commit/primary",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "facts",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": false
+      },
+      {
+       "point": "before-bootstrap",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": false
+      },
+      {
+       "point": "bootstrap-published",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": true
+      }
+     ],
+     "effects": {
+      "remote": 2,
+      "receipts": 2,
+      "unknown": 2,
+      "tasks": 3,
+      "local": 1,
+      "claimed": 0,
+      "events": 2,
+      "facts": 1,
+      "pending": 0,
+      "resettled": 0
+     }
+    },
+    {
+     "primary": "postgres",
+     "invalid_exports": [
+      "backup",
+      "key",
+      "digest",
+      "target",
+      "attempt",
+      "negative",
+      "reference",
+      "duplicate",
+      "partial",
+      "pin"
+     ],
+     "cuts": [
+      {
+       "point": "rotated",
+       "extra": false,
+       "primary": false,
+       "settled": 0,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "commit/extra",
+       "extra": true,
+       "primary": false,
+       "settled": 0,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "commit/primary",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "facts",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": false
+      },
+      {
+       "point": "before-bootstrap",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": false
+      },
+      {
+       "point": "bootstrap-published",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": true
+      }
+     ],
+     "effects": {
+      "remote": 2,
+      "receipts": 2,
+      "unknown": 2,
+      "tasks": 3,
+      "local": 1,
+      "claimed": 0,
+      "events": 2,
+      "facts": 1,
+      "pending": 0,
+      "resettled": 0
+     }
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "started_at": "2026-12-26T05:53:41.671710+00:00",
+   "finished_at": "2026-12-26T05:54:24.327968+00:00",
+   "exit": 0,
+   "exe_sha256": "057afb0d23731817c28da34fdb3aba4d9b867a0769d4c67bb6f6e3c64f0372e1",
+   "probe_sha256": "f66f26b407ff82ec81b7256fee88ba68c24de861ad1048e83a19766924c8c418",
+   "profiles": [
+    {
+     "primary": "sqlite",
+     "invalid_exports": [
+      "backup",
+      "key",
+      "digest",
+      "target",
+      "attempt",
+      "negative",
+      "reference",
+      "duplicate",
+      "partial",
+      "pin"
+     ],
+     "cuts": [
+      {
+       "point": "rotated",
+       "extra": false,
+       "primary": false,
+       "settled": 0,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "commit/extra",
+       "extra": true,
+       "primary": false,
+       "settled": 0,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "commit/primary",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "facts",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": false
+      },
+      {
+       "point": "before-bootstrap",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": false
+      },
+      {
+       "point": "bootstrap-published",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": true
+      }
+     ],
+     "effects": {
+      "remote": 2,
+      "receipts": 2,
+      "unknown": 2,
+      "tasks": 3,
+      "local": 1,
+      "claimed": 0,
+      "events": 2,
+      "facts": 1,
+      "pending": 0,
+      "resettled": 0
+     }
+    },
+    {
+     "primary": "postgres",
+     "invalid_exports": [
+      "backup",
+      "key",
+      "digest",
+      "target",
+      "attempt",
+      "negative",
+      "reference",
+      "duplicate",
+      "partial",
+      "pin"
+     ],
+     "cuts": [
+      {
+       "point": "rotated",
+       "extra": false,
+       "primary": false,
+       "settled": 0,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "commit/extra",
+       "extra": true,
+       "primary": false,
+       "settled": 0,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "commit/primary",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": false,
+       "published": false
+      },
+      {
+       "point": "facts",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": false
+      },
+      {
+       "point": "before-bootstrap",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": false
+      },
+      {
+       "point": "bootstrap-published",
+       "extra": true,
+       "primary": true,
+       "settled": 2,
+       "facts": true,
+       "published": true
+      }
+     ],
+     "effects": {
+      "remote": 2,
+      "receipts": 2,
+      "unknown": 2,
+      "tasks": 3,
+      "local": 1,
+      "claimed": 0,
+      "events": 2,
+      "facts": 1,
+      "pending": 0,
+      "resettled": 0
+     }
+    }
+   ]
+  }
+ ]
+}

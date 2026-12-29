@@ -1,0 +1,34 @@
+// Independent processor/v1. No SDK imports or host privileges.
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"strings"
+)
+
+func transform(in io.Reader, out io.Writer) error {
+	data, err := io.ReadAll(io.LimitReader(in, 65537))
+	var r struct {
+		ABI        string `json:"abi"`
+		Invocation string `json:"invocation_id"`
+		Input      struct {
+			Text *string `json:"text"`
+		} `json:"input"`
+	}
+	if err != nil || len(data) > 65536 || json.Unmarshal(data, &r) != nil || r.ABI != "processor/v1" || r.Invocation == "" || r.Input.Text == nil || len(*r.Input.Text) > 1024 {
+		return errors.New("invalid processor input")
+	}
+	return json.NewEncoder(out).Encode(map[string]any{
+		"abi": r.ABI, "invocation_id": r.Invocation, "ok": true,
+		"result": map[string]string{"text": strings.Trim(*r.Input.Text, " ")},
+	})
+}
+
+func main() {
+	if transform(os.Stdin, os.Stdout) != nil {
+		os.Exit(2)
+	}
+}

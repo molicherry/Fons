@@ -5,19 +5,19 @@ English | [简体中文](web.zh-CN.md)
 | Item | Content |
 | --- | --- |
 | Document ID | FONS-DD-WEB |
-| Version / date | 0.1 / 2026-10-31 |
-| Status | Detailed design draft; interfaces are not implemented and the Web SDK is not frozen |
+| Version / date | 0.2 / 2026-12-23 |
+| Status | F2b implemented. [Web SDK v1](../web-v1.md) frozen for the verified workspace |
 | Applicable stages | F0/F1 shared-runtime prototypes; F2b implementation; F3/F4 acceptance and release |
 | Governing constraints | [Main design §7 and §9](../design.md#section-7), [architecture constraints](../architecture-constraints.md) AR05, AR09, AR10, AR12 |
 
-This document specifies interaction contracts for the optional Web runtime, trusted UI plugins in the same page, business HTTP adaptation, and invalidation subscriptions. The artifact envelope and installation protocol are defined in the [plugin detailed design](plugins.md); business commits, authorization contexts, and receipts follow the [core detailed design](core.md). Data-source commit notifications are covered in the [data-source and execution detailed design](data-execution.md). Types, paths, and fields here are draft requirements awaiting implementation, not a runnable SDK.
+The optional `fons_web` composition serves trusted same-page UI plugins, business requests and invalidation subscriptions. [Plugins](plugins.md) owns publication. [Core](core.md) governs commits, permissions and receipts. [Data and execution](data-execution.md) governs data-source fencing. [The workspace guide](../f2-workspace.md) gives the runnable subset. This document retains requirements for wider profiles.
 
 ## 1. Boundaries and module responsibilities (W01)
 
 | Location | Responsibility | Authority it does not hold |
 | --- | --- | --- |
-| `modules/http` | Go HTTP routing, request limits, identity entry points, command/query adaptation, SSE connections | Must not bypass the Host commit path or modify business tables directly |
-| `plugin/manager` | UI artifacts, compatibility checks, desired activation and observed state, versioned manifests | Must not equate successful browser loading with backend authorization |
+| `internal/modules/webapi` | Loopback HTTP, request limits, session entry, command/query adaptation and SSE | Does not bypass authorized Host commits |
+| `internal/plugin/react` | UI integrity and compatibility, selection, observations and versioned manifests | Browser loading conveys no authority |
 | `sdk/web` | Stable DTOs, API clients, cancellation, error/version handling, UI contribution types | Holds no database credentials and creates no system identity |
 | `web` | Page shell, route/slot registration, import map, plugin mounting and scope cleanup | Must not depend on plugin private implementations or automatically generate database CRUD |
 | Application | Public query projections, commands, access policies, UI slots, business compatibility versions | Must not replace server authorization with hidden UI elements |
@@ -87,15 +87,15 @@ react-dom/client
 
 Every permitted shared-package subpath must explicitly map to the same release tuple. Reject unknown subpaths at installation/activation. Plugins must not bundle these packages privately or load another React/Web SDK instance through absolute URLs, private aliases, or dynamically assembled imports. The build manifest must record the complete module dependency graph and chunks so the checker can inspect externalization and origins. Build-information review and real dual-plugin runtime tests jointly validate this; string scanning alone cannot prove that arbitrary JavaScript contains no private runtime.
 
-The Host provides shared routing/theme context through `@fons/web`, and plugins use the common hooks. Plugins do not create another router root isolated from the Host. Trusted plugins may use declared nonshared dependencies, subject to resource and license constraints.
+The Host provides routing and theme context through `@fons/web`. Plugins use shared hooks. The locked workspace accepts flat local TypeScript modules and static imports of the six shared entries. Any additional third-party dependency requires a separately reviewed build and license policy.
 
-Browser loading order is fixed: obtain manifest → check page runtime → fix import map → load page shell → load plugin entries on demand → validate exports → create mounting scope → mount components. Failure to load an optional plugin makes only its contributions unavailable and does not cancel unrelated ready contributions. The Application determines the page error state when a required page capability fails.
+Fetch the manifest, check its tuple, install the import map, then load the shell. Create a unique scope before acquiring styles and loading each selected entry. Check its named export, activate and validate the returned component before mounting. Failure of an optional slot leaves other eligible contributions usable.
 
 Do not replace React by modifying the import map while a page is running. A shared-version change requires the new manifest to request a full-page refresh. Before the new load completes, old components must not be labelled as running in the new generation. There is no general reliable way to unload ESM already executed in a page. Disabling it stops mounting and manageable activities; fully removing its code from the page requires a refresh.
 
 ## 4. UI SDK and resource scopes (W04)
 
-The following TypeScript declarations specify interface shapes; a later SDK provides their implementation:
+The following excerpt follows the [locked TypeScript contract](../../sdk/web/index.d.ts). The complete client, hooks and lifecycle behavior are in [Web SDK v1](../web-v1.md).
 
 ```ts
 type UIIdentity = Readonly<{
@@ -106,7 +106,7 @@ type UIIdentity = Readonly<{
 
 type UIScope = {
   readonly signal: AbortSignal;
-  onDispose(cleanup: () => void | Promise<void>): void;
+  onDispose(cleanup: () => void | Promise<void>): () => void;
 };
 
 type UIPluginContext = Readonly<{
@@ -160,6 +160,8 @@ The operation_id deduplication scope, request digest, and retention follow the c
 Before generating the first business-command ID, the SDK calls the idempotency-window endpoint. It checks current identity and command access policy and returns `{request_id, contract_version, window_epoch, now_ms, retry_window_ms, retired_before_ms}` with `Cache-Control: no-store`. `now_ms`, `retry_window_ms`, and `retired_before_ms` are canonical decimal millisecond strings for current server time, retry-window duration, and the retired-window boundary. A window belongs to a command and its source and cannot be reused across commands/sources. It is public deduplication metadata, not business authorization.
 
 The SDK combines the returned window_epoch and now_ms with a fresh 128-bit cryptographically secure random nonce in the core format `window_epoch.issued_at_ms.nonce`: 32 lowercase hexadecimal characters, 13 decimal millisecond digits, and 32 lowercase hexadecimal characters, totalling 79 characters. It must not guess window_epoch or substitute browser-local time for server time. Save the ID and first normalized request in the pending command state. Retries, refreshes, identity revalidation, and reconciliation preserve the original ID/time/digest. Refreshing a window cannot repackage an old operation as new. Expired retries or restored window generations follow core conflict/reconciliation rules, and the business contract explicitly determines subsequent actions.
+
+On an existing SQLite workspace built with `fons_web` alone, only record command transactions can [reuse SQL statements](../notes/implemented/architecture/2026-12-25-web-sqlite-writer.md). Three connections serve reads first. The fourth serializes writes and can serve more reads when idle. Only this connection retains SQL, with up to eight statements and at most 1,024 bytes each. The read-only guard remains active on every read transaction. An open cursor keeps its statement busy. Additional queries use the normal driver path. Rollback clears the entries and the driver releases them before closing that connection. No result, grant, argument, session, or transaction is reusable. Receipt lookup and command retries follow the same authorization path after a restart.
 
 ### 5.2 Error envelope
 
@@ -233,7 +235,7 @@ A failure between commit and notification must not cause permanent silence. Host
 
 Recheck authorization before every notification and reconnect. After authorization changes coordinate with the gate, an old session must stop delivery and release buffers. Stop delivery if authorization cannot be verified. Data already delivered to a browser cannot be recalled. Request sequence and UIIdentity jointly handle asynchronous query races: accept only the latest response for the current scope; old results cannot overwrite a newer snapshot.
 
-Every session requires finite limits for buffered event count/bytes, initialization deadline, idle time, and total lifetime. Identity-specific connection counts and global Host connection/buffer budgets also apply. Reserve budget before allocating a session; refusal returns RESOURCE_EXHAUSTED. W-OPEN-03 must close before concrete values become release configuration.
+Reserve capacity before session allocation. Reject exhaustion with RESOURCE_EXHAUSTED. F2b allows 64 global sessions and 8 per identity, a 32-entry ring of fixed-size invalidations, 5 s initialization, 10 s for first connection, 60 s disconnected and 10 min total. [Limits](../../tests/f2/budget.json) apply independently of the browser's own deadlines.
 
 ## 7. Installation, activation, updates, and recovery (W07)
 
@@ -253,7 +255,7 @@ Old-artifact references include current/candidate activations, permitted rollbac
 
 ## 8. Acceptance mapping (W08)
 
-These Web-specific checkpoints refine [acceptance specification](../acceptance-spec.md) A08 and also cover A04/A05/A07/A12. Executors must use a real browser and two independently built plugins, recording dependency locks, build outputs, Host/browser versions. This delivery provides specifications only, with no runtime results.
+A08 also exercises A04/A05/A07 and part of A12. [Native acceptance](../f2-acceptance.md) uses a real browser and independent project builds. The release matrix needs separate evidence.
 
 | Scenario | Trigger / judgment |
 | --- | --- |
@@ -267,14 +269,14 @@ These Web-specific checkpoints refine [acceptance specification](../acceptance-s
 | Unknown commit | Interrupt response after server commit. SDK generates no new ID for automatic replay and reconciles the original ID to a single business effect/receipt |
 | Headless | Turning off Web creates none of these services/caches/subscriptions while the core business flow keeps working |
 
-## 9. Open design items
+## 9. Compatibility decisions and remaining scope
 
-| ID | Open item | Closure / affected scope |
+| ID | Workspace decision | Verification and remaining boundary |
 | --- | --- | --- |
-| W-OPEN-01 | Exact Go/React/Vite/Web SDK and browser versions, shared ESM build method | Two independent plugins pass hooks/context/theme/routing/subpath examples; lock versions before freezing Web SDK |
-| W-OPEN-02 | Design Schema consistency on selected Go/TS validators and SDK type-mapping evidence | Attachments already fix fields, Draft 2020-12 subset, positive/negative examples. Implementers validate duplicate-key rejection, restricted references, keyword semantics, and compile SDK examples. This delivery need not implement a type generator |
-| W-OPEN-03 | Request/response/subscription budgets, notification-latency targets, artifact compatibility retention | Determine numbers, environments, and failure criteria from representative queries/weak-network tests; without them A08/A12 performance/resource acceptance cannot pass |
-| W-OPEN-04 | Notification watermarks of actual data sources and inclusion of external writers | Every query claiming real-time operation supplies capabilities and failure examples; unproven combinations provide only manual/periodic requery |
+| W-OPEN-01 | Go 1.26.0, React and React DOM 19.3.1, SDK 1.0.0, esbuild 0.28.2 | The [compatibility lock](../../tests/f2/web-v1.json) covers six entries and two plugin builds. Chromium 154 and Chrome 159 are tested builds. No general minimum browser version. |
+| W-OPEN-02 | Strict Go JSON, canonical closed record schema, typed hooks and runtime record check | Draft 2020-12 offline validation, negative fixtures and independent strict TS builds. Arbitrary schemas and type generation remain outside this profile. |
+| W-OPEN-03 | 64 KiB input, 256 KiB response, 2 s cleanup, 24 h minimum release retention after install or deselection | One warmup and 24 external writes per combination. Both projections must render with p95 ≤ 2 s and maximum ≤ 5 s. Sustained A12 and WAN loads remain open. |
+| W-OPEN-04 | The sole record query observes only writes routed through the Host. The cursor is local to one subscription. | Commit invalidates, ambiguous commits reset, binding changes force refresh and restart invalidates identities. External SQL writers lack a verified feed. |
 
 The architecture owner updates these designs, implementers provide prototype/measurement evidence, and testers verify independently defined expectations. Unverified items do not weaken settled security/compatibility constraints. Design changes update manifests, SDK contracts, and affected acceptance items together.
 

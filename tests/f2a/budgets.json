@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "scope": "Local Linux and Windows amd64 processor regression. Use the unchanged F1 workload and thresholds for each row. Include setup in Host peak RSS and exclude it from command latencies.",
+  "base_budget": "tests/f1/budgets.json",
+  "base_budget_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+  "chains": {
+    "builtin": ["builtin.ascii"],
+    "single": ["example.final"],
+    "pipeline": ["example.trim", "example.lower", "example.final"]
+  },
+  "limits": {
+    "providers": 8,
+    "releases_including_orphans": 32,
+    "chain_length": 8,
+    "module_bytes": 8388608,
+    "metadata_bytes_per_file": 65536,
+    "prepared_programs_including_candidate": 9,
+    "memory_pages_per_instance": 512,
+    "input_bytes": 65536,
+    "output_bytes": 65536,
+    "stderr_bytes": 8192,
+    "concurrency": 4,
+    "concurrency_per_program": 2,
+    "queue_length": 8,
+    "execution_timeout_ms": 1500,
+    "drain_timeout_ms": 2000,
+    "query_count": 8,
+    "query_request_bytes": 4096,
+    "open_query_handles": 4,
+    "query_response_bytes": 65536,
+    "recompute_attempts": 0
+  }
+}

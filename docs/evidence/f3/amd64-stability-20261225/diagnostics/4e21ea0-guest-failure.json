@@ -1,0 +1,22 @@
+{
+ "schema": "fons.guest-interruption/v1",
+ "commit": "4e21ea0671a61d9038c8eafb156c2345abc5f2c4",
+ "verdict": "failed",
+ "complete": false,
+ "point": "pg-rotated",
+ "fault": "eio",
+ "observed": "NOT_READY",
+ "expected": "COMMIT_UNKNOWN",
+ "prior_stops": [
+  "pg-ack",
+  "pg-stage/extra",
+  "pg-commit/extra",
+  "pg-commit/primary",
+  "pg-facts",
+  "pg-before-bootstrap",
+  "pg-bootstrap-published"
+ ],
+ "log_sha256": "8df7802ecd6fd1b92cf62771f9ac15fe3c9a2a46612a77561de9011e9e268e89",
+ "fault_observation": "PostgreSQL WAL writer reported a file sync I/O error. Server exited. The fixture armed the device before the connection check and aborted before reboot inspection. The exact recovery step was not recorded.",
+ "probe_sha256": "07a19dfc4b95ebaf4d03b7ca366b3154bf5915f33f8c05c56b54dd731a17cd21"
+}

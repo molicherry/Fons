@@ -1,0 +1,25 @@
+{
+  "commit": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+  "binary_sha256": "d507062200b10c004e6c24a7a5005b76cceb08a576200f01d829a8c403005c03",
+  "server_version": "14.20",
+  "server_encoding": "UTF8",
+  "before_public_tables": 0,
+  "after_public_tables": 0,
+  "config_published": false,
+  "exit_code": 1,
+  "response": {
+    "code": "UNSUPPORTED_VERSION",
+    "message": "Unsupported contract version",
+    "reason": "workspace.migrations",
+    "retry": "after-change",
+    "request_id": ""
+  },
+  "input": {
+    "app_id": "studio",
+    "primary": "postgres",
+    "sources": true,
+    "events": true,
+    "tasks": true
+  },
+  "sql": "select count(*) from information_schema.tables where table_schema='public'"
+}

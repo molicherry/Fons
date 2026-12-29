@@ -1,0 +1,57 @@
+{
+  "binaries": {
+    "full": "cb9d92cde8612e8f2bb8fb857ec7cdf5eb95eed6e54678d9607f7c0e210470f0",
+    "recovery": "8d18f7dc66ef6cfb3bb1f20c3c7fbd35aeb2c20787a2f0b84143c4c192613c42"
+  },
+  "bundle_marker_on_failure": false,
+  "commit": "86c8014b23c6a724250dd47fe3d8431b5db99bc4",
+  "database_bytes": 126976,
+  "distinct_epochs": true,
+  "encrypted_snapshot_bytes": 127004,
+  "finished_at": "2026-12-25T03:10:03.185442+00:00",
+  "isolated_intent": true,
+  "limit_bytes": 65536,
+  "observations": {
+    "incomplete_start": {
+      "code": "INVALID_ARGUMENT",
+      "exit_code": 1,
+      "limited": false,
+      "reason": "workspace.bootstrap"
+    },
+    "limited_backup": {
+      "code": "RESOURCE_EXHAUSTED",
+      "exit_code": 1,
+      "limited": true,
+      "reason": "recovery.storage-limit"
+    },
+    "limited_restore": {
+      "code": "RESOURCE_EXHAUSTED",
+      "exit_code": 1,
+      "limited": true,
+      "reason": "recovery.storage-limit"
+    },
+    "occupied_restore": {
+      "code": "CONFLICT",
+      "exit_code": 1,
+      "limited": false,
+      "reason": "recovery.occupied"
+    },
+    "partial_bundle": {
+      "code": "NOT_READY",
+      "exit_code": 1,
+      "limited": false,
+      "reason": "recovery.manifest"
+    }
+  },
+  "parent_limit_unchanged": true,
+  "platform": "linux/amd64",
+  "primary": "sqlite",
+  "receipts_read": true,
+  "revision_new": 1,
+  "revision_source": 1,
+  "schema": "fons.manual-file-limit/v1",
+  "started_at": "2026-12-25T03:10:02.738377+00:00",
+  "target_marker_on_failure": false,
+  "verdict": "passed",
+  "verified_bundle_unchanged": true
+}

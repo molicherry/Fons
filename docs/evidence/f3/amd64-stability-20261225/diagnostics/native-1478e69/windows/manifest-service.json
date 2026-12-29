@@ -1,0 +1,196 @@
+{
+  "schema_version": "backup/v1",
+  "backup_id": "e86ce8c7638684ed3b98c4007f3e88a8",
+  "app_id": "service",
+  "created_at": "2026-12-24T19:52:36.0882364Z",
+  "state": "complete",
+  "framework_release": {
+    "version": "fons-workspace/v1",
+    "digest": "sha256:398ed89f959de31ec8ff78ff810315d6cfc1a99f3ae219c17194c406f09aef92"
+  },
+  "application_release": {
+    "version": "workspace/v1",
+    "digest": "sha256:398ed89f959de31ec8ff78ff810315d6cfc1a99f3ae219c17194c406f09aef92"
+  },
+  "ownership": {
+    "owner_lineage": "7a471e83fc8441e02d0415d3ade09846",
+    "owner_term": "5",
+    "host_epoch": "c9233b59ae1f4650914a1ea1e4a167e2"
+  },
+  "maintenance": {
+    "operation_id": "service.cut",
+    "write_quiesced_at": "2026-12-24T19:52:35.9459265Z",
+    "writers": [
+      {
+        "writer_id": "workspace",
+        "state": "stopped",
+        "evidence_ref": "local-slot/service.cut"
+      },
+      {
+        "writer_id": "external",
+        "state": "stopped",
+        "evidence_ref": "operator/service.cut"
+      },
+      {
+        "writer_id": "sql/primary",
+        "state": "quiesced",
+        "evidence_ref": "reservation/cce65acd2767abeb8f7dc277463067da"
+      }
+    ],
+    "pending_operations": []
+  },
+  "sources": [
+    {
+      "source_id": "primary",
+      "storage_identity": "cce65acd2767abeb8f7dc277463067da",
+      "driver": "sqlite",
+      "driver_version": "modernc.org/sqlite@v1.61.0+3.54.1",
+      "service_version": null,
+      "namespace": "main",
+      "usage": "control-business",
+      "schema_versions": [
+        {
+          "owner_id": "example.counter",
+          "schema_version": "0001",
+          "migrations": [
+            {
+              "migration_id": "0001",
+              "checksum": "0254acd5d04c36000fb3bc1cbcaeb2dae88f8a4a95738923cbb3ff3d5ba75a6e"
+            }
+          ]
+        },
+        {
+          "owner_id": "example.metrics",
+          "schema_version": "0001",
+          "migrations": [
+            {
+              "migration_id": "0001",
+              "checksum": "519e4fe0e1ff52b946b641996e982c8afa90a6183074c0c2ebfeeb56d3446f96"
+            }
+          ]
+        },
+        {
+          "owner_id": "example.transform",
+          "schema_version": "0001",
+          "migrations": [
+            {
+              "migration_id": "0001",
+              "checksum": "743ec447f9808e0fd9fe7b1e1e000f1a453db2d1d0b794e2030a784a04d62f22"
+            }
+          ]
+        },
+        {
+          "owner_id": "fons.control",
+          "schema_version": "0001",
+          "migrations": [
+            {
+              "migration_id": "0001",
+              "checksum": "cf9184cccf48f675f6cef67a4b45a1ea6a2ac9fd26d99431a300cbc7cd8a0b58"
+            }
+          ]
+        },
+        {
+          "owner_id": "fons.inbox",
+          "schema_version": "0001",
+          "migrations": [
+            {
+              "migration_id": "0001",
+              "checksum": "a01d336ec7898a1034325b24ef6543774a757396d87c7625caebd621254b2856"
+            }
+          ]
+        },
+        {
+          "owner_id": "fons.outbox",
+          "schema_version": "0001",
+          "migrations": [
+            {
+              "migration_id": "0001",
+              "checksum": "9604de59c4051faf9781de70449ecfcc942781e3c5bf1ab7be07bf871afdb40a"
+            }
+          ]
+        },
+        {
+          "owner_id": "fons.tasks",
+          "schema_version": "0001",
+          "migrations": [
+            {
+              "migration_id": "0001",
+              "checksum": "8f1d32c0c3d3cfaa754865262ec4e03f681474022d4367ccb64e2b8121b03ea4"
+            }
+          ]
+        },
+        {
+          "owner_id": "fons.ui",
+          "schema_version": "0002",
+          "migrations": [
+            {
+              "migration_id": "0001",
+              "checksum": "b71d9518b361008f87b93da881dbf007188e470021161c655cc351df0bcdff17"
+            },
+            {
+              "migration_id": "0002",
+              "checksum": "93f083b7ce3d72ee28934502c7e01b098a46ba09b532316ca819386ac96f4b85"
+            }
+          ]
+        },
+        {
+          "owner_id": "fons.workspace",
+          "schema_version": "0001",
+          "migrations": [
+            {
+              "migration_id": "0001",
+              "checksum": "5812bc76c9543dc5ee982b08a3add6922295f9988da2fc48431723f0fa79535c"
+            }
+          ]
+        }
+      ],
+      "snapshot_ref": "source-cce65acd2767abeb8f7dc277463067da.aes",
+      "digest": "sha256:421649ed0947f09b297caf50e33bb101af8d40bbeac2c30d6673ce36a961b0ee",
+      "restore_method": "sqlite-backup",
+      "watermark": "c135a52c5176fae7b7546b06301c857c",
+      "ownership": {
+        "owner_lineage": "7a471e83fc8441e02d0415d3ade09846",
+        "owner_term": "5",
+        "host_epoch": "c9233b59ae1f4650914a1ea1e4a167e2"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "plugin_id": "@runtime",
+      "release_digest": "sha256:986778d646c1542c06bea9ac32b36c4c03f171438c1996105595f6b3c3ceae53",
+      "artifact_ref": "web/986778d646c1542c06bea9ac32b36c4c03f171438c1996105595f6b3c3ceae53",
+      "required_by": [
+        "workspace"
+      ]
+    }
+  ],
+  "keys": [
+    {
+      "key_id": "test.scm",
+      "algorithm_version": "aes-256-gcm/v1",
+      "recovery_ref": "env:FONS_RECOVERY_KEY"
+    }
+  ],
+  "file_objects": [
+    {
+      "owner_id": "fons.workspace",
+      "object_ref": "workspace.aes",
+      "digest": "sha256:7f5acb9c0caa60423a09dc5d9c09cebd91b550b25e330c5a24763be5c00b0a6d",
+      "size": "1406"
+    }
+  ],
+  "retention": {
+    "command_retry_window_ms": "86400000",
+    "event_replay_window_ms": "86400000",
+    "task_recovery_window_ms": "86400000",
+    "artifact_compatibility_window_ms": "86400000",
+    "event_floors": [
+      {
+        "source_namespace": "cce65acd2767abeb8f7dc277463067da.7a471e83fc8441e02d0415d3ade09846",
+        "stream_id": "records",
+        "retention_floor": "1"
+      }
+    ]
+  }
+}

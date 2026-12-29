@@ -1,0 +1,18 @@
+{
+  "commit": "c88ae3da667327cc611e7c7405b1d747f9f4532e",
+  "exit_code": 1,
+  "expected_failure": true,
+  "go_command": "go test -overlay <test-files-only.json> -p 1 -count=1 -json -tags fons_data -run ^(TestEventAllocation|TestWorkerTransactions)$ ./internal/modules/events ./internal/workspace",
+  "log_sha256": "56f2d814c692d6194be3b853e2a1f8c7ae2ffd1f613df34c9fc1a571f3369613",
+  "native": "linux/amd64",
+  "observations": {
+    "TestEventAllocation/postgres": "first sequence=1 statements=6, want 1 and 4",
+    "TestEventAllocation/sqlite": "first sequence=1 statements=6, want 1 and 4",
+    "TestWorkerTransactions/postgres": "idle reads=32 writes=96, want 64 and 0",
+    "TestWorkerTransactions/sqlite": "idle reads=32 writes=96, want 64 and 0"
+  },
+  "source_sha256": {
+    "internal/modules/events/allocation_test.go": "f45796561d8fe4da5caf7f511fa486f66c6f5136518f7f65b6433ea5d7a62de5",
+    "internal/workspace/worker_transactions_test.go": "62ebfdd87826d0bcf8c1b481eb785bddbbf2fcecfee057a8e910e2015e23fa2c"
+  }
+}

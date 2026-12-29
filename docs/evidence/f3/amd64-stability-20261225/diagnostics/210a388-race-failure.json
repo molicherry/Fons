@@ -1,0 +1,74 @@
+{
+ "schema": "fons.race-observation/v1",
+ "platform": "linux/amd64",
+ "verdict": "failed",
+ "commit": "210a388d5aeba1227a1e167a626811c24e928ee4",
+ "go": "go version go1.26.0 linux/amd64",
+ "tags": [
+  "fons_data",
+  "fons_web",
+  "fons_wasm",
+  "fons_recovery",
+  "fons_service"
+ ],
+ "excluded": [
+  "TestNativeSmoke",
+  "TestNativeLifecycle"
+ ],
+ "test_log_sha256": "e15dec410bb280d1e70f58d018bf8b99edcb041ff4ecc1c4a9eefe0ef168f8c1",
+ "failed": [
+  "fons.dev/fons/internal/workspace/TestFirstProjection",
+  "fons.dev/fons/internal/workspace/TestFirstProjection/sqlite"
+ ],
+ "passed": 836,
+ "observed": [
+  "cache_startup_linux_test.go:171: Redis calls 1, want 2"
+ ],
+ "skipped": [],
+ "unchanged_35": {
+  "passed": 311,
+  "failed": [
+   "--- FAIL: TestFirstProjection",
+   "--- FAIL: TestFirstProjection/sqlite",
+   "--- FAIL: TestFirstProjection",
+   "--- FAIL: TestFirstProjection/sqlite"
+  ],
+  "observations": [
+   "cache_startup_linux_test.go:145: Redis calls 0, want 2",
+   "cache_startup_linux_test.go:150: Redis calls 1, want 2"
+  ],
+  "trace": [],
+  "log_sha256": "8e5bc60e207cd4ea8c7e0bc31eb29ccd03b35d1703958535e0774bc793107cf8"
+ },
+ "observed_single_110": {
+  "passed": 330,
+  "failed": [],
+  "observations": [],
+  "trace": [],
+  "log_sha256": "b2dd74656429ec628c39c420bdb17bcc041c0ccb88634aa52a4435adb54c4833"
+ },
+ "observed_group_100": {
+  "passed": 900,
+  "failed": [],
+  "observations": [],
+  "trace": [
+   "DIAG budget 27103 context deadline exceeded"
+  ],
+  "log_sha256": "a2380e04eb46b08e32f4e441c25d8d66d43467a6f9dfeffc59eace40e20ec600"
+ },
+ "observed_files": {
+  "cache.go": "2b3cc710b0de07c54fa2bf5a549536b58244a7a0da03185e8c4266a0a337db0e",
+  "redis.go": "45441077510acb18d65a3766435b601591b19c9afeabcc91b789d1c279189fec"
+ },
+ "first_correction": {
+  "log_sha256": "0f22617d10740ccfe065f06bf77ef7477394fed39441b28e072cc34fd9ea0955",
+  "test": "TestConcurrentProjection/sqlite",
+  "attempts": 3,
+  "actual_revision": 2,
+  "expected_revision": 2,
+  "actual_cached": false,
+  "expected_cached": true,
+  "verified_rebuild": false
+ },
+ "reason": "The original race failure had no clock trace. A missed optional fill cannot establish SQL failure. Earlier tests required both Redis scripts on every successful command, including under instrumentation."
+}

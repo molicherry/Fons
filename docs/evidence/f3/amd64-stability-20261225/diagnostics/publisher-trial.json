@@ -1,0 +1,3415 @@
+{
+  "previous": "3c13bccdaf9a6fa00e0d6ad626894e5a69ee24fa",
+  "schema": "fons.publisher-trial/v1",
+  "scope": "Temporary pre-integration Linux amd64 overlay after operation lock isolation. Null width means no publisher limit. See paired-http.json for the archived revisions.",
+  "runs": [
+    {
+      "width": null,
+      "profile": "postgres",
+      "seed": {
+        "concurrency": 8,
+        "error_rate": 0,
+        "errors": 0,
+        "name": "seed",
+        "p50_ms": 14.863,
+        "p95_ms": 27.305,
+        "p99_ms": 52.963,
+        "requests": 10000,
+        "seconds": 20.858695111,
+        "throughput_rps": 479.4163751272447
+      },
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 5.327,
+          "p95_ms": 6.897,
+          "p99_ms": 16.477,
+          "requests": 192,
+          "seconds": 1.089334928,
+          "throughput_rps": 176.25433194592287
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 5.526,
+          "p95_ms": 8.225,
+          "p99_ms": 25.12,
+          "requests": 192,
+          "seconds": 1.1889326040000001,
+          "throughput_rps": 161.48938918324086
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 6.244,
+          "p95_ms": 12.516,
+          "p99_ms": 18.568,
+          "requests": 192,
+          "seconds": 1.368801286,
+          "throughput_rps": 140.26871684280403
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 16.569,
+          "p95_ms": 45.999,
+          "p99_ms": 80.648,
+          "requests": 192,
+          "seconds": 0.521702169,
+          "throughput_rps": 368.0260719790107
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 15.255,
+          "p95_ms": 27.917,
+          "p99_ms": 37.901,
+          "requests": 192,
+          "seconds": 0.401283758,
+          "throughput_rps": 478.4644186869881
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 15.777,
+          "p95_ms": 31.634,
+          "p99_ms": 44.353,
+          "requests": 192,
+          "seconds": 0.425841418,
+          "throughput_rps": 450.8720661830973
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 76.551,
+          "p95_ms": 127.053,
+          "p99_ms": 160.525,
+          "requests": 192,
+          "seconds": 0.522857712,
+          "throughput_rps": 367.21271503402824
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 79.992,
+          "p95_ms": 128.903,
+          "p99_ms": 154.927,
+          "requests": 192,
+          "seconds": 0.538440142,
+          "throughput_rps": 356.5855979586307
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 68.999,
+          "p95_ms": 107.453,
+          "p99_ms": 117.537,
+          "requests": 192,
+          "seconds": 0.46215583,
+          "throughput_rps": 415.4442885638812
+        }
+      ],
+      "phases": {
+        "c1": {
+          "seconds": 4.219546498,
+          "timings": {
+            "begin": {
+              "count": 4551,
+              "max_ms": 4.971335,
+              "p50_ms": 0.072367,
+              "p95_ms": 0.191957,
+              "p99_ms": 0.435792,
+              "slow_10ms": 0,
+              "total_ms": 425.56256
+            },
+            "commit": {
+              "count": 2503,
+              "max_ms": 10.673902,
+              "p50_ms": 0.504203,
+              "p95_ms": 1.483866,
+              "p99_ms": 3.310232,
+              "slow_10ms": 2,
+              "total_ms": 1653.245679
+            },
+            "delivery": {
+              "count": 923,
+              "max_ms": 1.327557,
+              "p50_ms": 0.160697,
+              "p95_ms": 0.395774,
+              "p99_ms": 0.779689,
+              "slow_10ms": 0,
+              "total_ms": 180.615678
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.050384,
+              "p50_ms": 0.000701,
+              "p95_ms": 0.001161,
+              "p99_ms": 0.001763,
+              "slow_10ms": 0,
+              "total_ms": 0.585754
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 2.116668,
+              "p50_ms": 0.076233,
+              "p95_ms": 0.209969,
+              "p99_ms": 0.440279,
+              "slow_10ms": 0,
+              "total_ms": 196.257438
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 2.172461,
+              "p50_ms": 0.110193,
+              "p95_ms": 0.236834,
+              "p99_ms": 0.36654,
+              "slow_10ms": 0,
+              "total_ms": 86.424785
+            }
+          }
+        },
+        "c32": {
+          "seconds": 1.785591541,
+          "timings": {
+            "begin": {
+              "count": 2828,
+              "max_ms": 72.491608,
+              "p50_ms": 1.567525,
+              "p95_ms": 17.244338,
+              "p99_ms": 30.525759,
+              "slow_10ms": 321,
+              "total_ms": 11508.272732
+            },
+            "commit": {
+              "count": 802,
+              "max_ms": 6.5765,
+              "p50_ms": 0.778917,
+              "p95_ms": 2.614433,
+              "p99_ms": 4.077233,
+              "slow_10ms": 0,
+              "total_ms": 832.467359
+            },
+            "delivery": {
+              "count": 65,
+              "max_ms": 1.09594,
+              "p50_ms": 0.234946,
+              "p95_ms": 0.630899,
+              "p99_ms": 1.09594,
+              "slow_10ms": 0,
+              "total_ms": 19.961728
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.00693,
+              "p50_ms": 0.001082,
+              "p95_ms": 0.001752,
+              "p99_ms": 0.002333,
+              "slow_10ms": 0,
+              "total_ms": 0.750716
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 4.475494,
+              "p50_ms": 0.126856,
+              "p95_ms": 0.516882,
+              "p99_ms": 1.078429,
+              "slow_10ms": 0,
+              "total_ms": 399.040905
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 101.940204,
+              "p50_ms": 9.454025,
+              "p95_ms": 37.617087,
+              "p99_ms": 60.726077,
+              "slow_10ms": 314,
+              "total_ms": 9063.851454
+            }
+          }
+        },
+        "c8": {
+          "seconds": 1.573190409,
+          "timings": {
+            "begin": {
+              "count": 3150,
+              "max_ms": 48.608872,
+              "p50_ms": 0.100378,
+              "p95_ms": 0.569715,
+              "p99_ms": 1.253488,
+              "slow_10ms": 1,
+              "total_ms": 643.888294
+            },
+            "commit": {
+              "count": 1126,
+              "max_ms": 54.11797,
+              "p50_ms": 0.659656,
+              "p95_ms": 1.747926,
+              "p99_ms": 3.488601,
+              "slow_10ms": 3,
+              "total_ms": 1033.5514
+            },
+            "delivery": {
+              "count": 228,
+              "max_ms": 1.270938,
+              "p50_ms": 0.233875,
+              "p95_ms": 0.644395,
+              "p99_ms": 1.028395,
+              "slow_10ms": 0,
+              "total_ms": 68.441915
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.062682,
+              "p50_ms": 0.000861,
+              "p95_ms": 0.001332,
+              "p99_ms": 0.014061,
+              "slow_10ms": 0,
+              "total_ms": 0.828598
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 3.180702,
+              "p50_ms": 0.118935,
+              "p95_ms": 0.48849,
+              "p99_ms": 0.813849,
+              "slow_10ms": 0,
+              "total_ms": 356.188049
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 76.902933,
+              "p50_ms": 6.217196,
+              "p95_ms": 22.574288,
+              "p99_ms": 42.252076,
+              "slow_10ms": 180,
+              "total_ms": 5643.352448
+            }
+          }
+        },
+        "drain": {
+          "seconds": 32.704977905,
+          "timings": {
+            "begin": {
+              "count": 16850,
+              "max_ms": 33.244359,
+              "p50_ms": 0.071625,
+              "p95_ms": 0.16905,
+              "p99_ms": 0.41416,
+              "slow_10ms": 1,
+              "total_ms": 1583.479684
+            },
+            "commit": {
+              "count": 15967,
+              "max_ms": 83.236593,
+              "p50_ms": 0.461565,
+              "p95_ms": 0.904538,
+              "p99_ms": 2.493654,
+              "slow_10ms": 5,
+              "total_ms": 8814.968693
+            },
+            "delivery": {
+              "count": 8046,
+              "max_ms": 27.838965,
+              "p50_ms": 0.145214,
+              "p95_ms": 0.293363,
+              "p99_ms": 0.607359,
+              "slow_10ms": 2,
+              "total_ms": 1426.794077
+            }
+          }
+        },
+        "seed": {
+          "seconds": 20.859837224,
+          "timings": {
+            "begin": {
+              "count": 50064,
+              "max_ms": 92.94781,
+              "p50_ms": 0.096001,
+              "p95_ms": 0.492736,
+              "p99_ms": 0.952738,
+              "slow_10ms": 7,
+              "total_ms": 8368.070875
+            },
+            "commit": {
+              "count": 15839,
+              "max_ms": 112.595897,
+              "p50_ms": 0.622787,
+              "p95_ms": 1.533039,
+              "p99_ms": 2.832284,
+              "slow_10ms": 12,
+              "total_ms": 12169.363365
+            },
+            "delivery": {
+              "count": 2943,
+              "max_ms": 4.694497,
+              "p50_ms": 0.24461,
+              "p95_ms": 0.781632,
+              "p99_ms": 1.429752,
+              "slow_10ms": 0,
+              "total_ms": 972.870817
+            },
+            "operation": {
+              "count": 10000,
+              "max_ms": 0.471225,
+              "p50_ms": 0.000842,
+              "p95_ms": 0.001262,
+              "p99_ms": 0.002083,
+              "slow_10ms": 0,
+              "total_ms": 13.45796
+            },
+            "receipt": {
+              "count": 30000,
+              "max_ms": 26.776618,
+              "p50_ms": 0.111093,
+              "p95_ms": 0.459858,
+              "p99_ms": 0.825988,
+              "slow_10ms": 4,
+              "total_ms": 5091.610719
+            },
+            "sequence": {
+              "count": 10000,
+              "max_ms": 141.493934,
+              "p50_ms": 4.876521,
+              "p95_ms": 16.238986,
+              "p99_ms": 27.710542,
+              "slow_10ms": 1645,
+              "total_ms": 64973.406287
+            }
+          }
+        }
+      },
+      "effects": 12016,
+      "shutdown": {
+        "ms": 6,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "started_at": "2026-12-24T19:09:37.696242094Z",
+      "rejected_bytes": [
+        65536,
+        1048576
+      ]
+    },
+    {
+      "width": 2,
+      "profile": "postgres",
+      "seed": {
+        "concurrency": 8,
+        "error_rate": 0,
+        "errors": 0,
+        "name": "seed",
+        "p50_ms": 18.686,
+        "p95_ms": 32.895,
+        "p99_ms": 77.634,
+        "requests": 10000,
+        "seconds": 26.487126527,
+        "throughput_rps": 377.5418971856524
+      },
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 5.736,
+          "p95_ms": 7.521,
+          "p99_ms": 9.769,
+          "requests": 192,
+          "seconds": 1.131229931,
+          "throughput_rps": 169.72676795271252
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 5.6,
+          "p95_ms": 8.016,
+          "p99_ms": 12.983,
+          "requests": 192,
+          "seconds": 1.145955834,
+          "throughput_rps": 167.54572410510542
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 6.667,
+          "p95_ms": 13.013,
+          "p99_ms": 20.345,
+          "requests": 192,
+          "seconds": 1.423489558,
+          "throughput_rps": 134.87980921318427
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 18.374,
+          "p95_ms": 22.397,
+          "p99_ms": 25.515,
+          "requests": 192,
+          "seconds": 0.445577572,
+          "throughput_rps": 430.9014009349645
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 22.823,
+          "p95_ms": 31.08,
+          "p99_ms": 33.103,
+          "requests": 192,
+          "seconds": 0.564146631,
+          "throughput_rps": 340.33704971287864
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 19.841,
+          "p95_ms": 36.984,
+          "p99_ms": 40.076,
+          "requests": 192,
+          "seconds": 0.516644843,
+          "throughput_rps": 371.62860057813447
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 73.024,
+          "p95_ms": 85.824,
+          "p99_ms": 100.346,
+          "requests": 192,
+          "seconds": 0.462569735,
+          "throughput_rps": 415.0725511689605
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 84.121,
+          "p95_ms": 109.113,
+          "p99_ms": 132.205,
+          "requests": 192,
+          "seconds": 0.543038754,
+          "throughput_rps": 353.5659261622422
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 75.577,
+          "p95_ms": 91.584,
+          "p99_ms": 98.908,
+          "requests": 192,
+          "seconds": 0.47144295,
+          "throughput_rps": 407.26030583339934
+        }
+      ],
+      "phases": {
+        "c1": {
+          "seconds": 4.263405437,
+          "timings": {
+            "begin": {
+              "count": 4306,
+              "max_ms": 5.034538,
+              "p50_ms": 0.075471,
+              "p95_ms": 0.192364,
+              "p99_ms": 0.489756,
+              "slow_10ms": 0,
+              "total_ms": 429.136354
+            },
+            "commit": {
+              "count": 2179,
+              "max_ms": 14.851212,
+              "p50_ms": 0.497448,
+              "p95_ms": 1.584986,
+              "p99_ms": 3.493698,
+              "slow_10ms": 1,
+              "total_ms": 1451.537787
+            },
+            "delivery": {
+              "count": 760,
+              "max_ms": 2.179902,
+              "p50_ms": 0.164302,
+              "p95_ms": 0.356696,
+              "p99_ms": 0.500939,
+              "slow_10ms": 0,
+              "total_ms": 144.51428
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.025347,
+              "p50_ms": 0.000761,
+              "p95_ms": 0.001352,
+              "p99_ms": 0.001983,
+              "slow_10ms": 0,
+              "total_ms": 0.608405
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 1.233097,
+              "p50_ms": 0.076132,
+              "p95_ms": 0.198983,
+              "p99_ms": 0.382334,
+              "slow_10ms": 0,
+              "total_ms": 188.696284
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 1.099339,
+              "p50_ms": 0.10151,
+              "p95_ms": 0.213434,
+              "p99_ms": 0.447449,
+              "slow_10ms": 0,
+              "total_ms": 79.668306
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 0.000581,
+              "p50_ms": 0.0002,
+              "p95_ms": 0.000311,
+              "p99_ms": 0.000431,
+              "slow_10ms": 0,
+              "total_ms": 0.1396
+            }
+          }
+        },
+        "c32": {
+          "seconds": 1.718463469,
+          "timings": {
+            "begin": {
+              "count": 3464,
+              "max_ms": 5.655143,
+              "p50_ms": 0.107889,
+              "p95_ms": 0.787129,
+              "p99_ms": 2.201029,
+              "slow_10ms": 0,
+              "total_ms": 794.212018
+            },
+            "commit": {
+              "count": 830,
+              "max_ms": 6.415753,
+              "p50_ms": 0.654695,
+              "p95_ms": 2.050131,
+              "p99_ms": 3.260279,
+              "slow_10ms": 0,
+              "total_ms": 716.902008
+            },
+            "delivery": {
+              "count": 80,
+              "max_ms": 0.873512,
+              "p50_ms": 0.245712,
+              "p95_ms": 0.752208,
+              "p99_ms": 0.873512,
+              "slow_10ms": 0,
+              "total_ms": 25.328328
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.105205,
+              "p50_ms": 0.001101,
+              "p95_ms": 0.001963,
+              "p99_ms": 0.024587,
+              "slow_10ms": 0,
+              "total_ms": 1.160009
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 3.260064,
+              "p50_ms": 0.117994,
+              "p95_ms": 0.498285,
+              "p99_ms": 0.901959,
+              "slow_10ms": 0,
+              "total_ms": 362.527772
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 6.469412,
+              "p50_ms": 0.589479,
+              "p95_ms": 2.736918,
+              "p99_ms": 4.497603,
+              "slow_10ms": 0,
+              "total_ms": 592.613354
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 53.556675,
+              "p50_ms": 26.241366,
+              "p95_ms": 38.062279,
+              "p99_ms": 52.072232,
+              "slow_10ms": 633,
+              "total_ms": 17422.669472
+            }
+          }
+        },
+        "c8": {
+          "seconds": 1.832240526,
+          "timings": {
+            "begin": {
+              "count": 3762,
+              "max_ms": 4.430578,
+              "p50_ms": 0.099712,
+              "p95_ms": 0.517963,
+              "p99_ms": 1.317952,
+              "slow_10ms": 0,
+              "total_ms": 656.717148
+            },
+            "commit": {
+              "count": 1064,
+              "max_ms": 7.663442,
+              "p50_ms": 0.717737,
+              "p95_ms": 2.036877,
+              "p99_ms": 3.323232,
+              "slow_10ms": 0,
+              "total_ms": 948.27904
+            },
+            "delivery": {
+              "count": 197,
+              "max_ms": 1.731807,
+              "p50_ms": 0.261059,
+              "p95_ms": 0.699591,
+              "p99_ms": 1.571186,
+              "slow_10ms": 0,
+              "total_ms": 62.938649
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.422102,
+              "p50_ms": 0.000961,
+              "p95_ms": 0.001543,
+              "p99_ms": 0.015873,
+              "slow_10ms": 0,
+              "total_ms": 1.711561
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 2.301637,
+              "p50_ms": 0.122385,
+              "p95_ms": 0.511959,
+              "p99_ms": 1.042717,
+              "slow_10ms": 0,
+              "total_ms": 379.092811
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 8.314561,
+              "p50_ms": 0.643262,
+              "p95_ms": 2.785294,
+              "p99_ms": 4.137877,
+              "slow_10ms": 0,
+              "total_ms": 634.971039
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 25.933111,
+              "p50_ms": 7.31191,
+              "p95_ms": 13.717042,
+              "p99_ms": 18.549607,
+              "slow_10ms": 136,
+              "total_ms": 5233.696391
+            }
+          }
+        },
+        "drain": {
+          "seconds": 44.92640019,
+          "timings": {
+            "begin": {
+              "count": 17286,
+              "max_ms": 18.292623,
+              "p50_ms": 0.080378,
+              "p95_ms": 0.209573,
+              "p99_ms": 0.901118,
+              "slow_10ms": 3,
+              "total_ms": 2034.353393
+            },
+            "commit": {
+              "count": 16119,
+              "max_ms": 145.464851,
+              "p50_ms": 0.520767,
+              "p95_ms": 1.598505,
+              "p99_ms": 3.725179,
+              "slow_10ms": 21,
+              "total_ms": 11471.844512
+            },
+            "delivery": {
+              "count": 8123,
+              "max_ms": 6.47415,
+              "p50_ms": 0.152174,
+              "p95_ms": 0.31882,
+              "p99_ms": 0.659337,
+              "slow_10ms": 0,
+              "total_ms": 1478.15457
+            }
+          }
+        },
+        "seed": {
+          "seconds": 26.488812981,
+          "timings": {
+            "begin": {
+              "count": 50294,
+              "max_ms": 28.287442,
+              "p50_ms": 0.096522,
+              "p95_ms": 0.442647,
+              "p99_ms": 1.041385,
+              "slow_10ms": 13,
+              "total_ms": 8251.449448
+            },
+            "commit": {
+              "count": 16045,
+              "max_ms": 28.613055,
+              "p50_ms": 0.685129,
+              "p95_ms": 2.365095,
+              "p99_ms": 4.90364,
+              "slow_10ms": 49,
+              "total_ms": 15348.639391
+            },
+            "delivery": {
+              "count": 3046,
+              "max_ms": 70.388471,
+              "p50_ms": 0.261405,
+              "p95_ms": 0.789543,
+              "p99_ms": 1.569148,
+              "slow_10ms": 2,
+              "total_ms": 1179.317603
+            },
+            "operation": {
+              "count": 10000,
+              "max_ms": 1.183244,
+              "p50_ms": 0.000941,
+              "p95_ms": 0.001543,
+              "p99_ms": 0.003806,
+              "slow_10ms": 0,
+              "total_ms": 16.199178
+            },
+            "receipt": {
+              "count": 30000,
+              "max_ms": 26.447921,
+              "p50_ms": 0.117934,
+              "p95_ms": 0.489871,
+              "p99_ms": 0.95694,
+              "slow_10ms": 9,
+              "total_ms": 5522.825699
+            },
+            "sequence": {
+              "count": 10000,
+              "max_ms": 67.649771,
+              "p50_ms": 0.620294,
+              "p95_ms": 2.690935,
+              "p99_ms": 5.807407,
+              "slow_10ms": 43,
+              "total_ms": 9962.548507
+            },
+            "write-gate": {
+              "count": 10000,
+              "max_ms": 187.111353,
+              "p50_ms": 7.992155,
+              "p95_ms": 16.019895,
+              "p99_ms": 31.000579,
+              "slow_10ms": 2363,
+              "total_ms": 91006.840728
+            }
+          }
+        }
+      },
+      "effects": 12016,
+      "shutdown": {
+        "ms": 0,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "started_at": "2026-12-24T19:10:43.755118168Z",
+      "rejected_bytes": [
+        65536,
+        1048576
+      ]
+    },
+    {
+      "width": 2,
+      "profile": "sqlite",
+      "seed": {
+        "concurrency": 8,
+        "error_rate": 0,
+        "errors": 0,
+        "name": "seed",
+        "p50_ms": 16.888,
+        "p95_ms": 25.085,
+        "p99_ms": 39.755,
+        "requests": 10000,
+        "seconds": 22.997054608,
+        "throughput_rps": 434.83829431449425
+      },
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 4.338,
+          "p95_ms": 6.444,
+          "p99_ms": 11.31,
+          "requests": 192,
+          "seconds": 0.893920875,
+          "throughput_rps": 214.78411050642487
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 4.177,
+          "p95_ms": 5.962,
+          "p99_ms": 7.916,
+          "requests": 192,
+          "seconds": 0.834334581,
+          "throughput_rps": 230.12350725038448
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 4.141,
+          "p95_ms": 5.785,
+          "p99_ms": 7.11,
+          "requests": 192,
+          "seconds": 0.826053539,
+          "throughput_rps": 232.43045509184606
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 17.143,
+          "p95_ms": 23.472,
+          "p99_ms": 31.615,
+          "requests": 192,
+          "seconds": 0.432235916,
+          "throughput_rps": 444.201864983381
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 14.986,
+          "p95_ms": 19.368,
+          "p99_ms": 21.058,
+          "requests": 192,
+          "seconds": 0.36850866,
+          "throughput_rps": 521.0189632992614
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 15.484,
+          "p95_ms": 18.987,
+          "p99_ms": 21.16,
+          "requests": 192,
+          "seconds": 0.378804976,
+          "throughput_rps": 506.857122172545
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 51.117,
+          "p95_ms": 58.689,
+          "p99_ms": 66.31,
+          "requests": 192,
+          "seconds": 0.324746042,
+          "throughput_rps": 591.231224305422
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 53.575,
+          "p95_ms": 63.281,
+          "p99_ms": 67.62,
+          "requests": 192,
+          "seconds": 0.343616806,
+          "throughput_rps": 558.7619599723537
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 53.086,
+          "p95_ms": 68.052,
+          "p99_ms": 77.324,
+          "requests": 192,
+          "seconds": 0.344057069,
+          "throughput_rps": 558.0469558670803
+        }
+      ],
+      "phases": {
+        "c1": {
+          "seconds": 3.03395354,
+          "timings": {
+            "begin": {
+              "count": 2884,
+              "max_ms": 1.338758,
+              "p50_ms": 0.077163,
+              "p95_ms": 0.224611,
+              "p99_ms": 0.479517,
+              "slow_10ms": 0,
+              "total_ms": 276.019489
+            },
+            "commit": {
+              "count": 1526,
+              "max_ms": 22.577173,
+              "p50_ms": 0.550066,
+              "p95_ms": 1.393343,
+              "p99_ms": 2.690905,
+              "slow_10ms": 1,
+              "total_ms": 1045.435964
+            },
+            "delivery": {
+              "count": 854,
+              "max_ms": 2.492332,
+              "p50_ms": 0.171623,
+              "p95_ms": 0.370987,
+              "p99_ms": 0.649077,
+              "slow_10ms": 0,
+              "total_ms": 171.508441
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.081876,
+              "p50_ms": 0.000651,
+              "p95_ms": 0.001042,
+              "p99_ms": 0.001402,
+              "slow_10ms": 0,
+              "total_ms": 0.616663
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 2.110124,
+              "p50_ms": 0.076282,
+              "p95_ms": 0.224981,
+              "p99_ms": 0.527282,
+              "slow_10ms": 0,
+              "total_ms": 198.027596
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 3.463609,
+              "p50_ms": 0.107979,
+              "p95_ms": 0.261956,
+              "p99_ms": 0.678866,
+              "slow_10ms": 0,
+              "total_ms": 92.193931
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 0.000761,
+              "p50_ms": 0.00021,
+              "p95_ms": 0.00031,
+              "p99_ms": 0.000421,
+              "slow_10ms": 0,
+              "total_ms": 0.14476
+            }
+          }
+        },
+        "c32": {
+          "seconds": 1.201664523,
+          "timings": {
+            "begin": {
+              "count": 2155,
+              "max_ms": 9.145606,
+              "p50_ms": 0.094259,
+              "p95_ms": 1.428816,
+              "p99_ms": 4.232191,
+              "slow_10ms": 0,
+              "total_ms": 663.009979
+            },
+            "commit": {
+              "count": 808,
+              "max_ms": 5.832454,
+              "p50_ms": 0.505344,
+              "p95_ms": 1.181951,
+              "p99_ms": 2.311406,
+              "slow_10ms": 0,
+              "total_ms": 484.352796
+            },
+            "delivery": {
+              "count": 137,
+              "max_ms": 2.16509,
+              "p50_ms": 0.198172,
+              "p95_ms": 0.518134,
+              "p99_ms": 1.546269,
+              "slow_10ms": 0,
+              "total_ms": 35.116985
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 1.875398,
+              "p50_ms": 0.000981,
+              "p95_ms": 0.001532,
+              "p99_ms": 0.03363,
+              "slow_10ms": 0,
+              "total_ms": 6.529158
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 3.669818,
+              "p50_ms": 0.097394,
+              "p95_ms": 0.428712,
+              "p99_ms": 1.126435,
+              "slow_10ms": 0,
+              "total_ms": 312.501202
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 6.316458,
+              "p50_ms": 0.704328,
+              "p95_ms": 1.866966,
+              "p99_ms": 2.909477,
+              "slow_10ms": 0,
+              "total_ms": 547.665327
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 35.21392,
+              "p50_ms": 21.399308,
+              "p95_ms": 27.136552,
+              "p99_ms": 33.305799,
+              "slow_10ms": 632,
+              "total_ms": 13902.684632
+            }
+          }
+        },
+        "c8": {
+          "seconds": 1.370800961,
+          "timings": {
+            "begin": {
+              "count": 2371,
+              "max_ms": 3.356106,
+              "p50_ms": 0.095401,
+              "p95_ms": 0.459407,
+              "p99_ms": 0.919796,
+              "slow_10ms": 0,
+              "total_ms": 356.605416
+            },
+            "commit": {
+              "count": 1023,
+              "max_ms": 4.687307,
+              "p50_ms": 0.585443,
+              "p95_ms": 1.53738,
+              "p99_ms": 2.947368,
+              "slow_10ms": 0,
+              "total_ms": 743.507321
+            },
+            "delivery": {
+              "count": 350,
+              "max_ms": 2.985039,
+              "p50_ms": 0.213074,
+              "p95_ms": 0.579874,
+              "p99_ms": 1.119781,
+              "slow_10ms": 0,
+              "total_ms": 94.533746
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.039247,
+              "p50_ms": 0.000801,
+              "p95_ms": 0.001212,
+              "p99_ms": 0.001993,
+              "slow_10ms": 0,
+              "total_ms": 0.622845
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 3.856598,
+              "p50_ms": 0.108605,
+              "p95_ms": 0.527898,
+              "p99_ms": 0.833708,
+              "slow_10ms": 0,
+              "total_ms": 335.917173
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 5.383704,
+              "p50_ms": 0.820534,
+              "p95_ms": 2.132207,
+              "p99_ms": 3.698436,
+              "slow_10ms": 0,
+              "total_ms": 657.623617
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 20.694344,
+              "p50_ms": 9.321501,
+              "p95_ms": 13.070865,
+              "p99_ms": 15.633668,
+              "slow_10ms": 254,
+              "total_ms": 6245.846632
+            }
+          }
+        },
+        "drain": {
+          "seconds": 20.536253978,
+          "timings": {
+            "begin": {
+              "count": 5658,
+              "max_ms": 5.663952,
+              "p50_ms": 0.093668,
+              "p95_ms": 0.232713,
+              "p99_ms": 0.512974,
+              "slow_10ms": 0,
+              "total_ms": 672.688604
+            },
+            "commit": {
+              "count": 5373,
+              "max_ms": 12.495979,
+              "p50_ms": 0.478015,
+              "p95_ms": 0.992442,
+              "p99_ms": 2.599827,
+              "slow_10ms": 1,
+              "total_ms": 3049.000954
+            },
+            "delivery": {
+              "count": 5373,
+              "max_ms": 19.026872,
+              "p50_ms": 0.132235,
+              "p95_ms": 0.249989,
+              "p99_ms": 0.467679,
+              "slow_10ms": 1,
+              "total_ms": 834.686742
+            }
+          }
+        },
+        "seed": {
+          "seconds": 22.997786366,
+          "timings": {
+            "begin": {
+              "count": 39672,
+              "max_ms": 30.300834,
+              "p50_ms": 0.098534,
+              "p95_ms": 0.457965,
+              "p99_ms": 0.929159,
+              "slow_10ms": 11,
+              "total_ms": 6462.214654
+            },
+            "commit": {
+              "count": 15491,
+              "max_ms": 143.181159,
+              "p50_ms": 0.692745,
+              "p95_ms": 1.997859,
+              "p99_ms": 3.520568,
+              "slow_10ms": 16,
+              "total_ms": 14102.280146
+            },
+            "delivery": {
+              "count": 5491,
+              "max_ms": 23.48534,
+              "p50_ms": 0.218092,
+              "p95_ms": 0.708785,
+              "p99_ms": 1.340119,
+              "slow_10ms": 1,
+              "total_ms": 1627.658891
+            },
+            "operation": {
+              "count": 10000,
+              "max_ms": 3.19686,
+              "p50_ms": 0.000792,
+              "p95_ms": 0.001222,
+              "p99_ms": 0.001903,
+              "slow_10ms": 0,
+              "total_ms": 14.388614
+            },
+            "receipt": {
+              "count": 30000,
+              "max_ms": 26.051136,
+              "p50_ms": 0.110242,
+              "p95_ms": 0.507007,
+              "p99_ms": 0.916435,
+              "slow_10ms": 3,
+              "total_ms": 5170.930917
+            },
+            "sequence": {
+              "count": 10000,
+              "max_ms": 143.896629,
+              "p50_ms": 0.965078,
+              "p95_ms": 2.583232,
+              "p99_ms": 4.389895,
+              "slow_10ms": 18,
+              "total_ms": 11839.619267
+            },
+            "write-gate": {
+              "count": 10000,
+              "max_ms": 231.009127,
+              "p50_ms": 9.702081,
+              "p95_ms": 15.357083,
+              "p99_ms": 23.934142,
+              "slow_10ms": 4432,
+              "total_ms": 106226.98689
+            }
+          }
+        }
+      },
+      "effects": 12016,
+      "shutdown": {
+        "ms": 10,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "started_at": "2026-12-24T19:12:04.433051995Z",
+      "rejected_bytes": [
+        65536,
+        1048576
+      ]
+    },
+    {
+      "width": null,
+      "profile": "sqlite",
+      "seed": {
+        "concurrency": 8,
+        "error_rate": 0,
+        "errors": 0,
+        "name": "seed",
+        "p50_ms": 15.129,
+        "p95_ms": 39.428,
+        "p99_ms": 67.022,
+        "requests": 10000,
+        "seconds": 23.377029732,
+        "throughput_rps": 427.7703418544807
+      },
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 3.83,
+          "p95_ms": 6.144,
+          "p99_ms": 7.368,
+          "requests": 192,
+          "seconds": 0.76740238,
+          "throughput_rps": 250.1946892580656
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 3.962,
+          "p95_ms": 6.168,
+          "p99_ms": 8.778,
+          "requests": 192,
+          "seconds": 0.811415411,
+          "throughput_rps": 236.62355606898868
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 4.001,
+          "p95_ms": 5.987,
+          "p99_ms": 8.913,
+          "requests": 192,
+          "seconds": 0.816167864,
+          "throughput_rps": 235.24572391152122
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 12.872,
+          "p95_ms": 34.528,
+          "p99_ms": 46.766,
+          "requests": 192,
+          "seconds": 0.385508234,
+          "throughput_rps": 498.0438368535599
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 13.311,
+          "p95_ms": 34.988,
+          "p99_ms": 46.833,
+          "requests": 192,
+          "seconds": 0.399712073,
+          "throughput_rps": 480.3457612850238
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 13.487,
+          "p95_ms": 31.218,
+          "p99_ms": 43.361,
+          "requests": 192,
+          "seconds": 0.389598291,
+          "throughput_rps": 492.81530344289934
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 61.237,
+          "p95_ms": 92.435,
+          "p99_ms": 105.991,
+          "requests": 192,
+          "seconds": 0.400090888,
+          "throughput_rps": 479.890959176256
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 69.612,
+          "p95_ms": 98.765,
+          "p99_ms": 118.262,
+          "requests": 192,
+          "seconds": 0.442559796,
+          "throughput_rps": 433.83967937295415
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 73.386,
+          "p95_ms": 108.777,
+          "p99_ms": 128.873,
+          "requests": 192,
+          "seconds": 0.482909409,
+          "throughput_rps": 397.59009955426234
+        }
+      ],
+      "phases": {
+        "c1": {
+          "seconds": 2.806277086,
+          "timings": {
+            "begin": {
+              "count": 2800,
+              "max_ms": 6.121228,
+              "p50_ms": 0.072617,
+              "p95_ms": 0.199183,
+              "p99_ms": 0.44127,
+              "slow_10ms": 0,
+              "total_ms": 264.737336
+            },
+            "commit": {
+              "count": 1444,
+              "max_ms": 5.088432,
+              "p50_ms": 0.48909,
+              "p95_ms": 1.277201,
+              "p99_ms": 2.625819,
+              "slow_10ms": 0,
+              "total_ms": 870.536418
+            },
+            "delivery": {
+              "count": 771,
+              "max_ms": 2.202166,
+              "p50_ms": 0.155048,
+              "p95_ms": 0.35984,
+              "p99_ms": 0.753549,
+              "slow_10ms": 0,
+              "total_ms": 145.720526
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.102972,
+              "p50_ms": 0.000651,
+              "p95_ms": 0.001111,
+              "p99_ms": 0.001792,
+              "slow_10ms": 0,
+              "total_ms": 0.579143
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 4.331072,
+              "p50_ms": 0.072007,
+              "p95_ms": 0.199484,
+              "p99_ms": 0.491605,
+              "slow_10ms": 0,
+              "total_ms": 188.945771
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 2.171029,
+              "p50_ms": 0.10165,
+              "p95_ms": 0.240344,
+              "p99_ms": 0.516632,
+              "slow_10ms": 0,
+              "total_ms": 83.667106
+            }
+          }
+        },
+        "c32": {
+          "seconds": 1.578996827,
+          "timings": {
+            "begin": {
+              "count": 2112,
+              "max_ms": 67.379041,
+              "p50_ms": 2.974482,
+              "p95_ms": 19.458967,
+              "p99_ms": 29.65709,
+              "slow_10ms": 371,
+              "total_ms": 11587.937754
+            },
+            "commit": {
+              "count": 767,
+              "max_ms": 16.878369,
+              "p50_ms": 0.711909,
+              "p95_ms": 2.246596,
+              "p99_ms": 5.036741,
+              "slow_10ms": 4,
+              "total_ms": 753.775764
+            },
+            "delivery": {
+              "count": 95,
+              "max_ms": 6.102591,
+              "p50_ms": 0.210791,
+              "p95_ms": 0.474049,
+              "p99_ms": 6.102591,
+              "slow_10ms": 0,
+              "total_ms": 28.81266
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.071055,
+              "p50_ms": 0.001031,
+              "p95_ms": 0.001833,
+              "p99_ms": 0.002584,
+              "slow_10ms": 0,
+              "total_ms": 0.962944
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 26.602013,
+              "p50_ms": 0.111494,
+              "p95_ms": 0.532064,
+              "p99_ms": 1.151852,
+              "slow_10ms": 2,
+              "total_ms": 394.016317
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 108.427114,
+              "p50_ms": 9.79321,
+              "p95_ms": 34.939782,
+              "p99_ms": 53.0928,
+              "slow_10ms": 331,
+              "total_ms": 8597.734431
+            }
+          }
+        },
+        "c8": {
+          "seconds": 1.378849491,
+          "timings": {
+            "begin": {
+              "count": 2383,
+              "max_ms": 3.132075,
+              "p50_ms": 0.123822,
+              "p95_ms": 0.997676,
+              "p99_ms": 1.632596,
+              "slow_10ms": 0,
+              "total_ms": 672.760416
+            },
+            "commit": {
+              "count": 1034,
+              "max_ms": 4.803107,
+              "p50_ms": 0.627119,
+              "p95_ms": 1.593369,
+              "p99_ms": 2.782891,
+              "slow_10ms": 0,
+              "total_ms": 770.944695
+            },
+            "delivery": {
+              "count": 362,
+              "max_ms": 1.846685,
+              "p50_ms": 0.187127,
+              "p95_ms": 0.575608,
+              "p99_ms": 0.854748,
+              "slow_10ms": 0,
+              "total_ms": 88.726017
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.154528,
+              "p50_ms": 0.000741,
+              "p95_ms": 0.001162,
+              "p99_ms": 0.001713,
+              "slow_10ms": 0,
+              "total_ms": 0.740121
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 2.451176,
+              "p50_ms": 0.106453,
+              "p95_ms": 0.495355,
+              "p99_ms": 0.878896,
+              "slow_10ms": 0,
+              "total_ms": 326.676491
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 58.969049,
+              "p50_ms": 7.235337,
+              "p95_ms": 27.738423,
+              "p99_ms": 40.485837,
+              "slow_10ms": 232,
+              "total_ms": 6679.902904
+            }
+          }
+        },
+        "drain": {
+          "seconds": 20.46576937,
+          "timings": {
+            "begin": {
+              "count": 5585,
+              "max_ms": 32.556902,
+              "p50_ms": 0.09881,
+              "p95_ms": 0.297403,
+              "p99_ms": 1.290606,
+              "slow_10ms": 5,
+              "total_ms": 920.605135
+            },
+            "commit": {
+              "count": 5302,
+              "max_ms": 70.93885,
+              "p50_ms": 0.510362,
+              "p95_ms": 1.495363,
+              "p99_ms": 3.436234,
+              "slow_10ms": 5,
+              "total_ms": 3576.618041
+            },
+            "delivery": {
+              "count": 5302,
+              "max_ms": 10.180821,
+              "p50_ms": 0.140377,
+              "p95_ms": 0.287429,
+              "p99_ms": 0.57702,
+              "slow_10ms": 1,
+              "total_ms": 901.578482
+            }
+          }
+        },
+        "seed": {
+          "seconds": 23.379366214,
+          "timings": {
+            "begin": {
+              "count": 39859,
+              "max_ms": 83.271641,
+              "p50_ms": 0.132715,
+              "p95_ms": 1.044199,
+              "p99_ms": 1.896263,
+              "slow_10ms": 15,
+              "total_ms": 12311.268446
+            },
+            "commit": {
+              "count": 15674,
+              "max_ms": 39.982429,
+              "p50_ms": 0.690547,
+              "p95_ms": 1.939558,
+              "p99_ms": 3.292281,
+              "slow_10ms": 12,
+              "total_ms": 13759.370019
+            },
+            "delivery": {
+              "count": 5675,
+              "max_ms": 30.199649,
+              "p50_ms": 0.219253,
+              "p95_ms": 0.709095,
+              "p99_ms": 1.297752,
+              "slow_10ms": 2,
+              "total_ms": 1719.673806
+            },
+            "operation": {
+              "count": 10000,
+              "max_ms": 0.942784,
+              "p50_ms": 0.000782,
+              "p95_ms": 0.001262,
+              "p99_ms": 0.002063,
+              "slow_10ms": 0,
+              "total_ms": 13.120522
+            },
+            "receipt": {
+              "count": 30000,
+              "max_ms": 21.380904,
+              "p50_ms": 0.111143,
+              "p95_ms": 0.547016,
+              "p99_ms": 0.962492,
+              "slow_10ms": 5,
+              "total_ms": 5349.8574
+            },
+            "sequence": {
+              "count": 10000,
+              "max_ms": 226.981593,
+              "p50_ms": 8.107635,
+              "p95_ms": 31.186533,
+              "p99_ms": 53.822131,
+              "slow_10ms": 4055,
+              "total_ms": 114826.593628
+            }
+          }
+        }
+      },
+      "effects": 12016,
+      "shutdown": {
+        "ms": 11,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "started_at": "2026-12-24T19:12:54.738467125Z",
+      "rejected_bytes": [
+        65536,
+        1048576
+      ]
+    },
+    {
+      "width": null,
+      "profile": "sqlite",
+      "seed": {
+        "concurrency": 8,
+        "error_rate": 0,
+        "errors": 0,
+        "name": "seed",
+        "p50_ms": 16.127,
+        "p95_ms": 42.336,
+        "p99_ms": 63.345,
+        "requests": 10000,
+        "seconds": 24.67465258,
+        "throughput_rps": 405.27419656986314
+      },
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 3.949,
+          "p95_ms": 5.944,
+          "p99_ms": 8.313,
+          "requests": 192,
+          "seconds": 0.799706936,
+          "throughput_rps": 240.0879514192434
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 3.911,
+          "p95_ms": 5.806,
+          "p99_ms": 11.574,
+          "requests": 192,
+          "seconds": 0.790416296,
+          "throughput_rps": 242.90997158287334
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 4.22,
+          "p95_ms": 8.248,
+          "p99_ms": 24.326,
+          "requests": 192,
+          "seconds": 0.938762907,
+          "throughput_rps": 204.5244849027679
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 15.854,
+          "p95_ms": 37.339,
+          "p99_ms": 49.915,
+          "requests": 192,
+          "seconds": 0.43938917,
+          "throughput_rps": 436.9702603275361
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 14.867,
+          "p95_ms": 37.136,
+          "p99_ms": 48.096,
+          "requests": 192,
+          "seconds": 0.435561811,
+          "throughput_rps": 440.80999562195314
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 14.62,
+          "p95_ms": 37.248,
+          "p99_ms": 50.496,
+          "requests": 192,
+          "seconds": 0.424264846,
+          "throughput_rps": 452.5475108536332
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 60.934,
+          "p95_ms": 95.054,
+          "p99_ms": 116.716,
+          "requests": 192,
+          "seconds": 0.401416131,
+          "throughput_rps": 478.30663785656384
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 62.236,
+          "p95_ms": 94.879,
+          "p99_ms": 108.672,
+          "requests": 192,
+          "seconds": 0.41240957,
+          "throughput_rps": 465.5566067489656
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 60.862,
+          "p95_ms": 90.991,
+          "p99_ms": 115.047,
+          "requests": 192,
+          "seconds": 0.391654859,
+          "throughput_rps": 490.2275449619789
+        }
+      ],
+      "phases": {
+        "c1": {
+          "seconds": 2.95938752,
+          "timings": {
+            "begin": {
+              "count": 2786,
+              "max_ms": 9.064662,
+              "p50_ms": 0.073618,
+              "p95_ms": 0.217821,
+              "p99_ms": 0.495725,
+              "slow_10ms": 0,
+              "total_ms": 273.424183
+            },
+            "commit": {
+              "count": 1429,
+              "max_ms": 11.857488,
+              "p50_ms": 0.499181,
+              "p95_ms": 1.490386,
+              "p99_ms": 3.03656,
+              "slow_10ms": 1,
+              "total_ms": 937.233996
+            },
+            "delivery": {
+              "count": 759,
+              "max_ms": 1.336144,
+              "p50_ms": 0.160837,
+              "p95_ms": 0.401086,
+              "p99_ms": 0.663307,
+              "slow_10ms": 0,
+              "total_ms": 146.146688
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.22386,
+              "p50_ms": 0.000671,
+              "p95_ms": 0.001172,
+              "p99_ms": 0.002574,
+              "slow_10ms": 0,
+              "total_ms": 0.791254
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 10.210215,
+              "p50_ms": 0.072617,
+              "p95_ms": 0.202108,
+              "p99_ms": 0.445707,
+              "slow_10ms": 1,
+              "total_ms": 196.339768
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 1.844056,
+              "p50_ms": 0.105065,
+              "p95_ms": 0.284153,
+              "p99_ms": 0.846899,
+              "slow_10ms": 0,
+              "total_ms": 91.062599
+            }
+          }
+        },
+        "c32": {
+          "seconds": 1.444779572,
+          "timings": {
+            "begin": {
+              "count": 2309,
+              "max_ms": 47.925302,
+              "p50_ms": 2.669294,
+              "p95_ms": 15.602775,
+              "p99_ms": 25.563152,
+              "slow_10ms": 290,
+              "total_ms": 10596.248939
+            },
+            "commit": {
+              "count": 773,
+              "max_ms": 26.33254,
+              "p50_ms": 0.648786,
+              "p95_ms": 1.563263,
+              "p99_ms": 3.116342,
+              "slow_10ms": 2,
+              "total_ms": 627.707737
+            },
+            "delivery": {
+              "count": 100,
+              "max_ms": 1.673941,
+              "p50_ms": 0.19743,
+              "p95_ms": 0.630103,
+              "p99_ms": 0.9369,
+              "slow_10ms": 0,
+              "total_ms": 26.280006
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.035031,
+              "p50_ms": 0.000961,
+              "p95_ms": 0.001532,
+              "p99_ms": 0.002654,
+              "slow_10ms": 0,
+              "total_ms": 0.743677
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 3.169916,
+              "p50_ms": 0.106848,
+              "p95_ms": 0.519015,
+              "p99_ms": 1.078864,
+              "slow_10ms": 0,
+              "total_ms": 348.47118
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 58.883824,
+              "p50_ms": 8.096045,
+              "p95_ms": 31.754635,
+              "p99_ms": 48.879763,
+              "slow_10ms": 271,
+              "total_ms": 7554.443998
+            }
+          }
+        },
+        "c8": {
+          "seconds": 1.523246308,
+          "timings": {
+            "begin": {
+              "count": 2412,
+              "max_ms": 12.624478,
+              "p50_ms": 0.131269,
+              "p95_ms": 1.229056,
+              "p99_ms": 2.093866,
+              "slow_10ms": 1,
+              "total_ms": 803.473575
+            },
+            "commit": {
+              "count": 1062,
+              "max_ms": 6.711619,
+              "p50_ms": 0.694994,
+              "p95_ms": 1.945246,
+              "p99_ms": 3.241221,
+              "slow_10ms": 0,
+              "total_ms": 912.037216
+            },
+            "delivery": {
+              "count": 390,
+              "max_ms": 1.644243,
+              "p50_ms": 0.228657,
+              "p95_ms": 0.649492,
+              "p99_ms": 1.125068,
+              "slow_10ms": 0,
+              "total_ms": 110.240357
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.177432,
+              "p50_ms": 0.000791,
+              "p95_ms": 0.001332,
+              "p99_ms": 0.002403,
+              "slow_10ms": 0,
+              "total_ms": 0.855027
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 2.292729,
+              "p50_ms": 0.115149,
+              "p95_ms": 0.572523,
+              "p99_ms": 0.91591,
+              "slow_10ms": 0,
+              "total_ms": 354.972075
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 77.537436,
+              "p50_ms": 8.597072,
+              "p95_ms": 30.053273,
+              "p99_ms": 40.933384,
+              "slow_10ms": 293,
+              "total_ms": 7444.325723
+            }
+          }
+        },
+        "drain": {
+          "seconds": 20.422261558,
+          "timings": {
+            "begin": {
+              "count": 5649,
+              "max_ms": 14.050923,
+              "p50_ms": 0.095505,
+              "p95_ms": 0.235878,
+              "p99_ms": 0.850188,
+              "slow_10ms": 2,
+              "total_ms": 737.475276
+            },
+            "commit": {
+              "count": 5366,
+              "max_ms": 11.672548,
+              "p50_ms": 0.482161,
+              "p95_ms": 1.243978,
+              "p99_ms": 2.855688,
+              "slow_10ms": 2,
+              "total_ms": 3195.651538
+            },
+            "delivery": {
+              "count": 5366,
+              "max_ms": 2.894375,
+              "p50_ms": 0.134579,
+              "p95_ms": 0.25092,
+              "p99_ms": 0.447109,
+              "slow_10ms": 0,
+              "total_ms": 824.74686
+            }
+          }
+        },
+        "seed": {
+          "seconds": 24.675504435,
+          "timings": {
+            "begin": {
+              "count": 39773,
+              "max_ms": 57.582536,
+              "p50_ms": 0.135255,
+              "p95_ms": 1.136439,
+              "p99_ms": 2.153483,
+              "slow_10ms": 11,
+              "total_ms": 12837.267016
+            },
+            "commit": {
+              "count": 15591,
+              "max_ms": 25.007859,
+              "p50_ms": 0.733,
+              "p95_ms": 2.321911,
+              "p99_ms": 3.960606,
+              "slow_10ms": 9,
+              "total_ms": 15077.534267
+            },
+            "delivery": {
+              "count": 5590,
+              "max_ms": 27.801046,
+              "p50_ms": 0.223859,
+              "p95_ms": 0.755278,
+              "p99_ms": 1.392943,
+              "slow_10ms": 2,
+              "total_ms": 1761.086885
+            },
+            "operation": {
+              "count": 10000,
+              "max_ms": 0.496101,
+              "p50_ms": 0.000821,
+              "p95_ms": 0.001362,
+              "p99_ms": 0.002494,
+              "slow_10ms": 0,
+              "total_ms": 12.770247
+            },
+            "receipt": {
+              "count": 30000,
+              "max_ms": 25.503169,
+              "p50_ms": 0.113588,
+              "p95_ms": 0.574006,
+              "p99_ms": 1.037729,
+              "slow_10ms": 3,
+              "total_ms": 5565.36593
+            },
+            "sequence": {
+              "count": 10000,
+              "max_ms": 318.002274,
+              "p50_ms": 8.808344,
+              "p95_ms": 33.392987,
+              "p99_ms": 52.930766,
+              "slow_10ms": 4455,
+              "total_ms": 122142.324462
+            }
+          }
+        }
+      },
+      "effects": 12016,
+      "shutdown": {
+        "ms": 13,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "started_at": "2026-12-24T19:13:45.556445908Z",
+      "rejected_bytes": [
+        65536,
+        1048576
+      ]
+    },
+    {
+      "width": 2,
+      "profile": "sqlite",
+      "seed": {
+        "concurrency": 8,
+        "error_rate": 0,
+        "errors": 0,
+        "name": "seed",
+        "p50_ms": 17.202,
+        "p95_ms": 27.558,
+        "p99_ms": 39.115,
+        "requests": 10000,
+        "seconds": 23.181397755,
+        "throughput_rps": 431.3803725594199
+      },
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 4.905,
+          "p95_ms": 7.638,
+          "p99_ms": 9.83,
+          "requests": 192,
+          "seconds": 1.002279581,
+          "throughput_rps": 191.56331590476648
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 4.455,
+          "p95_ms": 6.753,
+          "p99_ms": 9.103,
+          "requests": 192,
+          "seconds": 0.898600206,
+          "throughput_rps": 213.66565322153954
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 4.43,
+          "p95_ms": 6.612,
+          "p99_ms": 7.846,
+          "requests": 192,
+          "seconds": 0.886794362,
+          "throughput_rps": 216.51017217450465
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 17.956,
+          "p95_ms": 28.044,
+          "p99_ms": 32.321,
+          "requests": 192,
+          "seconds": 0.466761291,
+          "throughput_rps": 411.34516443866806
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 18.897,
+          "p95_ms": 24.823,
+          "p99_ms": 32.891,
+          "requests": 192,
+          "seconds": 0.470624859,
+          "throughput_rps": 407.9682497179776
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 18.448,
+          "p95_ms": 23.052,
+          "p99_ms": 25.553,
+          "requests": 192,
+          "seconds": 0.459989704,
+          "throughput_rps": 417.40064686317413
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 75.79,
+          "p95_ms": 98.432,
+          "p99_ms": 101.562,
+          "requests": 192,
+          "seconds": 0.484103916,
+          "throughput_rps": 396.60906192710905
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 70.432,
+          "p95_ms": 100.445,
+          "p99_ms": 105.578,
+          "requests": 192,
+          "seconds": 0.455072398,
+          "throughput_rps": 421.9108890010068
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 59.008,
+          "p95_ms": 65.318,
+          "p99_ms": 71.541,
+          "requests": 192,
+          "seconds": 0.369676649,
+          "throughput_rps": 519.3728100473016
+        }
+      ],
+      "phases": {
+        "c1": {
+          "seconds": 3.286460355,
+          "timings": {
+            "begin": {
+              "count": 2953,
+              "max_ms": 13.262466,
+              "p50_ms": 0.082151,
+              "p95_ms": 0.257525,
+              "p99_ms": 0.58628,
+              "slow_10ms": 1,
+              "total_ms": 330.41752
+            },
+            "commit": {
+              "count": 1595,
+              "max_ms": 10.627117,
+              "p50_ms": 0.632007,
+              "p95_ms": 2.156998,
+              "p99_ms": 3.474039,
+              "slow_10ms": 1,
+              "total_ms": 1345.045773
+            },
+            "delivery": {
+              "count": 922,
+              "max_ms": 1.735026,
+              "p50_ms": 0.161628,
+              "p95_ms": 0.371227,
+              "p99_ms": 0.657934,
+              "slow_10ms": 0,
+              "total_ms": 174.875336
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.049333,
+              "p50_ms": 0.000711,
+              "p95_ms": 0.001102,
+              "p99_ms": 0.004146,
+              "slow_10ms": 0,
+              "total_ms": 0.665352
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 5.684966,
+              "p50_ms": 0.080909,
+              "p95_ms": 0.247635,
+              "p99_ms": 0.543695,
+              "slow_10ms": 0,
+              "total_ms": 219.929844
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 2.425934,
+              "p50_ms": 0.109501,
+              "p95_ms": 0.286903,
+              "p99_ms": 0.707107,
+              "slow_10ms": 0,
+              "total_ms": 95.978314
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 0.000771,
+              "p50_ms": 0.000221,
+              "p95_ms": 0.00031,
+              "p99_ms": 0.000401,
+              "slow_10ms": 0,
+              "total_ms": 0.152696
+            }
+          }
+        },
+        "c32": {
+          "seconds": 1.560611448,
+          "timings": {
+            "begin": {
+              "count": 2139,
+              "max_ms": 11.50772,
+              "p50_ms": 0.113798,
+              "p95_ms": 1.788876,
+              "p99_ms": 5.470931,
+              "slow_10ms": 1,
+              "total_ms": 840.314715
+            },
+            "commit": {
+              "count": 794,
+              "max_ms": 10.412596,
+              "p50_ms": 0.700497,
+              "p95_ms": 2.564218,
+              "p99_ms": 5.448557,
+              "slow_10ms": 1,
+              "total_ms": 791.228073
+            },
+            "delivery": {
+              "count": 121,
+              "max_ms": 2.367383,
+              "p50_ms": 0.248932,
+              "p95_ms": 0.667233,
+              "p99_ms": 1.001334,
+              "slow_10ms": 0,
+              "total_ms": 37.511187
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.341048,
+              "p50_ms": 0.000991,
+              "p95_ms": 0.001492,
+              "p99_ms": 0.032228,
+              "slow_10ms": 0,
+              "total_ms": 1.429353
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 4.220754,
+              "p50_ms": 0.107779,
+              "p95_ms": 0.671019,
+              "p99_ms": 1.483746,
+              "slow_10ms": 0,
+              "total_ms": 386.621109
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 12.522083,
+              "p50_ms": 0.901484,
+              "p95_ms": 2.771603,
+              "p99_ms": 4.541752,
+              "slow_10ms": 2,
+              "total_ms": 775.152343
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 59.86331,
+              "p50_ms": 26.531346,
+              "p95_ms": 44.010424,
+              "p99_ms": 54.405761,
+              "slow_10ms": 631,
+              "total_ms": 18042.312103
+            }
+          }
+        },
+        "c8": {
+          "seconds": 1.641351893,
+          "timings": {
+            "begin": {
+              "count": 2386,
+              "max_ms": 3.914132,
+              "p50_ms": 0.10535,
+              "p95_ms": 0.502155,
+              "p99_ms": 1.437573,
+              "slow_10ms": 0,
+              "total_ms": 424.446887
+            },
+            "commit": {
+              "count": 1037,
+              "max_ms": 9.456198,
+              "p50_ms": 0.86576,
+              "p95_ms": 2.336597,
+              "p99_ms": 4.133896,
+              "slow_10ms": 0,
+              "total_ms": 1099.413577
+            },
+            "delivery": {
+              "count": 366,
+              "max_ms": 3.572675,
+              "p50_ms": 0.227765,
+              "p95_ms": 0.732134,
+              "p99_ms": 1.51308,
+              "slow_10ms": 0,
+              "total_ms": 111.032257
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.041782,
+              "p50_ms": 0.000842,
+              "p95_ms": 0.001212,
+              "p99_ms": 0.001693,
+              "slow_10ms": 0,
+              "total_ms": 0.686076
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 2.722566,
+              "p50_ms": 0.123842,
+              "p95_ms": 0.572653,
+              "p99_ms": 0.99793,
+              "slow_10ms": 0,
+              "total_ms": 373.244739
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 7.590274,
+              "p50_ms": 1.122494,
+              "p95_ms": 2.791954,
+              "p99_ms": 4.738692,
+              "slow_10ms": 0,
+              "total_ms": 847.26783
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 24.685702,
+              "p50_ms": 11.1451,
+              "p95_ms": 15.914213,
+              "p99_ms": 22.544177,
+              "slow_10ms": 491,
+              "total_ms": 7629.380402
+            }
+          }
+        },
+        "drain": {
+          "seconds": 20.678488219,
+          "timings": {
+            "begin": {
+              "count": 5679,
+              "max_ms": 6.774632,
+              "p50_ms": 0.091534,
+              "p95_ms": 0.254785,
+              "p99_ms": 0.83819,
+              "slow_10ms": 0,
+              "total_ms": 702.469102
+            },
+            "commit": {
+              "count": 5392,
+              "max_ms": 7.698923,
+              "p50_ms": 0.466322,
+              "p95_ms": 0.928388,
+              "p99_ms": 2.515521,
+              "slow_10ms": 0,
+              "total_ms": 2942.388112
+            },
+            "delivery": {
+              "count": 5392,
+              "max_ms": 3.631225,
+              "p50_ms": 0.134999,
+              "p95_ms": 0.272542,
+              "p99_ms": 0.535259,
+              "slow_10ms": 0,
+              "total_ms": 849.785338
+            }
+          }
+        },
+        "seed": {
+          "seconds": 23.182180739,
+          "timings": {
+            "begin": {
+              "count": 39584,
+              "max_ms": 18.974548,
+              "p50_ms": 0.100498,
+              "p95_ms": 0.462577,
+              "p99_ms": 0.959184,
+              "slow_10ms": 5,
+              "total_ms": 6465.230032
+            },
+            "commit": {
+              "count": 15403,
+              "max_ms": 76.594979,
+              "p50_ms": 0.729038,
+              "p95_ms": 2.221674,
+              "p99_ms": 3.904742,
+              "slow_10ms": 20,
+              "total_ms": 14836.5227
+            },
+            "delivery": {
+              "count": 5404,
+              "max_ms": 22.808061,
+              "p50_ms": 0.222472,
+              "p95_ms": 0.706552,
+              "p99_ms": 1.286,
+              "slow_10ms": 2,
+              "total_ms": 1660.313732
+            },
+            "operation": {
+              "count": 10000,
+              "max_ms": 0.77375,
+              "p50_ms": 0.000821,
+              "p95_ms": 0.001242,
+              "p99_ms": 0.001913,
+              "slow_10ms": 0,
+              "total_ms": 12.457067
+            },
+            "receipt": {
+              "count": 30000,
+              "max_ms": 9.387715,
+              "p50_ms": 0.113347,
+              "p95_ms": 0.534447,
+              "p99_ms": 0.985492,
+              "slow_10ms": 0,
+              "total_ms": 5354.494352
+            },
+            "sequence": {
+              "count": 10000,
+              "max_ms": 111.971131,
+              "p50_ms": 0.978331,
+              "p95_ms": 2.770797,
+              "p99_ms": 4.942177,
+              "slow_10ms": 20,
+              "total_ms": 12082.257014
+            },
+            "write-gate": {
+              "count": 10000,
+              "max_ms": 93.702715,
+              "p50_ms": 9.930822,
+              "p95_ms": 16.839211,
+              "p99_ms": 24.424004,
+              "slow_10ms": 4886,
+              "total_ms": 107164.918578
+            }
+          }
+        }
+      },
+      "effects": 12016,
+      "shutdown": {
+        "ms": 10,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "started_at": "2026-12-24T19:14:37.891970576Z",
+      "rejected_bytes": [
+        65536,
+        1048576
+      ]
+    },
+    {
+      "width": 2,
+      "profile": "postgres",
+      "seed": {
+        "concurrency": 8,
+        "error_rate": 0,
+        "errors": 0,
+        "name": "seed",
+        "p50_ms": 17.869,
+        "p95_ms": 24.465,
+        "p99_ms": 32.587,
+        "requests": 10000,
+        "seconds": 23.484007345,
+        "throughput_rps": 425.8217029611477
+      },
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 5.715,
+          "p95_ms": 7.706,
+          "p99_ms": 10.23,
+          "requests": 192,
+          "seconds": 1.123093001,
+          "throughput_rps": 170.95645670398048
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 5.989,
+          "p95_ms": 8.881,
+          "p99_ms": 13.692,
+          "requests": 192,
+          "seconds": 1.203881573,
+          "throughput_rps": 159.48412560344087
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 5.679,
+          "p95_ms": 7.108,
+          "p99_ms": 8.907,
+          "requests": 192,
+          "seconds": 1.126099244,
+          "throughput_rps": 170.5000700630965
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 17.31,
+          "p95_ms": 22.657,
+          "p99_ms": 25.486,
+          "requests": 192,
+          "seconds": 0.430699419,
+          "throughput_rps": 445.7865312328179
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 15.941,
+          "p95_ms": 20.356,
+          "p99_ms": 22.633,
+          "requests": 192,
+          "seconds": 0.396734447,
+          "throughput_rps": 483.95091843386115
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 18.347,
+          "p95_ms": 34.299,
+          "p99_ms": 41.679,
+          "requests": 192,
+          "seconds": 0.48290837,
+          "throughput_rps": 397.5909549880032
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 61.846,
+          "p95_ms": 72.985,
+          "p99_ms": 78.906,
+          "requests": 192,
+          "seconds": 0.388287683,
+          "throughput_rps": 494.4787290613079
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 62.502,
+          "p95_ms": 70.65,
+          "p99_ms": 75.687,
+          "requests": 192,
+          "seconds": 0.387971652,
+          "throughput_rps": 494.8815177867686
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 70.544,
+          "p95_ms": 109.929,
+          "p99_ms": 117.2,
+          "requests": 192,
+          "seconds": 0.458577756,
+          "throughput_rps": 418.68581170343555
+        }
+      ],
+      "phases": {
+        "c1": {
+          "seconds": 4.009109729,
+          "timings": {
+            "begin": {
+              "count": 4552,
+              "max_ms": 2.518045,
+              "p50_ms": 0.073769,
+              "p95_ms": 0.184841,
+              "p99_ms": 0.337499,
+              "slow_10ms": 0,
+              "total_ms": 405.639137
+            },
+            "commit": {
+              "count": 2507,
+              "max_ms": 11.386265,
+              "p50_ms": 0.50931,
+              "p95_ms": 1.208439,
+              "p99_ms": 2.446661,
+              "slow_10ms": 1,
+              "total_ms": 1571.302051
+            },
+            "delivery": {
+              "count": 924,
+              "max_ms": 1.402695,
+              "p50_ms": 0.155759,
+              "p95_ms": 0.33854,
+              "p99_ms": 0.580425,
+              "slow_10ms": 0,
+              "total_ms": 165.19787
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.025026,
+              "p50_ms": 0.000781,
+              "p95_ms": 0.001232,
+              "p99_ms": 0.002634,
+              "slow_10ms": 0,
+              "total_ms": 0.668653
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 3.122718,
+              "p50_ms": 0.076152,
+              "p95_ms": 0.205643,
+              "p99_ms": 0.324019,
+              "slow_10ms": 0,
+              "total_ms": 193.223164
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 1.662523,
+              "p50_ms": 0.106127,
+              "p95_ms": 0.245392,
+              "p99_ms": 0.457459,
+              "slow_10ms": 0,
+              "total_ms": 85.343654
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 0.000511,
+              "p50_ms": 0.000211,
+              "p95_ms": 0.000311,
+              "p99_ms": 0.000401,
+              "slow_10ms": 0,
+              "total_ms": 0.146383
+            }
+          }
+        },
+        "c32": {
+          "seconds": 1.453433901,
+          "timings": {
+            "begin": {
+              "count": 3003,
+              "max_ms": 5.901205,
+              "p50_ms": 0.102931,
+              "p95_ms": 0.776887,
+              "p99_ms": 2.029138,
+              "slow_10ms": 0,
+              "total_ms": 650.1654
+            },
+            "commit": {
+              "count": 846,
+              "max_ms": 5.723329,
+              "p50_ms": 0.606586,
+              "p95_ms": 1.781654,
+              "p99_ms": 3.278099,
+              "slow_10ms": 0,
+              "total_ms": 660.598378
+            },
+            "delivery": {
+              "count": 88,
+              "max_ms": 0.673836,
+              "p50_ms": 0.22476,
+              "p95_ms": 0.545973,
+              "p99_ms": 0.673836,
+              "slow_10ms": 0,
+              "total_ms": 23.172524
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.116111,
+              "p50_ms": 0.001021,
+              "p95_ms": 0.001583,
+              "p99_ms": 0.026339,
+              "slow_10ms": 0,
+              "total_ms": 1.131997
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 2.100759,
+              "p50_ms": 0.105095,
+              "p95_ms": 0.388106,
+              "p99_ms": 0.723354,
+              "slow_10ms": 0,
+              "total_ms": 297.465291
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 11.645991,
+              "p50_ms": 0.517921,
+              "p95_ms": 1.878566,
+              "p99_ms": 3.494311,
+              "slow_10ms": 1,
+              "total_ms": 475.373726
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 52.549433,
+              "p50_ms": 23.115407,
+              "p95_ms": 31.572034,
+              "p99_ms": 48.673395,
+              "slow_10ms": 629,
+              "total_ms": 15157.905831
+            }
+          }
+        },
+        "c8": {
+          "seconds": 1.5367735169999999,
+          "timings": {
+            "begin": {
+              "count": 3170,
+              "max_ms": 3.776617,
+              "p50_ms": 0.090433,
+              "p95_ms": 0.382612,
+              "p99_ms": 0.722608,
+              "slow_10ms": 0,
+              "total_ms": 429.338696
+            },
+            "commit": {
+              "count": 1143,
+              "max_ms": 7.355513,
+              "p50_ms": 0.662324,
+              "p95_ms": 2.201801,
+              "p99_ms": 3.555093,
+              "slow_10ms": 0,
+              "total_ms": 1007.923345
+            },
+            "delivery": {
+              "count": 237,
+              "max_ms": 2.048743,
+              "p50_ms": 0.218216,
+              "p95_ms": 0.671893,
+              "p99_ms": 0.946236,
+              "slow_10ms": 0,
+              "total_ms": 67.446082
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.390842,
+              "p50_ms": 0.000881,
+              "p95_ms": 0.001252,
+              "p99_ms": 0.001602,
+              "slow_10ms": 0,
+              "total_ms": 1.055875
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 3.874136,
+              "p50_ms": 0.110652,
+              "p95_ms": 0.401951,
+              "p99_ms": 0.78608,
+              "slow_10ms": 0,
+              "total_ms": 315.884503
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 9.043647,
+              "p50_ms": 0.527896,
+              "p95_ms": 2.347015,
+              "p99_ms": 4.07514,
+              "slow_10ms": 0,
+              "total_ms": 539.792754
+            },
+            "write-gate": {
+              "count": 672,
+              "max_ms": 26.924411,
+              "p50_ms": 7.600359,
+              "p95_ms": 14.027192,
+              "p99_ms": 19.26041,
+              "slow_10ms": 145,
+              "total_ms": 5467.566863
+            }
+          }
+        },
+        "drain": {
+          "seconds": 29.762754221,
+          "timings": {
+            "begin": {
+              "count": 16173,
+              "max_ms": 19.385114,
+              "p50_ms": 0.064104,
+              "p95_ms": 0.13215,
+              "p99_ms": 0.255866,
+              "slow_10ms": 1,
+              "total_ms": 1240.776679
+            },
+            "commit": {
+              "count": 15355,
+              "max_ms": 53.280112,
+              "p50_ms": 0.419427,
+              "p95_ms": 0.718185,
+              "p99_ms": 1.583058,
+              "slow_10ms": 5,
+              "total_ms": 7350.620858
+            },
+            "delivery": {
+              "count": 7738,
+              "max_ms": 12.502671,
+              "p50_ms": 0.127898,
+              "p95_ms": 0.21077,
+              "p99_ms": 0.3471,
+              "slow_10ms": 1,
+              "total_ms": 1108.214989
+            }
+          }
+        },
+        "seed": {
+          "seconds": 23.484862235,
+          "timings": {
+            "begin": {
+              "count": 50627,
+              "max_ms": 16.879164,
+              "p50_ms": 0.094704,
+              "p95_ms": 0.406193,
+              "p99_ms": 0.777616,
+              "slow_10ms": 9,
+              "total_ms": 7509.596503
+            },
+            "commit": {
+              "count": 16386,
+              "max_ms": 56.702589,
+              "p50_ms": 0.683834,
+              "p95_ms": 2.18556,
+              "p99_ms": 3.373271,
+              "slow_10ms": 6,
+              "total_ms": 14573.981576
+            },
+            "delivery": {
+              "count": 3219,
+              "max_ms": 3.04448,
+              "p50_ms": 0.236158,
+              "p95_ms": 0.721247,
+              "p99_ms": 1.399131,
+              "slow_10ms": 0,
+              "total_ms": 1003.794054
+            },
+            "operation": {
+              "count": 10000,
+              "max_ms": 0.548047,
+              "p50_ms": 0.000881,
+              "p95_ms": 0.001292,
+              "p99_ms": 0.001923,
+              "slow_10ms": 0,
+              "total_ms": 12.751185
+            },
+            "receipt": {
+              "count": 30000,
+              "max_ms": 26.196877,
+              "p50_ms": 0.111866,
+              "p95_ms": 0.433143,
+              "p99_ms": 0.784305,
+              "slow_10ms": 3,
+              "total_ms": 4934.717949
+            },
+            "sequence": {
+              "count": 10000,
+              "max_ms": 61.067606,
+              "p50_ms": 0.585927,
+              "p95_ms": 2.415293,
+              "p99_ms": 3.742291,
+              "slow_10ms": 5,
+              "total_ms": 8419.670487
+            },
+            "write-gate": {
+              "count": 10000,
+              "max_ms": 95.775305,
+              "p50_ms": 7.54789,
+              "p95_ms": 12.293031,
+              "p99_ms": 16.018827,
+              "slow_10ms": 1573,
+              "total_ms": 79858.900896
+            }
+          }
+        }
+      },
+      "effects": 12016,
+      "shutdown": {
+        "ms": 6,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "started_at": "2026-12-24T19:15:29.431816452Z",
+      "rejected_bytes": [
+        65536,
+        1048576
+      ]
+    },
+    {
+      "width": null,
+      "profile": "postgres",
+      "seed": {
+        "concurrency": 8,
+        "error_rate": 0,
+        "errors": 0,
+        "name": "seed",
+        "p50_ms": 20.314,
+        "p95_ms": 54.207,
+        "p99_ms": 84.83,
+        "requests": 10000,
+        "seconds": 31.570785745,
+        "throughput_rps": 316.74853077053183
+      },
+      "load": [
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r1",
+          "p50_ms": 7.69,
+          "p95_ms": 20.856,
+          "p99_ms": 37.392,
+          "requests": 192,
+          "seconds": 1.801491097,
+          "throughput_rps": 106.5783784997523
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r2",
+          "p50_ms": 7.496,
+          "p95_ms": 17.798,
+          "p99_ms": 30.893,
+          "requests": 192,
+          "seconds": 1.7304955340000001,
+          "throughput_rps": 110.95087865161747
+        },
+        {
+          "concurrency": 1,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c1-r3",
+          "p50_ms": 7.487,
+          "p95_ms": 21.45,
+          "p99_ms": 34.476,
+          "requests": 192,
+          "seconds": 1.8337600250000001,
+          "throughput_rps": 104.7029040781931
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r1",
+          "p50_ms": 24.403,
+          "p95_ms": 55.212,
+          "p99_ms": 81.048,
+          "requests": 192,
+          "seconds": 0.71044668,
+          "throughput_rps": 270.25251212378106
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r2",
+          "p50_ms": 20.391,
+          "p95_ms": 42.154,
+          "p99_ms": 50.697,
+          "requests": 192,
+          "seconds": 0.570326439,
+          "throughput_rps": 336.649306205494
+        },
+        {
+          "concurrency": 8,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c8-r3",
+          "p50_ms": 18.343,
+          "p95_ms": 39.414,
+          "p99_ms": 53.743,
+          "requests": 192,
+          "seconds": 0.528159192,
+          "throughput_rps": 363.5267603181277
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r1",
+          "p50_ms": 113.879,
+          "p95_ms": 203.907,
+          "p99_ms": 239.841,
+          "requests": 192,
+          "seconds": 0.75049918,
+          "throughput_rps": 255.82972655613025
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r2",
+          "p50_ms": 96.818,
+          "p95_ms": 140.489,
+          "p99_ms": 173.067,
+          "requests": 192,
+          "seconds": 0.630981777,
+          "throughput_rps": 304.28771003952465
+        },
+        {
+          "concurrency": 32,
+          "error_rate": 0,
+          "errors": 0,
+          "name": "c32-r3",
+          "p50_ms": 79.006,
+          "p95_ms": 118.745,
+          "p99_ms": 144.912,
+          "requests": 192,
+          "seconds": 0.518839052,
+          "throughput_rps": 370.0569555431228
+        }
+      ],
+      "phases": {
+        "c1": {
+          "seconds": 6.148755802,
+          "timings": {
+            "begin": {
+              "count": 5548,
+              "max_ms": 21.850448,
+              "p50_ms": 0.074911,
+              "p95_ms": 0.196008,
+              "p99_ms": 0.430287,
+              "slow_10ms": 2,
+              "total_ms": 624.127944
+            },
+            "commit": {
+              "count": 2818,
+              "max_ms": 34.54778,
+              "p50_ms": 0.582758,
+              "p95_ms": 2.565931,
+              "p99_ms": 8.711293,
+              "slow_10ms": 22,
+              "total_ms": 2787.670056
+            },
+            "delivery": {
+              "count": 1081,
+              "max_ms": 5.090141,
+              "p50_ms": 0.162905,
+              "p95_ms": 0.38772,
+              "p99_ms": 0.805275,
+              "slow_10ms": 0,
+              "total_ms": 231.548166
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 1.12129,
+              "p50_ms": 0.000811,
+              "p95_ms": 0.001332,
+              "p99_ms": 0.002494,
+              "slow_10ms": 0,
+              "total_ms": 1.823352
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 28.451043,
+              "p50_ms": 0.08188,
+              "p95_ms": 0.216909,
+              "p99_ms": 0.456421,
+              "slow_10ms": 2,
+              "total_ms": 268.260827
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 8.645247,
+              "p50_ms": 0.116476,
+              "p95_ms": 0.277909,
+              "p99_ms": 0.512844,
+              "slow_10ms": 0,
+              "total_ms": 107.014897
+            }
+          }
+        },
+        "c32": {
+          "seconds": 2.2593421129999998,
+          "timings": {
+            "begin": {
+              "count": 3500,
+              "max_ms": 114.635775,
+              "p50_ms": 1.636147,
+              "p95_ms": 15.639764,
+              "p99_ms": 33.088898,
+              "slow_10ms": 343,
+              "total_ms": 13716.649793
+            },
+            "commit": {
+              "count": 802,
+              "max_ms": 39.550531,
+              "p50_ms": 0.892824,
+              "p95_ms": 3.942392,
+              "p99_ms": 13.568211,
+              "slow_10ms": 16,
+              "total_ms": 1271.7772
+            },
+            "delivery": {
+              "count": 65,
+              "max_ms": 5.067271,
+              "p50_ms": 0.321949,
+              "p95_ms": 0.770154,
+              "p99_ms": 5.067271,
+              "slow_10ms": 0,
+              "total_ms": 28.208713
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.114863,
+              "p50_ms": 0.001131,
+              "p95_ms": 0.002013,
+              "p99_ms": 0.038627,
+              "slow_10ms": 0,
+              "total_ms": 1.409261
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 14.453704,
+              "p50_ms": 0.129576,
+              "p95_ms": 0.583378,
+              "p99_ms": 1.340612,
+              "slow_10ms": 2,
+              "total_ms": 454.106747
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 108.400829,
+              "p50_ms": 10.49878,
+              "p95_ms": 50.481332,
+              "p99_ms": 80.541437,
+              "slow_10ms": 349,
+              "total_ms": 10546.430071
+            }
+          }
+        },
+        "c8": {
+          "seconds": 2.125077979,
+          "timings": {
+            "begin": {
+              "count": 3805,
+              "max_ms": 22.273177,
+              "p50_ms": 0.107147,
+              "p95_ms": 0.670747,
+              "p99_ms": 2.190423,
+              "slow_10ms": 5,
+              "total_ms": 926.977419
+            },
+            "commit": {
+              "count": 1106,
+              "max_ms": 28.499114,
+              "p50_ms": 0.949412,
+              "p95_ms": 4.06372,
+              "p99_ms": 9.898537,
+              "slow_10ms": 11,
+              "total_ms": 1646.126665
+            },
+            "delivery": {
+              "count": 219,
+              "max_ms": 10.069473,
+              "p50_ms": 0.241325,
+              "p95_ms": 0.736218,
+              "p99_ms": 1.26355,
+              "slow_10ms": 1,
+              "total_ms": 79.682633
+            },
+            "operation": {
+              "count": 672,
+              "max_ms": 0.104043,
+              "p50_ms": 0.000932,
+              "p95_ms": 0.001452,
+              "p99_ms": 0.002193,
+              "slow_10ms": 0,
+              "total_ms": 0.835752
+            },
+            "receipt": {
+              "count": 2016,
+              "max_ms": 12.473711,
+              "p50_ms": 0.122846,
+              "p95_ms": 0.558001,
+              "p99_ms": 1.106213,
+              "slow_10ms": 1,
+              "total_ms": 420.337231
+            },
+            "sequence": {
+              "count": 672,
+              "max_ms": 68.601136,
+              "p50_ms": 6.474237,
+              "p95_ms": 28.522513,
+              "p99_ms": 42.684458,
+              "slow_10ms": 219,
+              "total_ms": 6541.916846
+            }
+          }
+        },
+        "drain": {
+          "seconds": 38.19921943,
+          "timings": {
+            "begin": {
+              "count": 16512,
+              "max_ms": 35.877167,
+              "p50_ms": 0.075221,
+              "p95_ms": 0.22451,
+              "p99_ms": 0.902507,
+              "slow_10ms": 6,
+              "total_ms": 2017.737174
+            },
+            "commit": {
+              "count": 15511,
+              "max_ms": 85.232931,
+              "p50_ms": 0.501728,
+              "p95_ms": 1.572477,
+              "p99_ms": 4.242459,
+              "slow_10ms": 32,
+              "total_ms": 11139.082012
+            },
+            "delivery": {
+              "count": 7817,
+              "max_ms": 27.632331,
+              "p50_ms": 0.151353,
+              "p95_ms": 0.350786,
+              "p99_ms": 0.870231,
+              "slow_10ms": 4,
+              "total_ms": 1561.804351
+            }
+          }
+        },
+        "seed": {
+          "seconds": 31.571857987,
+          "timings": {
+            "begin": {
+              "count": 50746,
+              "max_ms": 36.408721,
+              "p50_ms": 0.116151,
+              "p95_ms": 0.778781,
+              "p99_ms": 2.159211,
+              "slow_10ms": 79,
+              "total_ms": 13769.83487
+            },
+            "commit": {
+              "count": 16000,
+              "max_ms": 36.908746,
+              "p50_ms": 0.956937,
+              "p95_ms": 3.880866,
+              "p99_ms": 11.466501,
+              "slow_10ms": 196,
+              "total_ms": 24046.922902
+            },
+            "delivery": {
+              "count": 3024,
+              "max_ms": 14.194363,
+              "p50_ms": 0.277529,
+              "p95_ms": 0.876772,
+              "p99_ms": 1.825003,
+              "slow_10ms": 2,
+              "total_ms": 1157.329759
+            },
+            "operation": {
+              "count": 10000,
+              "max_ms": 2.574536,
+              "p50_ms": 0.000961,
+              "p95_ms": 0.001472,
+              "p99_ms": 0.004376,
+              "slow_10ms": 0,
+              "total_ms": 18.224154
+            },
+            "receipt": {
+              "count": 30000,
+              "max_ms": 29.794995,
+              "p50_ms": 0.131227,
+              "p95_ms": 0.593433,
+              "p99_ms": 1.262761,
+              "slow_10ms": 12,
+              "total_ms": 6723.743976
+            },
+            "sequence": {
+              "count": 10000,
+              "max_ms": 185.728515,
+              "p50_ms": 7.527919,
+              "p95_ms": 34.516834,
+              "p99_ms": 58.755968,
+              "slow_10ms": 3732,
+              "total_ms": 113489.801494
+            }
+          }
+        }
+      },
+      "effects": 12016,
+      "shutdown": {
+        "ms": 8,
+        "sessions": 0,
+        "streams": 0,
+        "workers": 0
+      },
+      "started_at": "2026-12-24T19:16:31.011962679Z",
+      "rejected_bytes": [
+        65536,
+        1048576
+      ]
+    }
+  ]
+}

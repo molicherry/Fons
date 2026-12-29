@@ -1,0 +1,27 @@
+package main
+
+import (
+	"context"
+	"errors"
+
+	fons "fons.dev/fons/sdk/go"
+	"fons.dev/fons/sdk/host"
+)
+
+// Only the local process owner may use this private stdin/stdout pair.
+// Replace this policy before exposing the adapter to other users.
+func policy(c *host.Config, check bool) error {
+	c.Authenticate = func(context.Context) (fons.Principal, error) {
+		if check {
+			return fons.Principal{}, errors.New("probe")
+		}
+		return fons.Principal{Name: "local", Role: "owner"}, nil
+	}
+	c.Authorize = func(_ context.Context, p fons.Principal, _ fons.Action) error {
+		if p.Name == "local" && p.Role == "owner" {
+			return nil
+		}
+		return errors.New("denied")
+	}
+	return nil
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "fons.f3-budget/v1",
+  "scope": "A11 and A12 workspace amd64 native maintenance, queue and lifecycle regression",
+  "platform": {
+    "go": "1.26.0",
+    "gomaxprocs": 4,
+    "arch": "amd64",
+    "postgres": "17.12",
+    "redis_linux": "8.0.2",
+    "linux": {
+      "logical_minimum": 4,
+      "ram_minimum_mib": 8192
+    },
+    "windows": {
+      "build": 20348,
+      "logical_minimum": 2,
+      "ram_minimum_mib": 7168
+    }
+  },
+  "previous": "9b9991a15b9d3ab7bd6f6b3341ca66763078694f",
+  "profiles": [
+    "sqlite-postgres",
+    "postgres"
+  ],
+  "load": {
+    "baseline": "tests/f2/budget.json",
+    "initial_records": 10000,
+    "payload_bytes": 1024,
+    "rejected_bytes": [
+      65536,
+      1048576
+    ],
+    "concurrency": [
+      1,
+      8,
+      32
+    ],
+    "repetitions": 3,
+    "warmup_per_level": 32,
+    "measured_per_level": 192,
+    "p95_ms": 1000,
+    "p99_ms": 3000,
+    "maximum_errors": 0
+  },
+  "queue": {
+    "source": [
+      16,
+      32
+    ],
+    "host": [
+      64,
+      64
+    ],
+    "excess": 16,
+    "repetitions": 3,
+    "cancel_fraction": 0.5,
+    "reclaim_ms": 1000,
+    "finish_ms": 3000,
+    "max_remaining": 0
+  },
+  "maintenance": {
+    "offline_deadline_seconds": 120,
+    "per_snapshot_mib": 128,
+    "inventory_mib": 2,
+    "evidence_mib": 4,
+    "primary_schema": "0002",
+    "backup_cuts": 3,
+    "restore_cuts": 6
+  },
+  "lifecycle": {
+    "active_seconds": 180,
+    "idle_seconds": 180,
+    "extended_linux_phase_seconds": 1800,
+    "cycle_ms": 2000,
+    "writes_per_cycle": 8,
+    "sample_seconds": 10,
+    "repetitions": 1,
+    "minimum_cycles_fraction": 0.95,
+    "retention_ms": 86400000,
+    "backlog_deadline_seconds": 120,
+    "max_reclaim_seconds": 120,
+    "drain_ms": 5000,
+    "peak_rss_mib": 256,
+    "max_disk_growth_mib": 512,
+    "peak_handles": 256,
+    "peak_goroutines": 192,
+    "max_pg_connections_per_database": 9,
+    "remaining_workers": 0,
+    "remaining_streams": 0,
+    "remaining_sessions": 0,
+    "idle_extra_handles": 8,
+    "idle_extra_goroutines": 12,
+    "max_idle_rss_mib_per_minute": 8,
+    "max_idle_disk_mib_per_minute": 4,
+    "max_idle_handles_per_minute": 2,
+    "max_idle_goroutines_per_minute": 4
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "scope": "F1 Linux amd64 native application regression; Windows amd64 build only; ARM64 deferred by maintainer on 2026-11-06",
+  "started_at": "2026-12-23T13:39:31.015Z",
+  "finished_at": "2026-12-23T13:39:46.284Z",
+  "base_commit": "2a26528cffe7c3fd7427075979d91161adb340ec",
+  "dirty": true,
+  "environment": {
+    "os": "linux",
+    "architecture": "x64",
+    "kernel": "6.18.64",
+    "cpus": 5,
+    "memory_bytes": "18882637824",
+    "go": "go version go1.26.0 linux/amd64",
+    "node": "v24.19.0"
+  },
+  "platform_status": {
+    "linux_amd64": "passed",
+    "windows_amd64": "built-native-not-run",
+    "linux_arm64": "deferred",
+    "windows_arm64": "deferred"
+  },
+  "tests": {
+    "passed": 306,
+    "failed": 0,
+    "skipped": 0
+  },
+  "verdict": "passed",
+  "f2a_sources_sha256": "40470bd9e62a8ef9195ed2061f7b66086518ea7ebee141f524e6a01e913862b4",
+  "reproduce": "npm run verify:f1 -- --go /path/to/go1.26.0/bin/go",
+  "commands": [
+    {
+      "id": "go-tests",
+      "status": "passed",
+      "exit_code": 0,
+      "log_sha256": "f6c525c03430ea53fd0b4042f19a85d3220f694672e2fc719b6d40ea341d34f7"
+    },
+    {
+      "id": "go-vet",
+      "status": "passed",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "linux-amd64-build",
+      "status": "passed",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "windows-amd64-build",
+      "status": "passed",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "windows-amd64-tests-build",
+      "status": "passed",
+      "exit_code": 0,
+      "log_sha256": "211438a0b000bb381023de351e6ef63a3240af7d8fa69a128b21d28a904898e0"
+    }
+  ],
+  "metrics": {
+    "budgets_sha256": "92e86210b330e7bb4b89eeb071e86d9bc7451215ea0d041a89dcd7dbc8c5247d",
+    "environment": {
+      "arch": "amd64",
+      "database": "sqlite",
+      "foreign_keys": true,
+      "go": "go1.26.0",
+      "journal_mode": "wal",
+      "logical_cpus": 5,
+      "now": "2026-12-23T13:39:40.428457367Z",
+      "os": "linux",
+      "sqlite_driver": "modernc.org/sqlite v1.61.0",
+      "sqlite_version": "3.54.1",
+      "state": "ready",
+      "synchronous": "FULL",
+      "transport": "unix socket; one connection per request"
+    },
+    "error_details": [],
+    "errors": 0,
+    "generated_at": "2026-12-23T13:39:40.438913827Z",
+    "max_rss_kib": 18908,
+    "measured_seconds": 0.189342391,
+    "p50_ms": 6.723585,
+    "p95_ms": 14.619044,
+    "p99_ms": 17.39047,
+    "passed": true,
+    "rss_source": "/proc/<Host-pid>/status VmHWM",
+    "scope": "F1 local SQLite regression budget; not a release service-level promise",
+    "thresholds": {
+      "p95_ms": 250,
+      "p99_ms": 1000,
+      "throughput_per_second": 20,
+      "max_rss_kib": 262144,
+      "errors": 0
+    },
+    "throughput_per_second": 1056.2874955983839,
+    "version": 1,
+    "workload": {
+      "text_bytes": 1024,
+      "warmup_commands": 10,
+      "measured_commands": 200,
+      "concurrency": 8
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "fons.f2-budget/v1",
+  "scope": "F2b/F2c Linux amd64 functional acceptance and bounded smoke, F3 endurance remains separate",
+  "platform": { "go": "1.26.0", "goos": "linux", "goarch": "amd64", "gomaxprocs": 4, "postgres": "17.12", "redis": "8.0.2", "chromium_major": 154, "node_major": 24 },
+  "default": { "linux_amd64_dependencies": 151, "linux_amd64_stripped_bytes": 8122633, "windows_amd64_dependencies": 168 },
+  "web": { "request_bytes": 65536, "response_bytes": 262144, "max_requests": 64, "deadline_ms": 5000, "sessions_per_identity": 8, "sessions": 64, "invalidation_history": 32, "idle_session_ms": 60000, "disposal_ms": 2000, "asset_bytes": 2097152, "release_bytes": 8388608, "max_files": 128, "release_count": 32, "activation_cycles": 12 },
+  "source": { "max_connections": 8, "max_in_flight": 16, "max_queued": 32, "connect_timeout_ms": 3000, "operation_timeout_ms": 5000, "transaction_timeout_ms": 3000, "drain_timeout_ms": 5000, "max_batch_items": 64, "max_sources": 8, "host_in_flight": 64, "host_queued": 64 },
+  "execution": { "queue_limit": 4096, "stream_limit": 256, "retained_events": 32768, "max_attempts": 5, "first_backoff_ms": 1000, "max_backoff_ms": 60000, "delivery_lease_ms": 30000, "task_lease_ms": 30000, "retention_ms": 86400000, "schedule_minutes_per_scan": 10080, "max_schedule_lag_minutes": 527040 },
+  "cache": { "ttl_ms": 30000, "tombstone_ms": 86460000, "max_age_ms": 30000, "max_entries": 4096, "timeout_ms": 200 },
+  "facts": { "max_objects": 4096, "max_receipts": 32768, "max_value_bytes": 4096, "timeout_ms": 1000 },
+  "smoke": { "initial_records": 10000, "input_bytes": 1024, "rejected_bytes": [65536, 1048576], "concurrency": [1,8,32], "warmup_requests": 32, "measured_requests": 192, "repetitions": 3, "max_run_seconds": 60, "p95_ms": 1000, "p99_ms": 3000, "peak_host_rss_mib": 256, "disk_growth_mib": 512, "shutdown_ms": 5000, "remaining_workers": 0 }
+}

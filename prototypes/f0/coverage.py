@@ -7,6 +7,7 @@ signature. A trusted native runner and review remain necessary for F0-E04.
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import hashlib
 import json
 import pathlib
@@ -153,6 +154,16 @@ def validate_registry(registry):
     return registry
 
 
+def amd64_registry(registry):
+    """Keep every Linux case, with a different digest from the cross-build plan."""
+    scoped = deepcopy(validate_registry(registry))
+    probe, = (g for g in scoped["experiments"] if g["id"] == "F0-E04-Linux")
+    probe["commands"].remove("p4-windows-arm64-build")
+    probe["platform"] = {"os": "linux", "arch": "amd64"}
+    scoped["scope"] = "linux/amd64"
+    return scoped
+
+
 def provenance_status(directory, manifest, repo, registry):
     errors = []
     if manifest is None:
@@ -281,7 +292,11 @@ def build_coverage(directory, repo=REPO, registry=None):
     manifest, manifest_error = load_document(directory / "run.json")
     provenance, errors = provenance_status(directory, manifest, repo, registry)
     experiments = [evaluate_group(directory, group, manifest) for group in registry["experiments"]]
-    native = evaluate_native(directory, registry["native"])
+    if registry.get("scope") == "linux/amd64":
+        native = {"id": "F0-E04", "status": "blocked", "report": registry["native"]["report"],
+                  "reason": "Windows ARM64 is deferred in the linux/amd64 run"}
+    else:
+        native = evaluate_native(directory, registry["native"])
     # Provenance constrains every conclusion, including apparently passed cases.
     for group in experiments + [native]:
         if group["status"] == "passed" and provenance != "passed":
@@ -289,6 +304,7 @@ def build_coverage(directory, repo=REPO, registry=None):
             group["errors"].append("run provenance is not valid")
     linux = combine([provenance] + [group["status"] for group in experiments])
     return {"version": 1, "generated_at": stamp(), "specification": registry["specification"],
+            **({"scope": registry["scope"]} if "scope" in registry else {}),
             "provenance": {"status": provenance, "errors": errors, "run_manifest_error": manifest_error},
             "experiments": experiments + [native], "linux_status": linux,
             "native_status": native["status"], "verdict": combine([linux, native["status"]]),
@@ -329,12 +345,14 @@ def main(argv=None):
     parser.add_argument("--out", type=pathlib.Path)
     parser.add_argument("--repo", type=pathlib.Path, default=REPO)
     parser.add_argument("--registry", type=pathlib.Path, default=HERE / "acceptance-cases.json")
+    parser.add_argument("--amd64-only", action="store_true", help="review the separate Linux amd64 CI scope")
     parser.add_argument("--require-linux", action="store_true", help="fail unless E01/E02/E03 and Linux platform probes pass")
     parser.add_argument("--require-native", action="store_true", help="also require genuine native Windows arm64 evidence")
     args = parser.parse_args(argv)
     try:
         args.dir = args.dir.resolve() if args.dir is not None else current_evidence_directory()
-        result = build_coverage(args.dir, args.repo, json.loads(args.registry.read_text()))
+        registry = json.loads(args.registry.read_text())
+        result = build_coverage(args.dir, args.repo, amd64_registry(registry) if args.amd64_only else registry)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print("coverage error:", error, file=sys.stderr)
         return 1

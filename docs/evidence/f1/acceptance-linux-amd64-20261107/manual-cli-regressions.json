@@ -1,0 +1,240 @@
+{
+  "binary_sha256": "7fd3387d0260160d0be9b7e6e994d9770577e33e2f4a1150be614ef2a012f58f",
+  "all_assertions_passed": true,
+  "fixture": "/tmp/f1-fixed-cli-8xnvecuu",
+  "commands": [
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-fixed-cli-8xnvecuu/app.json",
+        "init",
+        "--app-id",
+        "review",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-fixed-cli-8xnvecuu/app.sqlite"
+      ],
+      "exit_code": 0,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "8cf61dfdf8b1d2e7535d380716d0b6cb",
+        "ok": true,
+        "result": {
+          "state": "initialized"
+        },
+        "error": null
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-fixed-cli-8xnvecuu/app.json",
+        "database",
+        "migrate",
+        "--source",
+        "primary",
+        "--owner",
+        "example.transform",
+        "--operation-id",
+        "failed-migrate",
+        "--offline"
+      ],
+      "exit_code": 1,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "345db6100a702c500eb3c3e9958b5004",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INTERNAL",
+          "message": "Internal operation failed",
+          "reason": "request.internal",
+          "retry": "never",
+          "request_id": "345db6100a702c500eb3c3e9958b5004"
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-fixed-cli-8xnvecuu/app.json",
+        "database",
+        "migrate",
+        "--source",
+        "primary",
+        "--owner",
+        "example.transform",
+        "--operation-id",
+        "failed-migrate",
+        "--offline"
+      ],
+      "exit_code": 1,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "b35a6827e637fcf6eadd481b0924975f",
+        "ok": true,
+        "result": {
+          "operation_id": "failed-migrate",
+          "kind": "database.migrate",
+          "target_id": "example.transform",
+          "expected_revision": "0",
+          "state": "failed",
+          "step": "migration-unconfirmed",
+          "target": {
+            "owner": "example.transform",
+            "source_id": "primary"
+          },
+          "error_code": "INTERNAL",
+          "created_at": "1793986686275",
+          "updated_at": "1793986686276",
+          "effective": false
+        },
+        "error": null
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-fixed-cli-8xnvecuu/collision",
+        "init",
+        "--app-id",
+        "collision",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-fixed-cli-8xnvecuu/collision"
+      ],
+      "exit_code": 2,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "cec3b6d11abc979dd8930f8ad6f0d6b1",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "Invalid request",
+          "reason": "bootstrap.storage-path-collision",
+          "retry": "never",
+          "request_id": "cec3b6d11abc979dd8930f8ad6f0d6b1"
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-fixed-cli-8xnvecuu/collision.lock",
+        "init",
+        "--app-id",
+        "collision",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-fixed-cli-8xnvecuu/collision"
+      ],
+      "exit_code": 2,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "9550dfdc2dbca18dd0603f5db94e9f3c",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "Invalid request",
+          "reason": "bootstrap.storage-path-collision",
+          "retry": "never",
+          "request_id": "9550dfdc2dbca18dd0603f5db94e9f3c"
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-fixed-cli-8xnvecuu/collision-wal",
+        "init",
+        "--app-id",
+        "collision",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-fixed-cli-8xnvecuu/collision"
+      ],
+      "exit_code": 2,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "b65e8e9d33b0a97b9191882766583610",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "Invalid request",
+          "reason": "bootstrap.storage-path-collision",
+          "retry": "never",
+          "request_id": "b65e8e9d33b0a97b9191882766583610"
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-fixed-cli-8xnvecuu/collision-shm",
+        "init",
+        "--app-id",
+        "collision",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-fixed-cli-8xnvecuu/collision"
+      ],
+      "exit_code": 2,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "15ded30345bf8675eebecc7fe8df4f5d",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "Invalid request",
+          "reason": "bootstrap.storage-path-collision",
+          "retry": "never",
+          "request_id": "15ded30345bf8675eebecc7fe8df4f5d"
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-fixed-cli-8xnvecuu/collision-journal",
+        "init",
+        "--app-id",
+        "collision",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-fixed-cli-8xnvecuu/collision"
+      ],
+      "exit_code": 2,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "cc781a8cab7e9730d6f6fcfe8a5c8880",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "Invalid request",
+          "reason": "bootstrap.storage-path-collision",
+          "retry": "never",
+          "request_id": "cc781a8cab7e9730d6f6fcfe8a5c8880"
+        }
+      },
+      "stderr": ""
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "binary_sha256": "69d77131c5de260c6a6d05b7b7c1679e6f728ba91c6250e98c94ad6cd2ee564f",
+  "all_assertions_passed": true,
+  "fixture": "/tmp/f1-precommit-cli-9pweuosz",
+  "commands": [
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-precommit-cli-9pweuosz/app.json",
+        "init",
+        "--app-id",
+        "precommit",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-precommit-cli-9pweuosz/app.sqlite"
+      ],
+      "exit_code": 0,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "3393f567c6a44ecfeb8ba1bf0d890636",
+        "ok": true,
+        "result": {
+          "state": "initialized"
+        },
+        "error": null
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-precommit-cli-9pweuosz/app.json",
+        "database",
+        "migrate",
+        "--source",
+        "primary",
+        "--owner",
+        "example.transform",
+        "--operation-id",
+        "failed-migrate",
+        "--offline"
+      ],
+      "exit_code": 1,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "f8b520b1e00d88eec82a2204ac19e87b",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INTERNAL",
+          "message": "Internal operation failed",
+          "reason": "request.internal",
+          "retry": "never",
+          "request_id": "f8b520b1e00d88eec82a2204ac19e87b"
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-precommit-cli-9pweuosz/app.json",
+        "database",
+        "migrate",
+        "--source",
+        "primary",
+        "--owner",
+        "example.transform",
+        "--operation-id",
+        "failed-migrate",
+        "--offline"
+      ],
+      "exit_code": 1,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "460732bf30206723c7587dfa9d15fe4b",
+        "ok": true,
+        "result": {
+          "operation_id": "failed-migrate",
+          "kind": "database.migrate",
+          "target_id": "example.transform",
+          "expected_revision": "0",
+          "state": "failed",
+          "step": "migration-unconfirmed",
+          "target": {
+            "owner": "example.transform",
+            "source_id": "primary"
+          },
+          "error_code": "INTERNAL",
+          "created_at": "1794419403537",
+          "updated_at": "1794419403538",
+          "effective": false
+        },
+        "error": null
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-precommit-cli-9pweuosz/collision",
+        "init",
+        "--app-id",
+        "collision",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-precommit-cli-9pweuosz/collision"
+      ],
+      "exit_code": 2,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "946d4c13cb9ffcd50d4318e3e68b2995",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "Invalid request",
+          "reason": "bootstrap.storage-path-collision",
+          "retry": "never",
+          "request_id": "946d4c13cb9ffcd50d4318e3e68b2995"
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-precommit-cli-9pweuosz/collision.lock",
+        "init",
+        "--app-id",
+        "collision",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-precommit-cli-9pweuosz/collision"
+      ],
+      "exit_code": 2,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "800e00dff9879bdf3dcf1f3af13bd8be",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "Invalid request",
+          "reason": "bootstrap.storage-path-collision",
+          "retry": "never",
+          "request_id": "800e00dff9879bdf3dcf1f3af13bd8be"
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-precommit-cli-9pweuosz/collision-wal",
+        "init",
+        "--app-id",
+        "collision",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-precommit-cli-9pweuosz/collision"
+      ],
+      "exit_code": 2,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "fe0e0b492a39e332998944da507d8ca4",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "Invalid request",
+          "reason": "bootstrap.storage-path-collision",
+          "retry": "never",
+          "request_id": "fe0e0b492a39e332998944da507d8ca4"
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-precommit-cli-9pweuosz/collision-shm",
+        "init",
+        "--app-id",
+        "collision",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-precommit-cli-9pweuosz/collision"
+      ],
+      "exit_code": 2,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "55dbfaa2775d6b2789716864b4a71dd0",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "Invalid request",
+          "reason": "bootstrap.storage-path-collision",
+          "retry": "never",
+          "request_id": "55dbfaa2775d6b2789716864b4a71dd0"
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "--config",
+        "/tmp/f1-precommit-cli-9pweuosz/collision-journal",
+        "init",
+        "--app-id",
+        "collision",
+        "--database",
+        "sqlite",
+        "--location",
+        "/tmp/f1-precommit-cli-9pweuosz/collision"
+      ],
+      "exit_code": 2,
+      "response": {
+        "protocol": "fons-control/v1",
+        "request_id": "ea64b1c27723b12c84b8a4ad8e16e465",
+        "ok": false,
+        "result": null,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "Invalid request",
+          "reason": "bootstrap.storage-path-collision",
+          "retry": "never",
+          "request_id": "ea64b1c27723b12c84b8a4ad8e16e465"
+        }
+      },
+      "stderr": ""
+    }
+  ]
+}

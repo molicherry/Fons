@@ -1,0 +1,68 @@
+name: F4 offline qualification
+
+on:
+  workflow_call:
+  push:
+    branches: ['feat/f2a-acceptance']
+    paths:
+      - '.github/workflows/f4-qualification.yml'
+      - '.gitattributes'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'examples/**'
+      - 'web/**'
+      - 'docs/contracts/**'
+      - 'docs/third-party.json'
+      - 'docs/evidence/f3/**'
+      - 'docs/evidence/f4/**'
+      - 'docs/evidence/go.mod'
+      - 'docs/f4-sdk-kit*.md'
+      - 'tests/f3/**'
+      - 'tests/f4/**'
+      - 'tests/qualification/**'
+      - 'scripts/review-f4.py'
+      - 'sdk/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'package.json'
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Review pin for this branch. Distribution requires an independent trust channel.
+      INDEX_SHA256: 'ec50cafafd51a27d025527e53d747ea3b8cfaea69753ef6e6c7c393056851750'
+      APP_INDEX_SHA256: 'd8e18d9e7695c367a6b52071ec4c92e2e4ebfda1737f2e0710a599a62d1ddb8a'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify measured combinations and refusal cases
+        run: |
+          python -B -m unittest discover -s tests/qualification -p '*_test.py'
+          python -B tests/qualification/review.py --index-sha256 "$INDEX_SHA256"
+      - name: Confirm that this preview cannot be publicly promoted
+        run: |
+          if python -B tests/qualification/review.py --index-sha256 "$INDEX_SHA256" --require-public 2>"$RUNNER_TEMP/refusal"; then
+            exit 1
+          fi
+          grep -F 'publication withheld: distribution-license,' "$RUNNER_TEMP/refusal"
+      - name: Verify application evidence and the private release boundary
+        run: |
+          python -B tooling/verify_rc.py --index-sha256 "$APP_INDEX_SHA256"
+          if python -B tooling/verify_rc.py --index-sha256 "$INDEX_SHA256" 2>"$RUNNER_TEMP/wrong-index"; then
+            exit 1
+          fi
+          grep -F 'untrusted evidence index' "$RUNNER_TEMP/wrong-index"
+          if python -B tooling/verify_rc.py --index-sha256 "$APP_INDEX_SHA256" --require-public 2>"$RUNNER_TEMP/rc-refusal"; then
+            exit 1
+          fi
+          grep -F 'publication withheld: distribution-license,' "$RUNNER_TEMP/rc-refusal"

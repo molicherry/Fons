@@ -1,0 +1,114 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"math"
+	"strconv"
+	"strings"
+	"time"
+
+	fons "fons.dev/fons/sdk/go"
+	"fons.dev/fons/sdk/host"
+)
+
+const (
+	put = "example.transform.put"
+	get = "example.workspace.get"
+)
+
+type target struct {
+	ID string `json:"record_id"`
+}
+type update struct {
+	ID       string  `json:"record_id"`
+	Expected string  `json:"expected_revision"`
+	Text     *string `json:"text"`
+}
+type record struct {
+	ID       string `json:"record_id"`
+	Revision int64  `json:"revision,string"`
+	Text     string `json:"text"`
+}
+
+func invalid() error         { return &fons.Error{Code: "INVALID_ARGUMENT"} }
+func validID(id string) bool { return id != "" && len(id) <= 255 && !strings.ContainsRune(id, 0) }
+
+func scope(raw json.RawMessage) (json.RawMessage, error) {
+	var t target
+	if host.Decode(raw, &t) != nil || !validID(t.ID) {
+		return nil, invalid()
+	}
+	return json.Marshal(t)
+}
+func validate(raw json.RawMessage) (fons.Input, error) {
+	var v update
+	if host.Decode(raw, &v) != nil || !validID(v.ID) || v.Text == nil || len(*v.Text) > 1024 {
+		return fons.Input{}, invalid()
+	}
+	rev, err := strconv.ParseInt(v.Expected, 10, 64)
+	if err != nil || rev < 0 || rev == math.MaxInt64 || strconv.FormatInt(rev, 10) != v.Expected {
+		return fons.Input{}, invalid()
+	}
+	data, _ := json.Marshal(v)
+	t, _ := json.Marshal(target{v.ID})
+	return fons.Input{Normalized: data, Target: t}, nil
+}
+
+func read(_ context.Context, r fons.Reader, raw json.RawMessage) (json.RawMessage, error) {
+	var t target
+	if err := host.Decode(raw, &t); err != nil {
+		return nil, err
+	}
+	row := record{ID: t.ID}
+	err := r.Scan("SELECT revision,body FROM records WHERE item=?", []any{t.ID}, &row.Revision, &row.Text)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+	return json.Marshal(row)
+}
+
+func plan(_ context.Context, in fons.Input, _ fons.Lookup) (any, error) {
+	var v update
+	if err := host.Decode(in.Normalized, &v); err != nil {
+		return nil, err
+	}
+	return v, nil
+}
+
+func apply(_ context.Context, w fons.Writer, c fons.Change) (json.RawMessage, error) {
+	v := c.Plan.(update)
+	var t target
+	if host.Decode(c.Target, &t) != nil || t.ID != v.ID {
+		return nil, invalid()
+	}
+	rev, err := strconv.ParseInt(v.Expected, 10, 64)
+	if err != nil {
+		return nil, err
+	}
+	row := record{v.ID, rev + 1, normalize(*v.Text)}
+	var n int64
+	if rev == 0 {
+		n, err = w.Exec("INSERT INTO records(item,revision,body) VALUES(?,1,?) ON CONFLICT(item) DO NOTHING", v.ID, row.Text)
+	} else {
+		n, err = w.Exec("UPDATE records SET revision=?,body=? WHERE item=? AND revision=?", row.Revision, row.Text, v.ID, rev)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if n != 1 {
+		return nil, &fons.Error{Code: "CONFLICT"}
+	}
+	return json.Marshal(row)
+}
+
+func modules(revision uint32) []fons.Module {
+	// Preserve old statements byte for byte. Append new migrations at the end.
+	migrations := []string{"CREATE TABLE records(item TEXT PRIMARY KEY,revision INTEGER NOT NULL CHECK(revision>0),body TEXT NOT NULL)"}
+	return []fons.Module{{ID: "records", Version: "1.0.0", Migrations: migrations, Commands: []fons.Command{{
+		ID: put, QueryID: get, Version: "1.0.0", Access: "deployment", RetryWindow: time.Hour,
+		Validate: validate, ValidateTarget: scope, Plan: plan, Repository: fons.Repository{Project: read, Apply: apply},
+	}}}}
+}

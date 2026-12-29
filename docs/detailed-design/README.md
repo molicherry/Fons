@@ -2,15 +2,17 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Version: 0.1. Updated: 2026-10-31. Status: first detailed design draft; public contracts are not frozen, and no framework implementation or runtime acceptance evidence exists.
+Version 0.5, updated 2026-12-29. See [F1 SQLite](../f1-acceptance.md), [F2a processors](../f2a-acceptance.md), the [F2 workspace](../f2-acceptance.md) and [F3 maintenance and resources](../f3-acceptance.md) for each profile's boundary.
 
-This delivery covers architecture and detailed design: maintain overall boundaries, define cross-module contracts, specify subsystem designs and objective acceptance criteria, and revise them from implementation feedback. A later implementation team builds the framework, F0 risk prototypes, tests, and releases. Design covers the entire first-release architecture. Implementation may proceed in stages, but a stage must not invent public conventions incompatible with later modules.
+This index separates the design targets for the first release from the implementation and compatibility decisions below. It links the behavior expected at each module boundary to the corresponding acceptance cases.
 
 ## 1. Delivery assessment and reading order
 
-The previous main design, implementation plan, and engineering rules established a shared direction, but did not constitute a complete specification for independent development and acceptance. This directory, architecture constraints, and acceptance specification add interfaces, fields, sequencing, failure outcomes, and assessment criteria. They are reviewable designs, not already running capabilities.
+The main design and engineering rules establish the direction. Use this directory, architecture constraints and acceptance specification for fields, timing, failure behavior and evaluation criteria.
 
-This edition supports development-task breakdown, implementation within specified contract boundaries, and writing acceptance tests. Concrete contracts now cover core state machines, single-database commits, errors/idempotency, and management protocols. Wasm/Web and auxiliary-source feasibility first follow the specified prototypes. The project still cannot be labelled “public interfaces frozen and complete release acceptance ready to pass.” Section 4 lists outstanding exact versions, resource targets, licensing, and runtime evidence. Testers derive expectations from the specification, not from actual implementation output.
+The amd64 reference applications exercise selected core, Wasm, Web, data and recovery flows. The [Go assembly preview](../go-preview.md) supports trusted local modules. Public Go v1, distribution licensing and the full platform matrix remain open. The acceptance specification defines expected outcomes independently of measurements.
+
+F4 now has a scoped [compatibility review](../f4-compatibility.md) and [two private amd64 packages](../f4-release.md) with native upgrade and rollback checks. The [Go source freeze](../f4-freeze.md) and [minimum systems](../f4-support.md) qualify specific profiles. See [production requirements](../f4-production.md) for remaining D4 decisions on platform coverage, distribution and recovery.
 
 | Order | Document | Sole responsibility |
 | --- | --- | --- |
@@ -29,7 +31,7 @@ The directory tree in main-design §12 alone is not the complete detailed design
 
 ## 2. Design status and handoff criteria
 
-Assess each subsystem separately. Completing one does not make the entire project's detailed design complete. All subsystems in this delivery are **draft delivered**, with no claim that interfaces are frozen or functional acceptance has passed.
+Assess each subsystem separately. Scoped compatibility decisions cover [processor/v1](../processor-v1.md) and [Web SDK v1](../web-v1.md). Remaining draft contracts must satisfy the applicable gates before broader use.
 
 | Status | Meaning | Entry conditions |
 | --- | --- | --- |
@@ -65,23 +67,25 @@ The architecture owner resolves cross-module conflicts and revises designs. Impl
 
 ## 4. Open items and closure requirements
 
-These are explicitly missing inputs, not approved defaults. Subsystem documents may list additional local issues. Record conclusions/evidence here when closing an item and update its owning detailed design.
+The table lists the original inputs. The evidence below resolves only the named combinations. Broader platform and recovery decisions remain open.
 
 | ID | Missing input | Responsibility and closure evidence | Blocking scope |
 | --- | --- | --- | --- |
 | O01 | Exact dependency versions, minimum OS, native environments for four targets | Implementers supply dependency lock, devices/runners, native smoke tests; architecture owner assesses compatibility | Platform claims and driver/ABI compatibility freeze; protocol review may proceed |
 | O02 | Core/SDK distribution license and dependency-license inventory | Maintainers choose distribution license; implementers verify locked-version licenses | Distribution and importing code with unclear licenses |
 | O03 | Runtime evidence for SQLite locks/transactions and PG ownership | Implementers return multi-connection, process-exit, unknown-commit results under F0/A01/A03/A05 | Ownership acceptance and support claims relying on it |
-| O04 | Actual Go/WASI toolchain, import signatures, cancellation feasibility | Implementers supply real Go guests and relevant four-target results under F0/A06 | processor/v1 and guest SDK freeze |
+| O04 | Actual Go/WASI toolchain, import signatures, cancellation feasibility | Implementers supply real Go guests and relevant four-target results under F0/A06 | Four-target processor/v1 qualification and public guest SDK freeze |
 | O05 | Shared React runtime and independent-build feasibility | Implementers provide two independent plugins, subpath/old-page results under F0/A08 | Web SDK, build templates, runtime-version combination freeze |
 | O06 | Numeric resource/latency/retention budgets and business-load targets | Design owner sets representative targets; implementers register thresholds/environment before measuring, then provide results | Performance/capacity acceptance and concrete release configuration handoff; thresholds cannot be chosen after measuring to produce a pass |
 | O07 (design attachments delivered) | Schema/DDL/fixed-vector consistency with prose in actual toolchains | Machine representations/examples are provided; implementers build matching parsers/migrations/SDKs and report positive/negative and cross-language results; architecture owner reviews differences | Compatibility freeze for parsers, durable formats, SDKs; attachments are not runtime proof |
 | O08 | Auxiliary-source fencing, Redis fact durability, recovery-combination feasibility | Implementers return A09/A10/A11 evidence; sources without barriers use maintenance-window takeover | Automatic takeover, Redis fact storage, corresponding recovery claims |
 | O09 | Complete coordinated restore, four-target durable file publication, key recovery | Implementers/testers run A07/A11/A12; architecture owner reviews mismatch/rollback boundaries | F3/F4 completion and release/recovery support claims |
 
-This delivery supplies design-determined Schemas, durable constraints, management protocols, digests, and expired-key recognition rather than leaving implementers to invent them independently. Structural checks close representation issues only. Actual Go/database/browser compatibility still needs O07 implementation evidence. Document authors cannot infer a pass for other unverified items.
+For O03, O05, O06, O07 and O08, the [F2 workspace](../f2-acceptance.md) covers PostgreSQL 17.12 fencing, the [Web SDK v1](../web-v1.md) lock, independent builds, real task and event recovery and Linux Redis 8.0.2 processes. The [F3 checks](../f3-acceptance.md) extend O06, O08 and O09 with [coordinated recovery](../f3-recovery.md), previous-version rollback, service stop, overload, retention and growth budgets. The [third-party inventory](../third-party.md) supplies the dependency portion of O02. Remaining gaps include the project license, native ARM64, physical power loss, deployment key custody and general data-format upgrades.
 
-F0 now has [executable prototype entries and case-level evidence collection](../f0-prototypes.md). The Go/PG/Wasm/browser results address selected Linux candidate combinations; the prototype record does not close these items wholesale. Native Windows arm64, minimum-version qualification, the distribution-license decision, and formal SDK/platform acceptance remain open.
+F0 now has [executable prototype entries and case-level evidence collection](../f0-prototypes.md). The Go/PG/Wasm/browser results address selected Linux candidate combinations; the prototype record does not close these items wholesale. Unmeasured versions, native ARM64, distribution rights and public SDK and platform acceptance remain open.
+
+For the current amd64 product scope, [F2a acceptance](../f2a-acceptance.md) records the Go 1.26.0 / wazero v1.12.0 [processor/v1 wire freeze](../processor-v1.md) on Linux and Windows Server 2022. [Coordinated recovery](../f2a-recovery.md) covers one SQLite store and its local artifacts. O01, O04 and O09 remain open for the wider four-target, SDK and recovery commitments.
 
 ## 5. Traceability and delivery record
 
@@ -97,4 +101,4 @@ Traceability follows main-design scope → AR invariant → subsystem contract �
 | A11 | Core; data sources/durable execution; artifacts | AR01, AR03, AR09, AR11 |
 | A12 | All; acceptance specification | AR10, AR12 |
 
-This delivery record covers document changes, cross-checks, and repository-policy validation only. There is no executable framework test entry or functional/performance/platform report. Existing Notes CI verifies note structure and historical integrity within its stated scope; it does not prove architectural consistency or passing A01–A12.
+The original design handoff covered documents, cross-checks and policy validation. Current executable tests and platform reports are linked above. Existing Notes CI verifies note structure and historical integrity within its stated scope; it does not prove architectural consistency or passing A01–A12.

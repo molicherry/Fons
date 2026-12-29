@@ -44,10 +44,10 @@ class CoverageTests(unittest.TestCase):
     def write_report(self, group, document):
         (self.out / group["report"]).write_text(json.dumps(document))
 
-    def seal(self):
+    def seal(self, registry=REGISTRY):
         source = coverage.source_snapshot(self.repo, [self.out])
         manifest = {
-            "registry_sha256": coverage.object_digest(REGISTRY),
+            "registry_sha256": coverage.object_digest(registry),
             "provenance": {
                 "base_sha": "a" * 40, "head_sha": "b" * 40,
                 "source_before": source, "source_after": copy.deepcopy(source),
@@ -70,6 +70,33 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(coverage.result_exit_code(result, require_linux=True), 0)
         self.assertEqual(coverage.result_exit_code(result, require_native=True), 2)
         self.assertEqual(coverage.result_exit_code(result, require_linux=True, require_native=True), 2)
+
+    def test_amd64_scope_retains_cases_and_cannot_pass_as_full(self):
+        scoped = coverage.amd64_registry(REGISTRY)
+        self.assertEqual([g["cases"] for g in scoped["experiments"]],
+                         [g["cases"] for g in REGISTRY["experiments"]])
+        self.commands = [c for c in self.commands if c["id"] != "p4-windows-arm64-build"]
+        self.seal(scoped)
+        result = coverage.build_coverage(self.out, self.repo, scoped)
+        self.assertEqual(result["scope"], "linux/amd64")
+        self.assertEqual(result["linux_status"], "passed")
+        self.assertEqual(result["native_status"], "blocked")
+        self.assertEqual(result["verdict"], "blocked")
+        self.assertEqual(self.result()["provenance"]["status"], "failed")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(coverage.main(["--dir", str(self.out), "--repo", str(self.repo),
+                                            "--amd64-only", "--require-linux"]), 0)
+        self.commands = [c for c in self.commands if c["id"] != "p4-linux"]
+        self.seal(scoped)
+        self.assertNotEqual(coverage.build_coverage(self.out, self.repo, scoped)["linux_status"], "passed")
+
+    def test_amd64_scope_rejects_wrong_architecture(self):
+        scoped = coverage.amd64_registry(REGISTRY)
+        probe, = (g for g in scoped["experiments"] if g["id"] == "F0-E04-Linux")
+        path = self.out / probe["report"]
+        self.write_report(probe, dict(json.loads(path.read_text()), arch="arm64"))
+        self.seal(scoped)
+        self.assertEqual(coverage.build_coverage(self.out, self.repo, scoped)["linux_status"], "failed")
 
     def test_exit_codes_match_selected_status_in_every_mode(self):
         for status, expected in [("passed", 0), ("failed", 1), ("blocked", 2), ("not-run", 2)]:

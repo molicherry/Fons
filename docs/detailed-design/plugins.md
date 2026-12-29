@@ -2,11 +2,15 @@
 
 English | [简体中文](plugins.zh-CN.md)
 
+The [runnable Linux and Windows amd64 profile](../f2a-processors.md) identifies the implemented subset, including its owner contracts, allowed imports and resource limits. This document continues to describe the broader design.
+
+The [Web workspace](../f2-workspace.md) reuses the local, no-follow publication primitives. Its flat release profile has its own integrity graph and lifecycle, governed by [Web SDK v1](../web-v1.md). One runtime is pinned per workspace. The current release, disabled selection and compatibility window survive restart. Local retirement removes eligible database references before a separately gated file sweep.
+
 | Item | Content |
 | --- | --- |
 | Document ID | FONS-DD-PLUGINS |
-| Version / date | 0.1 / 2026-10-31 |
-| Status | Detailed design draft; the exact ABI will be frozen after validation with an actual Go/WASI prototype |
+| Version / date | 0.2 / 2026-12-23 |
+| Status | The [processor/v1 wire profile](../processor-v1.md) is frozen for the tested amd64 targets. The broader design remains a draft. |
 | Scope | F2a; the common artifact provisions also constrain F2b |
 | Governing constraints | [Overall design](../design.md) §5/6/8/9/10; [architecture constraints](../architecture-constraints.md) AR02–AR11 |
 
@@ -133,7 +137,7 @@ The Host accepts a response only after normal exit/`proc_exit(0)`, a complete va
 
 ## 4. Read-only host imports (P04)
 
-To avoid observing different versions when first asking for a length and then executing the same query, query execution and result copying use one read with an immutable result handle. The proposed import module is `fons_query_v1`:
+To avoid observing different versions when first asking for a length and then executing the same query, query execution and result copying use one read with an immutable result handle. The `fons_query_v1` module exports four functions.
 
 ```text
 query_open(req_ptr: i32, req_len: i32) -> i32
@@ -142,7 +146,7 @@ query_read(handle: i32, dst_ptr: i32, dst_capacity: i32) -> i32
 query_close(handle: i32) -> i32
 ```
 
-These are exact proposed signatures awaiting F0/F1 validation; no Go compiler version is assumed to support them already. The SDK must compile an actual Go guest and invoke all four imports. If the prototype fails, revise this section and compatibility examples before freezing the ABI.
+The [independent Go 1.26.0 guest](../../examples/processors/compat/main.go) calls all four imports. The [machine profile](../contracts/processor-v1.abi.json) pins their exact signatures and the WASI allowlist. Incompatible changes require a new ABI identifier. Applications remain responsible for registering and enforcing owner schemas.
 
 | Call | Success behavior | Failure behavior |
 | --- | --- | --- |
@@ -214,7 +218,7 @@ Before cleanup, inspect persisted activation selections, pending operations, bac
 
 ## 7. Budgets, errors, and observation (P07)
 
-Effective budgets are the intersection of deployment configuration, extension-point limits, and runtime capabilities; plugins cannot raise their own limits. Every limit is an explicit finite positive value. Missing required budgets reject the relevant execution capability; `0` does not mean unlimited. No measured configuration has been established yet: fields below are contracts, not selected product values.
+Effective budgets are the intersection of deployment configuration, extension-point limits, and runtime capabilities. Plugins cannot raise their own limits. Every limit is an explicit finite positive value. Missing required budgets reject the relevant execution capability. A limit of `0` cannot enable unlimited use. The [F2a budget](../../tests/f2a/budgets.json) specifies the measured amd64 profile. The table also includes targets for later configurations.
 
 | Budget field | Unit and limit behavior |
 | --- | --- |
@@ -255,10 +259,10 @@ Logs correlate at least request/invocation/operation IDs, plugin ID, release, ge
 | P06 | Activation failure after migration, unknown control-CAS result, resource-drain timeout, missing artifact, concurrent GC/activation, old-UI retention expiry | A02/A07/A11 |
 | P07 | Limits exactly met/exceeded by one unit, saturated concurrent queues, timed-out imports exiting, resource growth after prolonged repeated invocations | A06/A12 |
 
-The following design-freeze conditions remain open:
+[Native acceptance](../f2a-acceptance.md) records the tested ABI and remaining release conditions.
 
-1. **Actual Go/WASI ABI evidence:** exact manifest/envelope Schemas and valid examples have been delivered as design attachments. Go/wazero versions still must be selected and the four imports, command exit, stdin EOF, memory, and cancellation validated. Provide the exact WASI import allowlist and implement malformed-protocol cases as actual compatibility regressions. Failure requires revising signatures and attachments before promising SDK stability.
-2. **Numeric budgets:** the implementation team supplies measurements with fixed equipment, workload, and chain length; the architecture owner uses them to determine finite configuration and thresholds. Latency, throughput, RSS, and cancellation time are not currently claimed to meet targets.
+1. Go 1.26.0 and wazero v1.12.0 passed the independent guest, directional schema, memory, cancellation and malformed-protocol checks on Linux amd64 and Windows Server 2022 amd64. The public guest SDK and the wider platform matrix remain open.
+2. The native runs exercise the unchanged F1 budget with built-in, single and three-stage processing. Longer chains, sustained resource growth and release-level service targets require separate evidence.
 3. **Durable-publication adapters:** durable publication and file-occupancy strategies need actual execution and fault evidence on all four targets; otherwise installation support for the affected target remains blocked.
 4. **Public distribution:** signatures, trust-root updates, revocation, and rollback-attack protection require a separate design. Controlled local installation in the first release must not be described as public-marketplace support.
 5. **Public-contract freeze:** until exact Schemas, actual SDK compilation, compatibility examples, and the preceding blockers are closed, this document permits versioned revisions. Missing runtime evidence does not relax established mandatory boundaries for authorization, ownership, gate, same-source transactions, or absence of side effects.

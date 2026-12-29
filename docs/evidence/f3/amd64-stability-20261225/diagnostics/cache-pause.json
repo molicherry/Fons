@@ -1,0 +1,67 @@
+{
+  "schema": "fons.redis-pause/v1",
+  "control": "1573e9a2e67382b22ab695912ee7b285ecc98aaf",
+  "threshold_ms": 150,
+  "pause_ms": 2000,
+  "build": "go test -race -tags fons_web,fons_data,fons_recovery",
+  "runs": [
+    {
+      "build": "previous",
+      "command_us": 216715,
+      "exit": 1,
+      "observed_failure": "cache wait",
+      "log_sha256": "ef7020752ff05a25905ff3b05bdca4479f674c8e5401df26bbd05162ec4d9c77"
+    },
+    {
+      "build": "candidate",
+      "command_us": 35142,
+      "exit": 0,
+      "observed_failure": "",
+      "log_sha256": "fa314c7795e43222e927fb1f58cb634d3ddaaf054cec3a89846cbf9bb76c7fd4"
+    },
+    {
+      "build": "candidate",
+      "command_us": 34361,
+      "exit": 0,
+      "observed_failure": "",
+      "log_sha256": "34b247b42318bbb5179d2a591847175f7ce7a648ebd55ce5fa36ffa47aabef31"
+    },
+    {
+      "build": "previous",
+      "command_us": 213587,
+      "exit": 1,
+      "observed_failure": "cache wait",
+      "log_sha256": "460c8f7674631dd11218ab13a564b8ce589168635e73e4be9dfe6677a66527d9"
+    },
+    {
+      "build": "candidate",
+      "command_us": 38165,
+      "exit": 0,
+      "observed_failure": "",
+      "log_sha256": "fc7185e0ed8215227623578bdcb1a3bc66b9f417f0d99d9de071b6d1722255c6"
+    },
+    {
+      "build": "previous",
+      "command_us": 236358,
+      "exit": 1,
+      "observed_failure": "cache wait",
+      "log_sha256": "af6f03c0b9859f5e0d7aff337b6c7fb571eb1cbea50c4cf41655ddc87bcf3883"
+    },
+    {
+      "build": "previous",
+      "command_us": 215241,
+      "exit": 1,
+      "observed_failure": "cache wait",
+      "log_sha256": "44352893c0f3f6fff0e1401578c13f8458a84cd29d30d69e255f2e8fe3282fd6"
+    },
+    {
+      "build": "candidate",
+      "command_us": 35958,
+      "exit": 0,
+      "observed_failure": "",
+      "log_sha256": "254545af68403c3238db17d0e6770b541c0837970d54af21b8a610f15bbf5593"
+    }
+  ],
+  "test_sha256": "1edafa5184cc43a77c141082acb9fe264deb1e9b8d877ce97f26780edc78e01a",
+  "method": "Private Redis service after confirmed warm hit. Same test with observed command interval logged on both builds. Only the observational budget constant in the test changes for the older code. Expected regression failures must match the time assertion."
+}

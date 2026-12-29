@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "scope": "F1 local SQLite regression budget; not a release service-level promise",
+  "workload": {
+    "text_bytes": 1024,
+    "warmup_commands": 10,
+    "measured_commands": 200,
+    "concurrency": 8
+  },
+  "limits": {
+    "frame_bytes": 1048576,
+    "json_depth": 64,
+    "input_read_ms": 5000,
+    "command_deadline_ms": 3000,
+    "command_in_flight": 32,
+    "connections": 4,
+    "sqlite_busy_ms": 3000,
+    "result_value_bytes": 65536,
+    "query_read_calls": 64,
+    "query_value_bytes": 65536,
+    "dependency_bytes": 1048576,
+    "backup_bytes": 67108864,
+    "retry_window_ms": 86400000
+  },
+  "thresholds": {
+    "p95_ms": 250,
+    "p99_ms": 1000,
+    "throughput_per_second": 20,
+    "max_rss_kib": 262144,
+    "errors": 0
+  }
+}

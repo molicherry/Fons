@@ -1,0 +1,136 @@
+{
+  "A01-01": {
+    "tests": ["TestF1ProcessAcceptance/fixed_slot_exclusion_and_recovery"],
+    "fields": ["linux/f3.peer.trials", "windows/f3.shutdown.overlap"]
+  },
+  "A01-02": {
+    "tests": ["TestPrimaryHandover", "TestQueuedOwnershipChecks", "TestEpochHandoverAndApplicationMismatch", "TestStopPrimaryLoss"],
+    "fields": ["linux/f3.maintenance", "windows/f3.maintenance"]
+  },
+  "A02-01": {
+    "tests": ["TestDeclarationsRejectInvalidGraphsBeforeAnyStart", "TestOptionalAbsenceIsExplicitDegradation"],
+    "fields": ["windows/f3.application_smoke.assembly"]
+  },
+  "A02-02": {
+    "tests": ["TestPartialStartupCleansOnceAndBlocksDependentsOnly", "TestScopeCancellationAndReverseExactlyOnceCleanup"],
+    "fields": ["windows/f3.application_smoke.assembly"]
+  },
+  "A02-03": {
+    "tests": ["TestDisableValidatesImpactBeforeMutationAndNewGenerationOnEnable", "TestStableTopologicalLayersAndReverseStop", "TestStopTimeoutPreservesProviderUntilDependentActuallyExits"],
+    "fields": ["linux/f3.peer.trials", "windows/f3.application_smoke.assembly"]
+  },
+  "A02-04": {
+    "tests": ["TestControlSelectionCASAndOperationReplay", "TestF1ProcessAcceptance/module_CAS_desired_observed_and_replay", "TestControlCommittedSelectionCanReconcileAfterRestart"],
+    "fields": ["linux/f3.peer.trials"]
+  },
+  "A03-01": {
+    "tests": ["TestF1ProcessKilledWithFactAndReceiptStillUncommitted", "TestBusinessCommitCannotBorrowAnotherOwnersPrivateRepository", "TestControlReceiptIsAtomicAndImmutable"],
+    "fields": ["linux/f2.web_writer", "windows/f2.web_writer"]
+  },
+  "A03-02": {
+    "tests": ["TestConcurrentCASUsesExplicitPlanBarrier", "TestCollectionPredicateAndRevisionPreventConcurrentCardinalityViolation", "TestConcurrentRecordReplay"],
+    "fields": ["linux/f3.maintenance", "windows/f3.maintenance"]
+  },
+  "A03-03": {
+    "tests": ["TestRollbackBeforeCommitAndResponseLossAfterCommit", "TestTenConcurrentRetriesReturnOneAtomicReceipt", "TestFixedFlowAtomicReplayAndDigestConflict"],
+    "fields": ["linux/f3.http_restart", "linux/f2.web_writer", "windows/f2.web_writer"]
+  },
+  "A03-06": {
+    "tests": ["TestOperationWindowsRetirementClockRollbackAndRestart", "TestControlCleanupWatermarkSurvivesClockRollback", "TestRecoveryHistoricalRetirement"],
+    "fields": ["linux/f3.maintenance", "windows/f3.maintenance"]
+  },
+  "A04-01": {
+    "tests": ["TestCallerGrantIntersectionAndStalePlans", "TestNestedNamedReadCannotBroadenTheCallerScope"],
+    "fields": ["linux/f2a.required_tests", "windows/f2a.required_tests"]
+  },
+  "A04-02": {
+    "tests": ["TestPolicyRevocationAppliesToReplayQueryAndCommit", "TestStreamRevocation"],
+    "fields": ["linux/f2.unit", "windows/f2.unit"]
+  },
+  "A04-03": {
+    "tests": [],
+    "fields": ["linux/application.tests.race.TestIndependentIngress", "windows/f3.application_smoke.notebook"],
+    "scope": "Local authentication and expiry only. The notebook configures no external policy service or remote cache. No claim about a remote revocation window."
+  },
+  "A04-04": {
+    "tests": ["TestRegistrationRequiresAnExplicitAccessModeAndPolicy", "TestHTTPBudgetAndIdentity"],
+    "fields": ["linux/f2.unit", "windows/f2.unit", "windows/f2a.required_tests"]
+  },
+  "A05-02": {
+    "tests": ["TestBindingChangeRejectsOldPlanAndHasNoReceipt", "TestCallerGrantIntersectionAndStalePlans", "TestReadAuthorizationIsRecheckedForEveryDependencyAtCommit"],
+    "fields": ["linux/f2a.required_tests", "windows/f2a.required_tests"]
+  },
+  "A05-04": {
+    "tests": ["TestCancellationWhileWaitingForCommitGateReleasesAdmission", "TestWriterWaitKeepsReadersAndHonorsDeadline", "TestBusinessCallbackCannotUpgradeSharedGate"],
+    "fields": ["linux/f3.pressure", "windows/f3.pressure"]
+  },
+  "A06-01": {
+    "tests": ["TestProcessorV1IndependentGuest", "TestProcessorV1ContractLock", "TestGoGuestQueriesAndReclamation", "TestProcessorV1QueryTransport"],
+    "fields": ["linux/f2a.abi", "windows/f2a.abi", "linux/f2a.required_tests", "windows/f2a.required_tests"]
+  },
+  "A06-02": {
+    "tests": ["TestGuestProtocolAndExecutionLimits", "TestProcessorV1InvalidRequestNeverAdmitted", "TestProcessorV1ModuleBoundaries"],
+    "fields": ["linux/f2a.abi", "windows/f2a.abi", "linux/f2a.required_tests", "windows/f2a.required_tests"]
+  },
+  "A07-03": {
+    "tests": ["TestReactivationRevalidatesReleaseAndAuthority", "TestRollbackRevalidatesCurrentAuthorityAndFencesOldPlans", "TestReleaseSwitchLostAckRecoversExactLedgerTarget"],
+    "fields": ["linux/f2a.recovery", "windows/f2a.recovery"],
+    "scope": "The processor switch, grants and recovery cases apply to the independent WASI program."
+  },
+  "A07-04": {
+    "tests": ["TestRetentionAndRelease", "TestDisableDuringQuery", "TestDisabledImageOwnership"],
+    "fields": ["linux/f2a.required_tests", "windows/f2a.required_tests", "linux/f2.browser.web.upgrade", "windows/f2.browser.web.upgrade"],
+    "scope": "Processor reclamation and Web release retention belong to their respective native suites."
+  },
+  "A08-01": {
+    "tests": ["TestIndependentBuilds", "TestGraphAndManifest"],
+    "fields": ["linux/f2.browser", "windows/f2.browser", "linux/f2.artifacts", "windows/f2.artifacts"]
+  },
+  "A08-02": {
+    "tests": ["TestRolloutAndIntegrity", "TestRetentionAndRelease"],
+    "fields": ["linux/f2.browser.web.upgrade", "windows/f2.browser.web.upgrade"]
+  },
+  "A08-03": {
+    "tests": ["TestRegisteredBeforeSnapshotAndReplay", "TestCursorAndBudget"],
+    "fields": ["linux/f2.browser.web.notification", "windows/f2.browser.web.notification"]
+  },
+  "A08-04": {
+    "tests": ["TestStreamRevocation", "TestLostInitializationExpiresAndCancellation"],
+    "fields": ["linux/f2.browser.web.cases", "windows/f2.browser.web.cases"]
+  },
+  "A09-04": {
+    "tests": ["TestForeignQuotaCannotAuthorize", "TestDisplayFallback"],
+    "fields": ["linux/f2.unit", "windows/f2.unit"],
+    "scope": "The multi-source rejection belongs to the separate workspace. The notebook uses only one SQLite file per Host."
+  },
+  "A11-01": {
+    "tests": ["TestMigrationInventoryAndTransactionalRollback", "TestSQLiteMigrationCut", "TestPostgresMigrationCut"],
+    "fields": ["linux/f3.upgrade", "windows/f3.upgrade"]
+  },
+  "A11-02": {
+    "tests": ["TestOwnerPurge", "TestPurgeDependencies"],
+    "fields": ["linux/f3.maintenance", "windows/f3.maintenance"]
+  },
+  "A11-04": {
+    "tests": ["TestRecoveryManifestFailures", "TestRecoveryExternal", "TestRecoveryWebBindings", "TestRecoveryReceiptHistory", "TestInterruptedRecovery"],
+    "fields": ["linux/f3.upgrade", "windows/f3.upgrade", "linux/f2a.recovery", "windows/f2a.recovery"]
+  },
+  "A12-01": {
+    "tests": ["TestF1ProcessAcceptance/fixed_slot_exclusion_and_recovery", "TestProcessorV1IndependentGuest", "TestPluginPublicationCrash/published", "TestF1ProcessAcceptance/malformed_frames_have_no_effects"],
+    "fields": ["linux/f1.tests", "windows/f1.tests", "linux/f2a.required_tests", "windows/f2a.required_tests"],
+    "scope": "Native amd64 subset. No ARM64 execution or four-platform verdict."
+  },
+  "A12-02": {
+    "tests": ["TestNativeSignal", "TestStopLateReadDeadline", "TestStopPrimaryLoss", "TestStopBarrier"],
+    "fields": ["linux/f3.shutdown", "windows/f3.shutdown"]
+  },
+  "A12-03": {
+    "tests": ["TestF1PerformanceBudget", "TestBoundedScheduler", "TestPublisherSaturation", "TestBoundedAdmissionAndBlockedTermCannotReopen"],
+    "fields": ["linux/f3.pressure", "windows/f3.pressure", "linux/processors.profiles", "windows/processors.profiles", "linux/f2.smoke", "windows/f3.lifecycles"]
+  },
+  "A12-04": {
+    "tests": ["TestScopeCancellationAndReverseExactlyOnceCleanup", "TestRetentionAndRelease", "TestControlCleanupWatermarkSurvivesClockRollback"],
+    "fields": ["linux/f3-extended.lifecycles", "linux/processors-extended.profiles.pipeline.lifecycle", "windows/f3.lifecycles", "windows/processors.profiles.pipeline.lifecycle"],
+    "scope": "Linux extended processor and workspace cases, Windows standard phases and the notebook quiet samples have different durations."
+  }
+}
