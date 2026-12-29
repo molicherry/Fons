@@ -1,0 +1,66 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	fons "fons.dev/fons/sdk/go"
+	"fons.dev/fons/sdk/host"
+)
+
+func TestReceipts(t *testing.T) {
+	t.Setenv("FONS_EDITOR_TOKEN", strings.Repeat("a", 64))
+	t.Setenv("FONS_READER_TOKEN", strings.Repeat("b", 64))
+	var p project
+	if err := host.Decode(metadata, &p); err != nil {
+		t.Fatal(err)
+	}
+	c := host.Config{AppID: p.ID, Revision: p.Revision, SDK: fons.SDK, Database: filepath.Join(t.TempDir(), "test.db"), Create: true, Modules: modules(p.Revision)}
+	if err := policy(&c, false); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.WithValue(context.Background(), credential{}, strings.Repeat("a", 64))
+	h, err := host.Open(ctx, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := h.Close(context.Background()); err != nil {
+			t.Error(err)
+		}
+	}()
+	data := json.RawMessage(`{"record_id":"one","expected_revision":"0","text":"first"}`)
+	op, err := h.NewOperation(ctx, put, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		result, err := h.Invoke(ctx, put, op, data)
+		if err != nil || result.OperationID != op {
+			t.Fatalf("receipt %v %v", result, err)
+		}
+	}
+	b, err := h.Query(ctx, get, json.RawMessage(`{"record_id":"one"}`))
+	var v record
+	if err != nil || json.Unmarshal(b, &v) != nil || v.Revision != 1 || v.Text != normalize("first") {
+		t.Fatalf("unexpected projection %s %v", b, err)
+	}
+	if _, err := validate(json.RawMessage(`{"record_id":"a","expected_revision":"01","text":""}`)); err == nil {
+		t.Fatal("noncanonical revision")
+	}
+	if p.Template != "minimal" {
+		reader := context.WithValue(context.Background(), credential{}, strings.Repeat("b", 64))
+		if _, err = h.Query(reader, get, json.RawMessage(`{"record_id":"one"}`)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = h.Query(reader, get, json.RawMessage(`{"record_id":"private"}`)); err == nil {
+			t.Fatal("private record")
+		}
+		if _, err = h.Invoke(reader, put, op, data); err == nil {
+			t.Fatal("reader replay")
+		}
+	}
+}

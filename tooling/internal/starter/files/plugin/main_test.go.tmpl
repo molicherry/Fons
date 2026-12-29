@@ -1,0 +1,26 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func TestTransform(t *testing.T) {
+	var out bytes.Buffer
+	data := `{"abi":"processor/v1","invocation_id":"x","input":{"text":" hello "}}`
+	if err := transform(strings.NewReader(data), &out); err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Result     struct{ Text string }
+		Invocation string `json:"invocation_id"`
+	}
+	if json.Unmarshal(out.Bytes(), &v) != nil || v.Result.Text != "hello" || v.Invocation != "x" {
+		t.Fatal("processor response")
+	}
+	if transform(strings.NewReader(strings.Replace(data, "v1", "v2", 1)), &out) == nil {
+		t.Fatal("ABI mismatch")
+	}
+}
