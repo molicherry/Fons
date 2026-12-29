@@ -22,6 +22,7 @@ f2 = runpy.run_path(str(Path(__file__).with_name('verify-f2.py')))
 ROOT = f2['ROOT']
 read, save, sha, check, output, utc = (f2[k] for k in ('read','save','sha','check','output','utc'))
 F3 = ROOT / 'tests/f3/budget.json'
+STORAGE = runpy.run_path(str(ROOT / 'scripts/ci_workspace_storage.py'))
 SCHEMA = ROOT / 'docs/contracts/backup-v1.schema.json'
 API_LOCK = ROOT / 'tests/f4/go-preview.json'
 TAGS = 'fons_web,fons_data,fons_recovery'
@@ -363,6 +364,7 @@ def check_life(r, name, budget, extended, windows):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--windows',action='store_true',help='Windows Server 2022, including a temporary SCM service')
+    parser.add_argument('--runner-data',action='store_true',help='Windows lifecycle on the separate NTFS runner volume')
     parser.add_argument('--extended',action='store_true',help='extended Linux lifecycle, repeat both profiles')
     parser.add_argument('--go',default=os.environ.get('FONS_GO','go'))
     parser.add_argument('--f2',type=Path,required=True,help='successful F2 output on this checkout and machine')
@@ -370,6 +372,8 @@ def main():
     args=parser.parse_args()
     go=shutil.which(args.go)
     windows=args.windows
+    if args.runner_data and not windows:
+        parser.error('--runner-data requires native Windows')
     system='windows' if windows else 'linux'
     if not go or not os.getenv('FONS_TEST_PG') or (not windows and not os.getenv('FONS_TEST_REDIS_SERVER')):
         parser.error('Set Go and the same disposable service fixtures as F2')
@@ -390,9 +394,10 @@ def main():
                 commands=[],binaries={},lifecycles={},gomaxprocs=4)
     f2dir=args.f2.resolve()
 
-    def run(name,*cmd,cwd=ROOT,timeout=900,consumer=None):
+    def run(name,*cmd,cwd=ROOT,timeout=900,consumer=None,runtime=None):
         print(f'Running {name}',flush=True)
-        runtime = env
+        if runtime is None:
+            runtime = env
         if consumer is not None:
             cwd = consumer.cwd
             runtime = {k: v for k, v in consumer.env.items() if not k.startswith(('NOTEBOOK_', 'FONS_'))}
@@ -562,15 +567,16 @@ def main():
                                    for drv in ('sqlite','postgres')}
             env['FONS_F3_LIFECYCLE']='1'
             env['FONS_F3_EXTENDED']='1' if args.extended else '0'
-            for driver in ('sqlite','postgres'):
-                # One process per profile keeps heap and high-water counters independent.
-                name=driver+('-extended' if args.extended else '')
-                result=run('lifecycle-'+name,go,*flags,'-timeout=85m' if args.extended else '-timeout=22m',
-                           '-run',f'^TestNativeLifecycle$/^{driver}$','./internal/workspace',
-                           timeout=5400 if args.extended else 1380)
-                f2['require_tests'](result,{'TestNativeLifecycle/'+driver})
-                report['lifecycles'][name]=check_life(read(out/f'lifecycle-{name}.json'),name,
-                                                      budget,args.extended,windows)
+            with STORAGE['environments'](args.runner_data, env, report) as children:
+                for driver in ('sqlite','postgres'):
+                    # One process per profile keeps heap and high-water counters independent.
+                    name=driver+('-extended' if args.extended else '')
+                    result=run('lifecycle-'+name,go,*flags,'-timeout=85m' if args.extended else '-timeout=22m',
+                               '-run',f'^TestNativeLifecycle$/^{driver}$','./internal/workspace',
+                               timeout=5400 if args.extended else 1380, runtime=children[driver])
+                    f2['require_tests'](result,{'TestNativeLifecycle/'+driver})
+                    report['lifecycles'][name]=check_life(read(out/f'lifecycle-{name}.json'),name,
+                                                          budget,args.extended,windows)
             check(sources==f2['source_index']() and not output('git','status','--porcelain'),'source changes during run')
         report['verdict']='passed'
     finally:

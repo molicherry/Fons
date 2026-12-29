@@ -42,6 +42,8 @@ npm run verify:f3 -- --extended --f2 "$out/f2" --out "$out/f3-extended"
 
 Windows F2a 和 A12 处理器验收通过 `--runner-data` 在 `RUNNER_TEMP` 下创建全新 Host 目录。该目录须位于检出目录外，所属本地固定 NTFS 卷必须与系统卷独立。两阶段必须使用一致的选项，无回退逻辑。本地未指定时仍使用默认临时目录。保留两个卷的 ACL 和跨卷用例。[存储对照](../tests/f2a/volumes.py)放在原生测量之后，不能替代原测量结果。见[适用条件与失败记录](f3-application.zh-CN.md#systems)。 本轮结果见[Windows 原生报告](f3-preview.zh-CN.md#systems)。
 
+Windows 工作区任务也向 `verify:f3:windows` 传入 `--runner-data`。仅为 SQLite 和 PostgreSQL 两个生命周期测试进程在独立 NTFS 运行器卷分配新的 `TMP` 和 `TEMP` 目录。同一台运行器在两组测试开始前及全部结束后，对每个卷各执行 256 次独立的 4 KiB 写入，每次都同步，结束后按相反顺序测量。结果记录卷角色和耗时。在探测前选定存储，耗时不参与选卷，也不改变 12,016 个初始事件的 120 秒上限。早期工作区记录保留原测试条件。见[失败记录及适用范围](notes/implemented/testing/2026-12-29-windows-workspace-storage.zh-CN.md)。
+
 ## 如何解读测量
 
 F2 门槛另以 `-tags fons_web` 运行纯 Web 的 SQLite 测试，Linux 启用竞态检测。单独运行覆盖独立 Web 程序实际使用的命令路径，包括提交前后子进程直接退出。用例还检查 SQLite 页数上限、4 个读取占用连接且第 5 个等待时停机，以及出错后继续读取和恢复写入的能力。Web 与数据组合继续核验自身的存储路径。F3 会检查所存 F2 报告中的命令参数、必测用例与跳过记录。

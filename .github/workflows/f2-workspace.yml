@@ -81,7 +81,7 @@ jobs:
             $env:FONS_TEST_PG = "postgres://fons:$secret@127.0.0.1:$port/postgres?sslmode=disable"
             npm run verify:f2:windows -- --out "$env:RUNNER_TEMP/f2-native"
             if ($LASTEXITCODE -ne 0) { throw 'Native F2 verification failed' }
-            npm run verify:f3:windows -- --f2 "$env:RUNNER_TEMP/f2-native" --out "$env:RUNNER_TEMP/f3-native"
+            npm run verify:f3:windows -- --runner-data --f2 "$env:RUNNER_TEMP/f2-native" --out "$env:RUNNER_TEMP/f3-native"
             if ($LASTEXITCODE -ne 0) { throw 'Native F3 verification failed' }
           } finally {
             & "$bin\pg_ctl.exe" -D $directory -m fast -w stop

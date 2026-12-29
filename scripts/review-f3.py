@@ -156,6 +156,12 @@ def processors(folder, base, p, windows):
 
 
 def recovery(folder, r, p, windows, extended, inputs):
+    # Old workspaces recorded no volume. Bind the new requirement to the
+    # measured source inventory so removing the observation cannot bypass it.
+    if windows and 'scripts/ci_workspace_storage.py' in inputs:
+        F3['STORAGE']['validate'](r.get('lifecycle_storage'))
+    else:
+        check('lifecycle_storage' not in r, 'unexpected Windows lifecycle storage')
     old = read(ROOT / 'docs/evidence/f2/amd64-20261223' / (folder.name+'.json'))
     locks = {k:v for k,v in inputs.items() if k.endswith('/package-lock.json') or k in ('go.mod','go.sum')}
     check(r['schema'] == 'fons.f3-report/v1' and r['mode'] == ('extended' if extended else 'standard')
