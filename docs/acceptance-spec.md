@@ -7,7 +7,7 @@ See the [F1](f1-acceptance.md), [F2a](f2a-acceptance.md), [F2](f2-acceptance.md)
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-ACCEPTANCE |
-| Version / date | 0.5 / 2026-12-29 |
+| Version / date | 0.6 / 2026-12-29 |
 | Status | Executable amd64 profiles cover F1–F3 and the private F4 package rehearsal. ARM64 and public release require independent qualification. |
 | Responsibilities | The design team specifies experiments, expected results, and evidence; the implementation team provides test entry points; the acceptance team independently reproduces and judges the results |
 
@@ -118,6 +118,12 @@ Use the [Go assembly preview](go-preview.md) and the separate [notebook module](
 Use [the SDK policy](f4-compatibility.md) and [the paired release procedure](f4-release.md). Reuse the A06, A08, E01, E07 and E08 records only for the same product source and digests. Keep the verification tooling revision separate. On each named native target, require two identical ZIP builds, checked extraction, a fresh external template rebuild with locked checksums, offline handoff, receipt replay and preserved-copy rollback evidence. Check the default executable and dependency graph. Require a native Windows report and an independent byte match. A cross-build alone cannot pass.
 
 Supply a separately trusted evidence pin. Reject incomplete reports, wrong platforms, mismatched APIs, stale callers, path or file inventory changes, and partial staging. Verify a fresh read and test signature rejection and revocation using a disposable identity. Public release remains blocked while the support, origin or distribution requirements are open.
+
+### F4 source freeze and production review
+
+Apply [the Go review](f4-freeze.md) to real module archives as well as compiled exports. Require checksum refusal with the wrong lock in each direction. Verify clean builds of old and current client sources, rejection of same-revision replacements, one forward step on an offline copy, receipt replay and restart from a preserved copy.
+
+For each [system profile](f4-support.md), bind the native host, exact executable or source build, dependency graph and service versions. Separate dynamic loader limits from OS and storage qualification. The [release check](f4-production.md) must reject mixed scopes, substituted reports, stale signed transitions and a public request for the preview. Record technical review and distribution authority separately.
 
 ## 3. A01: Startup and Ownership
 

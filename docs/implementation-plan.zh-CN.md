@@ -2,7 +2,7 @@
 
 [English](implementation-plan.md) | 简体中文
 
-更新于 2026-12-24，依据[项目设计方案 v0.5](design.zh-CN.md)、[架构约束](architecture-constraints.zh-CN.md)和[详细设计](detailed-design/README.zh-CN.md)。
+更新于 2026-12-29，依据[项目设计方案 v0.6](design.zh-CN.md)、[架构约束](architecture-constraints.zh-CN.md)和[详细设计](detailed-design/README.zh-CN.md)。
 
 默认 [F1 SQLite 业务流程](f1-acceptance.zh-CN.md)保持无界面。[F2a](f2a-processors.zh-CN.md) 提供限定范围的 [processor/v1](processor-v1.zh-CN.md) 执行和[本地协同恢复](f2a-recovery.zh-CN.md)。独立的 [F2 工作区](f2-workspace.zh-CN.md)提供 F2b [Web SDK v1](web-v1.zh-CN.md) 和 F2c 命名源与持久执行。[F2 原生验收](f2-acceptance.zh-CN.md)列出具体组合、失败轮次和验证边界。
 
@@ -77,6 +77,8 @@ F3 运行 headless 与 Web 独立样例，以及 SQLite+PG+Redis、PG+Redis 组�
 [E01～E08 检查](acceptance-spec.zh-CN.md#external)向 A01～A12 补充独立应用证据。使用 [Go 装配预览](go-preview.zh-CN.md)与[独立调用方](../examples/notebook/go.mod)。匹配的用例复用原生 A 报告，[早期导入结论](f3-stability.zh-CN.md#external-evidence)仅对应原有版本。
 
 F4 已对 `fea5bee` 验证 [Linux 和 Windows amd64 私有包](f4-preview.zh-CN.md)、[Go SDK 预览矩阵](f4-compatibility.zh-CN.md)与[离线发行暂存](f4-release.zh-CN.md)。完整发行需要 SDK、模板、二进制、可选镜像、升级工具、依赖锁、许可证说明及支持矩阵。全部四目标门槛满足后才能宣称完成既定首版支持；没有证据的能力保持待验证。Talus 的正式迁移在 F4 之后，另行完成数据、权限、密钥、Agent/终端协议与切换演练。
+
+[Go 源码评审](f4-freeze.zh-CN.md)覆盖运行源码不变的 `9b3845b`。[最低系统矩阵](f4-support.zh-CN.md)和[生产发行要求](f4-production.zh-CN.md)分别列明私有实测配置与公开发行缺口。旧缓存仅供原预览版和保留副本使用。
 
 ## 6. 代码边界与验证方式
 

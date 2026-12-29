@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Version 0.4, updated 2026-12-24. See [F1 SQLite](../f1-acceptance.md), [F2a processors](../f2a-acceptance.md), the [F2 workspace](../f2-acceptance.md) and [F3 maintenance and resources](../f3-acceptance.md) for each profile's boundary.
+Version 0.5, updated 2026-12-29. See [F1 SQLite](../f1-acceptance.md), [F2a processors](../f2a-acceptance.md), the [F2 workspace](../f2-acceptance.md) and [F3 maintenance and resources](../f3-acceptance.md) for each profile's boundary.
 
 This index separates the design targets for the first release from the implementation and compatibility decisions below. It links the behavior expected at each module boundary to the corresponding acceptance cases.
 
@@ -10,9 +10,9 @@ This index separates the design targets for the first release from the implement
 
 The main design and engineering rules establish the direction. Use this directory, architecture constraints and acceptance specification for fields, timing, failure behavior and evaluation criteria.
 
-The amd64 reference applications exercise selected core, Wasm, Web, data and recovery flows. The [Go assembly preview](../go-preview.md) supports trusted local modules. SDK freeze, distribution license and the full platform matrix remain open. The acceptance specification defines expected outcomes independently of measurements.
+The amd64 reference applications exercise selected core, Wasm, Web, data and recovery flows. The [Go assembly preview](../go-preview.md) supports trusted local modules. Public Go v1, distribution licensing and the full platform matrix remain open. The acceptance specification defines expected outcomes independently of measurements.
 
-F4 now has a scoped [compatibility review](../f4-compatibility.md) and [two private amd64 packages](../f4-release.md) with native upgrade and rollback checks. D4 still requires full platform, distribution and recovery qualification.
+F4 now has a scoped [compatibility review](../f4-compatibility.md) and [two private amd64 packages](../f4-release.md) with native upgrade and rollback checks. The [Go source freeze](../f4-freeze.md) and [minimum systems](../f4-support.md) qualify specific profiles. See [production requirements](../f4-production.md) for remaining D4 decisions on platform coverage, distribution and recovery.
 
 | Order | Document | Sole responsibility |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ The table lists the original inputs. The evidence below resolves only the named 
 
 For O03, O05, O06, O07 and O08, the [F2 workspace](../f2-acceptance.md) covers PostgreSQL 17.12 fencing, the [Web SDK v1](../web-v1.md) lock, independent builds, real task and event recovery and Linux Redis 8.0.2 processes. The [F3 checks](../f3-acceptance.md) extend O06, O08 and O09 with [coordinated recovery](../f3-recovery.md), previous-version rollback, service stop, overload, retention and growth budgets. The [third-party inventory](../third-party.md) supplies the dependency portion of O02. Remaining gaps include the project license, native ARM64, physical power loss, deployment key custody and general data-format upgrades.
 
-F0 now has [executable prototype entries and case-level evidence collection](../f0-prototypes.md). The Go/PG/Wasm/browser results address selected Linux candidate combinations; the prototype record does not close these items wholesale. Native Windows arm64, minimum-version qualification, the distribution-license decision, and formal SDK/platform acceptance remain open.
+F0 now has [executable prototype entries and case-level evidence collection](../f0-prototypes.md). The Go/PG/Wasm/browser results address selected Linux candidate combinations; the prototype record does not close these items wholesale. Unmeasured versions, native ARM64, distribution rights and public SDK and platform acceptance remain open.
 
 For the current amd64 product scope, [F2a acceptance](../f2a-acceptance.md) records the Go 1.26.0 / wazero v1.12.0 [processor/v1 wire freeze](../processor-v1.md) on Linux and Windows Server 2022. [Coordinated recovery](../f2a-recovery.md) covers one SQLite store and its local artifacts. O01, O04 and O09 remain open for the wider four-target, SDK and recovery commitments.
 
@@ -101,4 +101,4 @@ Traceability follows main-design scope → AR invariant → subsystem contract �
 | A11 | Core; data sources/durable execution; artifacts | AR01, AR03, AR09, AR11 |
 | A12 | All; acceptance specification | AR10, AR12 |
 
-This delivery record covers document changes, cross-checks, and repository-policy validation only. There is no executable framework test entry or functional/performance/platform report. Existing Notes CI verifies note structure and historical integrity within its stated scope; it does not prove architectural consistency or passing A01–A12.
+The original design handoff covered documents, cross-checks and policy validation. Current executable tests and platform reports are linked above. Existing Notes CI verifies note structure and historical integrity within its stated scope; it does not prove architectural consistency or passing A01–A12.

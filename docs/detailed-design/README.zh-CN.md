@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-版本 0.4，更新于 2026-12-24。各组合边界见 [F1 SQLite](../f1-acceptance.zh-CN.md)、[F2a 处理器](../f2a-acceptance.zh-CN.md)、[F2 工作区](../f2-acceptance.zh-CN.md)以及 [F3 维护与资源](../f3-acceptance.zh-CN.md)。
+版本 0.5，更新于 2026-12-29。各组合边界见 [F1 SQLite](../f1-acceptance.zh-CN.md)、[F2a 处理器](../f2a-acceptance.zh-CN.md)、[F2 工作区](../f2-acceptance.zh-CN.md)以及 [F3 维护与资源](../f3-acceptance.zh-CN.md)。
 
 本索引区分首版设计目标、实际实现和兼容性决定，关联各模块边界的行为要求与验收用例。
 
@@ -10,9 +10,9 @@
 
 主设计与工程规则确定方向。各模块字段、时序、故障结果和判定依据见本目录、架构约束和验收规格。
 
-amd64 参考应用覆盖限定范围的内核、Wasm、Web、数据与恢复流程。[Go 装配预览](../go-preview.zh-CN.md)支持本地可信模块。SDK 冻结、发行许可与完整平台矩阵仍未闭合。验收规格独立于测量结果定义预期行为。
+amd64 参考应用覆盖限定范围的内核、Wasm、Web、数据与恢复流程。[Go 装配预览](../go-preview.zh-CN.md)支持本地可信模块。公开 Go v1、发行许可与完整平台矩阵仍未闭合。验收规格独立于测量结果定义预期行为。
 
-F4 已有范围明确的[兼容性评审](../f4-compatibility.zh-CN.md)和[两个 amd64 私有包](../f4-release.zh-CN.md)，并开展了原生升级回退检查。D4 仍要求完整的平台、分发与恢复验收。
+F4 已有范围明确的[兼容性评审](../f4-compatibility.zh-CN.md)和[两个 amd64 私有包](../f4-release.zh-CN.md)，并开展了原生升级回退检查。[Go 源码冻结](../f4-freeze.zh-CN.md)与[最低系统矩阵](../f4-support.zh-CN.md)核定特定组合。D4 其余平台、分发与恢复决定见[生产发行规范](../f4-production.zh-CN.md)。
 
 | 顺序 | 文档 | 唯一职责 |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ F4 已有范围明确的[兼容性评审](../f4-compatibility.zh-CN.md)和[两�
 
 O03、O05、O06、O07 和 O08 对应的 [F2 工作区](../f2-acceptance.zh-CN.md)覆盖 PostgreSQL 17.12 屏障、[Web SDK v1](../web-v1.zh-CN.md) 锁、独立构建、真实任务和事件恢复与 Linux Redis 8.0.2 进程。[F3 验收](../f3-acceptance.zh-CN.md)为 O06、O08 和 O09 增补[联合恢复](../f3-recovery.zh-CN.md)、旧版本回退、服务停机、过载、保留和增长预算。[第三方清单](../third-party.zh-CN.md)给出 O02 的依赖部分。项目许可、ARM64 原生、物理断电、部署密钥保管和通用数据格式升级仍待验证。
 
-F0 现已有[可执行原型入口和逐用例证据收集](../f0-prototypes.zh-CN.md)。Go／PG／Wasm／浏览器结果验证了选定的 Linux 候选组合，不代表上述待决项全部关闭。Windows arm64 原生运行、最低版本资格验证、发行许可决定和正式 SDK／平台验收仍未完成。
+F0 现已有[可执行原型入口和逐用例证据收集](../f0-prototypes.zh-CN.md)。Go／PG／Wasm／浏览器结果验证了选定的 Linux 候选组合，不代表上述待决项全部关闭。未测版本、ARM64 原生、分发许可与公开 SDK 和平台验收仍待解决。
 
 在当前 amd64 产品范围内，[F2a 验收](../f2a-acceptance.zh-CN.md)记录了 Go 1.26.0 与 wazero v1.12.0 在 Linux 和 Windows Server 2022 上的 [processor/v1 线协议冻结](../processor-v1.zh-CN.md)。[协同恢复](../f2a-recovery.zh-CN.md)覆盖单个 SQLite 库及本地制品。面向四目标、SDK 和更广恢复承诺的 O01、O04、O09 仍保留。
 
@@ -101,4 +101,4 @@ F0 现已有[可执行原型入口和逐用例证据收集](../f0-prototypes.zh-
 | A11 | 内核；数据源与持久执行；制品 | AR01、AR03、AR09、AR11 |
 | A12 | 全部；验收规格 | AR10、AR12 |
 
-本次交付记录仅包含文档变更、交叉检查与仓库规范校验；尚无可执行框架测试入口，也无功能、性能或平台报告。现有 Notes CI 只证明笔记结构及历史完整性在其检查范围内合格，不证明架构一致性和 A01～A12 已通过。
+原始设计交接仅覆盖文档、交叉检查和仓库规范校验。当前可执行测试及平台报告见上文。现有 Notes CI 只证明笔记结构及历史完整性在其检查范围内合格，不证明架构一致性和 A01～A12 已通过。

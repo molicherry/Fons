@@ -1,6 +1,6 @@
 # Agent Note: 用完整模块评审 Go SDK 冻结条件
 
-Status: proposed
+Status: implemented
 
 [English](2026-12-29-go-freeze-review.md) | 简体中文
 
@@ -8,7 +8,7 @@ Status: proposed
 
 [预览检查](../../../f4-compatibility.zh-CN.md)测量的是精简私有导出。Go 模块版本还绑定内容。完整仓库的校验和可能不同，同一槽位选中的程序也可能随之发生变化。
 
-## Proposal
+## Decision
 
 保留实测提交和原锁文件。在一次性工作区用 Go 1.26.0 自带的模块打包器读取 Git 树。禁用替换构建新旧独立应用。结合 A03、A06、A08 和 E01～E08 复核 AR01、AR06、AR09、AR12。分别给出实测源代码 API 的技术冻结结论和公开稳定性结论。
 
@@ -20,10 +20,14 @@ Go 1.26.0 为原 `fea5bee` 树打包出 1,255 个文件，解压后为 201,217,3
 
 单独更新导出清单无法检测行为、模块身份或程序选择变化。现在就引入新 Go 模块或公开协议名称会绑定未经复核的分发渠道。
 
-## Acceptance criteria
+## Verification
 
-在两种 amd64 系统核对真实模块校验和、编译导出、准入、双向使用原校验和、持久回执、重启及旧副本恢复。复用匹配的 A 和 E 观测。检测调用方或可选插件变化，保留两种默认 CLI 摘要。
+本次[结论](../../../f4-freeze.zh-CN.md)冻结精确实测的源码契约，暂不批准公开稳定版。Go 归档校验器核对 [`9b3845b`](https://github.com/molicherry/Fons/commit/9b3845b410348bfcbab241ab9efb6b8b04b43d00) 的 663 个有效文件，解压后为 5,991,259 字节。互换历史精简版和完整版的锁时，Go 在两个方向均以两份真实校验和拒绝。新完整版本及外部应用自身的依赖锁在独立缓存中解析。
 
-## Risks
+[Debian](../../../evidence/f4/amd64-review-20261229/debian.json) 和[两个托管任务](https://github.com/molicherry/Fons/actions/runs/52442317256)匹配 57/20/19 项编译导出。Linux 上 Host 和 API 在默认及 Web 构建中各通过三轮竞态测试。每个原生环境执行 5 项独立无界面测试及 6 项 Web 标签测试。两种完整修订 4 替换被拒绝。临时修订 5 在副本上重放旧回执、写入新数据并重启。保留副本仍只有一份原回执。
+
+[`19abb71`](https://github.com/molicherry/Fons/commit/19abb71f326a94add0818b7859b202e560ef1ec6) 在独立检出复现[私有复核包](../../../f4-sdk-kit.zh-CN.md)。ZIP 为 2,712,746 字节，SHA-256 为 `4dcf737b55dcbd77c007f4528bc8aa9708a37c966732c35d76c2665139d53bf5`。两种语言的指南命令相同。在含空格的路径运行解压后的模板，复现了 Debian 的两个程序摘要。原程序、数据选择和依赖锁保持不变。
+
+## Consequences
 
 出品名称、公共模块来源、许可和密钥保管仍需分别决定。两套模块缓存必须隔离，常规 Go 缓存不得写入私有模块归档。

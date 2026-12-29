@@ -4,6 +4,8 @@
 
 `fea5bee` 在 Go 1.26.0 下通过了 [Linux amd64](evidence/f4/amd64-preview-20261229/linux-sdk.json) 和 [Windows Server 2022 amd64](evidence/f4/amd64-preview-20261229/windows-sdk.json) 检查。列出的组合可用于[私有发行演练](f4-release.zh-CN.md)。Go 公开接口仍处预览期。[机器策略](../tests/f4/sdk-policy.json)保持公开冻结和发布关闭。
 
+后续[冻结评审](f4-freeze.zh-CN.md)锁定公共源码接口并核对 `9b3845b` 的完整 Go 模块。本页保留早期私有导出的结果。
+
 ## 版本差异
 
 [兼容性检查](../tests/f4/compatibility.py)通过三个独立 Go 模块读取编译器导出。公开包为 `fons.dev/fons/sdk/go` 和 `fons.dev/fons/sdk/host`，前者只依赖标准库。应用负责自己的表、认证适配器、资源生命周期和迁移。[嵌入指南](go-preview.zh-CN.md)说明必要的回调与故障恢复。

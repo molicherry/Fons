@@ -26,4 +26,6 @@ Pair 32 could initialize and reopen a new slot while E08 refused replacement at 
 
 ## Consequences
 
+The [full module review](2026-12-29-go-freeze-review.md) later froze the exact measured preview contract. The earlier compatibility pairs retain their original scope.
+
 A compiler inventory cannot prove behavioral compatibility. The evidence covers selected applications, pinned toolchains and environments only. Keep the public Go SDK unfrozen and ARM64 deferred. Existing processor and Web scopes remain unchanged.

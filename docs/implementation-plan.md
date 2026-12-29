@@ -2,7 +2,7 @@
 
 English | [简体中文](implementation-plan.zh-CN.md)
 
-Updated 2026-12-24. Based on the [project design v0.5](design.md), [architecture constraints](architecture-constraints.md) and [detailed design](detailed-design/README.md).
+Updated 2026-12-29. Based on the [project design v0.6](design.md), [architecture constraints](architecture-constraints.md) and [detailed design](detailed-design/README.md).
 
 The default [F1 SQLite flow](f1-acceptance.md) stays headless. [F2a](f2a-processors.md) provides scoped [processor/v1](processor-v1.md) execution and [coordinated local recovery](f2a-recovery.md). The separate [F2 workspace](f2-workspace.md) provides F2b [Web SDK v1](web-v1.md) and F2c named sources and durable execution. See [native F2 acceptance](f2-acceptance.md) for exact combinations, failed trials and tested limits.
 
@@ -77,6 +77,8 @@ Keep [the latency and recovery comparisons](f3-stability.md) separate from the n
 The [E01–E08 checks](acceptance-spec.md#external) extend A01–A12 with evidence from a separate application. Use the [Go assembly preview](go-preview.md) and [the independent consumer](../examples/notebook/go.mod). Reuse native A reports for matching cases and keep the [earlier import findings](f3-stability.md#external-evidence) tied to their original revisions.
 
 F4 verified [private Linux and Windows amd64 packages](f4-preview.md), the [Go SDK preview matrix](f4-compatibility.md) and [offline release staging](f4-release.md) for `fea5bee`. The complete release calls for SDKs, templates, binaries, optional images, upgrade tools, dependency locks, license information and support matrices. Completion of first-release support may be claimed only after every gate for all four targets passes. Capabilities without evidence remain unverified. Formal Talus migration follows F4 and separately completes data, authorization, key, Agent/terminal-protocol, and cutover drills.
+
+The [Go source decision](f4-freeze.md) covers `9b3845b` with unchanged runtime sources. The [minimum systems](f4-support.md) and [production requirements](f4-production.md) distinguish exact private profiles from outstanding public qualification. Use the old caches only for the original preview and retained copies.
 
 ## 6. Code Boundaries and Verification Methods
 

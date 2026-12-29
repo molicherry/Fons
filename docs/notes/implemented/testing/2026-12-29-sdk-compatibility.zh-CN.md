@@ -26,4 +26,6 @@ Status: implemented
 
 ## Consequences
 
+后续[完整模块评审](2026-12-29-go-freeze-review.zh-CN.md)已冻结精确实测的预览契约。本记录的兼容配对维持原适用范围。
+
 编译导出清单无法单独证明行为兼容。证据仅限指定应用、工具链和环境。公开 Go SDK 仍未冻结，ARM64 继续暂缓。既有处理器及 Web 范围不变。

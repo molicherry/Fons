@@ -4,6 +4,8 @@ English | [简体中文](f4-compatibility.zh-CN.md)
 
 The [Linux amd64](evidence/f4/amd64-preview-20261229/linux-sdk.json) and [Windows Server 2022 amd64](evidence/f4/amd64-preview-20261229/windows-sdk.json) checks passed for `fea5bee` with Go 1.26.0. This qualifies the named preview pairs for [private staging](f4-release.md). The public Go API remains a preview. The [machine policy](../tests/f4/sdk-policy.json) disables a public freeze and publication.
 
+The subsequent [freeze decision](f4-freeze.md) pins the common source surface and checks the full Go module at `9b3845b`. This page retains the earlier private export results.
+
 ## What changed
 
 The [compatibility check](../tests/f4/compatibility.py) reads compiler export data through three independent Go modules. The public packages are `fons.dev/fons/sdk/go` and `fons.dev/fons/sdk/host`. The former uses the standard library only. The application owns its tables, authentication adapter, resource lifetimes and migrations. The [embedding guide](go-preview.md) describes required callbacks and failure recovery.

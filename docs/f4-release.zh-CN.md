@@ -4,6 +4,8 @@
 
 [已复核的两个包](evidence/f4/amd64-preview-20261229/index.json)分别包含默认 CLI、独立无界面笔记应用、私有 Go 模块代理、锁定依赖的起始项目、双语指南、编译导出清单和依赖原始声明。另行重建可选 Web 程序用于比对。两个 ZIP 都不含 Web 服务、数据库、凭据、安装器或私钥。此次未向 GitHub 发布二进制包。
 
+后续模块复核、最低系统和审批条件见[冻结评审](f4-freeze.zh-CN.md)、[支持矩阵](f4-support.zh-CN.md)和[生产发行规范](f4-production.zh-CN.md)。原交付包保持不变。
+
 ## 已核验输入
 
 产品源码 [`fea5bee`](https://github.com/molicherry/Fons/commit/fea5beefe74e776785cc2a55e5d4ebfd50d0ceec) 保持为原 [F3 候选](f3-preview.zh-CN.md)。打包与 [SDK 评审](f4-compatibility.zh-CN.md)使用 [`49f4d43`](https://github.com/molicherry/Fons/commit/49f4d43909c19fba5185bea4f8a20e606e75291c)。发行复核工具引入于 [`98d6432`](https://github.com/molicherry/Fons/commit/98d6432968967c581a75fecbf79269f94dab745e)。区分这三个版本，使登记证据时程序、数据升级路径和 SDK 导出保持不变。

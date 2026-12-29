@@ -13,6 +13,7 @@ import drill
 import matrix
 import modules
 import preview
+import reboot
 
 PIN = "ec50cafafd51a27d025527e53d747ea3b8cfaea69753ef6e6c7c393056851750"
 
@@ -81,6 +82,24 @@ class Review(unittest.TestCase):
         changed["binaries"]["notebook"]["original"]["independent"]["packages"] += 1
         with self.assertRaisesRegex(ValueError, "unexpected difference"):
             builds.compare(debian, changed)
+
+    def test_cold_guest_reboot(self):
+        raw = review.read(review.EVIDENCE.with_name("amd64-guest-20261229") / "reboot.json")
+        self.assertEqual(review.delivery.sha(raw), "6eca580687d9edafcb3265aedab51e73cf36d74420cb36760f70f89c6b5d565e")
+        guest = review.canonical(raw)
+        self.assertEqual(guest["probe_sha256"], review.digest(Path(reboot.__file__)))
+        self.assertEqual(guest["fixture_sha256"], review.digest(reboot.FIXTURE))
+        self.assertEqual(guest["fixture_sha256"], reboot.FIXTURE_SHA)
+        self.assertEqual(guest["kernel"], preview.read(reboot.FIXTURE)["kernel"].removeprefix("vmlinuz-"))
+        self.assertEqual(guest["package_sha256"], self.reports["userspaces"]["package_sha256"])
+        self.assertEqual(guest["builds"], self.reports["userspaces"]["builds"])
+        self.assertEqual((guest["boots"], guest["clean_unmounts"], guest["replays"], guest["final_revision"]),
+                         (2, 2, 1, "1"))
+        self.assertIs(guest["native"], False)
+        platforms = self.evaluate()["platforms"]
+        with self.assertRaisesRegex(ValueError, "unqualified"):
+            matrix.match(platforms, dict(platforms["package-debian"], kernel=guest["kernel"],
+                                         filesystem=guest["filesystem"]))
 
     def test_preserve_foreign_and_measured_directories(self):
         with tempfile.TemporaryDirectory() as parent:

@@ -30,4 +30,6 @@ A separate clean checkout with a fresh Go module cache and build cache reproduce
 
 ## Consequences
 
+The [production controls](2026-12-29-production-release-controls.md) add a rehearsal with separate builder and reviewer roles and a check of measured combinations. They preserve this private release and its existing trust boundaries.
+
 Trust in a reviewed index still requires an independent channel. An origin check needs current trusted signers and revocations. Synthetic keys cannot supply that trust. Public naming, license, key custody, release origins, support limits and wider native qualification remain maintainer decisions or separate evidence. ARM64 stays deferred.

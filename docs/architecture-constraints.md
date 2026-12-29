@@ -5,7 +5,7 @@ English | [简体中文](architecture-constraints.zh-CN.md)
 | Item | Value |
 | --- | --- |
 | Document ID | FONS-ARCH |
-| Version / date | 0.2 / 2026-12-23 |
+| Version / date | 0.3 / 2026-12-29 |
 | Status | Architecture constraints. Evidence covers [F1](f1-acceptance.md), [F2a](f2a-acceptance.md) and the [F2 workspace](f2-acceptance.md) at their stated boundaries. |
 | Governing document | [Project design](design.md) |
 | Related deliverables | [Detailed design index](detailed-design/README.md), [acceptance specification](acceptance-spec.md) |
@@ -126,7 +126,7 @@ Each detailed design defines the key scope for request digests, atomic receipts,
 | Platforms | Targets and minimum-OS candidates; file/lock/channel protocols | The same dependency lock runs natively on all four targets |
 | Performance and retention | Metrics, units, workload, limit configuration, and over-limit behavior | Target thresholds defined before measurement; measured results and capacity boundaries reported |
 
-Exact dependency versions, minimum OS versions, distribution licensing, and resource thresholds remain open. Limit fields and measurement plans can be designed without final numbers, but that does not establish performance compliance, unlimited retention, or official platform support. Responsibilities, affected scope, and closure conditions are tracked in the [design delivery index](detailed-design/README.md).
+The [F4 Go source review](f4-freeze.md), [measured minimum systems](f4-support.md) and [dependency inventory](third-party.md) cover named configurations. Public API stability, distribution licensing, unmeasured platforms and general capacity remain open. Limit fields and measurement plans can be designed without final numbers, but that does not establish performance compliance, unlimited retention, or official platform support. Responsibilities, affected scope, and closure conditions are tracked in the [design delivery index](detailed-design/README.md).
 
 ## 7. Architecture changes and design review
 

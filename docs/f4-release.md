@@ -4,6 +4,8 @@ English | [简体中文](f4-release.zh-CN.md)
 
 The [reviewed pair](evidence/f4/amd64-preview-20261229/index.json) contains the default CLI, the independent headless notebook, a private Go module proxy, a locked starter project, two guides, the compiled API inventory and original dependency notices in each ZIP. The optional Web executable is rebuilt for comparison. Neither ZIP includes a Web service, database, credentials, installer or private key. No binaries are published on GitHub.
 
+For the later module checks, minimum systems and sign-off conditions see the [freeze review](f4-freeze.md), [support matrix](f4-support.md) and [production procedure](f4-production.md). These original archives remain unchanged.
+
 ## Verified inputs
 
 Product source [`fea5bee`](https://github.com/molicherry/Fons/commit/fea5beefe74e776785cc2a55e5d4ebfd50d0ceec) remains the exact [F3 candidate](f3-preview.md). The packaging and [SDK review](f4-compatibility.md) ran at [`49f4d43`](https://github.com/molicherry/Fons/commit/49f4d43909c19fba5185bea4f8a20e606e75291c). The release reviewer arrived in [`98d6432`](https://github.com/molicherry/Fons/commit/98d6432968967c581a75fecbf79269f94dab745e). This separation keeps the program, data transitions and SDK export unchanged as the evidence is recorded.

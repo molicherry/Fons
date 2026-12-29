@@ -7,7 +7,7 @@ English | [简体中文](design.zh-CN.md)
 | Document ID | FONS-DESIGN |
 | Document version | 0.6 |
 | Updated | 2026-12-29 |
-| Status | F1–F3 have scoped amd64 checks. F4 has a private amd64 rehearsal. Full platform and release qualification remain open. |
+| Status | F1–F3 have scoped amd64 checks. F4 covers a private amd64 rehearsal and a scoped Go source freeze. Full platform and release qualification remain open. |
 | Scope | Initial framework release, public SDKs, plugin contracts, and release acceptance |
 
 Fons is a Go application and plugin framework with a database as the source of authoritative state. The default build is headless. The optional [workspace](f2-workspace.md) adds a TypeScript and React frontend, named stores and persistent execution independently. Fons is developed, accepted and released independently. Talus contributes representative scenarios and may adopt the framework later.
@@ -669,6 +669,8 @@ Prefer `CGO_ENABLED=0` and pure Go dependencies. modernc SQLite and wazero are c
 Every promised plugin capability is accepted on all four targets. Wazero compiler/interpreter implementations may vary by target, but Windows cannot silently lose processing plugins. OS-specific integrations explicitly declare platform capabilities; a cross-platform core does not make every business capability cross-platform.
 
 Release manifests lock versions of Go, modernc/libc, PG/Redis clients, wazero, React/Web SDK, and build tools, and state minimum OS versions, database service versions, and accepted ABI combinations. Builds and runtime acceptance use the same dependency lock. Cross-platform paths, durable file publication, local management channels, and service shutdown enter each target's tests. F0 separately records the framework/SDK license. Until licensing is chosen, do not copy reference code with unclear licensing or present a directory skeleton as a distributable package.
+
+The [F4 review](f4-freeze.md) pins the Go source contract for trusted local modules and checks module identities independently from executable selection. The [minimum matrix](f4-support.md) distinguishes a loader requirement, a source build and specific delivered bytes. [Production promotion](f4-production.md) requires separately reviewed provenance, distribution rights, compatibility and recovery evidence.
 
 <a id="section-12"></a>
 

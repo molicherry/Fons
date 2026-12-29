@@ -4,7 +4,7 @@
 
 Fons 是使用 Go 开发的应用与插件框架，数据库保存权威状态。应用可以无界面运行，也可以启用 React 前端。
 
-**默认使用 `go build ./cmd/fons` 构建本地 SQLite 与 CLI 程序。** 可选功能需要显式构建标签。[processor/v1](processor-v1.zh-CN.md) 与 [Web SDK v1](web-v1.zh-CN.md) 已在 Linux amd64 和 Windows Server 2022 amd64 上建立限定范围的兼容基线。[Go 装配预览](go-preview.zh-CN.md)支持独立应用注册可信模块并按需启用 React。公开 Go SDK 冻结与 ARM64 资格验收仍待完成。
+**默认使用 `go build ./cmd/fons` 构建本地 SQLite 与 CLI 程序。** 可选功能需要显式构建标签。[processor/v1](processor-v1.zh-CN.md) 与 [Web SDK v1](web-v1.zh-CN.md) 已在 Linux amd64 和 Windows Server 2022 amd64 上建立限定范围的兼容基线。[Go 装配预览](go-preview.zh-CN.md)支持独立应用注册可信模块并按需启用 React。[Go 源码基线](f4-freeze.zh-CN.md)已在实测预览范围内冻结。暂不批准公开 Go v1，ARM64 继续暂缓。
 
 - `fons_wasm` 增加有序 Go/WASI 处理器、限定范围的授权和本地协同备份回退。
 - 独立的 `cmd/fons-workspace` 通过 `fons_web` 提供独立 React 插件，通过 `fons_data` 提供 PostgreSQL、命名数据源、事件、持久任务和可选 Redis。两个标签可单选或合用。
@@ -24,6 +24,7 @@ Fons 是使用 Go 开发的应用与插件框架，数据库保存权威状态�
 - 按 [F2 工作区指南](f2-workspace.zh-CN.md)运行 Web 和数据服务，安装两个插件并演练恢复。[F2 验收报告](f2-acceptance.zh-CN.md)收录 Linux 与 Windows 证据。
 - [工作区恢复](f3-recovery.zh-CN.md)涵盖协同备份、离线升级和回退。[F3 验收](f3-acceptance.zh-CN.md)说明原生验证方法和预算。[amd64 实测](f3-preview.zh-CN.md)列出[独立 Go 应用](go-preview.zh-CN.md)、E01～E08、读写性能、Linux 恢复和 Windows 覆盖范围。另见[早期测量](f3-stability.zh-CN.md#integrated)和[依赖清单](third-party.zh-CN.md)。
 - [F4 amd64 私有交付](f4-release.zh-CN.md)涵盖 Linux 和 Windows 包、[原生重建与回退](f4-preview.zh-CN.md)以及 [SDK 兼容性检查](f4-compatibility.zh-CN.md)。
+- [F4 最低系统矩阵](f4-support.zh-CN.md)分别记录原生调用方、打包程序和可选服务。离线复核及未决审批见[生产发行规范](f4-production.zh-CN.md)。
 - [F0 原型执行](f0-prototypes.zh-CN.md)：一次性实验、用例覆盖、复现命令与原生平台阻塞。
 - [工程开发与决策记录规范](development.zh-CN.md)：人类维护者与不同 coding harness 共用的开发规则、笔记状态及验证边界。
 - [贡献指南](CONTRIBUTING.zh-CN.md)：开发入口、提交要求和统一检查命令。
