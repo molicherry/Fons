@@ -27,6 +27,8 @@ MANIFESTS = {f"f3/manifest-{p}-{point}.json" for p in PROFILES for point in ("or
 REQUIRED = MANIFESTS | {"before.json", "after.json", "postgres.json", "volume.json", "paired.json",
                        "f2/report.json", "f2/sources.json", "f3/report.json", "f3-extended/report.json"}
 REQUIRED |= {f"{mode}/lifecycle-{p}{mode[2:]}.json" for p in PROFILES for mode in MODES}
+PROCESSORS = {"before.json", "after.json", "f1/run.json", "f1-metrics.json", "f2a/run.json",
+              "f2a/sources.json", "processors.json", "processors-extended.json"}
 TIMINGS = {"before.json", "after.json", "postgres.json", "clock.json", "inverted.json"}
 
 
@@ -47,24 +49,27 @@ def has_wal(folder):
     return "tests/f3/paired_wal.py" in read(folder / "f2/sources.json")
 
 
-def inventory(folder, revision, run, attempt, *, timings=False):
-    expected = TIMINGS if timings else REQUIRED
+def inventory(folder, revision, run, attempt, *, timings=False, processors=False):
+    require(not (timings and processors), "ambiguous suite")
+    expected = PROCESSORS if processors else TIMINGS if timings else REQUIRED
     paths = list(folder.rglob("*"))
     require(not folder.is_symlink() and not any(p.is_symlink() for p in paths)
             and {p.relative_to(folder).as_posix() for p in paths if not p.is_dir()} == expected | {"run.json"}
             and all(p.is_file() and 0 < p.stat().st_size <= MAX_REPORT for p in paths if not p.is_dir()),
             "incomplete or unexpected input files")
     row = read(folder / "run.json")
-    schema = "fons.linux-timings/1" if timings else "fons.linux-endurance/2"
+    schema = ("fons.linux-processors/1" if processors else
+              "fons.linux-timings/1" if timings else "fons.linux-endurance/2")
     require(all(type(n) is int for n in (row["run"], row["attempt"], row["exit"], run, attempt))
             and row["schema"] == schema and row["measured"] == revision
             and re.fullmatch("[0-9a-f]{40}", revision) and row["run"] == run > 0 and row["attempt"] == attempt > 0
             and row["files"] == {p: digest(folder / p) for p in expected}, "report identity or bytes")
-    settings = dict(SERVICES, track_wal_io_timing="on") if timings or has_wal(folder) else SERVICES
     require(row["clean"] is True and row["exit"] == 0 and row["machine"] == "x86_64"
             and row["network"] == "none" and row["python"].startswith("3.12.") and "14.2.0" in row["cc"]
-            and "Debian GNU/Linux 13" in row["distribution"] and read(folder / "postgres.json") == settings,
-            "unexpected platform or durability settings")
+            and "Debian GNU/Linux 13" in row["distribution"], "unexpected platform")
+    if not processors:
+        settings = dict(SERVICES, track_wal_io_timing="on") if timings or has_wal(folder) else SERVICES
+        require(read(folder / "postgres.json") == settings, "unexpected durability settings")
     return row
 
 
@@ -83,6 +88,56 @@ def check_smoke(folder, filesystem):
         samples = row["append_and_fdatasync_ns"]
         require(row["filesystem"] == filesystem and row["append_bytes"] == 4096
                 and len(samples) == 64 and all(type(n) is int and n > 0 for n in samples), "storage observation")
+
+
+def processor_inputs(base, parent, reference, revision):
+    """Match the tested programs to the reviewed Linux builds before inspecting the loads."""
+    go = "go version go1.26.0 linux/amd64"
+    require(base["base_commit"] == revision and base["dirty"] is False and base["verdict"] == "passed"
+            and base["environment"]["os"] == "linux" and base["environment"]["architecture"] == "x64"
+            and base["environment"]["go"] == go and base["tests"]["passed"] > 0
+            and base["tests"]["failed"] == base["tests"]["skipped"] == 0, "F1 result")
+    require(parent["commit"] == revision and parent["go"] == go and parent["arch"] == "x86_64"
+            and parent["system"] == "linux" and parent["verdict"] == "passed" and parent["budget_runs"] == 3
+            and reference["verdict"] == "passed" and parent["binaries"] == reference["binaries"]
+            and parent["recovery"]["previous_binary"] == reference["recovery"]["previous_binary"]
+            and parent["required_tests"] == reference["required_tests"], "F2a result or program pins")
+    for key in ("profile_sha256", "schema_sha256", "vectors_sha256", "guest_sha256", "initial_memory_sha256"):
+        require(parent["abi"][key] == reference["abi"][key], "processor ABI")
+    for trial in (parent["performance"], *parent["repeat_performance"], parent["previous_performance"]):
+        require(trial["release_pins"] == reference["performance"]["release_pins"]
+                and trial["exported_pins_match"] is True, "guest release pins")
+    steps = ["go-tests", "go-vet", "linux-amd64-build", "windows-amd64-build", "windows-amd64-tests-build"]
+    for report, expected in ((base, steps), (parent, [c["id"] for c in reference["commands"]])):
+        require([c["id"] for c in report["commands"]] == expected
+                and all(type(c["exit_code"]) is int and c["exit_code"] == 0
+                        and re.fullmatch("[0-9a-f]{64}", c["log_sha256"]) for c in report["commands"]),
+                "build steps")
+
+
+def verify_processors(folder, revision, run, attempt):
+    index = inventory(folder, revision, run, attempt, processors=True)
+    check_smoke(folder, read(folder / "before.json")["selected"]["filesystem"])
+    review = native_review()
+    base = read(folder / "f1/run.json")
+    parent = read(folder / "f2a/run.json")
+    reference = read(ROOT / "docs/evidence/f3/amd64-preview-20261227/linux/f2a.json")
+    processor_inputs(base, parent, reference, revision)
+    original, _ = review["sources"](revision)
+    sources = read(folder / "f2a/sources.json")
+    require(base["sources"] and sources == review["LOAD"]["F2A"]["source_index"]()
+            and all(original.get(k) == v for table in (sources, base["sources"]) for k, v in table.items())
+            and parent["sources_sha256"] == index["files"]["f2a/sources.json"], "processor sources")
+    review["processors"](folder, base, parent, False)
+    for name, mode in (("processors.json", "short"), ("processors-extended.json", "extended")):
+        row = read(folder / name)
+        require(row["f2a_sha256"] == index["files"]["f2a/run.json"] and row["mode"] == mode
+                and row["release_pins"] == parent["performance"]["release_pins"]
+                and all(row[k] == parent[k] for k in ("commit", "go", "binaries", "sources_sha256",
+                                                      "system", "verdict")), "processor load identity")
+        review["LOAD"]["validate"](row)
+        print("Verified", mode, "processor cycles", len(row["profiles"]["pipeline"]["lifecycle"]["cycles"]))
+    require(inventory(folder, revision, run, attempt, processors=True) == index, "observations changed")
 
 
 def phase_ticks(run):
@@ -191,7 +246,9 @@ if __name__ == "__main__":
     cli.add_argument("--revision", required=True)
     cli.add_argument("--run", required=True, type=int)
     cli.add_argument("--attempt", required=True, type=int)
-    cli.add_argument("--timings", action="store_true", help="verify a separate instrumented diagnostic")
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--timings", action="store_true", help="verify a separate instrumented diagnostic")
+    mode.add_argument("--processors", action="store_true", help="check pinned F1, F2a and both processor runs")
     args = cli.parse_args()
-    check = verify_timings if args.timings else verify
+    check = verify_processors if args.processors else verify_timings if args.timings else verify
     check(args.reports, args.revision, args.run, args.attempt)

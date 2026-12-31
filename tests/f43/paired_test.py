@@ -110,6 +110,57 @@ class PairTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "bytes"):
                 endurance.inventory(*args, timings=True)
 
+    def test_processor_inventory_is_separate(self):
+        import endurance
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            for name in endurance.PROCESSORS:
+                path = base / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("{}")
+            row = dict(schema="fons.linux-processors/1", measured="a"*40, run=1, attempt=2, exit=0,
+                       machine="x86_64", network="none", python="3.12.0", cc="14.2.0", clean=True,
+                       distribution="Debian GNU/Linux 13",
+                       files={k: workspace.digest(base / k) for k in endurance.PROCESSORS})
+            (base / "run.json").write_text(json.dumps(row))
+            args = base, row["measured"], 1, 2
+            self.assertEqual(endurance.inventory(*args, processors=True), row)
+            for opts in ({}, dict(timings=True), dict(timings=True, processors=True)):
+                with self.assertRaises(ValueError):
+                    endurance.inventory(*args, **opts)
+            (base / "processors-extended.json").write_text("[]")
+            with self.assertRaisesRegex(ValueError, "bytes"):
+                endurance.inventory(*args, processors=True)
+            (base / "processors-extended.json").unlink()
+            with self.assertRaisesRegex(ValueError, "input files"):
+                endurance.inventory(*args, processors=True)
+
+    def test_processor_pins(self):
+        import endurance
+
+        root = endurance.ROOT / "docs/evidence/f3/amd64-preview-20261227/linux"
+        base, reference = (endurance.read(root / name) for name in ("f1.json", "f2a.json"))
+        revision = reference["commit"]
+        endurance.processor_inputs(base, reference, reference, revision)
+        for field, value in (("dirty", True), ("base_commit", "a"*40), ("tests", dict(passed=0))):
+            with self.assertRaisesRegex(ValueError, "F1"):
+                endurance.processor_inputs(base | {field: value}, reference, reference, revision)
+        for path, value in [(("recovery", "previous_binary"), ""),
+                            (("binaries", "processors", "sha256"), "0"*64),
+                            (("abi", "guest_sha256"), "0"*64),
+                            (("commands", 1, "exit_code"), False),
+                            (("commands",), reference["commands"][1:]),
+                            (("performance", "release_pins"), {}),
+                            (("previous_performance", "exported_pins_match"), False)]:
+            edited = deepcopy(reference)
+            item = edited
+            for key in path[:-1]:
+                item = item[key]
+            item[path[-1]] = value
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                endurance.processor_inputs(base, edited, reference, revision)
+
     def test_observation_only(self):
         log = (b"   smoke_test.go:201: c32-r1 n=192 c=32 p95=1396.22ms p99=1454.95ms t=3.60s errors=map[]\n"
                b"   smoke_test.go:205: smoke budget exceeded\n")

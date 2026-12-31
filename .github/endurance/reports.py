@@ -26,8 +26,11 @@ def collect():
     require(re.fullmatch("[a-f0-9]{40}", TARGET), "revision")
     require(command("git", "rev-parse", "HEAD") == TARGET, "measured identity")
     device = os.environ.get("PHASE_DEVICE")
+    processors = os.environ.get("PROCESSORS") == "true"
+    require(not (device and processors), "ambiguous measurement")
     run = {
-        "schema": "fons.linux-timings/1" if device else "fons.linux-endurance/2",
+        "schema": ("fons.linux-processors/1" if processors else
+                   "fons.linux-timings/1" if device else "fons.linux-endurance/2"),
         "run": int(os.environ["RUN_ID"]),
         "attempt": int(os.environ["ATTEMPT"]),
         "measured": TARGET,
@@ -45,14 +48,19 @@ def collect():
     clean = not command("git", "status", "--porcelain")
     run["clean"] = clean
     cases = {}
-    paths = [ROOT / x for x in ("before.json", "after.json", "postgres.json")]
+    paths = [ROOT / "before.json", ROOT / "after.json"]
+    if processors:
+        paths.extend(ROOT / x for x in ("f1/run.json", "f1/metrics.json", "f2a/run.json", "f2a/sources.json",
+                                        "processors.json", "processors-extended.json"))
+    else:
+        paths.append(ROOT / "postgres.json")
     if device:
         require(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", device), "device")
         run["device"] = device
         paths.extend(ROOT / x for x in ("clock.json", "inverted.json"))
-    else:
+    elif not processors:
         paths.extend(ROOT / x for x in ("f2/sources.json", "volume.json", "paired.json"))
-    suites = () if device else ("f2", "f3", "f3-extended")
+    suites = () if device or processors else ("f2", "f3", "f3-extended")
     for name in suites:
         folder = ROOT / name
         report = folder / "report.json"
@@ -85,6 +93,8 @@ def collect():
             continue
         raw = path.read_bytes()
         name = path.relative_to(ROOT).as_posix()
+        if name == "f1/metrics.json":
+            name = "f1-metrics.json"  # Layout used by the F3 processor reviewer.
         require(len(raw) <= 8 * 1024 * 1024 and not path.is_symlink(), name)
         obj = json.loads(raw)
         if path.name.startswith("manifest-"):
@@ -98,7 +108,7 @@ def collect():
         run["files"][name] = hashlib.sha256(raw).hexdigest()
     (DEST / "run.json").write_text(json.dumps(run, indent=2, sort_keys=True) + "\n")
     require(clean, "source edits")
-    if not run["exit"] and not device:
+    if not run["exit"] and not (device or processors):
         pair = json.loads((DEST / "paired.json").read_bytes())
         require(pair["verdict"] == "passed" and pair["candidate"] == TARGET
                 and pair["f2_sha256"] == run["files"]["f2/report.json"] and len(pair["runs"]) == 100,
