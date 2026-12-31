@@ -176,7 +176,8 @@ def verify_timings(folder, revision, run, attempt):
     device = index["device"]
     require(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", device), "expected Linux block device")
     pins = read(ROOT / "docs/evidence/f3/amd64-20261224/linux/f2.json")["artifacts"]
-    native = dict(commit=revision, budget_sha256=digest(ROOT / "tests/f3/budget.json"))
+    native = dict(commit=revision, budget_sha256=digest(ROOT / "tests/f3/budget.json"),
+                  commit_limit=compare_workspace.commit_limit(revision))
     seen = set()
     for name, inverted in (("clock", False), ("inverted", True)):
         data = read(folder / (name + ".json"))

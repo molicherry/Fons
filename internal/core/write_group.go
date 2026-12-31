@@ -109,7 +109,7 @@ func (q *WriteGroups) enter(w *groupWrite, writer storage.GroupWriter) ([]*group
 		}
 		select {
 		case q.slots <- struct{}{}:
-			return q.take(w, writer.SlowCommits()), nil
+			return q.take(w, writer.WriteGroupLimit()), nil
 		case <-w.Context.Done():
 		}
 	case <-w.Context.Done():
@@ -131,24 +131,26 @@ func (q *WriteGroups) enter(w *groupWrite, writer storage.GroupWriter) ([]*group
 	return nil, w.Context.Err()
 }
 
-func (q *WriteGroups) take(first *groupWrite, slow bool) []*groupWrite {
+func (q *WriteGroups) take(first *groupWrite, limit int) []*groupWrite {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	<-first.domain.budget.queued
 	first.selected = true
 	q.active[first.key] = true
 	group := []*groupWrite{first}
-	// Individual transactions let both publishers prepare work in
-	// parallel. Share a COMMIT only under sustained storage pressure
-	// or when the publisher queue has consumed every waiting seat.
-	share := slow || len(q.waiting) == cap(first.domain.budget.queued)
+	// A full queue justifies a small group even on fast storage.
+	// Only a recent stall warrants the larger bound.
+	if len(q.waiting) == cap(first.domain.budget.queued) {
+		limit = max(limit, storage.PressureWriteGroup)
+	}
+	limit = min(limit, storage.MaxWriteGroup)
 	// Run short or nearly expired calls individually. Otherwise use
 	// the earliest deadline so no caller lends time to another.
 	cutoff := time.Now().Add(transactionTimeout / 2)
-	if end, _ := first.Context.Deadline(); share && end.After(cutoff) {
+	if end, _ := first.Context.Deadline(); limit > 1 && end.After(cutoff) {
 		for _, w := range q.waiting[1:] {
 			end, _ := w.Context.Deadline()
-			if len(group) == storage.MaxWriteGroup || w.domain.physical != first.domain.physical || q.active[w.key] || !end.After(cutoff) {
+			if len(group) == limit || w.domain.physical != first.domain.physical || q.active[w.key] || !end.After(cutoff) {
 				break
 			}
 			w.selected = true

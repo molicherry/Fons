@@ -192,12 +192,13 @@ def recovery(folder, r, p, windows, extended, inputs):
     grouped = 'internal/core/write_group.go' in inputs
     reconciliation = 'internal/workspace/group_reconcile_test.go' in inputs
     pressure = 'internal/storage/postgres/commit_pressure_test.go' in inputs
+    stalled = 'internal/storage/postgres/commit_pressure.go' in inputs
     passed(r['maintenance'], F3['cases'](windows, grouped=grouped, reconciliation=reconciliation,
-                                         pressure=pressure)[1])
+                                         pressure=pressure, stalled=stalled)[1])
     if reconciliation:
-        F3['check_group_reconciliation'](r['maintenance']['observations'])
+        F3['check_group_reconciliation'](r['maintenance']['observations'], stalled=stalled)
     F3['check_cache_observations'](r['maintenance']['observations'], windows)
-    F3['check_stalled_publication'](r['maintenance']['observations'], windows, grouped=grouped)
+    F3['check_stalled_publication'](r['maintenance']['observations'], windows, grouped=grouped, stalled=stalled)
     waits = [(v['test'], v['result']) for v in r['maintenance']['observations']
              if v['result'].startswith('A10 interrupted ')]
     check(sorted(waits) == [(f'TestInterruptedPublisher/{mode}',
@@ -303,6 +304,8 @@ def negative_checks(folder, inputs):
         if row['result'].startswith('A12 commits '):
             cases.append(('f3.json', ('maintenance','observations',i,'result'),
                           re.sub(r'physical=\d+', 'physical=34', row['result'])))
+            cases.append(('f3.json', ('maintenance','observations',i,'result'),
+                          re.sub(r'largest=\d+', 'largest=7', row['result'])))
     if 'key_recovery' in read(folder/'f3.json')['upgrade']['postgres']:
         cases.extend([('f3.json', ('upgrade','postgres','key_recovery','versions'), ['test.v1', 'test.v1']),
                       ('f3.json', ('upgrade','sqlite','key_recovery','matched_receipts'), 1)])

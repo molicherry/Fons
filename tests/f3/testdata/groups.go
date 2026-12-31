@@ -10,8 +10,13 @@ import (
 
 type sharedKey struct{}
 
+var recordCommit = [...]string{
+	"", "record_commit_1", "record_commit_2", "record_commit_3",
+	"record_commit_4", "record_commit_5", "record_commit_6",
+}
+
 func Share(parent context.Context, calls []context.Context) context.Context {
-	if len(calls) < 2 || len(calls) > 4 {
+	if len(calls) < 2 || len(calls) >= len(recordCommit) {
 		panic("unexpected publisher group")
 	}
 	for _, c := range calls {
@@ -50,9 +55,8 @@ func Record(ctx context.Context, width uint32, began time.Time) {
 	if n == 0 && ctx.Value(sampleKey{}) != nil {
 		n = 1
 	}
-	if n == 0 || n > 4 || int(width) != n {
+	if n == 0 || n >= len(recordCommit) || int(width) != n {
 		panic("receipt count differs from linked HTTP calls")
 	}
-	name := [...]string{"", "record_commit_1", "record_commit_2", "record_commit_3", "record_commit_4"}
-	Observe(context.Background(), name[n], began)
+	Observe(context.Background(), recordCommit[n], began)
 }

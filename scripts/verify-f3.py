@@ -50,7 +50,7 @@ REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintena
          'TestFactSnapshotEscapedBoundary','TestCacheReconnect','TestCacheAccess','TestCacheProbeScope','TestDisplayFallback'}
 
 
-def cases(windows, *, grouped=True, reconciliation=True, pressure=True):
+def cases(windows, *, grouped=True, reconciliation=True, pressure=True, stalled=True):
     tests = COMMON | ({'TestNativeSCM','TestRecoveryFileSharing'} if windows else REDIS)
     if not windows:
         tests.add('TestStalledPublication')
@@ -65,8 +65,12 @@ def cases(windows, *, grouped=True, reconciliation=True, pressure=True):
     required = tests.copy()
     if grouped and pressure:
         required.update('TestWriteGroupPressure/'+k for k in ('fast', 'slow', 'full'))
+        if stalled:
+            required.update('TestWriteGroupPressure/'+k for k in ('stalled', 'stalled-full', 'oversized'))
     if grouped and reconciliation:
         required.update('TestGroupReconciliation/'+k for k in ('rollback', 'commit'))
+        if stalled:
+            required.update('TestGroupReconciliation/stalled-'+k for k in ('rollback', 'commit'))
     if grouped:
         required.update('TestWriteGroupBarrier/'+k for k in ('confirmed', 'unknown', 'lost'))
     required.add('TestConcurrentRecordReplay/sqlite-attached')
@@ -180,15 +184,21 @@ def check_http_restart(report, parent):
               'HTTP restart record count')
 
 
-def check_group_reconciliation(observations):
+def check_group_reconciliation(observations, *, stalled=True):
     groups = [(v['test'], v['result']) for v in observations if v['result'].startswith('A10 group ')]
-    check(groups == [
+    expected = [
         ('TestGroupReconciliation/rollback', 'A10 group attempted=4 found=0 reconciled=33'),
         ('TestGroupReconciliation/commit', 'A10 group attempted=4 found=4 reconciled=33'),
-    ], 'group reconciliation after restart')
+    ]
+    if stalled:
+        expected.extend([
+            ('TestGroupReconciliation/stalled-rollback', 'A10 group attempted=6 found=0 reconciled=33'),
+            ('TestGroupReconciliation/stalled-commit', 'A10 group attempted=6 found=6 reconciled=33'),
+        ])
+    check(groups == expected, 'group reconciliation after restart')
 
 
-def check_stalled_publication(observations, windows, *, grouped=True):
+def check_stalled_publication(observations, windows, *, grouped=True, stalled=True):
     rows = [(v['test'],v['result']) for v in observations if v['result'].startswith('A12 stall ')]
     check(len(rows) == (0 if windows else 2), 'stalled publisher coverage')
     commits = [(v['test'], v['result']) for v in observations if v['result'].startswith('A12 commits ')]
@@ -201,7 +211,8 @@ def check_stalled_publication(observations, windows, *, grouped=True):
         check(any(test == 'TestStalledPublication/'+db and (m:=re.fullmatch(pattern,line))
                   and 0 < int(m[1]) < int(m[2]) for test,line in rows), 'publisher isolation')
         if grouped:
-            counts = rf'A12 commits driver={db} records=34 physical=([0-9]+) largest=([234])'
+            limit = 6 if stalled else 4
+            counts = rf'A12 commits driver={db} records=34 physical=([0-9]+) largest=([2-{limit}])'
             # The two writers already held at the barrier each commit alone.
             check(any(test == 'TestStalledPublication/'+db and (m:=re.fullmatch(counts,line))
                       and (int(m[1])-2)*int(m[2]) >= 32 and int(m[1])+int(m[2]) <= 35

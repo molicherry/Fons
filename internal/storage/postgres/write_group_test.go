@@ -113,7 +113,7 @@ func TestGroupSavepoints(t *testing.T) {
 		if err := s.db.QueryRowContext(ctx, "SELECT count(*),count(DISTINCT xid) FROM effect").Scan(&rows, &commits); err != nil || rows != n || commits != xid || s.receipts.Load() != uint32(n) {
 			t.Fatal("unexpected effects, commits, confirmed samples", rows, commits, s.receipts.Load(), err)
 		}
-		if h := s.commitHistory.Load(); h>>xid != 1 {
+		if h := s.commitHistory.Load(); uint8(h)>>xid != 1 {
 			t.Fatal("wrong number of commit samples", h, xid)
 		}
 		if prior != nil && prior.TransactionScope() != nil {

@@ -14,12 +14,16 @@ type GroupMember struct {
 	Panic   any
 }
 
-const MaxWriteGroup = 4
+const (
+	PressureWriteGroup = 4
+	MaxWriteGroup      = 6
+)
 
 // GroupWriter is an optional capability for pre-admitted, independent
 // operations on one physical store. It is not part of the public SDK.
 type GroupWriter interface {
-	// SlowCommits is a nonblocking hint from confirmed writes on this store.
-	SlowCommits() bool
+	// WriteGroupLimit is a nonblocking hint from confirmed writes on this
+	// store. A full queue can still admit up to PressureWriteGroup.
+	WriteGroupLimit() int
 	WriteGroup(context.Context, string, []*GroupMember) error
 }

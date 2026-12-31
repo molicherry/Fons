@@ -17,13 +17,18 @@ import (
 // savepoint and server failure tests run against PostgreSQL separately.
 type groupFixture struct {
 	storage.Database
-	fast   bool
+	limit  int
 	ready  chan int
 	commit chan error
 	check  func(context.Context, []*storage.GroupMember)
 }
 
-func (f *groupFixture) SlowCommits() bool { return !f.fast }
+func (f *groupFixture) WriteGroupLimit() int {
+	if f.limit == 0 {
+		return storage.PressureWriteGroup
+	}
+	return f.limit
+}
 func (f *groupFixture) Ownership() storage.Ownership {
 	return storage.Ownership{AppID: "one", StorageIdentity: "main", HostEpoch: "current"}
 }
@@ -49,16 +54,19 @@ func TestWriteGroupPressure(t *testing.T) {
 	for _, tc := range []struct {
 		name            string
 		n               int
-		fast            bool
+		limit           int
 		first, physical int
 	}{
-		{"fast", 31, true, 1, 31},
-		{"slow", 8, false, 4, 2},
-		{"full", 32, true, 4, 29},
+		{"fast", 31, 1, 1, 31},
+		{"slow", 8, 4, 4, 2},
+		{"full", 32, 1, 4, 29},
+		{"stalled", 8, 6, 6, 2},
+		{"stalled-full", 32, 6, 6, 6},
+		{"oversized", 13, 99, 6, 3},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				f := &groupFixture{fast: !tc.fast, ready: make(chan int, tc.n), commit: make(chan error)}
+				f := &groupFixture{limit: 1, ready: make(chan int, tc.n), commit: make(chan error)}
 				close(f.commit)
 				d, err := NewAdmission(f).Attach("primary", f)
 				if err != nil {
@@ -82,7 +90,7 @@ func TestWriteGroupPressure(t *testing.T) {
 				}
 				// Pressure can change while waiting. Sample at the grant.
 				// Keep one permit occupied for a deterministic drain.
-				f.fast = tc.fast
+				f.limit = tc.limit
 				<-slots
 				synctest.Wait()
 				if len(done) != tc.n || len(f.ready) != tc.physical || <-f.ready != tc.first {

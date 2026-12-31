@@ -443,10 +443,11 @@ def wake_intervals(run, device=False, *, cpu=False):
                     (not rows or max(rows) == round(stats["max_ms"]*1e6)), "stage timing disagreement")
 
 
-def record_commits(phase, timings, requests, grouped):
+def record_commits(phase, timings, requests, limit):
     # Warm-up commands are real writes. Count each shared commit once and
     # reconcile its receipts against all the logical commands in this phase.
-    widths = {f"record_commit_{n}": n for n in range(1, 5 if grouped and phase != "c1" else 2)}
+    require(type(limit) is int and limit in (1, 4, 6), "record COMMIT limit")
+    widths = {f"record_commit_{n}": n for n in range(1, 2 if phase == "c1" else limit + 1)}
     seen = {key: s["count"] for key, s in timings.items() if key.startswith("record_commit")}
     require(seen and set(seen) <= set(widths)
             and all(type(k) is int and k > 0 for k in seen.values())
@@ -500,6 +501,8 @@ def long_http(r, native, artifacts, control=None, patch=None, *, recovery=False,
             check_timings(stats)
             if key == "drain":
                 require(phase["seconds"] <= 120, "late drain")
+                if mainline:
+                    require(not any(k.startswith("record_commit") for k in stats), "record COMMIT during drain")
                 continue
             seed = key == "seed"
             total = 10000 if seed else sizes[int(key[1:])] * 224
@@ -521,7 +524,7 @@ def long_http(r, native, artifacts, control=None, patch=None, *, recovery=False,
                         stats.get("publisher", {}).get("count", 0) == (total if clock else 0),
                         "first revisions and publisher holds")
             if mainline:
-                record_commits(key, stats, total, run["build"] == "candidate")
+                record_commits(key, stats, total, native["commit_limit"] if run["build"] == "candidate" else 1)
             if publication or paired:
                 require(stats["publisher"]["count"] == total, "publisher duration coverage")
                 order = "stream_after_receipt" if paired or run["build"] == "candidate" else "stream_before_receipt"

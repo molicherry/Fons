@@ -5,39 +5,12 @@ package postgres
 import (
 	"context"
 	"errors"
-	"math/bits"
 
 	"fons.dev/fons/internal/fault"
 	"fons.dev/fons/internal/storage"
 )
 
 var _ storage.GroupWriter = (*Store)(nil)
-
-// One bit per confirmed physical COMMIT containing a record receipt.
-// Ignore time spent planning, waiting for a stream lock or applying SQL.
-// An isolated outlier in the last eight commits does not justify holding
-// the stream through additional savepoints on a fast store.
-func (s *Store) SlowCommits() bool {
-	return bits.OnesCount8(uint8(s.commitHistory.Load())) >= 2
-}
-
-func (s *Store) observeCommit(ticks, frequency int64) {
-	if ticks <= 0 || frequency <= 1000 {
-		return
-	}
-	// At least one millisecond, including non-integral ticks per ms.
-	var slow uint32
-	if ticks > (frequency-1)/1000 {
-		slow = 1
-	}
-	for {
-		prior := s.commitHistory.Load()
-		next := (prior<<1 | slow) & 0xff
-		if prior == next || s.commitHistory.CompareAndSwap(prior, next) {
-			return
-		}
-	}
-}
 
 // WriteGroup uses the same keeper, ownership row and synchronous COMMIT
 // as Write. Savepoints are private to this adapter. Each SAVEPOINT shadows

@@ -24,16 +24,28 @@ class PairTest(unittest.TestCase):
             return {"commit": {"count": total},
                     **{f"record_commit_{k}": {"count": n} for k, n in sizes.items()}}
 
-        check("c32", rows(12, {1: 10}), 10, False)
-        check("c8", rows(4, {1: 1, 2: 1, 3: 1, 4: 1}), 10, True)
-        for counts, total, phase, grouped in (
-            ({}, 12, "seed", True), ({4: 2}, 10, "c32", True), ({5: 2}, 12, "c8", True),
-            ({1: 2, 4: 2}, 4, "c1", True), ({1: 2, 4: 2}, 4, "c32", False),
-            ({1: 2, 4: 2}, 3, "c32", True), ({1: 10, 4: 0}, 12, "c32", True),
-            ({1: True, 3: 3}, 4, "c32", True),
+        check("c32", rows(12, {1: 10}), 10, 1)
+        check("c8", rows(4, {1: 1, 2: 1, 3: 1, 4: 1}), 10, 4)
+        check("c8", rows(3, {1: 2, 6: 1}), 8, 6)
+        check("c32", rows(2, {5: 2}), 10, 6)
+        for counts, total, phase, limit in (
+            ({}, 12, "seed", 4), ({4: 2}, 10, "c32", 4), ({5: 2}, 12, "c8", 4),
+            ({1: 2, 4: 2}, 4, "c1", 6), ({1: 2, 4: 2}, 4, "c32", 1),
+            ({1: 2, 4: 2}, 3, "c32", 4), ({1: 10, 4: 0}, 12, "c32", 4),
+            ({1: True, 3: 3}, 4, "c32", 4), ({4: 1, 6: 1}, 2, "c8", 4),
+            ({3: 1, 7: 1}, 2, "c8", 6), ({1: 10}, 10, "c1", True),
         ):
             with self.assertRaisesRegex(ValueError, "COMMIT"):
-                check(phase, rows(total, counts), 10, grouped)
+                check(phase, rows(total, counts), 10, limit)
+
+    def test_commit_limit_uses_measured_sources(self):
+        files = ["internal/core/write_group.go", "internal/storage/postgres/commit_pressure.go"]
+        for size, expected in enumerate((1, 4, 6)):
+            with patch.object(workspace.subprocess, "check_output", return_value="\n".join(files[:size])) as git:
+                self.assertEqual(workspace.commit_limit("a"*40), expected)
+                self.assertIn("a"*40, git.call_args.args[0])
+        with self.assertRaisesRegex(ValueError, "revision"):
+            workspace.commit_limit("HEAD")
 
     def test_cpu_intervals(self):
         check = workspace.REVIEW["check_cpu"]

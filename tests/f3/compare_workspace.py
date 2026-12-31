@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import runpy
 import shutil
 import subprocess
@@ -28,6 +29,17 @@ def check(ok, problem):
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def commit_limit(revision):
+    # Read the measured revision, independent of the reviewer's checkout.
+    check(re.fullmatch("[0-9a-f]{40}", revision), "timing revision")
+    files = subprocess.check_output(
+        ["git", "ls-tree", "--name-only", revision, "--", "internal/core/write_group.go",
+         "internal/storage/postgres/commit_pressure.go"], text=True, cwd=ROOT).splitlines()
+    if "internal/core/write_group.go" not in files:
+        return 1
+    return 6 if "internal/storage/postgres/commit_pressure.go" in files else 4
 
 
 def overlay(source, path, longer=False, projections=False, clock=False, device=None):
@@ -394,6 +406,8 @@ def main():
               subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=ROOT).strip() == current,
               "changed timing checkout")
     native = dict(commit=current, budget_sha256=digest(ROOT / "tests/f3/budget.json"))
+    if args.mainline:
+        native["commit_limit"] = commit_limit(current)
     if longer:
         REVIEW["long_http"](report, native, pins, report.get("baseline"), report.get("candidate_patch"),
                             recovery=bool(args.recovery), mainline=bool(args.mainline), inverted=args.invert)

@@ -29,8 +29,11 @@ type publicationCaller struct {
 type uncertainGroup struct {
 	*postgres.Store
 	commit    bool
+	limit     int
 	attempted map[string]bool
 }
+
+func (s *uncertainGroup) WriteGroupLimit() int { return s.limit }
 
 func (s *uncertainGroup) WriteGroup(c context.Context, epoch string, members []*storage.GroupMember) error {
 	last := members[len(members)-1]
@@ -63,7 +66,7 @@ func (s *uncertainGroup) WriteGroup(c context.Context, epoch string, members []*
 	return storage.ErrCommitUnknown
 }
 
-func interruptGroup(t *testing.T, root string, cfg Config, commit bool) (map[string]args, map[string]bool) {
+func interruptGroup(t *testing.T, root string, cfg Config, commit bool, limit int) (map[string]args, map[string]bool) {
 	t.Helper()
 	ctx := t.Context()
 	h, err := open(ctx, root, cfg, false, "")
@@ -73,7 +76,7 @@ func interruptGroup(t *testing.T, root string, cfg Config, commit bool) (map[str
 	defer h.close()
 	// No secondary sources or background workers. Keep the real
 	// keeper session and route the primary through the test adapter.
-	store := &uncertainGroup{Store: h.raw.(*postgres.Store), commit: commit, attempted: map[string]bool{}}
+	store := &uncertainGroup{Store: h.raw.(*postgres.Store), commit: commit, limit: limit, attempted: map[string]bool{}}
 	h.gate = core.NewAdmission(store)
 	h.primary, err = h.gate.Attach("primary", store)
 	if err != nil {
@@ -116,7 +119,7 @@ func interruptGroup(t *testing.T, root string, cfg Config, commit bool) (map[str
 	<-h.data.publishers
 	wg.Wait()
 	close(results)
-	if len(store.attempted) != storage.MaxWriteGroup || len(results) != queue || !h.primary.Pending() ||
+	if len(store.attempted) != limit || len(results) != queue || !h.primary.Pending() ||
 		len(h.data.publishers) != 1 || len(h.locks.active) != 0 {
 		t.Fatal("missing group, barrier or permit", len(store.attempted), len(results))
 	}
@@ -135,8 +138,17 @@ func interruptGroup(t *testing.T, root string, cfg Config, commit bool) (map[str
 }
 
 func TestGroupReconciliation(t *testing.T) {
-	for _, outcome := range []string{"rollback", "commit"} {
-		t.Run(outcome, func(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		commit bool
+		limit  int
+	}{
+		{"rollback", false, storage.PressureWriteGroup},
+		{"commit", true, storage.PressureWriteGroup},
+		{"stalled-rollback", false, storage.MaxWriteGroup},
+		{"stalled-commit", true, storage.MaxWriteGroup},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			ctx := t.Context()
 			t.Setenv("FONS_PRIMARY", testdb.Postgres(t))
 			root := t.TempDir()
@@ -144,7 +156,7 @@ func TestGroupReconciliation(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			commands, attempted := interruptGroup(t, root, cfg, outcome == "commit")
+			commands, attempted := interruptGroup(t, root, cfg, tc.commit, tc.limit)
 			next, err := open(ctx, root, cfg, false, "")
 			if err != nil {
 				t.Fatal(err)
@@ -155,7 +167,7 @@ func TestGroupReconciliation(t *testing.T) {
 			confirmed := map[string]args{}
 			for id := range commands {
 				query := args{"operation_id": id}
-				if outcome == "commit" && attempted[id] {
+				if tc.commit && attempted[id] {
 					confirmed[id] = o.call("record.result", query)
 				} else {
 					o.reject("record.result", query, "NOT_FOUND")
