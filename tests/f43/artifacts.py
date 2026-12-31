@@ -15,6 +15,7 @@ FREEZE = ROOT / "tests/qualification/freeze.json"
 PROXY = ROOT / "tooling/internal/starter/proxy.json"
 REVIEW = "ec50cafafd51a27d025527e53d747ea3b8cfaea69753ef6e6c7c393056851750"
 KITS = "d8e18d9e7695c367a6b52071ec4c92e2e4ebfda1737f2e0710a599a62d1ddb8a"
+PAIR = {target: "fons-fea5bee-" + target + "-amd64.zip" for target in ("linux", "windows")}
 # SHA-256 of the installed Releasebook revision 1 in each reviewed runtime kit.
 PROGRAMS = {
     "linux": "a4694fc684bee3af6873446b8431e049953f4dd74d2af849a1d459e52b26ff36",
@@ -119,7 +120,7 @@ def audit(pair, packages, regenerated, reference):
     required = {item["Path"]: item["Version"] for item in pilot["Require"]}
     offered = verify_proxy(proxy, inventory, sdk, required)
     require({p.name for p in packages.iterdir()} == {"linux", "windows"}, "unexpected kit target")
-    files, binaries, sets = {}, {}, []
+    files, sizes, binaries, sets = {}, {}, {}, []
     with tempfile.TemporaryDirectory(prefix="metadata-") as folder:
         binary = Path(folder) / "program"
         for target in ("linux", "windows"):
@@ -138,9 +139,9 @@ def audit(pair, packages, regenerated, reference):
                 check_info(info, target, main, expected, cgo)
                 binaries[target + "/" + label] = dict(sha256=sha(data), package=main, modules=sorted(expected))
 
-            name = "fons-fea5bee-" + target + "-amd64.zip"
+            name = PAIR[target]
             RC["pinned"](pair / name, preview["sha256"], preview["bytes"])
-            files[name] = preview["sha256"]
+            files[name], sizes[name] = preview["sha256"], preview["bytes"]
             with zipfile.ZipFile(pair / name) as z:
                 check_members(z, "notices/", wanted)
                 sets.append(name)
@@ -149,7 +150,7 @@ def audit(pair, packages, regenerated, reference):
                         (policy["historical"]["version"], old))
             for kind, entry in candidate["products"].items():
                 name = entry["file"]
-                files[name] = entry["sha256"]
+                files[name], sizes[name] = entry["sha256"], entry["bytes"]
                 with zipfile.ZipFile(packages / target / name) as z:
                     check_members(z, "share/notices/", wanted)
                     sets.append(name)
@@ -168,7 +169,7 @@ def audit(pair, packages, regenerated, reference):
                                 inspect(app, program, "example.org/fons/releasebook",
                                         module=(sdk["version"], sdk["sum"]))
     require(len(files) == 6 and len(binaries) == 14 and len(set(sets)) == len(sets) == 10, "incomplete audit")
-    return dict(sha256=files, programs=binaries, notice_sets=sorted(sets), texts=len(wanted)-1,
+    return dict(sha256=files, bytes=sizes, programs=binaries, notice_sets=sorted(sets), texts=len(wanted)-1,
                 inventory_sha256=wanted["index.json"], proxy_sha256=sha(PROXY.read_bytes()),
                 proxy_modules=offered, go_components=len(inventory["go"]["components"]),
                 npm_components=len(inventory["npm"]["components"]), distribution_authorized=False)

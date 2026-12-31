@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 
 import paired_reads
+import paired_wal
 from compare_web import ATTACHED, ATTACHED_DIR, RECOVERY, build_pair, build_servers, now, read, run
 from compare_workspace import ROOT, check, digest
 from review_notebook import hexadecimal
@@ -83,7 +84,7 @@ def summary(rows):
     return profiles
 
 
-def validate(report, baseline, current_path, smoke, *, reads=False):
+def validate(report, baseline, current_path, smoke, *, reads=False, require_wal=False):
     profile = "web" if reads else "full"
     schema = paired_reads.SCHEMA if reads else "fons.full-http-series/v1"
     prior_path = parent(baseline)
@@ -125,6 +126,9 @@ def validate(report, baseline, current_path, smoke, *, reads=False):
             seen.add(r["additional_sha256"])
     summarize = paired_reads.summary if reads else summary
     check(report["summary"] == summarize(report["runs"]), "HTTP summary")
+    if require_wal or "wal" in report or any("wal" in row for row in report["runs"]):
+        check(baseline == "mainline" and not reads, "unexpected WAL scope")
+        paired_wal.verify(report)
 
 
 def timing_failure(output):
@@ -143,11 +147,13 @@ def timing_failure(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", choices=HTTP_BASELINES, required=True)
+    parser.add_argument("--wal", action="store_true", help="sample isolated PostgreSQL WAL outside each mainline process")
     parser.add_argument("--reads", action="store_true", help="compare Web-only reads and mixed traffic")
     parser.add_argument("--f2", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     check(not args.reads or args.baseline in BASELINES, "use the F2 HTTP client for the mainline comparison")
+    check(not args.wal or args.baseline == "mainline", "WAL comparison needs the mainline client")
     dest = args.out.resolve()
     check(not dest.exists() and not dest.is_relative_to(ROOT) and dest.parent.is_dir(), "new external file required")
     env = dict(os.environ, GOTMPDIR=tempfile.gettempdir(), GOTOOLCHAIN="local", GOFLAGS="", GOWORK="off", GOMAXPROCS="4",
@@ -187,6 +193,8 @@ def main():
                 folder = root / str(len(report["runs"]))
                 folder.mkdir()
                 print(i, build, profile, flush=True)
+                if args.wal:
+                    before = paired_wal.snapshot()
                 row = dict(iteration=i, build=build, profile=profile, started=now())
                 report["runs"].append(row)
                 trial = subprocess.run([client, "-test.run=^TestNativeSmoke$/^"+profile+"$", "-test.count=1",
@@ -194,6 +202,8 @@ def main():
                                        env=dict(env, FONS_F2_REPORT=str(folder), **{binary: str(root / build)}),
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
                 row.update(exit=trial.returncode, ended=now())
+                if args.wal:
+                    row["wal"] = [before, paired_wal.snapshot()]
                 if args.baseline == "mainline" and trial.returncode == 1:
                     failure = timing_failure(trial.stdout)
                     if failure and b"SKIP:" not in trial.stdout:
@@ -218,7 +228,9 @@ def main():
                 report.update(ended=now(), verdict="failed")
                 raise ValueError("HTTP budget exceeded, retained failed processes")
             report.update(ended=now(), summary=summarize(report["runs"]))
-            validate(dict(report, verdict="passed"), args.baseline, latest, smoke, reads=args.reads)
+            if args.wal:
+                report["wal"] = paired_wal.summary(report)
+            validate(dict(report, verdict="passed"), args.baseline, latest, smoke, reads=args.reads, require_wal=args.wal)
             report["verdict"] = "passed"
         finally:
             with dest.open("x") as output:

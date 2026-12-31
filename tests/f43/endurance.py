@@ -27,6 +27,12 @@ REQUIRED = MANIFESTS | {"before.json", "after.json", "postgres.json", "volume.js
 REQUIRED |= {f"{mode}/lifecycle-{p}{mode[2:]}.json" for p in PROFILES for mode in MODES}
 
 
+def has_wal(folder):
+    # suites() checks this inventory against Git. Older revisions predate
+    # WAL observation and must still reproduce their own settings.
+    return "tests/f3/paired_wal.py" in read(folder / "f2/sources.json")
+
+
 def inventory(folder, revision, run, attempt):
     paths = list(folder.rglob("*"))
     require(not folder.is_symlink() and not any(p.is_symlink() for p in paths)
@@ -37,9 +43,10 @@ def inventory(folder, revision, run, attempt):
     require(row["schema"] == "fons.linux-endurance/2" and row["measured"] == revision
             and re.fullmatch("[0-9a-f]{40}", revision) and row["run"] == run > 0 and row["attempt"] == attempt > 0
             and row["files"] == {p: digest(folder / p) for p in REQUIRED}, "report identity or bytes")
+    settings = dict(SERVICES, track_wal_io_timing="on") if has_wal(folder) else SERVICES
     require(row["clean"] is True and row["exit"] == 0 and row["machine"] == "x86_64"
             and row["network"] == "none" and row["python"].startswith("3.12.") and "14.2.0" in row["cc"]
-            and "Debian GNU/Linux 13" in row["distribution"] and read(folder / "postgres.json") == SERVICES,
+            and "Debian GNU/Linux 13" in row["distribution"] and read(folder / "postgres.json") == settings,
             "unexpected platform or durability settings")
     return row
 
@@ -95,7 +102,10 @@ def verify(folder, revision, run, attempt):
     volume = disk(folder)
     cycles = suites(folder, revision)
     pairs = read(folder / "paired.json")
-    compare_data.validate(pairs, "mainline", folder / "f2/report.json", F3["smoke"])
+    wal = has_wal(folder)
+    compare_data.validate(pairs, "mainline", folder / "f2/report.json", F3["smoke"], require_wal=wal)
+    if wal:
+        print("Cluster WAL medians", pairs["wal"]["medians"])
     require(inventory(folder, revision, run, attempt) == index, "observations changed")
     print("Verified F2, F3 and all", len(pairs["runs"]), "paired HTTP processes for", revision)
     print("Lifecycle observations", cycles)

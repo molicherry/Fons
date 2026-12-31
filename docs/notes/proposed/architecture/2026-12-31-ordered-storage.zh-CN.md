@@ -20,6 +20,8 @@ Status: proposed
 
 Windows 计时最初调用 `golang.org/x/sys/windows`，依赖检查拒绝了 recovery、service-data、service-full 三项配置。包集合相同，但遍历顺序发生了变化。改用 Go 1.26.0 在 `syscall/zsyscall_windows.go` 中已登记的系统 DLL 精确名称 `kernel32.dll`，保留既有清单和摘要。
 
+[第三台独立运行器](https://github.com/molicherry/Fons/actions/runs/52941345432)也在同步较快、并发 32 时观察到固定分组吞吐降低。在独立的隔离集群中，对每个对照进程前后分别采集 PostgreSQL 的 WAL 写入与同步统计。把两次采样放在客户端计时区间之外。核实服务实例的启动时间、计数重置时间、计数顺序、原有持久化设置与采样区间关联。校准进程也要验证，仅在汇总时排除。集群统计包含准备、后台活动及清理，只作诊断。
+
 ## Alternatives considered
 
 扩大队列会掩盖瓶颈直到积累更多请求。关闭 WAL 同步会失去已验证的恢复边界。只测更快的磁盘会漏掉部署现场的停顿。即使软件改善了争用，部署前逐卷检测仍能暴露风险。

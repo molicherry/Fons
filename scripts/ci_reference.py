@@ -21,7 +21,7 @@ RETAINED = (
     "docs/evidence/f4/amd64-preview-20261229", "docs/evidence/f4/amd64-review-20261229",
     "docs/evidence/f4/amd64-apps-20261229", "docs/evidence/f4/amd64-builds-20261229",
     "docs/f4-quick*.md", "docs/f4-windows-guide*.md", "docs/f4-sdk-kit*.md",
-    "scripts/review-f4.py", "scripts/verify-f4*.py", "scripts/verify-licenses.py",
+    "scripts/review-f4.py", "scripts/review_f4_test.py", "scripts/verify-f4*.py", "scripts/verify-licenses.py",
     ".github/workflows/f4-delivery.yml", ".github/workflows/f4-review.yml",
     ".github/workflows/f4-apps.yml", "sdk", "go.mod", "go.sum", ".gitattributes",
 )

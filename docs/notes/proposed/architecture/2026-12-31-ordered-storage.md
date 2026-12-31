@@ -20,6 +20,8 @@ The [Windows clock investigation](../../implemented/testing/2026-12-24-f3-native
 
 The Windows clock first used `golang.org/x/sys/windows`. The dependency check rejected the recovery, service-data and service-full profiles. The package sets were equal but their traversal order changed. Use the standard library's exact `kernel32.dll` name registered by Go 1.26.0 in `syscall/zsyscall_windows.go`. Keep the approved lists and digests intact.
 
+A [third independent runner](https://github.com/molicherry/Fons/actions/runs/52941345432) also saw lower throughput at 32 clients with fixed groups and fast synchronization. Observe PostgreSQL WAL writes and sync calls around each comparison process on a separate isolated cluster. Keep both snapshots outside the timed client process. Verify server lifetime, reset time, counter order, original durability settings and association with each interval. Include calibration in validation and exclude it only from summaries. Treat cluster-wide counters as diagnostics because they include setup, background activity and teardown.
+
 ## Alternatives considered
 
 Increasing queue depth would hide a bottleneck until more calls accumulate. Switching off WAL synchronization would lose the tested recovery boundary. Measuring only a faster disk would miss stalls that can occur on an actual deployment. A per-volume preflight can expose deployment risk even if a software change helps under contention.

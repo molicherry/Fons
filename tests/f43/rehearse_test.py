@@ -1,10 +1,37 @@
 from copy import deepcopy
+from pathlib import Path
+import tempfile
 import unittest
 
 import rehearse as r
 
 
 class ScopeTest(unittest.TestCase):
+    def test_retrieval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            kit, pair = Path(tmp), Path(tmp) / "pair"
+            files = []
+            for root in (pair, kit / "linux", kit / "windows"):
+                root.mkdir()
+                for n in range(2):
+                    path = root / (root.name + str(n) + ".zip")
+                    path.write_bytes(path.name.encode())
+                    files.append(path)
+            audit = dict(sha256={p.name: r.a.sha(p.read_bytes()) for p in files},
+                         bytes={p.name: p.stat().st_size for p in files}, distribution_authorized=False)
+            pin = r.a.sha(r.trust.delivery.encode(audit))
+            self.assertEqual(r.receive(pair, kit, audit, pin),
+                             dict(archives=6, bytes=sum(audit["bytes"].values()), audit_sha256=pin))
+            with self.assertRaisesRegex(ValueError, "wrong archive audit"):
+                r.receive(pair, kit, dict(audit, distribution_authorized=True), pin)
+            last = files[-1]
+            last.write_bytes(b"x" * last.stat().st_size)
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                r.receive(pair, kit, audit, pin)
+            last.rename(pair / files[2].name)
+            with self.assertRaisesRegex(ValueError, "wrong archive set"):
+                r.receive(pair, kit, audit, pin)
+
     def test_private_pair_and_kits_only(self):
         policy = r.a.read(r.POLICY)
         apps = dict(public_release=False, packages_checked=True, blockers=policy["unresolved"], confirmed=12)

@@ -170,7 +170,17 @@ def competing_writers(path, release, policies, prior, entry):
     return audit(path, release, policies, winner)
 
 
-def exercise(release):
+def selected(path, release, roots, checkpoint, receive):
+    # Retrieval is outside the ledger transaction. Recheck after all bytes
+    # arrive so even a withdrawal followed by restoration invalidates a read.
+    state = audit(path, release, roots, checkpoint)
+    require(state["phase"] == "selected", "no active selection")
+    result = receive(release["artifacts"])
+    audit(path, release, roots, state)
+    return result
+
+
+def exercise(release, receive):
     require(release["channel"] == "private-amd64" and release["public_release"] is False, "review only")
     now = int(time.time())
     refused = []
@@ -241,7 +251,17 @@ def exercise(release):
             deny("stale-root", "no unique current policy", evaluate, release, (old,), chosen, withdraw)
             deny("missing-reviewer", "role set", evaluate, release, policies, chosen,
                  dict(withdraw, signatures={"builder": withdraw["signatures"]["builder"]}))
-            withdrawn = competing_writers(path, release, policies, chosen, withdraw)
+            withdrawn = evaluate(release, policies, chosen, withdraw)
+
+            def interrupted_read(pin):
+                result = receive(pin)
+                require(competing_writers(path, release, policies, chosen, withdraw) == withdrawn,
+                        "unexpected withdrawal")
+                return result
+
+            deny("withdrawal-during-retrieval", "independent checkpoint mismatch",
+                 selected, path, release, policies, chosen, interrupted_read)
+            deny("withdrawn", "no active selection", selected, path, release, policies, withdrawn, receive)
             stale = root / "stale.db"
             with closing(sqlite3.connect(path)) as db, closing(sqlite3.connect(stale)) as replica:
                 db.backup(replica)
@@ -253,11 +273,12 @@ def exercise(release):
         require(not Path(keydir).exists(), "offline signing fixture retained")
         require(apply(path, release, policies, withdrawn, restore) == confirmed, "offline restoration")
         audit(path, release, policies, confirmed)
-        deny("old-replica", "independent checkpoint mismatch", audit, stale, release, policies, confirmed)
+        deny("old-replica", "independent checkpoint mismatch",
+             selected, stale, release, policies, confirmed, receive)
         # The custodian holds the independently witnessed prior checkpoint
         # and signed successor. An older replica alone is insufficient.
         require(apply(stale, release, policies, withdrawn, restore) == confirmed, "replica roll-forward")
-        audit(stale, release, policies, confirmed)
+        retrieved = selected(stale, release, policies, confirmed, receive)
         deny("missing-policy-history", "no unique current policy", audit, path, release, [new], confirmed)
         with closing(sqlite3.connect(stale)) as db:
             db.execute("UPDATE receipts SET body=? WHERE sequence=1",
@@ -268,5 +289,5 @@ def exercise(release):
     return dict(scope="exercise", namespace=drill.NAMESPACE, roles=list(ROLES), policies=2, key_pairs=4,
                 release_sha256=delivery.sha(delivery.encode(release)), concurrent_winners=1, replica_replayed=True,
                 process_cuts=["before-commit", "after-commit"], recovered_without_signer=True,
-                phase=confirmed["phase"], sequence=confirmed["sequence"], refusals=refused,
+                phase=confirmed["phase"], sequence=confirmed["sequence"], refusals=refused, retrieved=retrieved,
                 real_trust=False, public_release=False)

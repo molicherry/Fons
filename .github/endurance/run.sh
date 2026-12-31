@@ -41,7 +41,7 @@ export PGHOST=/r/s PGPORT=5432 PGDATABASE=postgres PGUSER=verifier
 export FONS_TEST_PG='postgres:///postgres?host=/r/s&sslmode=disable'
 mkdir "$PGHOST"
 initdb -D /r/pg -U verifier --locale=C --encoding=UTF8 --auth-local=trust --auth-host=reject >/r/init.log
-pg_ctl -D /r/pg -l /r/postgres.log -o "-h '' -k /r/s -p 5432" -w start
+pg_ctl -D /r/pg -l /r/postgres.log -o "-h '' -k /r/s -p 5432 -c track_wal_io_timing=on" -w start
 finish() {
     local result=$?
     pg_ctl -D /r/pg -m fast -w stop || result=1
@@ -58,8 +58,8 @@ finish() {
 }
 trap finish EXIT
 test "$(psql -XAtc 'SHOW listen_addresses')" = ""
-psql -XAtc "select json_object_agg(name,setting) from pg_settings where name in ('server_version_num','fsync','synchronous_commit','full_page_writes','wal_sync_method','server_encoding')" >/r/out/postgres.json
-test "$(psql -XAtc "select current_setting('server_version_num'),current_setting('fsync'),current_setting('synchronous_commit'),current_setting('full_page_writes'),current_setting('wal_sync_method')")" = '170012|on|on|on|fdatasync'
+psql -XAtc "select json_object_agg(name,setting) from pg_settings where name in ('server_version_num','fsync','synchronous_commit','full_page_writes','wal_sync_method','server_encoding','track_wal_io_timing')" >/r/out/postgres.json
+test "$(psql -XAtc "select current_setting('server_version_num'),current_setting('fsync'),current_setting('synchronous_commit'),current_setting('full_page_writes'),current_setting('wal_sync_method'),current_setting('track_wal_io_timing')")" = '170012|on|on|on|fdatasync|on'
 redis-server --version | grep -F 'v=8.0.2 '
 "$FONS_F2_BROWSER" --version | grep -F '154.0.8037.57'
 python3 -B scripts/ci_f1_storage.py /r/t >/r/out/before.json
@@ -72,5 +72,5 @@ stage() {
 stage f2 npm run verify:f2 -- --out /r/out/f2
 stage f3 npm run verify:f3 -- --f2 /r/out/f2 --out /r/out/f3
 stage extended npm run verify:f3 -- --extended --f2 /r/out/f2 --out /r/out/f3-extended
-stage paired python3 -B tests/f3/compare_data.py --baseline mainline --f2 /r/out/f2 --out /r/out/paired.json
+stage paired python3 -B tests/f3/compare_data.py --baseline mainline --wal --f2 /r/out/f2 --out /r/out/paired.json
 test -z "$(git status --porcelain)"

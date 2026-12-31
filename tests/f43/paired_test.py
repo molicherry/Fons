@@ -1,11 +1,13 @@
 """Fail closed on missing, repeated or misattributed measurements."""
 
 from copy import deepcopy
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f3"))
 import compare_data as paired
@@ -21,6 +23,36 @@ class PairTest(unittest.TestCase):
         self.assertIsNone(paired.timing_failure(log.replace(b"map[]", b"map[error:1]")))
         self.assertIsNone(paired.timing_failure(log.replace(b"smoke budget exceeded", b"receipt mismatch")))
         self.assertIsNone(paired.timing_failure(log.splitlines()[0]))
+
+    def test_wal(self):
+        def iso(s):
+            return datetime.fromtimestamp(s, timezone.utc).isoformat()
+
+        def snap(seconds):
+            return dict(observed_us=seconds * 1_000_000, server_us=10, reset_us=0,
+                        **{k: 5 * seconds for k in paired.paired_wal.COUNTERS})
+
+        rows = []
+        for index, (i, build, profile) in enumerate(paired.ORDER):
+            t = 10*index + 1
+            rows.append(dict(iteration=i, build=build, profile=profile, started=iso(t+1), ended=iso(t+2),
+                             wal=[snap(t), snap(t+3)]))
+        report = dict(started=iso(0), ended=iso(1000), runs=rows)
+        report["wal"] = paired.paired_wal.summary(report)
+        self.assertEqual(paired.paired_wal.verify(report)["medians"]["postgres-web"]["candidate"]["syncs"], 15)
+        for index, edit in [(0, dict(records=-1)), (2, dict(writes=True)), (4, dict(server_us=11)),
+                            (8, dict(observed_us=82_000_000)), (9, dict(reset_us=1)),
+                            (50, dict(syncs=0)), (99, dict(sync_us=1)), (97, dict(extra=1))]:
+            changed = deepcopy(report)
+            changed["runs"][index]["wal"][1].update(edit)
+            with self.assertRaisesRegex(ValueError, "WAL"):
+                paired.paired_wal.verify(changed)
+        with self.assertRaisesRegex(ValueError, "WAL summary"):
+            paired.paired_wal.verify(dict(report, wal={}))
+        with patch.dict("os.environ", FONS_TEST_PG="postgres:///production"), patch("subprocess.run") as run:
+            with self.assertRaisesRegex(ValueError, "local WAL fixture"):
+                paired.paired_wal.snapshot()
+            run.assert_not_called()
 
     def test_complete_series(self):
         # Parser fixture only. Isolate the identity, ordering and summary
@@ -48,6 +80,8 @@ class PairTest(unittest.TestCase):
             paired.validate(dict(report, **kwargs), "mainline", path2, lambda *_: None)
 
         verify()
+        with self.assertRaisesRegex(ValueError, "missing WAL"):
+            paired.validate(report, "mainline", path2, lambda *_: None, require_wal=True)
         self.assertEqual(len(runs), 100)
         self.assertEqual(len({tuple(g) for g in list(paired.orders())[1:]}), 24)
         self.assertEqual(report["summary"]["sqlite-web"]["32"]["candidate"]["rates"]["samples"], 72)

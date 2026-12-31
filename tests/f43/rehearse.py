@@ -35,6 +35,27 @@ def check_scope(review, apps, policy):
             and apps["confirmed"] == 12, "review scope changed")
 
 
+def receive(pair, kits, audit, pin):
+    """Check copies of the six private ZIPs against the selected signed audit."""
+    require(a.sha(trust.delivery.encode(audit)) == pin and audit["distribution_authorized"] is False,
+            "wrong archive audit")
+    roots = [pair, kits / "linux", kits / "windows"]
+    require(all(p.is_dir() and not p.is_symlink() for p in [kits, *roots]), "expected archive directories")
+    paths = [p for root in roots for p in root.glob("*.zip")]
+    hashes, sizes = audit["sha256"], audit["bytes"]
+    require({p.name for p in paths} == set(hashes) == set(sizes) and len(paths) == len(hashes) == 6,
+            "wrong archive set")
+    with tempfile.TemporaryDirectory(prefix="retrieve-") as tmp:
+        for source in paths:
+            size = sizes[source.name]
+            require(type(size) is int and 0 < size <= 96 << 20, "archive size")
+            with (Path(tmp) / source.name).open("xb") as f:
+                f.write(a.RC["read"](source, size))
+        for name, digest in hashes.items():
+            a.RC["pinned"](Path(tmp) / name, digest, sizes[name])
+    return dict(archives=len(paths), bytes=sum(sizes.values()), audit_sha256=pin)
+
+
 def rehearse(args, head):
     base = args.reference
     require(base != ROOT and ci_reference.clean(base) == ci_reference.REFERENCE, "wrong reference")
@@ -53,6 +74,10 @@ def rehearse(args, head):
         check_scope(review, kits, policy)
         require(review["original_ci_archives_checked"] is bool(args.sdk_archives)
                 and kits["original_ci_archives_checked"] is bool(args.app_archives), "archive observation")
+        # Exercise the same marker, interruption, identity and substitution
+        # checks as the original private staging run, at its retained revision.
+        command(base, "scripts/review_f4_test.py", "--linux", args.pair / a.PAIR["linux"],
+                "--windows", args.pair / a.PAIR["windows"], "--index-sha256", a.read(a.FREEZE)["preview_index_sha256"])
         audit = a.audit(args.pair, args.rebuilt_kits, notices, ci_reference.REFERENCE)
         require(review["inventory_sha256"] == audit["inventory_sha256"]
                 and review["private_manifest_sha256"] == a.sha((args.pair / "release.json").read_bytes()),
@@ -64,11 +89,11 @@ def rehearse(args, head):
                      support=a.sha(SUPPORT.read_bytes()), review=a.REVIEW, kits=a.KITS,
                      inventory=audit["inventory_sha256"], module=review["sdk"]["candidate"]["sum"],
                      artifacts=a.sha(trust.delivery.encode(audit)))
-    exercise = trust.exercise(statement)
+    exercise = trust.exercise(statement, lambda pin: receive(args.pair, args.rebuilt_kits, audit, pin))
     require(ci_reference.clean(base) == ci_reference.REFERENCE, "reference changed")
     return dict(schema="fons.private-rehearsal/v1", statement=statement, artifacts=audit,
                 sdk_archives=bool(args.sdk_archives), app_archives=bool(args.app_archives),
-                rehearsal=exercise, blockers=policy["unresolved"], deferred=policy["deferred"],
+                staging_interruption_checked=True, rehearsal=exercise, blockers=policy["unresolved"], deferred=policy["deferred"],
                 public_go_freeze=False, public_release=False)
 
 

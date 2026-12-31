@@ -30,6 +30,8 @@ The pinned notebook load test also uses the Go runtime clock, which [previously 
 
 A local application run exited with little disk space left and no visible Go test result. Its repeat succeeded. The cause is undetermined. Discard old client and upgrade caches before building the independent application with a fresh cache. On a Go test failure retain the exit status, report free space and identify known test, workload and failure locations without printing captured client output.
 
+The archive audit and the receipt history can both pass even when a stale client races a withdrawal. Join those checks in a private read exercise. Reuse the [two-archive staging and interruption test](../../../../scripts/review_f4_test.py) at the retained revision. Bind the six audited file names, lengths and hashes to the signed review. Require the independently witnessed selected state before and after checking a local copy. Exercise a withdrawal during retrieval, a withdrawn selection, a changed file and a stale replica. Re-read all six originals through the repaired replica with the signers offline. Do not create a public retrieval or publication path.
+
 ## Alternatives considered
 
 Republishing the private candidate would conflate build and distribution decisions. Updating old manifests would break reproducibility. Keeping signer state only in memory cannot exercise recovery across process restarts. Running every long comparison on every branch push wastes shared runner capacity. Retrying the entire Windows job cannot prevent another collision. Skipping the intentional write lock would omit the busy shutdown case.
