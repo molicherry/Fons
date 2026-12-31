@@ -50,7 +50,7 @@ REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintena
          'TestFactSnapshotEscapedBoundary','TestCacheReconnect','TestCacheAccess','TestCacheProbeScope','TestDisplayFallback'}
 
 
-def cases(windows, *, grouped=True, reconciliation=True):
+def cases(windows, *, grouped=True, reconciliation=True, pressure=True):
     tests = COMMON | ({'TestNativeSCM','TestRecoveryFileSharing'} if windows else REDIS)
     if not windows:
         tests.add('TestStalledPublication')
@@ -60,7 +60,11 @@ def cases(windows, *, grouped=True, reconciliation=True):
                       'TestLostGroupCommit', 'TestOperationReadSnapshot'})
     if grouped and reconciliation:
         tests.add('TestGroupReconciliation')
+    if grouped and pressure:
+        tests.update({'TestWriteGroupPressure', 'TestCommitPressure'})
     required = tests.copy()
+    if grouped and pressure:
+        required.update('TestWriteGroupPressure/'+k for k in ('fast', 'slow', 'full'))
     if grouped and reconciliation:
         required.update('TestGroupReconciliation/'+k for k in ('rollback', 'commit'))
     if grouped:

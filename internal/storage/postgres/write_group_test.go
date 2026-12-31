@@ -50,7 +50,11 @@ func TestLostGroupCommit(t *testing.T) {
 			return nil
 		}})
 	}
+	s.commitHistory.Store(1)
 	err = s.WriteGroup(ctx, s.own.HostEpoch, g)
+	if s.commitHistory.Load() != 1 {
+		t.Fatal("unconfirmed commit sampled")
+	}
 	if !lost.Load() || !errors.Is(err, storage.ErrCommitUnknown) || s.receipts.Load() != 0 {
 		t.Fatal("hidden group confirmation", err, s.receipts.Load())
 	}
@@ -109,10 +113,16 @@ func TestGroupSavepoints(t *testing.T) {
 		if err := s.db.QueryRowContext(ctx, "SELECT count(*),count(DISTINCT xid) FROM effect").Scan(&rows, &commits); err != nil || rows != n || commits != xid || s.receipts.Load() != uint32(n) {
 			t.Fatal("unexpected effects, commits, confirmed samples", rows, commits, s.receipts.Load(), err)
 		}
+		if h := s.commitHistory.Load(); h>>xid != 1 {
+			t.Fatal("wrong number of commit samples", h, xid)
+		}
 		if prior != nil && prior.TransactionScope() != nil {
 			t.Fatal("transaction escaped callback")
 		}
 	}
+	// Shift a sentinel for every physical COMMIT, regardless of the
+	// actual sync duration. Rejected savepoints must not add samples.
+	s.commitHistory.Store(1)
 	epoch := s.own.HostEpoch
 	if err := s.WriteGroup(ctx, "stale", []*storage.GroupMember{put(1, 1, nil), put(2, 2, nil)}); !errors.Is(err, storage.ErrOwnershipLost) {
 		t.Fatal(err)

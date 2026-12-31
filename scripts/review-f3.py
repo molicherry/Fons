@@ -190,7 +190,9 @@ def recovery(folder, r, p, windows, extended, inputs):
     # Apply new requirements only to the source revisions that shipped them.
     grouped = 'internal/core/write_group.go' in inputs
     reconciliation = 'internal/workspace/group_reconcile_test.go' in inputs
-    passed(r['maintenance'], F3['cases'](windows, grouped=grouped, reconciliation=reconciliation)[1])
+    pressure = 'internal/storage/postgres/commit_pressure_test.go' in inputs
+    passed(r['maintenance'], F3['cases'](windows, grouped=grouped, reconciliation=reconciliation,
+                                         pressure=pressure)[1])
     if reconciliation:
         F3['check_group_reconciliation'](r['maintenance']['observations'])
     F3['check_cache_observations'](r['maintenance']['observations'], windows)

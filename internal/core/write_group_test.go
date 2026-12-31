@@ -17,11 +17,13 @@ import (
 // savepoint and server failure tests run against PostgreSQL separately.
 type groupFixture struct {
 	storage.Database
+	fast   bool
 	ready  chan int
 	commit chan error
 	check  func(context.Context, []*storage.GroupMember)
 }
 
+func (f *groupFixture) SlowCommits() bool { return !f.fast }
 func (f *groupFixture) Ownership() storage.Ownership {
 	return storage.Ownership{AppID: "one", StorageIdentity: "main", HostEpoch: "current"}
 }
@@ -41,6 +43,62 @@ func (f *groupFixture) WriteGroup(c context.Context, _ string, g []*storage.Grou
 	}
 	f.ready <- len(g)
 	return <-f.commit
+}
+
+func TestWriteGroupPressure(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		n               int
+		fast            bool
+		first, physical int
+	}{
+		{"fast", 31, true, 1, 31},
+		{"slow", 8, false, 4, 2},
+		{"full", 32, true, 4, 29},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				f := &groupFixture{fast: !tc.fast, ready: make(chan int, tc.n), commit: make(chan error)}
+				close(f.commit)
+				d, err := NewAdmission(f).Attach("primary", f)
+				if err != nil {
+					t.Fatal(err)
+				}
+				slots := make(chan struct{}, 2)
+				q := NewWriteGroups(slots)
+				for range cap(slots) {
+					slots <- struct{}{}
+				}
+				done := make(chan error, tc.n)
+				for i := range tc.n {
+					go func() {
+						scoped := d.WithWriteGroups(q, func() string { return string(rune('a' + i)) })
+						done <- scoped.Update(t.Context(), func(context.Context, storage.Tx) error { return nil })
+					}()
+				}
+				synctest.Wait()
+				if len(q.waiting) != tc.n {
+					t.Fatal("missing waiters", len(q.waiting))
+				}
+				// Pressure can change while waiting. Sample at the grant.
+				// Keep one permit occupied for a deterministic drain.
+				f.fast = tc.fast
+				<-slots
+				synctest.Wait()
+				if len(done) != tc.n || len(f.ready) != tc.physical || <-f.ready != tc.first {
+					t.Fatal("wrong physical drain", len(done), len(f.ready))
+				}
+				for range tc.n {
+					if err := <-done; err != nil {
+						t.Fatal(err)
+					}
+				}
+				if len(q.active)+len(q.waiting)+len(d.budget.queued) != 0 || len(slots) != 1 {
+					t.Fatal("admission leak")
+				}
+			})
+		})
+	}
 }
 
 func TestWriteGroupBarrier(t *testing.T) {

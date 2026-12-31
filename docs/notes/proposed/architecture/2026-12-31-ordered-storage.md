@@ -14,6 +14,10 @@ Separate storage qualification from application timing. Count actual business co
 
 At the Host boundary, complement the adapter's real lost-reply test with two controlled outcomes for one shared transaction. Stage all members in PostgreSQL. Roll the group back or confirm the commit, then report an ambiguous outcome to the Host and cancel one caller. Check the write barrier, reopen without the fixture and reconcile each original operation ID. Replay both pending and confirmed IDs and drain events once. Keep the fault injection in tests.
 
+The [second runner](https://github.com/molicherry/Fons/actions/runs/52924575880) exposed a regression. When the disk probe's p99 sync took 0.374 ms, all 24 pairs with SQLite control lost throughput at 32 callers. Serial work behind the stream lock and a savepoint per member can cost more than sharing a fast COMMIT saves. Compare individual commits, unconditional sharing and a bounded history of actual COMMIT times on the same store. Prefer individual commits with no evidence of pressure. Keep the option to drain an already full publisher queue in groups. Do not delay a caller to collect samples. Test the decision at the boundary, after a slow period, across stores and on partial failure.
+
+The [Windows clock investigation](../../implemented/testing/2026-12-24-f3-native.md) found that a Go 1.26.0 system interrupt tick could span a complete request. Measure the PostgreSQL scheduling hint with QueryPerformanceCounter on Windows. Compare ticks to the threshold without rounding. A bad counter reading must not influence the next scheduling decision or the outcome of a write. Leave transaction deadlines on the Go runtime clock.
+
 ## Alternatives considered
 
 Increasing queue depth would hide a bottleneck until more calls accumulate. Switching off WAL synchronization would lose the tested recovery boundary. Measuring only a faster disk would miss stalls that can occur on an actual deployment. A per-volume preflight can expose deployment risk even if a software change helps under contention.

@@ -48,7 +48,7 @@ func (d *Domain) WithWriteGroups(q *WriteGroups, target func() string) *Domain {
 		if w.key == "" {
 			return fault.New("INVALID_ARGUMENT", "source.write-target")
 		}
-		group, err := q.enter(w)
+		group, err := q.enter(w, writer)
 		if err != nil {
 			return err
 		}
@@ -80,7 +80,7 @@ func (q *WriteGroups) wake() {
 	}
 }
 
-func (q *WriteGroups) enter(w *groupWrite) ([]*groupWrite, error) {
+func (q *WriteGroups) enter(w *groupWrite, writer storage.GroupWriter) ([]*groupWrite, error) {
 	q.mu.Lock()
 	if len(q.waiting) == 0 && !q.active[w.key] {
 		select {
@@ -109,7 +109,7 @@ func (q *WriteGroups) enter(w *groupWrite) ([]*groupWrite, error) {
 		}
 		select {
 		case q.slots <- struct{}{}:
-			return q.take(w), nil
+			return q.take(w, writer.SlowCommits()), nil
 		case <-w.Context.Done():
 		}
 	case <-w.Context.Done():
@@ -131,17 +131,21 @@ func (q *WriteGroups) enter(w *groupWrite) ([]*groupWrite, error) {
 	return nil, w.Context.Err()
 }
 
-func (q *WriteGroups) take(first *groupWrite) []*groupWrite {
+func (q *WriteGroups) take(first *groupWrite, slow bool) []*groupWrite {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	<-first.domain.budget.queued
 	first.selected = true
 	q.active[first.key] = true
 	group := []*groupWrite{first}
+	// Individual transactions let both publishers prepare work in
+	// parallel. Share a COMMIT only under sustained storage pressure
+	// or when the publisher queue has consumed every waiting seat.
+	share := slow || len(q.waiting) == cap(first.domain.budget.queued)
 	// Run short or nearly expired calls individually. Otherwise use
 	// the earliest deadline so no caller lends time to another.
 	cutoff := time.Now().Add(transactionTimeout / 2)
-	if end, _ := first.Context.Deadline(); end.After(cutoff) {
+	if end, _ := first.Context.Deadline(); share && end.After(cutoff) {
 		for _, w := range q.waiting[1:] {
 			end, _ := w.Context.Deadline()
 			if len(group) == storage.MaxWriteGroup || w.domain.physical != first.domain.physical || q.active[w.key] || !end.After(cutoff) {

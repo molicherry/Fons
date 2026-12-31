@@ -40,18 +40,19 @@ var (
 const ownershipProbe = `SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype='advisory' AND pid=pg_backend_pid() AND classid=$1 AND objid=1 AND objsubid=2 AND granted AND mode='ExclusiveLock')`
 
 type Store struct {
-	db       *sql.DB
-	own      storage.Ownership
-	table    string
-	keeper   *pgx.Conn
-	permit   chan struct{}
-	probes   atomic.Uint64
-	receipts atomic.Uint32
-	seeded   atomic.Bool
-	lost     atomic.Bool
-	stopped  chan struct{}
-	done     chan struct{}
-	once     sync.Once
+	db            *sql.DB
+	own           storage.Ownership
+	table         string
+	keeper        *pgx.Conn
+	permit        chan struct{}
+	probes        atomic.Uint64
+	receipts      atomic.Uint32
+	commitHistory atomic.Uint32
+	seeded        atomic.Bool
+	lost          atomic.Bool
+	stopped       chan struct{}
+	done          chan struct{}
+	once          sync.Once
 }
 
 var _ storage.Database = (*Store)(nil)

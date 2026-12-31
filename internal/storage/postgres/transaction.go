@@ -88,6 +88,10 @@ func (s *Store) run(ctx context.Context, epoch string, read, barrier bool, fn fu
 	if err = ctx.Err(); err != nil {
 		return err
 	}
+	var started commitTime
+	if tx.receipts > 0 {
+		started = startCommit()
+	}
 	if err = raw.Commit(); err != nil {
 		var pg *pgconn.PgError
 		if read || errors.As(err, &pg) && (pg.Code == "40001" || pg.Code == "40P01" || strings.HasPrefix(pg.Code, "23")) {
@@ -95,8 +99,11 @@ func (s *Store) run(ctx context.Context, epoch string, read, barrier bool, fn fu
 		}
 		return errors.Join(storage.ErrCommitUnknown, err)
 	}
-	if tx.receipts > 0 && s.receipts.Load() < seedThreshold {
-		s.receipts.Add(tx.receipts)
+	if tx.receipts > 0 {
+		s.sampleCommit(started)
+		if s.receipts.Load() < seedThreshold {
+			s.receipts.Add(tx.receipts)
+		}
 	}
 	return nil
 }
