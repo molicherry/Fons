@@ -87,14 +87,14 @@ func TestMaintenancePostgres(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if slot, err := postgres.Offline(ctx, from, true, ms, nil); !errors.Is(err, postgres.ErrOccupied) {
+	if slot, err := postgres.Offline(ctx, from, true, ms, nil, 0); !errors.Is(err, postgres.ErrOccupied) {
 		if slot != nil {
 			slot.Close()
 		}
 		t.Fatal("other session not rejected", err)
 	}
 	extra.Close(ctx)
-	s, e := postgres.Offline(ctx, from, true, ms, nil)
+	s, e := postgres.Offline(ctx, from, true, ms, nil, 0)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -110,10 +110,10 @@ func TestMaintenancePostgres(t *testing.T) {
 	if e = postgres.InspectSnapshot(ctx, raw, true, ms); e != nil {
 		t.Fatal(e)
 	}
-	if _, err := postgres.Offline(ctx, from, true, ms, raw); !errors.Is(err, postgres.ErrOccupied) {
+	if _, err := postgres.Offline(ctx, from, true, ms, raw, 0); !errors.Is(err, postgres.ErrOccupied) {
 		t.Fatal("occupied target", err)
 	}
-	target, e := postgres.Offline(ctx, to, true, ms, raw)
+	target, e := postgres.Offline(ctx, to, true, ms, raw, 0)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -132,7 +132,7 @@ func TestMaintenancePostgres(t *testing.T) {
 	}
 	t.Logf("PostgreSQL snapshot %d bytes, verified occupied-target rejection", len(raw))
 	dropIndex(t, from)
-	if slot, err := postgres.Offline(ctx, from, true, ms, nil); !errors.Is(err, storage.ErrMigration) {
+	if slot, err := postgres.Offline(ctx, from, true, ms, nil, 0); !errors.Is(err, storage.ErrMigration) {
 		if slot != nil {
 			slot.Close()
 		}

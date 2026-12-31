@@ -55,7 +55,7 @@ func layout(primary bool, ms []storage.Migration) offlineLayout {
 // Offline holds both advisory slots and all managed tables until the entire
 // application cut is published or abandoned. Restore accepts only a new,
 // empty public schema. No source ever executes a statement from a snapshot.
-func Offline(ctx context.Context, dsn string, primary bool, ms []storage.Migration, restore []byte) (_ *storage.OfflineSQL, failure error) {
+func Offline(ctx context.Context, dsn string, primary bool, ms []storage.Migration, restore []byte, previousPID int32) (_ *storage.OfflineSQL, failure error) {
 	if dsn == "" {
 		return nil, ErrIdentity
 	}
@@ -94,7 +94,7 @@ func Offline(ctx context.Context, dsn string, primary bool, ms []storage.Migrati
 	}
 	var version int
 	var encoding string
-	if err = c.QueryRowContext(ctx, `SELECT current_setting('server_version_num')::int,current_setting('server_encoding'),current_setting('server_version')`).Scan(&version, &encoding, &s.Service); err != nil {
+	if err = c.QueryRowContext(ctx, `SELECT current_setting('server_version_num')::int,current_setting('server_encoding'),current_setting('server_version'),pg_backend_pid()`).Scan(&version, &encoding, &s.Service, &s.BackendPID); err != nil {
 		return nil, err
 	}
 	s.Service = strings.Fields(s.Service)[0]
@@ -111,24 +111,8 @@ func Offline(ctx context.Context, dsn string, primary bool, ms []storage.Migrati
 	if !locked {
 		return nil, ErrOccupied
 	}
-	s.Check = func(ctx context.Context) error {
-		if _, err := c.ExecContext(ctx, "SELECT pg_stat_clear_snapshot()"); err != nil {
-			return err
-		}
-		var isolated bool
-		e := c.QueryRowContext(ctx, `SELECT NOT EXISTS(
-          SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND COALESCE(backend_type,'client backend')='client backend'
-        ) AND NOT EXISTS(SELECT 1 FROM pg_prepared_xacts WHERE database=current_database())
-        AND (SELECT COUNT(*) FROM pg_locks WHERE pid=pg_backend_pid() AND locktype='advisory' AND classid=$1 AND objid IN (1,2) AND objsubid=2 AND granted)=2`, int64(lockClass)).Scan(&isolated)
-		if e != nil {
-			return e
-		}
-		if !isolated {
-			return ErrOccupied
-		}
-		return nil
-	}
-	if err = s.Check(ctx); err != nil {
+	s.Check = func(ctx context.Context) error { return checkIsolation(ctx, c, 0) }
+	if err = checkIsolation(ctx, c, previousPID); err != nil {
 		return nil, err
 	}
 	l := layout(primary, ms)
@@ -152,6 +136,53 @@ func Offline(ctx context.Context, dsn string, primary bool, ms []storage.Migrati
 	}
 	ok = true
 	return s, nil
+}
+
+// A closed client can still be visible while PostgreSQL processes Terminate.
+// The PID is a hint to wait, never permission to ignore a client. Only a
+// fresh readback after this job's own COMMIT carries a non-zero PID.
+func checkIsolation(ctx context.Context, c *sql.Conn, previousPID int32) error {
+	check := func(ctx context.Context) (bool, error) {
+		if _, err := c.ExecContext(ctx, "SELECT pg_stat_clear_snapshot()"); err != nil {
+			return false, err
+		}
+		var clear, previous, reserved bool
+		err := c.QueryRowContext(ctx, `SELECT count(*)=0, count(*)=1 AND min(pid)=$2,
+          NOT EXISTS(SELECT 1 FROM pg_prepared_xacts WHERE database=current_database())
+          AND (SELECT COUNT(*) FROM pg_locks WHERE pid=pg_backend_pid() AND locktype='advisory' AND classid=$1 AND objid IN (1,2) AND objsubid=2 AND granted)=2
+          FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()
+          AND COALESCE(backend_type,'client backend')='client backend'`, int64(lockClass), previousPID).Scan(&clear, &previous, &reserved)
+		if err != nil {
+			return false, err
+		}
+		departing := previousPID != 0 && previous
+		if !reserved || (!clear && !departing) {
+			return false, ErrOccupied
+		}
+		return clear, nil
+	}
+	if clear, err := check(ctx); clear || err != nil {
+		return err
+	}
+
+	wait, cancel := context.WithTimeoutCause(ctx, time.Second, ErrOccupied)
+	defer cancel()
+	tick := time.NewTicker(10 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		select {
+		case <-wait.Done():
+			return context.Cause(wait)
+		case <-tick.C:
+			clear, err := check(wait)
+			if wait.Err() != nil {
+				return context.Cause(wait)
+			}
+			if clear || err != nil {
+				return err
+			}
+		}
+	}
 }
 
 // Build the expected schema only in this session's temporary namespace.

@@ -211,7 +211,7 @@ python3 -B scripts/review-f3.py --test-rejections docs/evidence/f3/amd64-2026122
 | A10-06 发送确认丢失会重复产生效果吗？ | [有序投递和进程中断](../internal/modules/events/handoff_test.go) | `maintenance.observations` |
 | A11-01 迁移中断后保留什么？ | [SQLite](../internal/storage/sqlite/migration_cut_test.go)、[PostgreSQL](../internal/storage/postgres/migration_cut_test.go)、[仅测试用的非事务检查点](../internal/storage/postgres/migration_step_test.go) | `maintenance.passed` |
 | A11-02 清除范围是否限于新副本中指定的所有者？ | [清除和依赖约束](../internal/workspace/recovery_purge_test.go) | `maintenance.observations` |
-| A11-03/04 不完整恢复集能否就绪？ | [进程中断](../internal/workspace/recovery_faults_test.go)、[外部回执](../internal/workspace/recovery_external_test.go)、[新旧 Host](../tests/f3/upgrade_test.go) | `maintenance`、`upgrade`、`manifest-*.json` |
+| A11-03/04 不完整恢复集能否就绪？ | [进程中断](../internal/workspace/recovery_faults_test.go)、[外部回执](../internal/workspace/recovery_external_test.go)、[PostgreSQL 后端退出](../internal/workspace/recovery_backend_test.go)、[新旧 Host](../tests/f3/upgrade_test.go) | `maintenance`、`upgrade`、`manifest-*.json` |
 | A12-02 停机时是否会与其他写入者重叠？ | [排空屏障](../internal/workspace/stop_test.go)、[SIGTERM](../tests/f3/signal_linux_test.go)、[SCM](../internal/workspace/service_windows_test.go) | `maintenance`、`shutdown` |
 | A12-03/04 队列和空闲期增长有界吗？ | [压力](../internal/core/pressure_test.go)、[工作区](../internal/workspace/endurance_test.go)、[处理器](../tests/f3/processors.py) | `pressure`、`lifecycles`、处理器 `profiles` |
 

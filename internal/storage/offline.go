@@ -20,7 +20,9 @@ type OfflineSQL struct {
 	StableSnapshot func(context.Context) ([]byte, error)
 	Check          func(context.Context) error
 	Disconnected   func() bool
-	committed      bool
+	// BackendPID identifies the PostgreSQL session for post-commit readback.
+	BackendPID int32
+	committed  bool
 }
 
 const MaxSnapshot = 128 << 20

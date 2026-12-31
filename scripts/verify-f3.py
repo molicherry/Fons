@@ -50,7 +50,7 @@ REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintena
          'TestFactSnapshotEscapedBoundary','TestCacheReconnect','TestCacheAccess','TestCacheProbeScope','TestDisplayFallback'}
 
 
-def cases(windows, *, grouped=True, reconciliation=True, pressure=True, stalled=True):
+def cases(windows, *, grouped=True, reconciliation=True, pressure=True, stalled=True, backend_exit=True):
     tests = COMMON | ({'TestNativeSCM','TestRecoveryFileSharing'} if windows else REDIS)
     if not windows:
         tests.add('TestStalledPublication')
@@ -62,7 +62,11 @@ def cases(windows, *, grouped=True, reconciliation=True, pressure=True, stalled=
         tests.add('TestGroupReconciliation')
     if grouped and pressure:
         tests.update({'TestWriteGroupPressure', 'TestCommitPressure'})
+    if backend_exit:
+        tests.add('TestRecoveryBackendExit')
     required = tests.copy()
+    if backend_exit:
+        required.update('TestRecoveryBackendExit/'+k for k in ('primary', 'extra', 'persistent', 'other', 'arrival', 'cancel'))
     if grouped and pressure:
         required.update('TestWriteGroupPressure/'+k for k in ('fast', 'slow', 'full'))
         if stalled:

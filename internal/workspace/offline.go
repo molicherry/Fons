@@ -277,13 +277,13 @@ func (j *recoveryJob) checkDatabase() error {
 	return nil
 }
 
-func (j *recoveryJob) reserve(ctx context.Context, root string, r databaseRef, v Config, data []byte) (*storage.OfflineSQL, error) {
+func (j *recoveryJob) reserve(ctx context.Context, r databaseRef, v Config, data []byte, previousPID int32) (*storage.OfflineSQL, error) {
 	h := Host{config: v}
 	ms := h.inventoryFor(r)
 	var s *storage.OfflineSQL
 	var e error
 	if r.Driver == "sqlite" {
-		path := Location(root)
+		path := Location(j.Root)
 		if data != nil {
 			if e = local.PublishFile(path, data, 0600); e != nil {
 				return nil, e
@@ -307,7 +307,7 @@ func (j *recoveryJob) reserve(ctx context.Context, root string, r databaseRef, v
 		if r.ID != "primary" {
 			ref = r.Ref
 		}
-		s, e = postgres.Offline(ctx, os.Getenv(ref), r.ID == "primary", ms, data)
+		s, e = postgres.Offline(ctx, os.Getenv(ref), r.ID == "primary", ms, data, previousPID)
 	}
 	if e != nil {
 		return nil, fmt.Errorf("reserve %s: %w", r.ID, e)
@@ -368,7 +368,7 @@ func (j *recoveryJob) create(ctx context.Context) (_ RecoveryReport, failure err
 		return zero, e
 	}
 	defer j.closeSlots(&failure)
-	first, e := j.reserve(ctx, j.Root, primaryRef(v), v, nil)
+	first, e := j.reserve(ctx, primaryRef(v), v, nil, 0)
 	if e != nil {
 		return zero, e
 	}
@@ -377,7 +377,7 @@ func (j *recoveryJob) create(ctx context.Context) (_ RecoveryReport, failure err
 		return zero, e
 	}
 	for _, r := range refs[1:] {
-		if _, e = j.reserve(ctx, j.Root, r, v, nil); e != nil {
+		if _, e = j.reserve(ctx, r, v, nil, 0); e != nil {
 			return zero, e
 		}
 	}

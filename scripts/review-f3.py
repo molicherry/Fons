@@ -193,8 +193,9 @@ def recovery(folder, r, p, windows, extended, inputs):
     reconciliation = 'internal/workspace/group_reconcile_test.go' in inputs
     pressure = 'internal/storage/postgres/commit_pressure_test.go' in inputs
     stalled = 'internal/storage/postgres/commit_pressure.go' in inputs
+    backend_exit = 'internal/workspace/recovery_backend_test.go' in inputs
     passed(r['maintenance'], F3['cases'](windows, grouped=grouped, reconciliation=reconciliation,
-                                         pressure=pressure, stalled=stalled)[1])
+                                         pressure=pressure, stalled=stalled, backend_exit=backend_exit)[1])
     if reconciliation:
         F3['check_group_reconciliation'](r['maintenance']['observations'], stalled=stalled)
     F3['check_cache_observations'](r['maintenance']['observations'], windows)

@@ -72,7 +72,7 @@ func (j *recoveryJob) restore(ctx context.Context, action string) (_ RecoveryRep
 		if e != nil {
 			return zero, e
 		}
-		if _, e = j.reserve(ctx, j.Root, d.Ref, v, data); e != nil {
+		if _, e = j.reserve(ctx, d.Ref, v, data, 0); e != nil {
 			return zero, e
 		}
 		if e = j.point(ctx, "stage/"+d.Ref.ID); e != nil {
@@ -193,10 +193,16 @@ func (j *recoveryJob) restore(ctx context.Context, action string) (_ RecoveryRep
 // Reopen on new physical connections. Never infer that every service has
 // committed simply because the primary returned success.
 func (j *recoveryJob) readBack(c context.Context, v Config, next rec.Owner, purged *purgeResult) error {
+	previous := j.slots
 	j.closeSlots(nil)
 	expected := j.inventory.State
-	for _, d := range expected.Databases {
-		if _, e := j.reserve(c, j.Root, d.Ref, v, nil); e != nil {
+	for k, d := range expected.Databases {
+		var pid int32
+		// A separate check-restore has no previous sessions to wait for.
+		if len(previous) == len(expected.Databases) {
+			pid = previous[k].BackendPID
+		}
+		if _, e := j.reserve(c, d.Ref, v, nil, pid); e != nil {
 			return e
 		}
 	}

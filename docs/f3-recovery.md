@@ -84,6 +84,8 @@ Every pending operation must have a matching confirmed positive receipt. The dig
 
 The tool writes `recovery.intent` before staging, switches to a new lineage, epoch and command windows, installs `fons.workspace/0002` on the copy and invalidates the counter grant. It commits additional SQL stores, the primary, then facts. It reopens the targets, verifies ownership, data and artifacts and publishes `workspace.json` last. A staged `recovery.json` alone cannot authorize startup. These independent commits have no distributed rollback. Keep an interrupted set isolated.
 
+During readback, PostgreSQL may still list the backend that just confirmed a commit. The new connection waits up to one second for that backend alone to exit, within the existing command deadline. Any other client, a prepared transaction or loss of either reservation blocks readback. The tool never terminates another session. An occupied target still requires isolation and a fresh destination for another restore.
+
 <a id="check"></a>
 
 ## Resolve a lost restore response
