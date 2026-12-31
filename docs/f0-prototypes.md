@@ -88,4 +88,4 @@ cd p3-react
 pnpm test
 ```
 
-`FONS_F0_PG_DSN` enables real PG Go integration; the runner sets it together with `F0_PG_DSN`. Missing browser/database prerequisites cannot count as acceptance success. The [F0 workflow](../.github/workflows/f0-prototypes.yml) runs available Linux checks and retains original evidence on failure. It does not provision Windows arm64, choose licensing, set merge rules, or establish F3/F4 support. Remove the disposable database with `docker rm -f fons-f0-pg`.
+`FONS_F0_PG_DSN` enables real PG Go integration; the runner sets it together with `F0_PG_DSN`. Missing browser/database prerequisites cannot count as acceptance success. On GitHub Actions the F0 acceptance step uses the runner-assigned port for the PostgreSQL service. The local example retains `55432`. The [F0 workflow](../.github/workflows/f0-prototypes.yml) runs available Linux checks and retains original evidence on failure. It does not provision Windows arm64, choose licensing, set merge rules, or establish F3/F4 support. Remove the disposable database with `docker rm -f fons-f0-pg`.

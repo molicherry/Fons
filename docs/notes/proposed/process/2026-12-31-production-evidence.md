@@ -44,6 +44,10 @@ In a combined suite, the first direct Get after the pause reported the dependenc
 
 The Linux invocation suite at `3906e21` rejected two over-budget Wasm rows. Substituting those rows in a passing report showed that the offline processor review accepted the inconsistent result with either value of the stored pass flag. Reuse the F2a calculation for all four variants and 72 rows. Compare the reviewed guest pin, verify each stored flag and reject missing variants, duplicate cases, invalid numbers, hidden errors and over-budget rows. Keep the original thresholds and retain complete failed results. This changes the reviewer and test code only.
 
+A [container startup failure](https://github.com/molicherry/Fons/actions/runs/53050188714/attempts/1) happened before checkout. Port 55432 was occupied on the Linux runner. Request a dynamic host port for the pinned PostgreSQL service, validate the assigned port before setting the disposable test connection and keep it local to the F0 step. Retain the local development default and the same coverage and tool requirements. Check the workflow with actionlint and verify the original evidence in a new native run.
+
+The [original job](https://github.com/molicherry/Fons/actions/runs/53050188714/attempts/2) passed on its second attempt. Actionlint 1.7.9 required a string key in the service port map. Running the selected shell block with a stub consumer accepted four valid assignments and rejected twelve missing or malformed assignments.
+
 ## Alternatives considered
 
 Republishing the private candidate would conflate build and distribution decisions. Updating old manifests would break reproducibility. Keeping signer state only in memory cannot exercise recovery across process restarts. Running every long comparison on every branch push wastes shared runner capacity. Retrying the entire Windows job cannot prevent another collision. Skipping the intentional write lock would omit the busy shutdown case.

@@ -88,4 +88,4 @@ cd p3-react
 pnpm test
 ```
 
-`FONS_F0_PG_DSN` 启用 Go 的真实 PG 集成，runner 同时设置它和 `F0_PG_DSN`。缺少浏览器／数据库不能算验收成功。[F0 工作流](../.github/workflows/f0-prototypes.yml) 执行可用 Linux 检查，失败时也保留原始证据；不提供 Windows arm64 环境、不决定许可、不配置合并规则、不证明 F3/F4 支持。结束后使用 `docker rm -f fons-f0-pg` 删除一次性数据库。
+`FONS_F0_PG_DSN` 启用 Go 的真实 PG 集成，runner 同时设置它和 `F0_PG_DSN`。缺少浏览器／数据库不能算验收成功。在 GitHub Actions 中，运行器为 PostgreSQL 容器分配动态端口，只有 F0 验收步骤使用该端口。本地示例仍使用 `55432`。[F0 工作流](../.github/workflows/f0-prototypes.yml) 执行可用 Linux 检查，失败时也保留原始证据；不提供 Windows arm64 环境、不决定许可、不配置合并规则、不证明 F3/F4 支持。结束后使用 `docker rm -f fons-f0-pg` 删除一次性数据库。

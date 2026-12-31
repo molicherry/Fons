@@ -21,14 +21,12 @@ jobs:
           POSTGRES_PASSWORD: f0proto
           POSTGRES_DB: fons
         ports:
-          - 55432:5432
+          - 5432/tcp
         options: >-
           --health-cmd "pg_isready -U postgres -d fons"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
-    env:
-      F0_PG_DSN: postgres://postgres:f0proto@127.0.0.1:55432/fons?sslmode=disable
     steps:
       - name: Checkout source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -62,7 +60,15 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright-core install --with-deps chromium
       - name: Run available Linux acceptance
-        run: python3 prototypes/f0/run-evidence.py --out "$RUNNER_TEMP/f0-evidence" --amd64-only --require-linux
+        env:
+          F0_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$F0_POSTGRES_PORT" =~ ^[1-9][0-9]{0,4}$ ]]
+          (( F0_POSTGRES_PORT <= 65535 ))
+          export F0_PG_DSN="postgres://postgres:f0proto@127.0.0.1:${F0_POSTGRES_PORT}/fons?sslmode=disable"
+          python3 prototypes/f0/run-evidence.py --out "$RUNNER_TEMP/f0-evidence" --amd64-only --require-linux
       - name: Verify the Linux scope and keep ARM64 deferred
         run: |
           python3 prototypes/f0/coverage.py --dir "$RUNNER_TEMP/f0-evidence" --amd64-only --require-linux
