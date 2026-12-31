@@ -22,7 +22,13 @@ The Windows clock first used `golang.org/x/sys/windows`. The dependency check re
 
 A [third independent runner](https://github.com/molicherry/Fons/actions/runs/52941345432) also saw lower throughput at 32 clients with fixed groups and fast synchronization. Observe PostgreSQL WAL writes and sync calls around each comparison process on a separate isolated cluster. Keep both snapshots outside the timed client process. Verify server lifetime, reset time, counter order, original durability settings and association with each interval. Include calibration in validation and exclude it only from summaries. Treat cluster-wide counters as diagnostics because they include setup, background activity and teardown.
 
+In [the original HTTP clock experiment](../../../f3-attached.md#external-clock) each linked command had its own PostgreSQL COMMIT. A group has one physical result covering several commands. The earlier overlay no longer finds the PostgreSQL query or the active publisher wait. Preserve the original loads, ranks, effects, budgets and external clock. Measure each wait up to selection. Associate shared stages with the correct logical calls but count a confirmed record COMMIT only once by width. Reconcile the weighted total with requests including warm-up. Compare against `40d5627` on Linux. Pin the separate historical publication-only change to its own revision. Keep all hooks in temporary test builds.
+
+Several slow local processes ended with high virtual CPU steal. An end window can include cleanup. Have the same external observer sample system CPU counters every 100 ms. Retain total and stolen ticks per interval and check overlaps on the aligned clock without attributing causality to any one request.
+
 ## Alternatives considered
+
+One sample per member would overcount physical COMMITs. Charging only the leader would omit the same wait on a follower at p99. Whole-process WAL counters include other transactions.
 
 Increasing queue depth would hide a bottleneck until more calls accumulate. Switching off WAL synchronization would lose the tested recovery boundary. Measuring only a faster disk would miss stalls that can occur on an actual deployment. A per-volume preflight can expose deployment risk even if a software change helps under contention.
 

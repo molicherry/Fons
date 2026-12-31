@@ -13,6 +13,8 @@ PROJECTION = "13ab02cfba3ce998c00f27baa23d2ada64f8c2b5"
 DISPLAY = "e29e94539d6bfd9891d453557e0e2bf51fb08b0c"
 FIRST = "ca8c7b4d2ebace28c4d030c1f76f275ab8c35b06"
 BEFORE_KEEPER = "7bfc51f4055771cab8d54264aa7ca663f5fa72af"
+PUBLICATION = "43e8dd0b86330532c8dc1b0d9005ee40c0bb5d51"
+MAINLINE = "40d56278ce88915bb97801a34a45cbe6304899e4"
 PUBLICATION_SOURCES = ["internal/workspace/" + k + ".go" for k in ("events", "records", "without_data")]
 CACHE_SOURCES = ["internal/workspace/cache.go", "internal/workspace/redis.go"]
 CONCURRENT_SOURCES = CACHE_SOURCES + ["internal/workspace/operation_locks.go", "internal/storage/redis/cache.go"]
@@ -379,11 +381,27 @@ def check_device(data, duration):
     require(all(x <= y for x, y in zip(sums, data["totals"])), "block device totals")
 
 
-def wake_intervals(run, device=False):
+def check_cpu(rows, duration):
+    step = 100_000_000
+    require(rows and len(rows) <= duration // step + 2, "CPU sample count")
+    last = None
+    for start, end, total, stolen in rows:
+        require(all(type(k) is int for k in (start, end, total, stolen)) and
+                (start <= 0 if last is None else start == last) and
+                start < duration and end >= 0 and end - start >= step and
+                total > 0 and 0 <= stolen <= total, "CPU sample values or order")
+        last = end
+    require(last >= duration - step, "short CPU observation")
+
+
+def wake_intervals(run, device=False, *, cpu=False):
     clock = run["clock"]
     duration = clock["duration_ns"]
     measured = round(sum(v["seconds"] for v in run["phases"].values()) * 1e9)
     fields = {"duration_ns", "bracket_ns", "drift_ns", "stages", "gaps", "throttles"}
+    if cpu:
+        fields.add("cpu_ticks")
+        check_cpu(clock["cpu_ticks"], duration)
     if device:
         fields.add("disk")
     require(set(clock) == fields
@@ -425,23 +443,39 @@ def wake_intervals(run, device=False):
                     (not rows or max(rows) == round(stats["max_ms"]*1e6)), "stage timing disagreement")
 
 
-def long_http(r, native, artifacts, control=None, patch=None, *, recovery=False, inverted=False):
+def record_commits(phase, timings, requests, grouped):
+    # Warm-up commands are real writes. Count each shared commit once and
+    # reconcile its receipts against all the logical commands in this phase.
+    widths = {f"record_commit_{n}": n for n in range(1, 5 if grouped and phase != "c1" else 2)}
+    seen = {key: s["count"] for key, s in timings.items() if key.startswith("record_commit")}
+    require(seen and set(seen) <= set(widths)
+            and all(type(k) is int and k > 0 for k in seen.values())
+            and sum(widths[name]*count for name, count in seen.items()) == requests
+            and sum(seen.values()) <= timings["commit"]["count"],
+            "confirmed record COMMIT coverage")
+
+
+def long_http(r, native, artifacts, control=None, patch=None, *, recovery=False, mainline=False, inverted=False):
+    require(not mainline or (not recovery and control is None and patch is None), "ambiguous HTTP baseline")
+    paired = recovery or mainline
     publication = control == FIRST
-    clock = control == DISPLAY or publication or recovery
+    clock = control == DISPLAY or publication or paired
     cache = control is not None
     if cache:
         schema = "fons.publication-trial/v1" if publication else "fons.cache-trial/v1"
         require(r["schema"] == schema and r["baseline"] == control
                 and r["candidate_patch"] == patch, "trial sources")
     else:
-        require(r["schema"] == "fons.http-repetitions/v1" and
-                r["builds"] == {"previous": RECOVERY if recovery else PRIOR, "candidate": native["commit"]},
+        schema = "fons.commit-timings/v1" if mainline else "fons.http-repetitions/v1"
+        prior = MAINLINE if mainline else RECOVERY if recovery else PRIOR
+        require(r["schema"] == schema and
+                r["builds"] == {"previous": prior, "candidate": native["commit"]},
                 "HTTP series sources")
     sizes = {1: 3, 8: 24, 32: 24}
     runs = r["runs"]
     order = [("postgres", b) for b in ORDER] + [("sqlite", b) for b in ORDER[2:] + ORDER[:2]]
-    if recovery:
-        require(not cache and r["inverted"] is inverted, "recovery controls")
+    if paired:
+        require(not cache and r["inverted"] is inverted, "HTTP controls")
         if inverted:
             order = [(p, "previous" if b == "candidate" else "candidate") for p, b in order]
     require(r["artifacts"] == artifacts and r["repetitions"] == {str(k): v for k,v in sizes.items()}
@@ -455,10 +489,10 @@ def long_http(r, native, artifacts, control=None, patch=None, *, recovery=False,
                 [(x["concurrency"], x["name"]) for x in rows] == groups and
                 all(run["shutdown"][k] == 0 for k in ("workers", "sessions", "streams")), "HTTP series cases")
         http_rates([run["seed"], *rows])
-        limited = cache or recovery or run["build"] == "candidate"
+        limited = cache or paired or run["build"] == "candidate"
         require(("clock" in run) == clock, "independent clock coverage")
         if clock:
-            wake_intervals(run, publication or recovery)
+            wake_intervals(run, publication or paired, cpu=mainline)
         require(set(run["phases"]) == {"seed", "c1", "c8", "c32", "drain"}, "HTTP series phases")
         for key, phase in run["phases"].items():
             stats = phase["timings"]
@@ -486,9 +520,11 @@ def long_http(r, native, artifacts, control=None, patch=None, *, recovery=False,
                 require((skipped > 0) == (publication or clock and run["build"] == "candidate") and
                         stats.get("publisher", {}).get("count", 0) == (total if clock else 0),
                         "first revisions and publisher holds")
-            if publication or recovery:
+            if mainline:
+                record_commits(key, stats, total, run["build"] == "candidate")
+            if publication or paired:
                 require(stats["publisher"]["count"] == total, "publisher duration coverage")
-                order = "stream_after_receipt" if recovery or run["build"] == "candidate" else "stream_before_receipt"
+                order = "stream_after_receipt" if paired or run["build"] == "candidate" else "stream_before_receipt"
                 require({n for n in stats if n.startswith("stream_")} == {order} and
                         stats[order]["count"] == stats["through_commit"]["count"] == total and
                         all(stats[order][k] <= stats["through_commit"][k] for k in

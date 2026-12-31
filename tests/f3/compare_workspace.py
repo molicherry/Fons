@@ -33,9 +33,18 @@ def digest(path):
 def overlay(source, path, longer=False, projections=False, clock=False, device=None):
     probe = source / "internal/phaseprobe/probe.go"
     files = {str(probe): str(PROBE)}
-    if clock:
+    grouped = (source / "internal/core/write_group.go").is_file()
+    retained = (source / "internal/workspace/window_probe.go").is_file()
+    if grouped or retained:
+        files[str(probe.with_name("groups.go"))] = str(PROBE.with_name("groups.go"))
+    if clock or grouped:
         extra = path / "timed.go"
         body = PROBE.read_text()
+    if grouped:
+        marker = "row := current.rows[name]"
+        check(body.count(marker) == 1, marker)
+        body = body.replace(marker, "shareStage(ctx,name,elapsed);" + marker)
+    if clock:
         for marker, hook in [
             ("now := time.Now()", "openClock(name);"),
             ("row := current.rows[name]", "observeClock(current.name, name, began, elapsed);"),
@@ -48,9 +57,10 @@ def overlay(source, path, longer=False, projections=False, clock=False, device=N
             check(body.count(marker) == 1, marker)
             body = body.replace(marker, marker + "\n publication")
             files[str(probe.with_name("order.go"))] = str(PROBE.with_name("order.go"))
+        files[str(probe.with_name("wake.go"))] = str(PROBE.with_name("wake.go"))
+    if clock or grouped:
         extra.write_text(body)
         files[str(probe)] = str(extra)
-        files[str(probe.with_name("wake.go"))] = str(PROBE.with_name("wake.go"))
 
     def patch(name, substitutions):
         original = source / "internal" / name
@@ -82,7 +92,34 @@ def overlay(source, path, longer=False, projections=False, clock=False, device=N
     ])
     enter = "func (l limit) enter(ctx context.Context) (func(), error) {"
     limits = [(enter, enter+'defer phaseprobe.Observe(ctx,"admission",time.Now())')]
-    if keyed:
+    if grouped:
+        # Measure waiting until selection, including for followers. A member
+        # returning from enter() may already have waited through COMMIT.
+        held = """
+        for range group { phaseprobe.Observe(context.Background(),"publisher",selected) }
+        """ if clock else ""
+        patch("core/write_group.go", [
+            ("type groupWrite struct {", "type groupWrite struct { arrived time.Time;"),
+            ("w := &groupWrite{", "w := &groupWrite{arrived:time.Now(),"),
+            ("first := group[0]", """
+             calls:=make([]context.Context,len(group))
+             for i,w:=range group {
+                 calls[i]=w.Context
+                 phaseprobe.Observe(w.Context,"publish_wait",w.arrived)
+             }
+             """ + ("selected:=time.Now();" if clock else "") + "first := group[0]"),
+            ("for i, w := range group {\n\t\t\tdelete(q.active, w.key)",
+             held + "for i, w := range group { delete(q.active, w.key)"),
+            ("context.WithDeadline(context.Background(), end)",
+             "context.WithDeadline(phaseprobe.Share(context.Background(),calls),end)"),
+        ])
+        query = "err := s.db.QueryRowContext(c,"
+        missing = "if errors.Is(err, sql.ErrNoRows) {"
+        patch("storage/postgres/operation_read.go", [
+            (query, "began:=time.Now();" + query),
+            (missing, 'phaseprobe.Observe(c,"receipt",began);' + missing),
+        ])
+    elif keyed:
         admission = "if !read && d.writes != nil {"
         release = "defer func() { <-d.writes }()"
         limits.extend([
@@ -118,15 +155,28 @@ def overlay(source, path, longer=False, projections=False, clock=False, device=N
     if clock and skip in (source / "internal/workspace/cache.go").read_text():
         refresh.append((skip, skip+'phaseprobe.Observe(context.Background(),"skip_first",time.Now())'))
     patch("workspace/cache.go", refresh)
-    call = "return row{t, t.raw.QueryRowContext(c, stmt, args...), nil}"
+    context = "t.statementContext(c)" if grouped else "c"
+    call = "return row{t, t.raw.QueryRowContext(" + context + ", stmt, args...), nil}"
     begin = "raw, err := s.db.BeginTx(ctx, opts)"
-    commit = "if err = raw.Commit();"
+    commit = "var started commitTime" if grouped else "if err = raw.Commit();"
     confirm = 'defer phaseprobe.Observe(ctx,"commit",time.Now())'
-    if device:
+    if device and grouped:
+        confirm = ('phaseprobe.Each(ctx,phaseprobe.BeforeCommit);'
+                   'defer phaseprobe.Each(ctx,phaseprobe.Committed);' + confirm)
+    elif device:
         confirm = 'phaseprobe.BeforeCommit(ctx);defer phaseprobe.Committed(ctx);' + confirm
-    patch("storage/postgres/transaction.go", [
+    # Keep all probes outside the sample used for the scheduling decision.
+    records = []
+    if grouped:
+        sample = "s.sampleCommit(started)"
+        records.append((sample, sample + ";phaseprobe.Record(ctx,tx.receipts,started)"))
+    elif retained:
+        after = "if tx.receipt && s.receipts.Load() < seedThreshold {"
+        records.append((after, "if tx.receipt{phaseprobe.Record(ctx,1,started)};" + after))
+    start = "started:=time.Now();" if retained and not grouped else ""
+    patch("storage/postgres/transaction.go", records + [
         (begin, 'began:=time.Now();'+begin+';phaseprobe.Observe(ctx,"begin",began)'),
-        (commit, 'if !read{'+confirm+'};'+commit),
+        (commit, 'if !read{'+confirm+'};'+start+commit),
         (call, '''switch {
  case strings.Contains(q,"SET last_sequence=last_sequence+1"):
   defer phaseprobe.Observe(c,"sequence",time.Now())
@@ -184,7 +234,7 @@ def compact(report):
     report["phases"] = phases
 
 
-def run(source, out, driver, longer=False, projections=False, clock=False, device=None):
+def run(source, out, driver, longer=False, projections=False, clock=False, device=None, *, cpu=False):
     out.mkdir()
     env = {k: v for k, v in os.environ.items() if not k.startswith("FONS_") or
            k in ("FONS_TEST_PG", "FONS_TEST_REDIS_SERVER")}
@@ -196,7 +246,7 @@ def run(source, out, driver, longer=False, projections=False, clock=False, devic
            "-run", "^TestNativeLifecycle$/^" + driver + "$", "./internal/workspace"]
     if clock:
         observe = runpy.run_path(str(ROOT / "tests/f3/wake.py"))["observe"]
-        timing = observe(cmd, source, out, env, device)
+        timing = observe(cmd, source, out, env, device, cpu=cpu)
     else:
         subprocess.run(cmd, env=env, cwd=source, check=True)
     report = json.loads((out / f"lifecycle-{driver}.json").read_bytes())
@@ -260,30 +310,37 @@ def main():
                        help="isolate event publication order and sample Linux block device stats")
     group.add_argument("--recovery", metavar="DEVICE",
                        help="repeat both recovery-baseline builds with event and block device timings")
-    parser.add_argument("--invert", action="store_true", help="reverse the two builds in the recovery series")
+    group.add_argument("--mainline", metavar="DEVICE",
+                       help="measure publisher waits and record COMMITs against the merged Host")
+    parser.add_argument("--invert", action="store_true", help="exchange builds in a full device comparison")
     args = parser.parse_args()
-    check(not args.invert or args.recovery, "--invert needs --recovery")
+    comparison = args.recovery or args.mainline
+    check(not args.invert or comparison, "--invert needs --recovery or --mainline")
     trial = bool(args.cache or args.publication)
-    longer = bool(args.longer or trial or args.recovery)
+    longer = bool(args.longer or trial or comparison)
     out = args.out.resolve()
     check(platform.system() == "Linux" and platform.machine() == "x86_64" and
           not out.exists() and not out.is_relative_to(ROOT), "use Linux amd64 and a new external file")
     current = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=ROOT).strip()
-    builds = {"previous": REVIEW["RECOVERY"] if args.recovery else BASE, "candidate": current}
+    prior = REVIEW["MAINLINE"] if args.mainline else REVIEW["RECOVERY"] if args.recovery else BASE
+    builds = {"previous": prior, "candidate": current}
     pins = json.loads((ROOT / "docs/evidence/f3/amd64-20261224/linux/f2.json").read_bytes())["artifacts"]
     check(set(pins) == {"web", "examples/web/editor", "examples/web/inspector"}, "Web projects")
     report = dict(schema="fons.paired-http/v1", builds=builds, artifacts=pins,
                   budget_sha256=digest(ROOT / "tests/f3/budget.json"), runs=[])
     if longer:
         report.update(schema="fons.http-repetitions/v1", repetitions={str(k): v for k, v in EXTENDED.items()})
-    if args.recovery:
+    if args.mainline:
+        check(not subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT), "clean timing checkout")
+        report["schema"] = "fons.commit-timings/v1"
+    if comparison:
         report["inverted"] = args.invert
     if trial:
         base, change, paths = {
             "concurrent": (REVIEW["PG_TUNING"], REVIEW["PROJECTION"], REVIEW["CONCURRENT_SOURCES"]),
             "display": (REVIEW["PROJECTION"], REVIEW["DISPLAY"], REVIEW["CACHE_SOURCES"]),
             "first": (REVIEW["DISPLAY"], REVIEW["FIRST"], ["internal/workspace/cache.go"]),
-            "publication": (REVIEW["FIRST"], current, REVIEW["PUBLICATION_SOURCES"]),
+            "publication": (REVIEW["FIRST"], REVIEW["PUBLICATION"], REVIEW["PUBLICATION_SOURCES"]),
         }[args.cache or "publication"]
         builds = {"previous": base, "candidate": base}
         report.pop("builds")
@@ -312,16 +369,20 @@ def main():
                 folder = tmp / str(number)
                 try:
                     sample = run(tmp / build, folder, driver, longer, trial,
-                                 bool(args.publication or args.recovery) or args.cache == "first",
-                                 args.publication or args.recovery)
+                                 bool(args.publication or comparison) or args.cache == "first",
+                                 args.publication or comparison, cpu=bool(args.mainline))
                 except subprocess.CalledProcessError as error:
                     interrupted(out, report, folder, driver, build, error.returncode)
                     raise
                 report["runs"].append(dict(build=build, **sample))
+    if args.mainline:
+        check(not subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT) and
+              subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=ROOT).strip() == current,
+              "changed timing checkout")
     native = dict(commit=current, budget_sha256=digest(ROOT / "tests/f3/budget.json"))
     if longer:
         REVIEW["long_http"](report, native, pins, report.get("baseline"), report.get("candidate_patch"),
-                            recovery=bool(args.recovery), inverted=args.invert)
+                            recovery=bool(args.recovery), mainline=bool(args.mainline), inverted=args.invert)
     else:
         REVIEW["paired_http"](report, native, pins)
     with out.open("x") as file:

@@ -11,9 +11,55 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f3"))
 import compare_data as paired
+import compare_workspace as workspace
 
 
 class PairTest(unittest.TestCase):
+    def test_commit_coverage(self):
+        self.assertEqual(workspace.REVIEW["MAINLINE"], paired.HTTP_BASELINES["mainline"][0])
+        check = workspace.REVIEW["record_commits"]
+
+        def rows(total, sizes):
+            return {"commit": {"count": total},
+                    **{f"record_commit_{k}": {"count": n} for k, n in sizes.items()}}
+
+        check("c32", rows(12, {1: 10}), 10, False)
+        check("c8", rows(4, {1: 1, 2: 1, 3: 1, 4: 1}), 10, True)
+        for counts, total, phase, grouped in (
+            ({}, 12, "seed", True), ({4: 2}, 10, "c32", True), ({5: 2}, 12, "c8", True),
+            ({1: 2, 4: 2}, 4, "c1", True), ({1: 2, 4: 2}, 4, "c32", False),
+            ({1: 2, 4: 2}, 3, "c32", True), ({1: 10, 4: 0}, 12, "c32", True),
+            ({1: True, 3: 3}, 4, "c32", True),
+        ):
+            with self.assertRaisesRegex(ValueError, "COMMIT"):
+                check(phase, rows(total, counts), 10, grouped)
+
+    def test_cpu_intervals(self):
+        check = workspace.REVIEW["check_cpu"]
+        second = 1_000_000_000
+        rows = [[-1, second, 400, 0], [second, second * 2, 381, 48]]
+        check(rows, second * 2)
+        for index, key, value in [(0, 0, 1), (0, 2, 0), (1, 0, second+1), (1, 3, -1),
+                                   (1, 3, True), (1, 3, 382), (1, 1, second*2-200_000_000)]:
+            edited = deepcopy(rows)
+            edited[index][key] = value
+            with self.assertRaisesRegex(ValueError, "CPU"):
+                check(edited, second * 2)
+
+    def test_group_overlay(self):
+        # Both the short and instrumented HTTP drivers must find the actual
+        # hooks. This test touches temporary copies only.
+        for timed in (False, True):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = workspace.overlay(workspace.ROOT, Path(tmp), timed, False, timed, "disk" if timed else None)
+                files = json.loads(path.read_bytes())["Replace"]
+                patched = {Path(k).name: Path(v).read_text() for k, v in files.items()}
+                self.assertIn("phaseprobe.Share(", patched["write_group.go"])
+                self.assertIn("shareStage(", patched["probe.go"])
+                self.assertEqual(patched["transaction.go"].count("phaseprobe.Record("), 1)
+                self.assertEqual("phaseprobe.Each(" in patched["transaction.go"], timed)
+                self.assertIn('"receipt"', patched["operation_read.go"])
+
     def test_observation_only(self):
         log = (b"   smoke_test.go:201: c32-r1 n=192 c=32 p95=1396.22ms p99=1454.95ms t=3.60s errors=map[]\n"
                b"   smoke_test.go:205: smoke budget exceeded\n")

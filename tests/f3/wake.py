@@ -20,7 +20,17 @@ def disk(device):
     return tuple(values[i] for i in (4, 7, 15, 16))
 
 
-def observe(cmd, source, out, env, device=None):
+def cpu_ticks():
+    # user, nice, system, idle, iowait, irq, softirq, steal. Guest time is
+    # included in user/nice. Read only the aggregate line.
+    with Path("/proc/stat").open() as source:
+        name, *values = source.readline().split()
+    if name != "cpu" or len(values) < 8:
+        raise ValueError("Linux aggregate CPU ticks required")
+    return sum(map(int, values[:8])), int(values[7])
+
+
+def observe(cmd, source, out, env, device=None, *, cpu=False):
     gaps, throttles = [], []
     # The parent never asks the Host, PostgreSQL or Redis to sample anything.
     # Include the build in observation, then select only the guest clock window.
@@ -28,7 +38,15 @@ def observe(cmd, source, out, env, device=None):
     blocks = []
     if device:
         prev = disk(device)
+    cpu_samples = []
+
+    def sample_cpu(now):
+        if not cpu_samples or now - cpu_samples[-1][0] >= 100_000_000:
+            cpu_samples.append((now, *cpu_ticks()))
+
     last = sampled = checked = time.monotonic_ns()
+    if cpu:
+        sample_cpu(last)
     with subprocess.Popen(cmd, env=env, cwd=source) as proc:
         while proc.poll() is None:
             time.sleep(.002)
@@ -45,7 +63,11 @@ def observe(cmd, source, out, env, device=None):
                 delta = [b - a for b, a in zip(current, prev)]
                 blocks.append([checked, time.monotonic_ns(), *delta])
                 checked, prev = now, current
+            if cpu:
+                sample_cpu(now)
             last = now
+        if cpu:
+            sample_cpu(time.monotonic_ns())
         if proc.returncode and not (out / "clock.json").is_file():
             raise subprocess.CalledProcessError(proc.returncode, cmd)
 
@@ -61,6 +83,9 @@ def observe(cmd, source, out, env, device=None):
 
     result = dict(duration_ns=b[2], bracket_ns=width, drift_ns=drift, stages=raw["rows"],
                   gaps=window(gaps), throttles=window(throttles))
+    if cpu:
+        result["cpu_ticks"] = window((a, b, end - start, y - x)
+                                     for (a, start, x), (b, end, y) in zip(cpu_samples, cpu_samples[1:]))
     if device:
         rows = window(blocks)
         result["disk"] = dict(device=device, samples=len(rows),
