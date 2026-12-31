@@ -94,7 +94,7 @@ def pilot(work, head, prior, selection, proxy):
     return dict(tests=passed, locks=locks, version=m["Version"], sum=m["Sum"], upgrade=upgrade)
 
 
-def check(work, machine, head):
+def check(work, machine, head, *, application=None, web_root=ROOT):
     require(machine["target"] in ("linux/amd64", "windows/amd64"), "amd64 only")
     system = "windows" if os.name == "nt" else machine["os"]
     original = preview.read(ROOT / "docs/evidence/f4/amd64-review-20261229" / (system + ".json"))
@@ -124,14 +124,24 @@ def check(work, machine, head):
     print("Upgrading a copy of the shipped Releasebook ledger to the current SDK", flush=True)
     modules.full(work, tool, policy["candidate"])
     business = pilot(work, head, policy["candidate"], download, proxy)
-    return dict(schema="fons.current-source/v1", source=head, target=machine["target"], default=cli, binary=fmt,
-                module=current, download=download, checks=checks, pilot=business, protocol=policy["baseline"]["protocol"],
-                processor_abi_sha256=digest(ROOT / "docs/contracts/processor-v1.abi.json"),
-                web_lock_sha256=digest(ROOT / "tests/f2/web-v1.json"),
-                verdict="passed", public_go_freeze=False, public_release=False)
+    result = dict(schema="fons.current-source/v1", source=head, target=machine["target"], default=cli, binary=fmt,
+                  module=current, download=download, checks=checks, pilot=business, protocol=policy["baseline"]["protocol"],
+                  processor_abi_sha256=digest(ROOT / "docs/contracts/processor-v1.abi.json"),
+                  web_lock_sha256=digest(ROOT / "tests/f2/web-v1.json"),
+                  verdict="passed", public_go_freeze=False, public_release=False)
+    if application is not None:
+        import native_notebook
+        print("Checking application load, isolation and editor handoff on the full SDK", flush=True)
+        project = modules.consumer(work / "a", preview.SOURCE, proxy, current, work / "cache-new")
+        app = native_notebook.exercise(work / "observations", project, result, web_root)
+        with application.open("xb") as f:
+            f.write(native_notebook.encode(app))
+        result["notebook_sha256"] = digest(application)
+        native_notebook.verify(application, result)
+    return result
 
 
-def run():
+def run(application=None):
     head = ci_reference.live()
     with tempfile.TemporaryDirectory(prefix="source-") as directory:
         root = Path(directory).resolve()
@@ -141,7 +151,7 @@ def run():
                           GOMAXPROCS="4", GOOS=machine["target"].split("/")[0], GOARCH="amd64",
                           GOAMD64="v1", CGO_ENABLED="1", GOEXPERIMENT="")
         os.environ.pop("NOTEBOOK_EVIDENCE", None)
-        result = check(root, machine, head)
+        result = check(root, machine, head, application=application)
     require(ci_reference.live() == head, "source changed")
     return result
 
@@ -149,10 +159,14 @@ def run():
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, required=True)
-    out = p.parse_args().out
-    require(not os.path.lexists(out) and out.parent.is_dir() and not out.resolve().is_relative_to(ROOT),
-            "new external output file required")
-    data = native.delivery.encode(run())
+    p.add_argument("--application", type=Path, help="additional notebook report using built Web fixtures")
+    args = p.parse_args()
+    out = args.out
+    paths = [out] + ([args.application] if args.application else [])
+    require(len({p.resolve() for p in paths}) == len(paths)
+            and all(not os.path.lexists(p) and p.parent.is_dir() and not p.resolve().is_relative_to(ROOT)
+                    for p in paths), "new distinct external outputs required")
+    data = native.delivery.encode(run(args.application))
     with out.open("xb") as f:
         f.write(data)
     print("Verified the checkout, default CLI, SDK and independent clients", flush=True)

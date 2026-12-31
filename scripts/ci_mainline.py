@@ -118,7 +118,9 @@ def main():
                           GOAMD64="v1", CGO_ENABLED="1", GOEXPERIMENT="")
         os.environ.pop("NOTEBOOK_EVIDENCE", None)
         require(native.preview.go("version") == "go version go1.26.0 " + machine["target"], "Go toolchain")
-        current = ci_source.check(root, machine, revision)
+        fixtures = out / "reference"
+        require(ci_reference.clean(fixtures) == ci_reference.REFERENCE, "wrong Web fixture revision")
+        current = ci_source.check(root, machine, revision, application=out / "notebook.json", web_root=fixtures)
     require(ci_reference.live() == revision and current["default"] == retained["native"]["default"],
             "checkout or default CLI changed")
     record = dict(schema="fons.mainline/v2", ci=event, reference=retained, current=current,

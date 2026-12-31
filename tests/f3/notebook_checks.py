@@ -208,10 +208,10 @@ def isolation(root, binary):
                 confirmed_replay=True, interrupted_revisions=[1], peer_revisions=[1, 2])
 
 
-def browser_trial(root, binary, browser):
+def browser_trial(root, binary, browser, *, source=ROOT):
     root.mkdir(mode=0o700)
     # The shared A08 builder prints the generated pin before the inventory.
-    output = subprocess.check_output(["node", "web/notebook.mjs", "fixtures", root], cwd=ROOT, timeout=60)
+    output = subprocess.check_output(["node", "web/notebook.mjs", "fixtures", root], cwd=source, timeout=60)
     fixtures = json.loads(output.splitlines()[-1])
     db = root / "app" / "book.db"
     runtime = fixtures["runtime"]
@@ -262,7 +262,7 @@ def browser_trial(root, binary, browser):
             args = dict(url=app.info["url"], token=grant["token"], revision=rev+1, before=before, after=after,
                         upgraded=index == 1)
             obs = json.loads(subprocess.check_output(["node", "web/notebook.mjs", "client", browser],
-                                                    input=json.dumps(args).encode(), cwd=ROOT, timeout=60))
+                                                    input=json.dumps(args).encode(), cwd=source, timeout=60))
             sent, reply = obs["sent"], obs["received"]
             op = sent["operation_id"]
             result = app.send("result", PUT, target("shared"), op)

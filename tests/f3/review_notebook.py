@@ -87,7 +87,6 @@ def inspect_builds(builds, head):
     versions = pairs(head)
     require(set(builds) == set(versions) and builds["12"]["startup"] == "reopened" and
             all(builds[k]["startup"] == "UNSUPPORTED_VERSION" for k in ("21", "31", "41")), "compatibility matrix")
-    approved = json.loads((ROOT / "docs/third-party.json").read_bytes())["go"]["components"]
     for key, pair in builds.items():
         if key == "3p":
             archived = ROOT / "docs/evidence/f3/amd64-attached-20261227/linux/application.json"
@@ -114,39 +113,38 @@ def inspect_builds(builds, head):
                 and pair["locks"] == {"go.mod": sha(locked.encode()),
                                      "go.sum": sha(("\n".join(sums)+"\n").encode() + raw)}, "module locks")
         require(set(pair["profiles"]) == ({"headless", "web"} if key == LATEST else {"headless"}), "unexpected build")
-        for name, profile in pair["profiles"].items():
-            packages = profile["packages"]
-            linked = profile["linked"]
-            require("modernc.org/sqlite" in linked and all(
-                n in approved and linked[n] == {k: approved[n][k] for k in ("version", "sum")} for n in linked),
-                "unreviewed dependency")
-            require(all(any(pkg == name or pkg.startswith(name + "/") for name in linked) for pkg in packages
-                        if "." in pkg.split("/")[0] and not pkg.startswith(MODULE + "/") and pkg != APP),
-                    "unaccounted module")
-            optional = ("github.com/jackc/", "github.com/redis/", "github.com/tetratelabs/",
-                        MODULE + "/examples/", MODULE + "/internal/storage/postgres",
-                        MODULE + "/internal/storage/redis", MODULE + "/internal/workspace",
-                        MODULE + "/internal/plugin/wasm")
-            require(packages == sorted(set(packages)) and len(packages) == profile["dependencies"] and
-                    profile["deps_sha256"] == sha(("\n".join(packages) + "\n").encode()) and
-                    not any(s.startswith(optional) for s in packages) and PUBLIC <= set(packages) and APP in packages,
-                    "optional dependency")
-            require({s for s in profile["imports"] if "." in s.split("/")[0]} == PUBLIC
-                    and {"journal.go", "main.go", "notebook_test.go", "load_test.go"} <= set(profile["sources"]),
-                    "application imports")
-            for dep in ("net/http", MODULE + "/internal/modules/webapi", MODULE + "/internal/plugin/react"):
-                require((dep in packages) == (name == "web"), "composition " + dep)
-            require(hexadecimal(profile["sha256"]) and 0 < profile["bytes"] <= (18 if name == "web" else 12)*2**20,
-                    "application size")
+        inspect_profiles(pair["profiles"])
 
 
-def review(report, head):
-    r = report
-    require(r["verdict"] == "passed" and r["schema"] == "fons.independent/v3" and r["platform"] == "linux/amd64"
-            and r["go"] == "go version go1.26.0 linux/amd64" and r["gomaxprocs"] == 4 and r["commit"] == head
-            and r["module"] == APP and hexadecimal(head, 40) and head not in (PREVIOUS, SECOND) and r["cases"] == cases()
-            and r["started"] < r["ended"] and r["default"] == BASELINE, "independent inputs")
-    inspect_builds(r["builds"], head)
+def inspect_profiles(profiles):
+    approved = json.loads((ROOT / "docs/third-party.json").read_bytes())["go"]["components"]
+    for name, profile in profiles.items():
+        packages = profile["packages"]
+        linked = profile["linked"]
+        require("modernc.org/sqlite" in linked and all(
+            n in approved and linked[n] == {k: approved[n][k] for k in ("version", "sum")} for n in linked),
+            "unreviewed dependency")
+        require(all(any(pkg == name or pkg.startswith(name + "/") for name in linked) for pkg in packages
+                    if "." in pkg.split("/")[0] and not pkg.startswith(MODULE + "/") and pkg != APP),
+                "unaccounted module")
+        optional = ("github.com/jackc/", "github.com/redis/", "github.com/tetratelabs/",
+                    MODULE + "/examples/", MODULE + "/internal/storage/postgres",
+                    MODULE + "/internal/storage/redis", MODULE + "/internal/workspace",
+                    MODULE + "/internal/plugin/wasm")
+        require(packages == sorted(set(packages)) and len(packages) == profile["dependencies"] and
+                profile["deps_sha256"] == sha(("\n".join(packages) + "\n").encode()) and
+                not any(s.startswith(optional) for s in packages) and PUBLIC <= set(packages) and APP in packages,
+                "optional dependency")
+        require({s for s in profile["imports"] if "." in s.split("/")[0]} == PUBLIC
+                and {"journal.go", "main.go", "notebook_test.go", "load_test.go"} <= set(profile["sources"]),
+                "application imports")
+        for dep in ("net/http", MODULE + "/internal/modules/webapi", MODULE + "/internal/plugin/react"):
+            require((dep in packages) == (name == "web"), "composition " + dep)
+        require(hexadecimal(profile["sha256"]) and 0 < profile["bytes"] <= (18 if name == "web" else 12)*2**20,
+                "application size")
+
+
+def inspect_load(r):
     tests = r["tests"]
     expected = {"TestIndependent"+name: 3 for name in ("Hosts", "Batch", "Pressure", "Ingress")}
     pressure = tests["pressure"]
@@ -159,6 +157,34 @@ def review(report, head):
             w["final"] == dict(rows=5904, receipts=1872, reads=432, errors=0, reconciled=True,
                                fixture_counts=dict(access=[1, 1], batch=[4, 2], left=[1, 1], right=[1, 1],
                                                    pressure=[33, 33])), "application load")
+
+
+def inspect_peers(r):
+    require(r["peers"] == dict(processes=2, separate_windows=True, credentials_rejected=3, independent_epochs=True,
+                              confirmed_replay=True, interrupted_revisions=[1], peer_revisions=[1, 2]), "isolation")
+    web = r["presentation"]
+    a = web["artifacts"]
+    require(set(a) == {"runtime", "editor", "next", "invalid"} and len(set(a.values())) == 4
+            and all(re.fullmatch(r"sha256:[a-f0-9]{64}", p) for p in a.values()) and web["writes"] == web["receipts"] == 4
+            and web["versions"] == ["1.0.0", "1.1.0"] and web["rejected_react"] == "18.3.1"
+            and all(web[k] is True for k in ("restart", "unchanged_selection", "binding_conflict"))
+            and web["denied_peer_sessions"] == 2 and web["refused_bindings"] == ["missing", "drift"]
+            and len(web["clients"]) == 2, "editor transition")
+    for i, c in enumerate(web["clients"]):
+        require(c["chromium"] and c["binding"] == {"workspace.editor": str(i+1)}
+                and (c["cli"], c["react"]) == (2*i+1, 2*i+2) and c["received_by_cli"] is True
+                and c["equal_receipt"] is True and c["reader"] == "FORBIDDEN" and c["revoked_status"] == 401,
+                "shared API")
+
+
+def review(report, head):
+    r = report
+    require(r["verdict"] == "passed" and r["schema"] == "fons.independent/v3" and r["platform"] == "linux/amd64"
+            and r["go"] == "go version go1.26.0 linux/amd64" and r["gomaxprocs"] == 4 and r["commit"] == head
+            and r["module"] == APP and hexadecimal(head, 40) and head not in (PREVIOUS, SECOND) and r["cases"] == cases()
+            and r["started"] < r["ended"] and r["default"] == BASELINE, "independent inputs")
+    inspect_builds(r["builds"], head)
+    inspect_load(r)
     change = r["upgrade"]
     pins = {i: "sha256:" + r["builds"][key]["profiles"]["headless"]["sha256"]
             for i, key in enumerate(("11", "22", "3p", LATEST), 1)}
@@ -188,21 +214,7 @@ def review(report, head):
         require(row["revision"] == rev and row["program"] == pins[rev] and row["replayed"] == 4
                 and hexadecimal(snapshot) and snapshot not in snapshots, "rollback pin")
         snapshots.add(snapshot)
-    require(r["peers"] == dict(processes=2, separate_windows=True, credentials_rejected=3, independent_epochs=True,
-                              confirmed_replay=True, interrupted_revisions=[1], peer_revisions=[1, 2]), "isolation")
-    web = r["presentation"]
-    a = web["artifacts"]
-    require(set(a) == {"runtime", "editor", "next", "invalid"} and len(set(a.values())) == 4
-            and all(re.fullmatch(r"sha256:[a-f0-9]{64}", p) for p in a.values()) and web["writes"] == web["receipts"] == 4
-            and web["versions"] == ["1.0.0", "1.1.0"] and web["rejected_react"] == "18.3.1"
-            and all(web[k] is True for k in ("restart", "unchanged_selection", "binding_conflict"))
-            and web["denied_peer_sessions"] == 2 and web["refused_bindings"] == ["missing", "drift"]
-            and len(web["clients"]) == 2, "editor transition")
-    for i, c in enumerate(web["clients"]):
-        require(c["chromium"] and c["binding"] == {"workspace.editor": str(i+1)}
-                and (c["cli"], c["react"]) == (2*i+1, 2*i+2) and c["received_by_cli"] is True
-                and c["equal_receipt"] is True and c["reader"] == "FORBIDDEN" and c["revoked_status"] == 401,
-                "shared API")
+    inspect_peers(r)
     quiet = r["idle"]
     require([s["profile"] for s in quiet] == ["headless", "web", "web", "headless", "headless", "web"]
             and len({s["database_handles"] for s in quiet}) == len({s["goroutines_at_eof"] for s in quiet}) == 1,
