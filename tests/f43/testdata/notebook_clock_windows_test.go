@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -15,9 +16,10 @@ import (
 )
 
 var (
-	clockDLL  = syscall.NewLazyDLL("kernel32.dll")
-	counter   = clockDLL.NewProc("QueryPerformanceCounter")
-	frequency = clockValue(clockDLL.NewProc("QueryPerformanceFrequency"))
+	rejectionTicks atomic.Int64
+	clockDLL       = syscall.NewLazyDLL("kernel32.dll")
+	counter        = clockDLL.NewProc("QueryPerformanceCounter")
+	frequency      = clockValue(clockDLL.NewProc("QueryPerformanceFrequency"))
 )
 
 func clockValue(proc *syscall.LazyProc) int64 {
@@ -31,11 +33,20 @@ func clockValue(proc *syscall.LazyProc) int64 {
 func loadNow() int64 { return clockValue(counter) }
 
 func loadSince(start int64) time.Duration {
-	end := loadNow()
-	if end <= start || frequency <= 1000 {
+	return interval(loadNow() - start)
+}
+
+func pressureSince(start int64) time.Duration {
+	ticks := loadNow() - start
+	rejectionTicks.Store(ticks)
+	return interval(ticks)
+}
+
+func interval(ticks int64) time.Duration {
+	if ticks <= 0 || frequency <= 1000 {
 		panic("invalid notebook interval")
 	}
-	hi, lo := bits.Mul64(uint64(end-start), uint64(time.Second))
+	hi, lo := bits.Mul64(uint64(ticks), uint64(time.Second))
 	if hi >= uint64(frequency) {
 		panic("notebook interval overflow")
 	}
@@ -49,8 +60,10 @@ func loadSince(start int64) time.Duration {
 func TestMain(m *testing.M) {
 	status := m.Run()
 	if dir := os.Getenv("NOTEBOOK_EVIDENCE"); status == 0 && dir != "" {
-		if err := os.WriteFile(filepath.Join(dir, "frequency"), []byte(strconv.FormatInt(frequency, 10)), 0600); err != nil {
-			panic(err)
+		for name, value := range map[string]int64{"frequency": frequency, "rejection-ticks": rejectionTicks.Load()} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(strconv.FormatInt(value, 10)), 0600); err != nil {
+				panic(err)
+			}
 		}
 	}
 	os.Exit(status)

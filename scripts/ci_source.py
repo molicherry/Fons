@@ -109,21 +109,25 @@ def check(work, machine, head, *, application=None, web_root=ROOT):
     print("Reproducing the historical and live modules", flush=True)
     modules.full(work, tool, policy["historical"])
     proxy = modules.full(work, tool, current)
-    # Reuse the old E01/E08 client, receipt replay, incompatible replacement
-    # and rollback checks. This is a new module observation, never an approval.
-    checks = client.qualify(work, dict(historical=policy["historical"], candidate=current), proxy,
-                            original["checks"]["programs"]["sparse"])
-    old = original["checks"]
-    for name in ("api_sha256", "tests", "fresh_restarts", "rejected_checksums", "refused_replacements",
-                 "sparse_sum", "exercise_only"):
-        require(checks[name] == old[name], "client coverage drift " + name)
-    require(checks["programs"]["full"] == old["programs"]["full"], "historical program drift")
-    binary = "headless.exe" if os.name == "nt" else "headless"
-    require(all(native.inspect(work / d / binary, machine["target"]) == fmt for d in ("c", "n")), "loader drift")
-    download = locked_download(work, proxy, current, checks)
-    print("Upgrading a copy of the shipped Releasebook ledger to the current SDK", flush=True)
-    modules.full(work, tool, policy["candidate"])
-    business = pilot(work, head, policy["candidate"], download, proxy)
+    # Release the client build and module caches before the application
+    # run. Keep only the verified file proxy and results across stages.
+    with tempfile.TemporaryDirectory(dir=work, prefix="s") as folder:
+        stage = Path(folder)
+        # Reuse the old E01/E08 client, receipt replay, incompatible replacement
+        # and rollback checks. This is a new module observation, never an approval.
+        checks = client.qualify(stage, dict(historical=policy["historical"], candidate=current), proxy,
+                                original["checks"]["programs"]["sparse"])
+        old = original["checks"]
+        for name in ("api_sha256", "tests", "fresh_restarts", "rejected_checksums", "refused_replacements",
+                     "sparse_sum", "exercise_only"):
+            require(checks[name] == old[name], "client coverage drift " + name)
+        require(checks["programs"]["full"] == old["programs"]["full"], "historical program drift")
+        binary = "headless.exe" if os.name == "nt" else "headless"
+        require(all(native.inspect(stage / d / binary, machine["target"]) == fmt for d in ("c", "n")), "loader drift")
+        download = locked_download(stage, proxy, current, checks)
+        print("Upgrading a copy of the shipped Releasebook ledger to the current SDK", flush=True)
+        modules.full(work, tool, policy["candidate"])
+        business = pilot(stage, head, policy["candidate"], download, proxy)
     result = dict(schema="fons.current-source/v1", source=head, target=machine["target"], default=cli, binary=fmt,
                   module=current, download=download, checks=checks, pilot=business, protocol=policy["baseline"]["protocol"],
                   processor_abi_sha256=digest(ROOT / "docs/contracts/processor-v1.abi.json"),

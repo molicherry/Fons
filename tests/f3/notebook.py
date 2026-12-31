@@ -69,18 +69,42 @@ def build_set(root, head, report, *, cross_build=False):
     return projects[LATEST], binaries
 
 
+def run_tests(project, *args):
+    try:
+        return project.go("test", "-mod=readonly", *args)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        # Client output can include private paths, tokens and application data.
+        out = exc.output or ""
+        if isinstance(out, bytes):
+            out = out.decode(errors="replace")
+        names = set(re.findall(r"^--- FAIL: (Test\w+) ", out, re.M)) & set(NAMES + ["TestIndependentLoad"])
+        locations = set(re.findall(r"^\s*((?:notebook|load)_test\.go:[0-9]{1,5}):", out, re.M))
+        mode = r"(?:batch|single|mixed|burst)"
+        causes = set(re.findall(rf": (budget {mode}-[012]|{mode} incomplete)$", out, re.M))
+        if "no space left on device" in out.lower() or "not enough space on the disk" in out.lower():
+            causes.add("disk full")
+        try:
+            free = str(shutil.disk_usage(project.cwd).free)
+        except OSError:
+            free = "unknown"
+        stage = "race" if "-race" in args else "load"
+        details = [f"Notebook {stage} failed", f"free_bytes={free}", *sorted(names | locations | causes)[:16]]
+        exc.add_note(", ".join(details))
+        raise
+
+
 def exercises(project, root):
     """Exercise the pinned consumer's own tests with its own locks."""
     env = project.env
     env.pop("NOTEBOOK_EVIDENCE", None)
     for tags in ([], ["-tags=fons_web"]):
         project.go("vet", "-mod=readonly", *tags, "./...")
-    checked = project.go("test", "-mod=readonly", "-race", "-count=3", "-timeout=120s",
-                         "-v", "-run", "^TestIndependent(" + "|".join(TESTS) + ")$", ".")
+    checked = run_tests(project, "-race", "-count=3", "-timeout=120s", "-v",
+                        "-run", "^TestIndependent(" + "|".join(TESTS) + ")$", ".")
     passed = re.findall(r"^--- PASS: (Test\w+) ", checked, re.M)
     require(sorted(passed) == sorted(NAMES * 3), "race or skipped tests")
     env["NOTEBOOK_EVIDENCE"] = str(root)
-    output = project.go("test", "-mod=readonly", "-count=1", "-timeout=120s", "-v", ".")
+    output = run_tests(project, "-count=1", "-timeout=120s", "-v", ".")
     live = sorted(re.findall(r"^--- PASS: (Test\w+) ", output, re.M))
     require(live == sorted(NAMES + ["TestIndependentLoad"]) and "SKIP:" not in output, "application tests")
     delay = re.findall(r"held=32 rejected=1 rejection_us=(\d+) resumed=1", output)

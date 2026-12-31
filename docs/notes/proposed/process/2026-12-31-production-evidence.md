@@ -26,6 +26,10 @@ The current SDK job tests protocol admission and recovery on both amd64 platform
 
 The pinned notebook load test also uses the Go runtime clock, which [previously returned zero for a Windows HTTP request](../../implemented/testing/2026-12-24-f3-native.md). On Windows, after checking the original application binaries and imports, substitute the timing calls of the temporary test driver only. Record its original and instrumented digests and the native counter frequency. Reject invalid intervals. Preserve all calls, assertions and budgets.
 
+[Windows run 52955712331](https://github.com/molicherry/Fons/actions/runs/52955712331) measured all 2,304 workload calls but reported zero microseconds for a separate backpressure check. Include just that interval in the counter measurement and verify the recorded tick difference against the original test's microsecond log. Keep the authorization expiry clock and one-second rejection limit intact.
+
+A local application run exited with little disk space left and no visible Go test result. Its repeat succeeded. The cause is undetermined. Discard old client and upgrade caches before building the independent application with a fresh cache. On a Go test failure retain the exit status, report free space and identify known test, workload and failure locations without printing captured client output.
+
 ## Alternatives considered
 
 Republishing the private candidate would conflate build and distribution decisions. Updating old manifests would break reproducibility. Keeping signer state only in memory cannot exercise recovery across process restarts. Running every long comparison on every branch push wastes shared runner capacity. Retrying the entire Windows job cannot prevent another collision. Skipping the intentional write lock would omit the busy shutdown case.

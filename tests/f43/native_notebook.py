@@ -23,11 +23,30 @@ def windows_driver(raw):
     return raw.replace(b"time.Now()", b"loadNow()").replace(b"time.Since(", b"loadSince(")
 
 
+def windows_pressure(raw):
+    start = b"before := time.Now()"
+    end = b"elapsed := time.Since(before)"
+    _, marker, body = raw.partition(b"func TestIndependentPressure(")
+    require(marker and raw.count(start) == raw.count(end) == 1
+            and 0 <= body.find(start) < body.find(end), "unexpected rejection timer sites")
+    return raw.replace(start, b"before := loadNow()").replace(end, b"elapsed := pressureSince(before)")
+
+
+def check_pressure(pressure, hz):
+    ticks = pressure.get("rejection_ticks")
+    require(type(ticks) is int and 0 < ticks < hz, "invalid rejection interval")
+    ns = ticks * 1_000_000_000 // hz
+    require(ns > 0 and type(pressure["rejection_us"]) is int and ns // 1000 == pressure["rejection_us"],
+            "rejection time mismatch")
+
+
 def clock(target, hz):
     require(type(hz) is int and 1000 < hz < 1 << 63, "notebook clock frequency")
     raw = review.git("show", preview.SOURCE + ":examples/notebook/load_test.go")
     if target == "windows/amd64":
+        pressure = review.git("show", preview.SOURCE + ":examples/notebook/notebook_test.go")
         return dict(source="QueryPerformanceCounter", ticks_per_second=hz, original=review.sha(raw),
+                    pressure_original=review.sha(pressure), pressure_measured=review.sha(windows_pressure(pressure)),
                     measured=review.sha(windows_driver(raw)), timer=review.sha(TIMER.read_bytes()))
     require(target == "linux/amd64" and hz == 1_000_000_000, "notebook clock platform")
     return dict(source="time.Since", ticks_per_second=hz, original=review.sha(raw), measured=review.sha(raw))
@@ -40,6 +59,11 @@ def measure(project, load, target):
     if target == "windows/amd64":
         # Both executable hashes are already fixed. Only the disposable
         # test copy needs a finer clock than Go's system interrupt ticks.
+        fixture = project.cwd / "notebook_test.go"
+        original = fixture.read_bytes()
+        require(original == review.git("show", preview.SOURCE + ":examples/notebook/notebook_test.go"),
+                "pressure test changed")
+        fixture.write_bytes(windows_pressure(original))
         with (project.cwd / TIMER.name).open("xb") as f:
             f.write(TIMER.read_bytes())
         driver.write_bytes(windows_driver(raw))
@@ -47,6 +71,11 @@ def measure(project, load, target):
     hz = int((load / "frequency").read_bytes()) if target == "windows/amd64" else 1_000_000_000
     timing = clock(target, hz)
     require(review.sha(driver.read_bytes()) == timing["measured"], "load driver drift")
+    if target == "windows/amd64":
+        require(review.sha(fixture.read_bytes()) == timing["pressure_measured"]
+                and review.sha((project.cwd / TIMER.name).read_bytes()) == timing["timer"], "pressure driver drift")
+        tests["pressure"]["rejection_ticks"] = int((load / "rejection-ticks").read_bytes())
+        check_pressure(tests["pressure"], hz)
     return tests, timing
 
 
@@ -58,6 +87,7 @@ def exercise(work, project, parent, web_root):
         cwd=web_root / "tooling", text=True, timeout=30).strip()
     programs = {name: project.build(name) for name in notebook.PROFILES}
     require(project.record["locks"] == parent["checks"]["locks"], "client lock mismatch")
+    check_programs(project.record["profiles"], parent["checks"])
     work.mkdir(mode=0o700)
     load = work / "load"
     load.mkdir(mode=0o700)
@@ -82,6 +112,8 @@ def inspect(result, parent):
             and result["target"] == parent["target"] in ("linux/amd64", "windows/amd64"),
             "wrong SDK or application scope")
     require(result["clock"] == clock(result["target"], result["clock"]["ticks_per_second"]), "load timer")
+    if result["target"] == "windows/amd64":
+        check_pressure(result["tests"]["pressure"], result["clock"]["ticks_per_second"])
     build = result["build"]
     version = MODULE + " " + module["version"]
     original = review.git("show", preview.SOURCE + ":examples/notebook/go.sum")
@@ -91,13 +123,16 @@ def inspect(result, parent):
             and download["sum"] == module["sum"] and build["sdk_checksums"] == [
                 version + " " + module["sum"], version + "/go.mod " + download["mod_sum"]],
             "application module or locks")
-    profiles = build["profiles"]
+    check_programs(build["profiles"], checks)
+    review.inspect_load(result)
+    review.inspect_peers(result)
+
+
+def check_programs(profiles, checks):
     require(set(profiles) == set(notebook.PROFILES)
             and profiles["headless"]["sha256"] == checks["programs"]["candidate"]
             and profiles["web"]["sha256"] == checks["programs"]["web"], "application rebuild drift")
     review.inspect_profiles(profiles)
-    review.inspect_load(result)
-    review.inspect_peers(result)
 
 
 def encode(result):
