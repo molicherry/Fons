@@ -70,20 +70,34 @@ func OpenCache(ctx context.Context, address, source, generation string) (*Cache,
 }
 
 func checkCache(ctx context.Context, c *driver.Conn) error {
-	if _, err := info(ctx, c); err != nil {
+	// Check the same physical connection in one read-only pipeline.
+	// No projection command may run until all five replies are valid.
+	p := c.Pipeline()
+	details := serverInfo(ctx, p)
+	policy := p.ConfigGet(ctx, "maxmemory-policy")
+	aof := p.ConfigGet(ctx, "appendonly")
+	limit := p.ConfigGet(ctx, "maxmemory")
+	facts := p.Exists(ctx, factKey)
+	_, execErr := p.Exec(ctx)
+	if _, err := validatedInfo(details); err != nil {
 		return unavailable(err)
 	}
-	// Explicitly different configuration from the fact contract.
-	if err := config(ctx, c, map[string]string{"maxmemory-policy": "allkeys-lru", "appendonly": "no"}); err != nil {
-		return err
+	if policy.Err() != nil || policy.Val()["maxmemory-policy"] != "allkeys-lru" {
+		return fault.New("NOT_READY", "redis.maxmemory-policy")
 	}
-	mem, e := c.ConfigGet(ctx, "maxmemory").Result()
+	if aof.Err() != nil || aof.Val()["appendonly"] != "no" {
+		return fault.New("NOT_READY", "redis.appendonly")
+	}
+	mem, e := limit.Result()
 	if e != nil || mem["maxmemory"] == "" || mem["maxmemory"] == "0" {
 		return fault.New("NOT_READY", "cache.memory")
 	}
-	absent, err := c.Exists(ctx, factKey).Result()
+	absent, err := facts.Result()
 	if err != nil || absent != 0 {
 		return fault.New("NOT_READY", "cache.fact-dataset")
+	}
+	if execErr != nil {
+		return unavailable(execErr)
 	}
 	return nil
 }

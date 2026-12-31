@@ -40,6 +40,8 @@ The first A09-05 run with `9bae452` recovered the authoritative second revision 
 
 Also compare the existing connection checks with a pipeline of the same five read-only checks in the optional cache adapter. A fresh connection must still reject bad settings, permissions and a facts database before any cache read or write. Keep facts connections unchanged. Measure reconnection and replay separately. A faster probe alone cannot prove recovery.
 
+In a combined suite, the first direct Get after the pause reported the dependency unavailable. Permit one more direct check only on a dependency error or deadline while the test context is valid. Record the first error. Both probes retain the normal 75 ms limit. Fail immediately on a miss, an invalid entry, or an incorrect post-replay result. Do not retry the command in the Host.
+
 ## Alternatives considered
 
 Republishing the private candidate would conflate build and distribution decisions. Updating old manifests would break reproducibility. Keeping signer state only in memory cannot exercise recovery across process restarts. Running every long comparison on every branch push wastes shared runner capacity. Retrying the entire Windows job cannot prevent another collision. Skipping the intentional write lock would omit the busy shutdown case.

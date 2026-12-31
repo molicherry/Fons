@@ -84,7 +84,15 @@ type serverConfig interface {
 }
 
 func info(ctx context.Context, c serverConfig) (map[string]string, error) {
-	raw, e := c.Info(ctx, "server", "persistence", "replication", "cluster").Result()
+	return validatedInfo(serverInfo(ctx, c))
+}
+
+func serverInfo(ctx context.Context, c serverConfig) *driver.StringCmd {
+	return c.Info(ctx, "server", "persistence", "replication", "cluster")
+}
+
+func validatedInfo(reply *driver.StringCmd) (map[string]string, error) {
+	raw, e := reply.Result()
 	if e != nil {
 		return nil, e
 	}

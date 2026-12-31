@@ -4,12 +4,14 @@ package workspace
 
 import (
 	"bufio"
+	"bytes"
 	"io"
 	"net"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"fons.dev/fons/internal/fault"
 	"fons.dev/fons/internal/testdb"
 )
 
@@ -153,6 +155,31 @@ func TestDisplayFallback(t *testing.T) {
 	}
 }
 
+// A timeout can discard the connection. Unlike a display read, Get
+// cannot fall back to SQL or refill a miss. The paused update may
+// or may not have reached Redis. Retry only a failed connection probe.
+func checkPausedProjection(t *testing.T, o operator) {
+	t.Helper()
+	for probe := range 2 {
+		entry, hit, err := o.h.data.redis.cache.Get(t.Context(), recordKey("hot"))
+		if err != nil {
+			code := fault.Public(err).Code
+			if probe == 0 && t.Context().Err() == nil && (code == "DEPENDENCY_BLOCKED" || code == "DEADLINE_EXCEEDED") {
+				t.Log("first cache connection unavailable after pause", code)
+				continue
+			}
+			t.Fatal("cache connection did not recover", err)
+		}
+		var item projection
+		want, valid := map[int64]string{1: "FIRST", 2: "SECOND"}[entry.Revision]
+		if !hit || entry.Deleted || !valid || decode(entry.Payload, &item) != nil ||
+			item.ID != "hot" || item.Revision != entry.Revision || item.Text != want {
+			t.Fatal("unexpected hot entry after pause", entry.Revision, hit, item)
+		}
+		return
+	}
+}
+
 func TestPausedRedisCommit(t *testing.T) {
 	o, cache := readyCache(t, "sqlite")
 	o.expectWarmup(time.Now(), o.save("hot", "0", "first"))
@@ -170,14 +197,19 @@ func TestPausedRedisCommit(t *testing.T) {
 	if elapsed >= 150*time.Millisecond || v["value"].(args)["revision"] != "2" {
 		t.Fatal("optional cache delayed the durable write", elapsed, v)
 	}
-	if got := o.call("record.result", args{"operation_id": cmd["operation_id"]}); got["value"].(args)["text"] != "SECOND" {
-		t.Fatal("missing receipt", got)
+	checkPausedProjection(t, o)
+	receipt := o.call("record.result", args{"operation_id": cmd["operation_id"]})
+	if receipt["value"].(args)["text"] != "SECOND" || !bytes.Equal(encoded(v), encoded(receipt)) {
+		t.Fatal("missing or changed receipt", receipt)
 	}
-	o.call("record.put", cmd)
-	if got := o.call("record.get", args{"record_id": "hot"}); got["revision"] != "2" {
-		t.Fatal("duplicate effect", got)
+	if replay := o.call("record.put", cmd); !bytes.Equal(encoded(replay), encoded(receipt)) {
+		t.Fatal("replay changed receipt", replay)
 	}
-	if got := o.call("cache.get", args{"record_id": "hot"}); got["cached"] != true || got["data"].(args)["revision"] != "2" {
+	current := o.call("record.get", args{"record_id": "hot"})
+	if current["revision"] != "2" || current["text"] != "SECOND" {
+		t.Fatal("duplicate or changed effect", current)
+	}
+	if got := o.call("cache.get", args{"record_id": "hot"}); got["cached"] != true || !bytes.Equal(encoded(got["data"]), encoded(current)) {
 		t.Fatal("cache did not recover", got)
 	}
 	t.Logf("A09-05 pause_ms=2000 committed_us=%d budget_ms=%d revision=2", elapsed.Microseconds(), cacheWriteBudget.Milliseconds())

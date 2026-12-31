@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"fons.dev/fons/internal/core"
+	"fons.dev/fons/internal/fault"
 	"fons.dev/fons/internal/testdb"
 )
 
@@ -95,5 +96,41 @@ func TestCacheAccess(t *testing.T) {
 	must(t, e)
 	if !ok || v.Revision != 1 {
 		t.Fatal("restricted cache could not serve its projection")
+	}
+}
+
+// A pipeline may return some valid replies even when another command
+// failed. Change one precondition at a time on disposable caches.
+func TestCacheConnectionChecks(t *testing.T) {
+	for _, tc := range []struct {
+		name, reason string
+		change       []any
+	}{
+		{"server", "redis.connection", []any{"ACL", "SETUSER", "default", "-info"}},
+		{"policy", "redis.maxmemory-policy", []any{"CONFIG", "SET", "maxmemory-policy", "noeviction"}},
+		{"aof", "redis.appendonly", []any{"CONFIG", "SET", "appendonly", "yes"}},
+		{"memory", "cache.memory", []any{"CONFIG", "SET", "maxmemory", "0"}},
+		{"facts", "cache.fact-dataset", []any{"SET", factKey, "reserved"}},
+		{"denied", "redis.maxmemory-policy", []any{"ACL", "SETUSER", "default", "-config|get"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := t.Context()
+			service := testdb.StartRedis(t, "cache")
+			admin, err := client(service.URL, time.Second)
+			must(t, err)
+			defer admin.Close()
+			conn := admin.Conn()
+			defer conn.Close()
+			must(t, checkCache(ctx, conn))
+			must(t, conn.Do(ctx, tc.change...).Err())
+			err = checkCache(ctx, conn)
+			if err == nil || fault.Public(err).Reason != tc.reason {
+				t.Fatalf("expected %s, got %v", tc.reason, err)
+			}
+			if c, err := OpenCache(ctx, service.URL, "business", core.Identity()); err == nil {
+				_ = c.Close()
+				t.Fatal("new connection accepted invalid cache")
+			}
+		})
 	}
 }

@@ -38,6 +38,8 @@ Alphabetic JSON field order puts the initial seed last. That produced a local CP
 
 Combining just the PostgreSQL queries improved both rate and the p99 of 16 deliveries in two interleaved trials. Sharing admission did not consistently improve the tail and could delay control operations. Retain separate admission per transaction. Reuse the A10 process cuts before COMMIT and after a lost reply on an established stream. Also check the row lock during the effect, owner rollback and competing retries.
 
+On reconnection, the optional Redis cache issues the five existing read-only checks on the same connection in one pipeline. The server, memory policy, persistence mode, memory limit and absence of the facts key must all pass. Only then may a projection command run. [Post-commit refresh](../../implemented/architecture/2026-12-24-projection-refresh.md) retains its 25 ms context deadline. A direct cache read after the outage establishes availability before one replay. It cannot modify or refill a projection. The pause test still requires the paused response within 150 ms, an unchanged receipt, one effect and an actual updated cache hit.
+
 ## Alternatives considered
 
 One sample per member would overcount physical COMMITs. Charging only the leader would omit the same wait on a follower at p99. Whole-process WAL counters include other transactions.
@@ -47,6 +49,10 @@ Increasing queue depth would hide a bottleneck until more calls accumulate. Swit
 ## Acceptance criteria
 
 Use the same Linux amd64 F2 HTTP driver, same durable services, both control stores and the same workload on both sides of a balanced comparison with `40d5627`. Keep all 1, 8 and 32 client groups. Report paired rates, p99, rate variation and any incomplete processes. Separately observe 8-write bursts with file synchronization and the native F3 cycles. Do not mix results from different disks. Exercise AR03–AR07 and AR10 with real PostgreSQL, including interrupted commits, cancellation, queue overflow, revision conflicts, replay, event drain and recovery. Recheck the default binary, Windows amd64 and release boundaries. ARM64 stays deferred.
+
+The first [A09-05](../../../acceptance-spec.md) failure returned a stale display after a confirmed SQLite update. A timed copy reproduced four missed refreshes in 24 trials. All four replay updates took more than 25 ms. In two series of 1,024 fresh connection pairs, p99 for the five checks fell from 14.99 to 5.02 ms and from 12.73 to 5.56 ms. Maximum time through the first command increased in both series. The revised test passed 40 times with race detection. Connection checks reject a wrong configuration, denied commands and a facts endpoint. No deadline, wire format, TTL or fact transaction changed.
+
+In a broader test the first direct read reported an unavailable dependency after resumption. Only on unavailability or a deadline, the test now records the error and makes one more direct read. Each probe retains its 75 ms limit. Three repeats passed 63 cases and subcases, including one observed first-probe failure followed by successful reconnection. The Host adds no retries.
 
 ## Risks
 

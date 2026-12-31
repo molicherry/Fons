@@ -371,7 +371,8 @@ def main():
                                  'TestDisplayWarmup/sqlite','TestDisplayWarmup/postgres',
                                  'TestFirstProjection/sqlite','TestFirstProjection/postgres',
                                  'TestInterruptedProjection/sqlite','TestInterruptedProjection/postgres',
-                                 'TestFactsLostReplyAndRestart',
+                                 'TestCacheConnectionChecks','TestCacheReconnect/restart','TestCacheReconnect/grow',
+                                 'TestCacheAccess','TestFactsLostReplyAndRestart',
                                  'TestInspectionBeforeTakeover','TestNoEvictionNoTTL'})
             tagged=['test','-count=1','-p','1','-json','-tags',PROFILES['full']]
             report['unit']=require_tests(run('unit',go,*tagged,*race,*unit),required)
