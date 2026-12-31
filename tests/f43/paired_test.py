@@ -3,6 +3,7 @@
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
+import runpy
 from pathlib import Path
 import sys
 import tempfile
@@ -160,6 +161,81 @@ class PairTest(unittest.TestCase):
             item[path[-1]] = value
             with self.subTest(path=path), self.assertRaises(ValueError):
                 endurance.processor_inputs(base, edited, reference, revision)
+
+    def test_invocation_budgets(self):
+        import endurance
+
+        root = endurance.ROOT / "docs/evidence/f3/amd64-preview-20261227/linux"
+        base, reference = (endurance.read(root / name) for name in ("f1.json", "f2a.json"))
+        abi = runpy.run_path(str(endurance.ROOT / "tests/f2a/abi.py"))
+        limits = endurance.read(endurance.ROOT / "tests/f1/budgets.json")["thresholds"]
+        costs = deepcopy(reference["invocation_costs"])
+
+        def review():
+            abi["review_invocations"](costs)
+            parent = reference | dict(invocation_costs=costs)
+            endurance.processor_inputs(base, parent, reference, reference["commit"])
+
+        row = costs["wasm3"]["rows"][0]
+        row.update(p95_ns=limits["p95_ms"]*10**6, p99_ns=limits["p99_ms"]*10**6,
+                   calls_per_second=limits["throughput_per_second"])
+        review()
+        for field, value in [("p95_ns", row["p95_ns"]+1), ("p99_ns", row["p99_ns"]+1),
+                             ("calls_per_second", row["calls_per_second"]-0.01)]:
+            with self.subTest(field=field), patch.dict(row, {field: value}):
+                self.assertIs(abi["invocation_verdicts"](costs)["wasm3"], False)
+                self.assertIs(costs["wasm3"]["passed"], True)
+                with self.assertRaisesRegex(ValueError, "invocation budget"):
+                    review()
+
+        for field, value in [("workers", True), ("errors", False), ("errors", 1), ("calls", 0),
+                             ("calls_per_second", float("inf")), ("calls_per_second", float("nan"))]:
+            with self.subTest(field=field, value=value), patch.dict(row, {field: value}):
+                with self.assertRaises(ValueError):
+                    review()
+        for flag in (1, False):
+            with patch.dict(costs["go1"], passed=flag), self.assertRaises(ValueError):
+                review()
+        with patch.dict(costs["wasm1"]["cold"][0], compile_us=0), self.assertRaises(ValueError):
+            review()
+        with patch.dict(costs["wasm1"], guest_pin="sha256:"+"0"*64):
+            with self.assertRaises(ValueError):
+                review()
+            with patch.dict(costs["wasm3"], guest_pin=costs["wasm1"]["guest_pin"]):
+                with self.assertRaisesRegex(ValueError, "guest"):
+                    review()
+        with patch.dict(costs["go3"], max_rss_kib=limits["max_rss_kib"]+1), self.assertRaises(ValueError):
+            review()
+        rows = costs["go3"]["rows"]
+        for incomplete in (rows[1:], [rows[1], *rows[1:]]):
+            with patch.dict(costs["go3"], rows=incomplete), self.assertRaises(ValueError):
+                review()
+        del costs["wasm3"]
+        with self.assertRaises(ValueError):
+            review()
+
+    def test_native_cost_record_preserves_failure(self):
+        import endurance
+
+        path = endurance.ROOT / "docs/evidence/f3/amd64-preview-20261227/linux/f2a.json"
+        costs = endurance.read(path)["invocation_costs"]
+        abi = runpy.run_path(str(endurance.ROOT / "tests/f2a/abi.py"))
+        with tempfile.TemporaryDirectory() as tmp:
+            def log(step, *args):
+                name = step.removeprefix("cost-")
+                row = costs[name].copy()
+                del row["passed"]
+                out = Path(tmp) / (name+".log")
+                out.write_text("F2A_COST " + json.dumps(row) + "\n", encoding="utf-8")
+                return out
+
+            self.assertEqual(abi["invocation_costs"](log), costs)
+            costs["wasm3"]["rows"][-1]["calls_per_second"] = 1.0
+            results = abi["invocation_costs"](log)
+            self.assertIs(results["wasm3"]["passed"], False)
+            self.assertEqual(results["wasm3"]["rows"], costs["wasm3"]["rows"])
+            with self.assertRaisesRegex(ValueError, "invocation budget"):
+                abi["review_invocations"](results)
 
     def test_observation_only(self):
         log = (b"   smoke_test.go:201: c32-r1 n=192 c=32 p95=1396.22ms p99=1454.95ms t=3.60s errors=map[]\n"

@@ -104,6 +104,9 @@ def processor_inputs(base, parent, reference, revision):
             and parent["required_tests"] == reference["required_tests"], "F2a result or program pins")
     for key in ("profile_sha256", "schema_sha256", "vectors_sha256", "guest_sha256", "initial_memory_sha256"):
         require(parent["abi"][key] == reference["abi"][key], "processor ABI")
+    # The shared processor reviewer checks measurements. Also bind the cost guest to the reviewed build.
+    require(all(parent["invocation_costs"][k]["guest_pin"] == reference["invocation_costs"][k]["guest_pin"]
+                for k in ("wasm1", "wasm3")), "processor invocation guest")
     for trial in (parent["performance"], *parent["repeat_performance"], parent["previous_performance"]):
         require(trial["release_pins"] == reference["performance"]["release_pins"]
                 and trial["exported_pins_match"] is True, "guest release pins")

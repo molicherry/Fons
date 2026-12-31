@@ -127,6 +127,7 @@ def standalone(r, previous, measured, candidate):
 
 
 def processors(folder, base, p, windows):
+    LOAD['F2A']['abi'].review_invocations(p['invocation_costs'])
     thresholds = read(F1)['thresholds']
     work = read(F1)['workload']
     check(p['budget_sha256'] == sha(ROOT / 'tests/f2a/budgets.json') and
@@ -252,6 +253,9 @@ def negative_checks(folder, inputs):
     # Exercise inner validators as well as file hashes. Each test gets a fresh
     # document from disk. All mutations remain in memory.
     cases = [
+        ('f2a.json', ('invocation_costs','wasm3','rows',0,'calls_per_second'), 1.0),
+        ('f2a.json', ('invocation_costs','wasm1','rows',0,'errors'), 1),
+        ('f2a.json', ('invocation_costs','go1','passed'), False),
         ('processors.json', ('clock','resolution_seconds'), .016),
         ('processors.json', ('profiles','builtin','requests',0,'wave_accepted'), []),
         ('processors.json', ('profiles','single','requests',-1,'retried'), -1),
@@ -353,6 +357,8 @@ def negative_checks(folder, inputs):
         try:
             if name.startswith('processors'):
                 LOAD['validate'](doc)
+            elif name == 'f2a.json':
+                processors(folder, read(folder/'f1.json'), doc, False)
             elif name == 'f2.json':
                 workspace(doc, False)
             else:

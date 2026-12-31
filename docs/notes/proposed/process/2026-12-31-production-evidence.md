@@ -42,6 +42,8 @@ Also compare the existing connection checks with a pipeline of the same five rea
 
 In a combined suite, the first direct Get after the pause reported the dependency unavailable. Permit one more direct check only on a dependency error or deadline while the test context is valid. Record the first error. Both probes retain the normal 75 ms limit. Fail immediately on a miss, an invalid entry, or an incorrect post-replay result. Do not retry the command in the Host.
 
+The Linux invocation suite at `3906e21` rejected two over-budget Wasm rows. Substituting those rows in a passing report showed that the offline processor review accepted the inconsistent result with either value of the stored pass flag. Reuse the F2a calculation for all four variants and 72 rows. Compare the reviewed guest pin, verify each stored flag and reject missing variants, duplicate cases, invalid numbers, hidden errors and over-budget rows. Keep the original thresholds and retain complete failed results. This changes the reviewer and test code only.
+
 ## Alternatives considered
 
 Republishing the private candidate would conflate build and distribution decisions. Updating old manifests would break reproducibility. Keeping signer state only in memory cannot exercise recovery across process restarts. Running every long comparison on every branch push wastes shared runner capacity. Retrying the entire Windows job cannot prevent another collision. Skipping the intentional write lock would omit the busy shutdown case.
