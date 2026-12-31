@@ -28,6 +28,12 @@ Several slow local processes ended with high virtual CPU steal. An end window ca
 
 The local `40d5627` completed 21,424 calls but acknowledged only 15,231 deliveries by the 120-second drain limit. The diagnostic originally saved stage timings only after a complete drain. Preserve the measured timings and counts on timeout and keep the result incomplete. Run the full timing comparison in both orders on demand on the existing Linux runner. Bind the test volume to its whole device and validate a separate file inventory and report schema. Keep the original acceptance commands and budgets.
 
+With the candidate and the original 12,016-write load, the instrumented local process confirmed 11,220 deliveries by the same limit. Keep that failed measurement. On a PostgreSQL primary compare locking the existing offset and inserting a contiguous receipt in one statement. The transaction must still hold the row lock while the owner's effect runs, expose the old watermark to that effect and roll back together on any failure. Verify both unique keys, replay, retention and concurrent creation.
+
+Separately compare one shared admission per built-in delivery and its ACK or retry. Do not admit an entire turn at once. Preserve each transaction's separate budget, ownership check after waiting, fence, commit and recovery. Bound the pair by the existing shared deadline. Check exclusion of control operations, failure to ACK after an uncertain target commit and recovery after a lost source reply. Measure balanced trials with a real attached source and count physical transactions and effects.
+
+The [offline review](https://github.com/molicherry/Fons/actions/runs/53005354658) on the new timing inventory failed because importing the native checker also required `jsonschema`. Reproduce with Python site packages disabled. Load the native checker only for F2/F3 reports. Keep duplicate-field rejection, byte limits, full native schema verification and the original offline dependencies.
+
 ## Alternatives considered
 
 One sample per member would overcount physical COMMITs. Charging only the leader would omit the same wait on a follower at p99. Whole-process WAL counters include other transactions.

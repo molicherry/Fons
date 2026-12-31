@@ -48,7 +48,7 @@ jobs:
       - name: Check retained inputs and use the measured source tree
         run: python -B scripts/ci_reference.py --checkout "$RUNNER_TEMP/reference"
       - name: Exercise offline release decisions and recovery on this revision
-        run: python -B -m unittest discover -s tests/f43 -p '*_test.py'
+        run: python -B -S -m unittest discover -s tests/f43 -p '*_test.py'
       - name: Verify measured combinations and refusal cases
         working-directory: ${{ runner.temp }}/reference
         run: |

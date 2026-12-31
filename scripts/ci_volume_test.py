@@ -54,6 +54,10 @@ class VolumeTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 v.read(path)
             path.write_text(json.dumps(doc))
+            length = path.stat().st_size
+            with self.assertRaisesRegex(ValueError, "report size"):
+                v.read(path, limit=length - 1)
+            self.assertEqual(v.read(path, limit=length), doc)
             self.assertEqual(v.validate(v.read(path)), doc["summary"])
 
     def test_cleanup_on_failure(self):

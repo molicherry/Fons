@@ -1,6 +1,7 @@
 """Recompute the Linux amd64 observations from an independently obtained CI report directory."""
 
 import argparse
+from functools import cache
 import math
 from pathlib import Path
 import re
@@ -16,8 +17,8 @@ import ci_volume
 import compare_data
 import compare_workspace
 
-F3 = runpy.run_path(str(ROOT / "scripts/review-f3.py"))
-read, require, digest = (F3[k] for k in ("read", "check", "sha"))
+require, digest = compare_workspace.check, compare_workspace.digest
+MAX_REPORT = 8 << 20
 SERVICES = dict(server_version_num="170012", server_encoding="UTF8", full_page_writes="on",
                 fsync="on", synchronous_commit="on", wal_sync_method="fdatasync")
 PROFILES = ("postgres", "sqlite")
@@ -27,6 +28,17 @@ REQUIRED = MANIFESTS | {"before.json", "after.json", "postgres.json", "volume.js
                        "f2/report.json", "f2/sources.json", "f3/report.json", "f3-extended/report.json"}
 REQUIRED |= {f"{mode}/lifecycle-{p}{mode[2:]}.json" for p in PROFILES for mode in MODES}
 TIMINGS = {"before.json", "after.json", "postgres.json", "clock.json", "inverted.json"}
+
+
+def read(path):
+    return ci_volume.read(path, limit=MAX_REPORT)
+
+
+@cache
+def native_review():
+    # The offline inventory and timing checks only require the standard
+    # library. Full F2 and F3 acceptance still needs the schema validator.
+    return runpy.run_path(str(ROOT / "scripts/review-f3.py"))
 
 
 def has_wal(folder):
@@ -40,11 +52,12 @@ def inventory(folder, revision, run, attempt, *, timings=False):
     paths = list(folder.rglob("*"))
     require(not folder.is_symlink() and not any(p.is_symlink() for p in paths)
             and {p.relative_to(folder).as_posix() for p in paths if not p.is_dir()} == expected | {"run.json"}
-            and all(p.is_file() and 0 < p.stat().st_size <= 8 << 20 for p in paths if not p.is_dir()),
+            and all(p.is_file() and 0 < p.stat().st_size <= MAX_REPORT for p in paths if not p.is_dir()),
             "incomplete or unexpected input files")
     row = read(folder / "run.json")
     schema = "fons.linux-timings/1" if timings else "fons.linux-endurance/2"
-    require(row["schema"] == schema and row["measured"] == revision
+    require(all(type(n) is int for n in (row["run"], row["attempt"], row["exit"], run, attempt))
+            and row["schema"] == schema and row["measured"] == revision
             and re.fullmatch("[0-9a-f]{40}", revision) and row["run"] == run > 0 and row["attempt"] == attempt > 0
             and row["files"] == {p: digest(folder / p) for p in expected}, "report identity or bytes")
     settings = dict(SERVICES, track_wal_io_timing="on") if timings or has_wal(folder) else SERVICES
@@ -95,7 +108,8 @@ def verify_timings(folder, revision, run, attempt):
 
 
 def suites(folder, revision):
-    original, sources = F3["sources"](revision)
+    review = native_review()
+    original, sources = review["sources"](revision)
     require(read(folder / "f2/sources.json") == sources and "internal/core/write_group.go" in sources
             and "tests/f3/rotated_keys_test.go" in sources, "source inventory")
     reports = {k: read(folder / k / "report.json") for k in ("f2", *MODES)}
@@ -104,7 +118,7 @@ def suites(folder, revision):
             and all(original["docs/"+k] == v for k, v in app["specifications"].items())
             and app["services"]["postgres"].split()[0] == "17.12" and "v=8.0.2 " in app["services"]["redis"],
             "workspace fixtures")
-    F3["workspace"](app, False)
+    review["workspace"](app, False)
     for r in reports.values():
         require(r["commit"] == revision and r["system"] == "linux" and r["arch"] == "x86_64"
                 and r["go"] == "go version go1.26.0 linux/amd64" and r["gomaxprocs"] == 4
@@ -120,7 +134,7 @@ def suites(folder, revision):
             shutil.copyfile(folder / key, target / Path(key).name)
         for mode in MODES:
             r = reports[mode]
-            F3["recovery"](target, r, app, False, mode == "f3-extended", sources)
+            review["recovery"](target, r, app, False, mode == "f3-extended", sources)
             for key, row in r["lifecycles"].items():
                 require(read(folder / mode / ("lifecycle-" + key + ".json")) == row, "lifecycle mismatch")
                 calls = sorted(v for group in row["cycle_us"] for v in group)
@@ -134,7 +148,7 @@ def verify(folder, revision, run, attempt):
     cycles = suites(folder, revision)
     pairs = read(folder / "paired.json")
     wal = has_wal(folder)
-    compare_data.validate(pairs, "mainline", folder / "f2/report.json", F3["smoke"], require_wal=wal)
+    compare_data.validate(pairs, "mainline", folder / "f2/report.json", native_review()["smoke"], require_wal=wal)
     if wal:
         print("Cluster WAL medians", pairs["wal"]["medians"])
     require(inventory(folder, revision, run, attempt) == index, "observations changed")

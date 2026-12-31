@@ -75,7 +75,16 @@ class PairTest(unittest.TestCase):
                        files={k: workspace.digest(base / k) for k in endurance.TIMINGS})
             (base / "run.json").write_text(json.dumps(row))
             args = base, row["measured"], 1, 2
-            self.assertEqual(endurance.inventory(*args, timings=True), row)
+            with patch.object(endurance, "native_review", side_effect=AssertionError):
+                self.assertEqual(endurance.inventory(*args, timings=True), row)
+            (base / "run.json").write_text('{"run":1,' + json.dumps(row)[1:])
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                endurance.inventory(*args, timings=True)
+            for patch_row in ({"run": True}, {"attempt": 2.0}, {"exit": False}):
+                (base / "run.json").write_text(json.dumps(row | patch_row))
+                with self.assertRaisesRegex(ValueError, "identity"):
+                    endurance.inventory(*args, timings=True)
+            (base / "run.json").write_text(json.dumps(row))
             with self.assertRaisesRegex(ValueError, "input files"):
                 endurance.inventory(*args)
             (base / "clock.json").write_text("[]")

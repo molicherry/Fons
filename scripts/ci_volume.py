@@ -135,12 +135,12 @@ def measure(parent, profile):
     return doc
 
 
-def read(path):
+def read(path, *, limit=4 << 20):
     def unique(pairs):
         result = dict(pairs)
         require(len(result) == len(pairs), "duplicate report key")
         return result
-    require(path.is_file() and path.stat().st_size <= 4 << 20, "unexpected report size")
+    require(path.is_file() and path.stat().st_size <= limit, "unexpected report size")
     return json.loads(path.read_bytes(), object_pairs_hook=unique)
 
 
