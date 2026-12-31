@@ -13,7 +13,7 @@ import (
 	"fons.dev/fons/tools/internal/install"
 )
 
-const usage = `Fons private application installer ` + format.Candidate + `
+const usage = `Fons private application installer ` + format.Installer + `
   fons-install install --root DIR --package ZIP --sha256 HEX [--expect SELECTION]
   fons-install status --root DIR
   fons-install run --root DIR [-- APPLICATION_ARGS...]

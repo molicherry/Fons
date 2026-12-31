@@ -24,7 +24,7 @@ def build(project, dest, env, module):
     artifacts.check_info(info, OS, main, deps, "0")
 
 
-def exercise(work, project, env, prior, selection, proxy):
+def exercise(work, project, env, prior, selection, proxy, *, fixtures, reference):
     work = work / "pilot-handoff"
     work.mkdir()
     previous = work / "pilot-original"
@@ -84,7 +84,13 @@ def exercise(work, project, env, prior, selection, proxy):
         operations.check_ledger(pipe, isolated, rows, receipts, {})
     operations.db_check(fallback, 1, len(rows), 0)
     require(sha(original) == original_pin, "original Releasebook database changed")
-    return dict(previous=sha(old), current=sha(new), prior_sdk=prior["version"], sdk=selection["version"],
+    report = dict(previous=sha(old), current=sha(new), prior_sdk=prior["version"], sdk=selection["version"],
                 receipts_before=len(rows), receipts_after=len(rows)+1, rollback_receipts=len(rows),
                 retained_original=True, upgraded_index_used=True, mismatched_pin_refused=True,
                 downgrade_refused=True, primary_reopened=True, reproducible=True, public_release=False)
+    if fixtures is not None:
+        import installed_upgrade
+        print("Checking the exact package change with the native installer", flush=True)
+        report["installed"] = installed_upgrade.exercise(
+            work / "installer", reference, fixtures, [previous, project], [old, new], rows, selection)
+    return report

@@ -12,6 +12,11 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = "40d56278ce88915bb97801a34a45cbe6304899e4"
 
+# The live installer can be built for an exact SDK transition. Pin the
+# entire tooling tree separately. Every retained package is still rebuilt
+# with REFERENCE's own tooling, including its original single-version check.
+INSTALLER_TREE = "8cef7e17c441cd0daa13395e42db3b30f31eb7bb"
+
 # Changes to any of the retained inputs need a new review, including changes
 # to the reviewer. Live workspace code is qualified on its own revision.
 RETAINED = (
@@ -40,8 +45,11 @@ def clean(root):
 def live():
     head = clean(ROOT)
     git(ROOT, "merge-base", "--is-ancestor", REFERENCE, head)
-    if git(ROOT, "diff", "--name-only", REFERENCE, head, "--", *RETAINED):
+    changes = git(ROOT, "diff", "--name-only", REFERENCE, head, "--", *RETAINED)
+    if any(not path.startswith("tooling/") for path in changes.splitlines()):
         raise ValueError("review retained inputs before changing them")
+    if git(ROOT, "rev-parse", head + ":tooling") != INSTALLER_TREE:
+        raise ValueError("unreviewed tooling tree")
     if os.environ.get("GITHUB_ACTIONS") == "true" and os.environ["GITHUB_SHA"] != head:
         raise ValueError("unexpected workflow revision")
     return head

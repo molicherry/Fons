@@ -15,6 +15,18 @@ var goMod []byte
 //go:embed go.sum.tmpl
 var goSum []byte
 
+// Each archive must identify one complete lock. Never merge dependency
+// sets across versions, including when verifying a retained rollback slot.
+type sdkLock struct {
+	mod, sum          []byte
+	version, checksum string
+}
+
+func (p Project) originalLock() sdkLock {
+	mod, sum := p.Locks()
+	return sdkLock{mod, sum, Version, Sum}
+}
+
 func (p Project) Locks() (mod, sum []byte) {
 	if p.Template == "plugin" {
 		return []byte("module " + p.Module + "\n\ngo 1.26.0\n"), nil
@@ -25,6 +37,10 @@ func (p Project) Locks() (mod, sum []byte) {
 // Inspect verifies the actual program in addition to its package metadata.
 // This is a consistency check on trusted code, not publisher authentication.
 func (m Manifest) Inspect(program []byte) error {
+	lock, err := m.sdkLock()
+	if err != nil {
+		return err
+	}
 	p := m.Project
 	info, err := buildinfo.Read(bytes.NewReader(program))
 	if err != nil || info.GoVersion != Go || info.Main.Path != p.Module || info.Path != p.Module || info.Main.Replace != nil {
@@ -43,14 +59,14 @@ func (m Manifest) Inspect(program []byte) error {
 		return errors.New("unexpected build settings")
 	}
 	versions := map[string]string{}
-	for line := range strings.Lines(string(goMod)) {
+	for line := range strings.Lines(string(lock.mod)) {
 		values := strings.Fields(strings.TrimPrefix(line, "require "))
 		if len(values) > 1 && strings.HasPrefix(values[1], "v") {
 			versions[values[0]] = values[1]
 		}
 	}
 	sums := map[string]string{}
-	for line := range strings.Lines(string(goSum)) {
+	for line := range strings.Lines(string(lock.sum)) {
 		fields := strings.Fields(line)
 		if len(fields) == 3 {
 			sums[fields[0]+" "+fields[1]] = fields[2]
@@ -64,7 +80,7 @@ func (m Manifest) Inspect(program []byte) error {
 			return fmt.Errorf("dependency outside starter lock: %s", dep.Path)
 		}
 		if dep.Path == Module {
-			sdk = dep.Version == Version && dep.Sum == Sum
+			sdk = dep.Version == lock.version && dep.Sum == lock.checksum
 		}
 		if dep.Path == "modernc.org/sqlite" {
 			sqlite = true

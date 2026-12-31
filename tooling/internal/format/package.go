@@ -67,11 +67,14 @@ func (m Manifest) Check() error {
 	if err := m.Project.Check(); err != nil {
 		return err
 	}
-	if m.Schema != "fons.package/v1" || m.Tools != Candidate || m.Compiler != Go || !Digest.MatchString(m.Mod) {
+	if m.Schema != "fons.package/v1" || m.Compiler != Go || !Digest.MatchString(m.Mod) {
 		return errors.New("unknown package or build contract")
 	}
-	mod, sum := m.Project.Locks()
-	if m.Mod != Hash(mod) || sum != nil && m.Sum != Hash(sum) {
+	lock, err := m.sdkLock()
+	if err != nil {
+		return err
+	}
+	if m.Mod != Hash(lock.mod) || lock.sum != nil && m.Sum != Hash(lock.sum) {
 		return errors.New("project lock mismatch")
 	}
 	wanted := m.Project.Assets()

@@ -17,7 +17,10 @@ class ReferenceTest(unittest.TestCase):
 
         def observe(path, *args):
             checks.append(args)
-            return ""
+            if args[0] == "rev-parse":
+                self.assertEqual(args[1], head + ":tooling")
+                return ref.INSTALLER_TREE
+            return "tooling/internal/format/lock_review.go" if args[0] == "diff" else ""
 
         head = "1" * 40
         with patch.object(ref, "git", side_effect=observe), patch.object(ref, "clean", return_value=head), \
@@ -32,6 +35,14 @@ class ReferenceTest(unittest.TestCase):
         with patch.object(ref, "git", side_effect=["", "scripts/review-f4.py"]), \
                 patch.object(ref, "clean", return_value=head), self.assertRaises(ValueError):
             ref.live()
+
+    def test_tooling_cannot_admit_other_inputs(self):
+        for changes in ("", "tooling/internal/format/identity.go", "tooling/ok\nsdk/changed",
+                        "tooling.extra/unknown", "tooling"):
+            with self.subTest(changes=changes), patch.object(ref, "clean", return_value="1" * 40), \
+                    patch.object(ref, "git", side_effect=["", changes, "0" * 40]) as calls, self.assertRaises(ValueError):
+                ref.live()
+            self.assertEqual(calls.call_count, 3 if changes in ("", "tooling/internal/format/identity.go") else 2)
 
     def test_exportable_checkout(self):
         with tempfile.TemporaryDirectory() as tmp:

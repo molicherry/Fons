@@ -69,6 +69,8 @@ jobs:
           cd tooling
           go vet -mod=readonly ./...
           go test -mod=readonly -count=1 ./...
+          go vet -mod=readonly -tags fons_install_review ./cmd/fons-install ./internal/format ./internal/format/testdata/assemble ./internal/install
+          go test -mod=readonly -count=1 -tags fons_install_review ./internal/format
       - name: Record a separate disk probe on the runner volume
         run: |
           python -B scripts/ci_volume.py --directory "$RUNNER_TEMP" --out "$RUNNER_TEMP/volume.json"
