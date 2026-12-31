@@ -16,9 +16,13 @@ For each condition, separate testable inputs and remaining decisions. Review not
 
 Exercise the SDK and processor verifiers in separate Python processes. Both import a module named `native`. Sharing the module cache selected the wrong Host in initial runs. Rebuild the shipped Releasebook revision 1 from the retained SDK, verify its executable pin against the runtime kit, then upgrade a copy of its data to revision 2 built with the current SDK. Test the original rollback point without switching any real installation.
 
+In [Windows run 52922567151](https://github.com/molicherry/Fons/actions/runs/52922567151) the SCM controller could not begin its deliberate writer transaction. An ordinary worker had the SQLite lock before the controller requested a stop. Give the test controller a one-second SQLite busy handler on a dedicated read/write connection to the existing file. Check the setting and require a successful transaction before measuring the stop. Leave the service, the 400 ms pre-stop and 150 ms post-request holds and the [five-second shutdown limit](../../implemented/architecture/2026-12-24-workspace-stop.md) unchanged.
+
+The Linux F2a command also exhausted a 600-second process watchdog during a serial race build and test of all packages. Its last open package was testing Wasm after the plugin package finished. Keep the ten-minute Go timeout for each package, allow up to twenty minutes for the entire serial race command and retain the original limits for every other command, guest, shutdown and performance measurement.
+
 ## Alternatives considered
 
-Republishing the private candidate would conflate build and distribution decisions. Updating old manifests would break reproducibility. Keeping signer state only in memory cannot exercise recovery across process restarts. Running every long comparison on every branch push wastes shared runner capacity.
+Republishing the private candidate would conflate build and distribution decisions. Updating old manifests would break reproducibility. Keeping signer state only in memory cannot exercise recovery across process restarts. Running every long comparison on every branch push wastes shared runner capacity. Retrying the entire Windows job cannot prevent another collision. Skipping the intentional write lock would omit the busy shutdown case.
 
 ## Acceptance criteria
 

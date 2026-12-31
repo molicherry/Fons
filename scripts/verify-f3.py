@@ -585,6 +585,7 @@ def main():
                 report['shutdown']=stop
                 validator=jsonschema.Draft202012Validator(read(SCHEMA),format_checker=jsonschema.FormatChecker())
                 if windows:
+                    check(stop.get('controller_busy_timeout_ms') == 1000, 'SCM controller lock budget')
                     check_service(out,stop,report['binaries'],parent['artifacts']['web'],validator)
                 report['upgrade']={drv:check_upgrade(read(out/f'upgrade-{drv}.json'),out,drv,windows,
                                                      report['binaries'],validator)

@@ -105,8 +105,11 @@ def main():
         log = out / (name + '.log')
         print('Running', name, flush=True)
         start = time.monotonic()
+        # The Linux race command compiles and tests all packages serially.
+        # Keep Go's 10-minute limit per package and bound the whole run separately.
+        limit = 1200 if name == 'test' and '-race' in argv else 600
         with log.open('wb') as f:
-            result = subprocess.run([go, *argv], stdout=f, stderr=subprocess.STDOUT, timeout=600)
+            result = subprocess.run([go, *argv], stdout=f, stderr=subprocess.STDOUT, timeout=limit)
         report['commands'].append(dict(id=name, args=list(argv), exit_code=result.returncode,
                                         seconds=round(time.monotonic() - start, 3), log_sha256=digest(log)))
         if result.returncode:

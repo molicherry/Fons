@@ -290,13 +290,28 @@ func TestNativeSCM(t *testing.T) {
 	if _, e = artifact.LoadFlat(ctx, filepath.Join(root, "web"), shell.Release); e == nil {
 		t.Fatal("controller could load private service artifacts")
 	}
+	// A worker can hold the writer lock when the controller prepares the
+	// busy-stop case. Bound only this fixture's lock acquisition. Keep
+	// BEGIN IMMEDIATE and ROLLBACK on one connection across the SCM call.
 	url := sqlite.FileURL(Location(root))
-	db, e := sql.Open("sqlite", url.String())
+	query := url.Query()
+	query.Set("mode", "rw")
+	query.Add("_pragma", "busy_timeout(1000)")
+	url.RawQuery = query.Encode()
+	pool, e := sql.Open("sqlite", url.String())
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer pool.Close()
+	db, e := pool.Conn(ctx)
 	if e != nil {
 		t.Fatal(e)
 	}
 	defer db.Close()
-	db.SetMaxOpenConns(1)
+	var timeout int
+	if e = db.QueryRowContext(ctx, "PRAGMA busy_timeout").Scan(&timeout); e != nil || timeout != 1000 {
+		t.Fatal("SCM controller busy timeout", timeout, e)
+	}
 	durations := []int64{}
 	for i := range 2 {
 		if e = installed.Start(); e != nil {
@@ -401,6 +416,9 @@ func TestNativeSCM(t *testing.T) {
 	if e = db.Close(); e != nil {
 		t.Fatal(e)
 	}
+	if e = pool.Close(); e != nil {
+		t.Fatal(e)
+	}
 	if _, e = setup.Control(svc.Stop); e != nil {
 		t.Fatal(e)
 	}
@@ -413,7 +431,7 @@ func TestNativeSCM(t *testing.T) {
 	}
 	report, e := json.MarshalIndent(args{
 		"passed": true, "controller": "SCM", "account": "LocalService", "stops_ms": durations,
-		"busy_sqlite": true, "overlap": false, "pinned_shell": true, "service_owned": true,
+		"controller_busy_timeout_ms": timeout, "busy_sqlite": true, "overlap": false, "pinned_shell": true, "service_owned": true,
 		"other_account_denied": true, "incomplete_http_request": true, "listener_released": true,
 		"lock_released": true, "task_effects": 1, "event_effects": 1,
 		"service_manifest": rec.Digest(manifest), "foreground_mismatch_denied": true,
