@@ -100,18 +100,27 @@ func (p *recoveryCluster) start(t *testing.T) {
 	done := make(chan error, 1)
 	p.process, p.done = cmd, done
 	go func() { done <- cmd.Wait() }()
+	started := time.Now()
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
+	interval := 20 * time.Millisecond
+	attempts := 0
 	for {
 		select {
 		case e := <-done:
 			p.process = nil
 			t.Fatal("postgres exited", e, string(fileBytes(t, log)))
 		case <-ctx.Done():
-			t.Fatal("postgres readiness", ctx.Err())
-		case <-time.After(20 * time.Millisecond):
+			t.Fatal("postgres readiness", ctx.Err(), "attempts", attempts)
+		case <-time.After(interval):
+			attempts++
 			c, err := pgx.Connect(ctx, p.db("postgres"))
 			if err != nil {
+				// A connection can fork a backend even during crash
+				// recovery. Leave the emulated CPU to the startup process.
+				if p.guest != nil && interval < 320*time.Millisecond {
+					interval *= 2
+				}
 				continue
 			}
 			var ok bool
@@ -126,6 +135,9 @@ func (p *recoveryCluster) start(t *testing.T) {
 			}
 			if p.starts > 0 && !bytes.Contains(fileBytes(t, log), []byte("automatic recovery in progress")) {
 				t.Fatal("missing WAL recovery")
+			}
+			if p.guest != nil {
+				fmt.Printf("F3_PG_READY attempts=%d elapsed_ms=%d\n", attempts, time.Since(started).Milliseconds())
 			}
 			p.starts++
 			return

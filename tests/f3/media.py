@@ -160,6 +160,9 @@ def boot(args, directory, stable, pending, pin="-", second="-"):
                         reported = line.split()[1]
                     elif re.fullmatch(r"F3_FULL \d+", line):
                         evidence["allocated"] = int(line.split()[1])
+                    elif args.postgres_bin and re.fullmatch(r"F3_PG_READY attempts=[1-9]\d* elapsed_ms=\d+", line):
+                        # Startup diagnostics only. SQL, replay and media checks still decide the result.
+                        print(mode, point, fault, line, flush=True)
                     elif line.startswith("F3_PG_ERROR "):
                         check(args.postgres_bin and mode == "interrupt" and fault == "eio"
                               and "result" not in evidence, "unexpected SQL error")

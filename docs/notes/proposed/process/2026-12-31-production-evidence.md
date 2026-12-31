@@ -20,6 +20,8 @@ In [Windows run 52922567151](https://github.com/molicherry/Fons/actions/runs/529
 
 The Linux F2a command also exhausted a 600-second process watchdog during a serial race build and test of all packages. Its last open package was testing Wasm after the plugin package finished. Keep the ten-minute Go timeout for each package, allow up to twenty minutes for the entire serial race command and retain the original limits for every other command, guest, shutdown and performance measurement.
 
+The emulated PostgreSQL guest also hit its 15-second readiness limit during crash recovery after `pg-stage/extra`. Separate server startup from the subsequent recovery assertions. In a separate `pg-ack` comparison the fixed 20 ms poll attempted 180 connections before timeout. The server logged 138 startup refusals. Exponential backoff needed 13 attempts and 4.719 s. Waiting for a log phrase took 3.808 s and one attempt but would depend on the server's log wording. Use a 20–320 ms interval after failed connections only in the single-vCPU guest. Keep the 15-second readiness limit, require actual SQL and report the attempt count. Retain the interrupted image counters even on failure. Keep all device barriers, SQL durability settings and operation checks.
+
 ## Alternatives considered
 
 Republishing the private candidate would conflate build and distribution decisions. Updating old manifests would break reproducibility. Keeping signer state only in memory cannot exercise recovery across process restarts. Running every long comparison on every branch push wastes shared runner capacity. Retrying the entire Windows job cannot prevent another collision. Skipping the intentional write lock would omit the busy shutdown case.
