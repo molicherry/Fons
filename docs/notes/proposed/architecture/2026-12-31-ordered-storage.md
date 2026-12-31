@@ -18,6 +18,8 @@ The [second runner](https://github.com/molicherry/Fons/actions/runs/52924575880)
 
 The [Windows clock investigation](../../implemented/testing/2026-12-24-f3-native.md) found that a Go 1.26.0 system interrupt tick could span a complete request. Measure the PostgreSQL scheduling hint with QueryPerformanceCounter on Windows. Compare ticks to the threshold without rounding. A bad counter reading must not influence the next scheduling decision or the outcome of a write. Leave transaction deadlines on the Go runtime clock.
 
+The Windows clock first used `golang.org/x/sys/windows`. The dependency check rejected the recovery, service-data and service-full profiles. The package sets were equal but their traversal order changed. Use the standard library's exact `kernel32.dll` name registered by Go 1.26.0 in `syscall/zsyscall_windows.go`. Keep the approved lists and digests intact.
+
 ## Alternatives considered
 
 Increasing queue depth would hide a bottleneck until more calls accumulate. Switching off WAL synchronization would lose the tested recovery boundary. Measuring only a faster disk would miss stalls that can occur on an actual deployment. A per-volume preflight can expose deployment risk even if a software change helps under contention.

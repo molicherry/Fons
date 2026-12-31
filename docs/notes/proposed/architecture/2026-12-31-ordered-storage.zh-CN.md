@@ -18,6 +18,8 @@ Status: proposed
 
 [Windows 计时排查](../../implemented/testing/2026-12-24-f3-native.zh-CN.md)发现 Go 1.26.0 的系统中断时钟可能在一次完整请求期间没有跳动。Windows 上的 PostgreSQL 调度提示改用 QueryPerformanceCounter。直接用刻度与阈值比较，不做四舍五入。计数异常不能影响下一次调度或写入结果。事务时限仍使用 Go 运行时时钟。
 
+Windows 计时最初调用 `golang.org/x/sys/windows`，依赖检查拒绝了 recovery、service-data、service-full 三项配置。包集合相同，但遍历顺序发生了变化。改用 Go 1.26.0 在 `syscall/zsyscall_windows.go` 中已登记的系统 DLL 精确名称 `kernel32.dll`，保留既有清单和摘要。
+
 ## Alternatives considered
 
 扩大队列会掩盖瓶颈直到积累更多请求。关闭 WAL 同步会失去已验证的恢复边界。只测更快的磁盘会漏掉部署现场的停顿。即使软件改善了争用，部署前逐卷检测仍能暴露风险。
