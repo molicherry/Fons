@@ -12,6 +12,8 @@ The merged amd64 checkout at `40d5627` missed the one-second active-cycle p95 on
 
 Separate storage qualification from application timing. Count actual business commits, effects and waiters on disposable PostgreSQL stores. Compare a shorter receipt path and bounded sharing of synchronous work by already waiting built-in replacements. Preserve the [publisher budget](../../implemented/architecture/2026-12-24-publisher-admission.md), source fencing, per-operation authorization, revision checks, receipt replay, contiguous event sequences and post-commit confirmation. Keep unrelated modules, the default executable and public SDK out of the change. Retain a variant only with measured benefit.
 
+At the Host boundary, complement the adapter's real lost-reply test with two controlled outcomes for one shared transaction. Stage all members in PostgreSQL. Roll the group back or confirm the commit, then report an ambiguous outcome to the Host and cancel one caller. Check the write barrier, reopen without the fixture and reconcile each original operation ID. Replay both pending and confirmed IDs and drain events once. Keep the fault injection in tests.
+
 ## Alternatives considered
 
 Increasing queue depth would hide a bottleneck until more calls accumulate. Switching off WAL synchronization would lose the tested recovery boundary. Measuring only a faster disk would miss stalls that can occur on an actual deployment. A per-volume preflight can expose deployment risk even if a software change helps under contention.

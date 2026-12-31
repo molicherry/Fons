@@ -189,7 +189,10 @@ def recovery(folder, r, p, windows, extended, inputs):
               'native Go preview API')
     # Apply new requirements only to the source revisions that shipped them.
     grouped = 'internal/core/write_group.go' in inputs
-    passed(r['maintenance'], F3['cases'](windows, grouped=grouped)[1])
+    reconciliation = 'internal/workspace/group_reconcile_test.go' in inputs
+    passed(r['maintenance'], F3['cases'](windows, grouped=grouped, reconciliation=reconciliation)[1])
+    if reconciliation:
+        F3['check_group_reconciliation'](r['maintenance']['observations'])
     F3['check_cache_observations'](r['maintenance']['observations'], windows)
     F3['check_stalled_publication'](r['maintenance']['observations'], windows, grouped=grouped)
     waits = [(v['test'], v['result']) for v in r['maintenance']['observations']
@@ -288,6 +291,9 @@ def negative_checks(folder, inputs):
         original = evidence[i]['result']
         cases.append(('f3.json', ('maintenance','observations',i,'result'), original.replace(field, 'missing')))
     for i, row in enumerate(evidence):
+        if row['result'].startswith('A10 group '):
+            cases.append(('f3.json', ('maintenance','observations',i,'result'),
+                          re.sub(r'found=\d+', 'found=1', row['result'])))
         if row['result'].startswith('A12 commits '):
             cases.append(('f3.json', ('maintenance','observations',i,'result'),
                           re.sub(r'physical=\d+', 'physical=34', row['result'])))

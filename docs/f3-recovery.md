@@ -26,6 +26,8 @@ With fresh authorization, use [the Web API](web-v1.md) to query `GET /api/fons/v
 
 An authenticated `404 NOT_FOUND` for that ID only permits resubmission after confirming absence in the same authoritative store and checking that the original window, binding and authorization still apply. Reuse the exact ID and payload. A generic 404, expired window, changed binding, permission failure, uncertain commit or different restore branch needs separate review. Never create a new ID just to clear an uncertain result. See the [interruption exercise](../tests/f2/http_restart_linux_test.go) for the independent SQL checks used in the test environment.
 
+[Ordered PostgreSQL replacements](f4-3.md) can share a physical commit. Once confirmation is lost, the Host can also block requests still in the queue. Responses with `COMMIT_UNKNOWN` can therefore cover both durable and absent writes. A peer's response says nothing about your own operation. The [reconciliation exercise](../internal/workspace/group_reconcile_test.go) checks both outcomes after reopening the primary, including one client that canceled during confirmation.
+
 ## Prepare the maintenance window
 
 Build with Go 1.26.0. The new Host must include every feature in use. The recovery utility always includes both optional inventories. It runs locally, accepts no network requests and never executes the nominated source binary. On Windows use the same dedicated account to initialize, publish, serve, back up and restore the corresponding Web root. On Linux use the same owner and private directories. See the [account and shutdown checklist](f2-workspace.md#shutdown).

@@ -50,7 +50,7 @@ REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintena
          'TestFactSnapshotEscapedBoundary','TestCacheReconnect','TestCacheAccess','TestCacheProbeScope','TestDisplayFallback'}
 
 
-def cases(windows, *, grouped=True):
+def cases(windows, *, grouped=True, reconciliation=True):
     tests = COMMON | ({'TestNativeSCM','TestRecoveryFileSharing'} if windows else REDIS)
     if not windows:
         tests.add('TestStalledPublication')
@@ -58,7 +58,11 @@ def cases(windows, *, grouped=True):
         tests.update({'TestWriteGroupBarrier', 'TestWriteGroupBackpressure', 'TestWriteGroupIndependence',
                       'TestGroupSavepoints',
                       'TestLostGroupCommit', 'TestOperationReadSnapshot'})
+    if grouped and reconciliation:
+        tests.add('TestGroupReconciliation')
     required = tests.copy()
+    if grouped and reconciliation:
+        required.update('TestGroupReconciliation/'+k for k in ('rollback', 'commit'))
     if grouped:
         required.update('TestWriteGroupBarrier/'+k for k in ('confirmed', 'unknown', 'lost'))
     required.add('TestConcurrentRecordReplay/sqlite-attached')
@@ -172,6 +176,14 @@ def check_http_restart(report, parent):
               'HTTP restart record count')
 
 
+def check_group_reconciliation(observations):
+    groups = [(v['test'], v['result']) for v in observations if v['result'].startswith('A10 group ')]
+    check(groups == [
+        ('TestGroupReconciliation/rollback', 'A10 group attempted=4 found=0 reconciled=33'),
+        ('TestGroupReconciliation/commit', 'A10 group attempted=4 found=4 reconciled=33'),
+    ], 'group reconciliation after restart')
+
+
 def check_stalled_publication(observations, windows, *, grouped=True):
     rows = [(v['test'],v['result']) for v in observations if v['result'].startswith('A12 stall ')]
     check(len(rows) == (0 if windows else 2), 'stalled publisher coverage')
@@ -215,7 +227,7 @@ def maintenance_evidence(log, required, windows):
         if event['Action']!='output' or 'Test' not in event:
             continue
         body=event['Output'].strip().partition('.go:')[2].partition(': ')[2]
-        if body.startswith(('A12 stall ','A12 commits ','A09 cache ','A09 display ','A11 publication ','A11 reply ','A11 session ','receipt force_','delivery force_','A12 clock ','A10 allocation ','A10 interrupted ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
+        if body.startswith(('A10 group ','A12 stall ','A12 commits ','A09 cache ','A09 display ','A11 publication ','A11 reply ','A11 session ','receipt force_','delivery force_','A12 clock ','A10 allocation ','A10 interrupted ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
                             'PostgreSQL snapshot ','primary=')):
             messages.append(body)
             result['observations'].append(dict(test=event['Test'],time=event['Time'],result=body))
@@ -224,6 +236,7 @@ def maintenance_evidence(log, required, windows):
         check(sum(m.startswith(prefix) for m in messages)==count, 'missing observations '+prefix)
     check_cache_observations(result['observations'],windows)
     check_stalled_publication(result['observations'],windows)
+    check_group_reconciliation(result['observations'])
     return result
 
 
