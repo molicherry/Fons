@@ -26,6 +26,7 @@ Fons is a Go application and plugin framework. A database holds authoritative st
 - [F4 private amd64 delivery](docs/f4-release.md) pairs Linux and Windows packages with [native rebuilds and rollback](docs/f4-preview.md) and [SDK compatibility checks](docs/f4-compatibility.md).
 - [F4 minimum systems](docs/f4-support.md) separates native clients, packaged programs and optional services. See [production release requirements](docs/f4-production.md) for the offline checks and outstanding approvals.
 - Start a project with the [F4.1 developer kit and templates](docs/f4-tools.md). Use [F4.2 installation and rollback](docs/f4-install.md) and the [Releasebook pilot](docs/releasebook.md). See the [private RC checks and rebuild instructions](docs/f4-apps.md).
+- [F4.3 storage and production checks](docs/f4-3.md) cover durable publishing, per-volume measurements, SDK upgrades and the seven open release conditions.
 - [F0 prototype execution](docs/f0-prototypes.md): disposable experiments, case coverage, reproduction, and native-platform blockers.
 - [Engineering and decision-note rules](docs/development.md): common rules, note states, and verification boundaries for all contributors.
 - [Contributing](docs/CONTRIBUTING.md): entry points, submission requirements, and checks.

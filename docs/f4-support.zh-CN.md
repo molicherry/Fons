@@ -2,6 +2,8 @@
 
 [English](f4-support.md) | 简体中文
 
+以下重建命令针对 `40d5627` 保留的评审输入。验证当前分支和历史包，请按 [F4.3 流程](f4-3.zh-CN.md)分别检出相应修订。
+
 2026-12-29 的[评审索引](evidence/f4/amd64-review-20261229/index.json)核定了[私有发行](f4-release.zh-CN.md)和 [Go 源码评审](f4-freeze.zh-CN.md)使用的精确组合。复用结论前请检查[机器规则](../tests/qualification/support.json)并执行[离线复核](f4-production.zh-CN.md)。9 条正向记录分别覆盖 3 种客户端构建、2 种私有包环境、2 项容器冒烟和 2 种工作区环境。不同记录的组件不可混用。
 
 ## 原生观测

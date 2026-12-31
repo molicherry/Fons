@@ -28,7 +28,7 @@
     "verify:f4:sdk": "python3 -B scripts/verify-f4-sdk.py",
     "verify:f4:module": "python3 -B tests/qualification/native.py",
     "verify:f4:review": "python3 -B tests/qualification/review.py",
-    "test:f4:review": "python3 -B -m unittest discover -s tests/qualification -p \"*_test.py\"",
+    "test:f4:review": "python3 -B scripts/ci_reference.py --test && python3 -B -m unittest discover -s tests/f43 -p \"*_test.py\"",
     "test:f4": "python3 -B -m unittest discover -s tests/f4 -p \"*_test.py\""
   }
 }

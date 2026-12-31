@@ -15,6 +15,11 @@ FREEZE = ROOT / "tests/qualification/freeze.json"
 PROXY = ROOT / "tooling/internal/starter/proxy.json"
 REVIEW = "ec50cafafd51a27d025527e53d747ea3b8cfaea69753ef6e6c7c393056851750"
 KITS = "d8e18d9e7695c367a6b52071ec4c92e2e4ebfda1737f2e0710a599a62d1ddb8a"
+# SHA-256 of the installed Releasebook revision 1 in each reviewed runtime kit.
+PROGRAMS = {
+    "linux": "a4694fc684bee3af6873446b8431e049953f4dd74d2af849a1d459e52b26ff36",
+    "windows": "c4b1549f413200b71c2c0f2c06bd0d2c897d98b0bd64c0c58411fe721d4e6179",
+}
 RC = runpy.run_path(str(ROOT / "tooling/verify_rc.py"))
 require, parse = RC["require"], RC["parse"]
 
@@ -157,7 +162,10 @@ def audit(pair, packages, regenerated, reference):
                             with zipfile.ZipFile(io.BytesIO(z.read("applications/" + app))) as inner:
                                 check_members(inner, "notices/", wanted)
                                 sets.append(app)
-                                inspect(app, inner.read("app" + suffix), "example.org/fons/releasebook",
+                                program = inner.read("app" + suffix)
+                                if app == "releasebook-r1-" + target + "-amd64.zip":
+                                    require(sha(program) == PROGRAMS[target], "original pilot pin")
+                                inspect(app, program, "example.org/fons/releasebook",
                                         module=(sdk["version"], sdk["sum"]))
     require(len(files) == 6 and len(binaries) == 14 and len(set(sets)) == len(sets) == 10, "incomplete audit")
     return dict(sha256=files, programs=binaries, notice_sets=sorted(sets), texts=len(wanted)-1,

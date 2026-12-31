@@ -12,7 +12,9 @@ The [production policy](../../../../tests/qualification/production.json) names s
 
 Bind the two standard native runners to the exact pushed `feat/f4.3` revision with read-only permissions. Keep PR and `main` verification. Run a separate opt-in Linux endurance check with the pinned userspace, disk diagnostics, paired HTTP client and existing F2 and F3 tests. Reuse the previous client, package, install, recovery and API checks. Collect only allowlisted observations.
 
-For each condition, separate testable inputs and remaining decisions. Review notices, module integrity, compatibility, private artifacts, target support, keys and recovery against pinned evidence. Rehearse role separation, durable sequence and revocation checks, interruption, recovery and key-version mismatch with disposable data and test-only keys. Reject incomplete and inconsistent inputs. Do not publish, authorize distribution or create a stable API promise. Keep the current product, dependency locks and historical evidence intact.
+For each condition, separate testable inputs and remaining decisions. Review notices, module integrity, compatibility, private artifacts, target support, keys and recovery against pinned evidence. Rehearse role separation, durable sequence and revocation checks, interruption, recovery and key-version mismatch with disposable data and test-only keys. Reject incomplete and inconsistent inputs. Do not publish, authorize distribution or create a stable API promise. Keep the retained packages, dependency locks and historical evidence intact.
+
+Exercise the SDK and processor verifiers in separate Python processes. Both import a module named `native`. Sharing the module cache selected the wrong Host in initial runs. Rebuild the shipped Releasebook revision 1 from the retained SDK, verify its executable pin against the runtime kit, then upgrade a copy of its data to revision 2 built with the current SDK. Test the original rollback point without switching any real installation.
 
 ## Alternatives considered
 

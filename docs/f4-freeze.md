@@ -2,6 +2,8 @@
 
 English | [简体中文](f4-freeze.zh-CN.md)
 
+The rebuild commands below target the retained review inputs at `40d5627`. Follow the [F4.3 procedure](f4-3.md) for separate checkouts of the current branch and the retained packages.
+
 **2026-12-29, F4.** The engineering review accepts the exact Go source contract of `go/preview.2` for a trusted application with one local SQLite slot per Host on the [measured amd64 systems](f4-support.md). Public Go v1 is **withheld**. The existing private deliveries remain previews. This decision changes no protocol constants, module imports, database formats or driver choices.
 
 ## What is frozen

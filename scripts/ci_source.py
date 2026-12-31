@@ -15,8 +15,9 @@ import zipfile
 import ci_reference
 from ci_reference import ROOT
 
-sys.path.insert(0, str(ROOT / "tests/qualification"))
+sys.path[:0] = [str(ROOT / "tests/qualification"), str(ROOT / "tests/f43")]
 import native
+import pilot_upgrade
 from native import client, modules, preview, require
 from notebook_build import MODULE, digest, files, git
 
@@ -58,7 +59,7 @@ def locked_download(work, proxy, current, checks):
                 proxy="file", source="locked-go.sum", public_origin_verified=False)
 
 
-def pilot(work, head, prior, selection):
+def pilot(work, head, prior, selection, proxy):
     """Re-run the real business application's tests with only its SDK pin updated."""
     base, project = "pilots/releasebook", work / "pilot"
     for name, body in files(head, base):
@@ -88,7 +89,9 @@ def pilot(work, head, prior, selection):
     passed = sorted(e["Test"] for e in events if e["Action"] == "pass" and "Test" in e)
     require(passed == ["TestLedger", "TestRejectAmbiguousInput"] and not any(e["Action"] == "skip" for e in events)
             and locks == {n: digest(project / n) for n in locks}, "pilot test or lock drift")
-    return dict(tests=passed, locks=locks, version=m["Version"], sum=m["Sum"])
+    upgrade = pilot_upgrade.exercise(work, project, env, prior, selection, proxy)
+    require(locks == {n: digest(project / n) for n in locks}, "pilot build changed locks")
+    return dict(tests=passed, locks=locks, version=m["Version"], sum=m["Sum"], upgrade=upgrade)
 
 
 def check(work, machine, head):
@@ -118,7 +121,9 @@ def check(work, machine, head):
     binary = "headless.exe" if os.name == "nt" else "headless"
     require(all(native.inspect(work / d / binary, machine["target"]) == fmt for d in ("c", "n")), "loader drift")
     download = locked_download(work, proxy, current, checks)
-    business = pilot(work, head, policy["candidate"], download)
+    print("Upgrading a copy of the shipped Releasebook ledger to the current SDK", flush=True)
+    modules.full(work, tool, policy["candidate"])
+    business = pilot(work, head, policy["candidate"], download, proxy)
     return dict(schema="fons.current-source/v1", source=head, target=machine["target"], default=cli, binary=fmt,
                 module=current, download=download, checks=checks, pilot=business, protocol=policy["baseline"]["protocol"],
                 processor_abi_sha256=digest(ROOT / "docs/contracts/processor-v1.abi.json"),

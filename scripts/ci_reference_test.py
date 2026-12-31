@@ -2,6 +2,8 @@
 
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -51,6 +53,24 @@ class ReferenceTest(unittest.TestCase):
                 self.assertEqual(ref.clean(source), head)
                 with self.assertRaises(ValueError):
                     ref.checkout(dest)
+
+    def test_application_checks_have_a_fresh_interpreter(self):
+        # Both retained verifiers import a different module named native.
+        # A failed child must stop the run before SDK verification or upload.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve() / "reference"
+            (base / ".git").mkdir(parents=True)
+            out = base.parent / "reports"
+            out.mkdir()
+            failure = subprocess.CalledProcessError(1, "application")
+            with patch.object(ref, "clean", return_value=ref.REFERENCE), \
+                    patch.object(ref.subprocess, "run", side_effect=failure) as child, \
+                    self.assertRaises(subprocess.CalledProcessError):
+                ref.stage(base, out)
+            child.assert_called_once_with([sys.executable, "-B", Path(ref.__file__).resolve(),
+                                           "--applications", base, "--out", out],
+                                          cwd=ref.ROOT, check=True, timeout=1800)
+            self.assertEqual(list(out.iterdir()), [])
 
     def test_refuse_unrelated_tree(self):
         with tempfile.TemporaryDirectory() as tmp:

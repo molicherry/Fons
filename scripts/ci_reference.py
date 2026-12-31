@@ -58,22 +58,58 @@ def checkout(destination):
         raise ValueError("wrong retained checkout")
 
 
-def stage(base, out):
-    """Run the original functions with their original files and exact input guards."""
+def location(base, out):
     if (not (base / ".git").is_dir() or clean(base) != REFERENCE or base.is_relative_to(ROOT) or out.is_relative_to(base)
             or out.is_relative_to(ROOT) or not out.is_dir()):
         raise ValueError("invalid reference or report directory")
+
+
+def job():
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        return dict(run=int(os.environ["GITHUB_RUN_ID"]), attempt=int(os.environ["GITHUB_RUN_ATTEMPT"]))
+    return {}
+
+
+def applications(base, out):
+    """Keep the F2a native Host separate from the SDK verifier of the same module name."""
+    location(base, out)
+    os.chdir(base)
+    sys.path.insert(0, str(base / "tooling"))
+    import accept
+
+    require = accept.require
+    require(accept.ROOT == base and accept.prepare.preview.checkout() == REFERENCE, "mixed application inputs")
+    ci = job()
+    started = datetime.now(timezone.utc).isoformat()
+    with tempfile.TemporaryDirectory(prefix="apps-") as tmp:
+        result = accept.run(Path(tmp).resolve())
+    report = dict(schema="fons.application-acceptance/v1", source=REFERENCE, started_utc=started,
+                  finished_utc=datetime.now(timezone.utc).isoformat(), result="passed", **result)
+    if ci:
+        report["ci"] = ci
+    system = "windows" if os.name == "nt" else report["machine"]["os"]
+    accept.verify_rc.check_native(report, system, REFERENCE)
+    require(Path(sys.modules["native"].__file__).resolve() == base / "tests/f2a/native.py"
+            and accept.prepare.preview.checkout() == REFERENCE, "wrong processor Host or reference")
+    data = accept.candidate.canonical(report)
+    require(len(data) < 32768, "oversized application report")
+    with (out / "apps.json").open("xb") as f:
+        f.write(data)
+
+
+def stage(base, out):
+    """Run the original functions with their original files and exact input guards."""
+    location(base, out)
+    subprocess.run([sys.executable, "-B", Path(__file__).resolve(), "--applications", base, "--out", out],
+                   cwd=ROOT, check=True, timeout=1800)
     os.chdir(base)
     sys.path.insert(0, str(base / "scripts"))
     import ci_mainline as original
-    import accept
     from ci_mainline import native, require
 
-    require(original.ROOT == accept.ROOT == native.ROOT == base and native.preview.checkout() == REFERENCE,
-            "mixed verifier inputs")
-    ci = {}
-    if os.getenv("GITHUB_ACTIONS") == "true":
-        ci = dict(run=int(os.environ["GITHUB_RUN_ID"]), attempt=int(os.environ["GITHUB_RUN_ATTEMPT"]))
+    require(original.ROOT == native.ROOT == base and native.preview.checkout() == REFERENCE
+            and Path(native.__file__).resolve() == base / "tests/qualification/native.py", "mixed verifier inputs")
+    ci = job()
 
     def save(name, record):
         with (out / name).open("xb") as f:
@@ -90,17 +126,6 @@ def stage(base, out):
             report.update(run_id=ci["run"], attempt=ci["attempt"])
         save("f4-windows/report.json", dict(report, tooling=REFERENCE, verdict="passed"))
         save("f4-windows/sdk.json", runpy.run_path(str(base / "scripts/verify-f4-sdk.py"))["check"]())
-
-    started = datetime.now(timezone.utc).isoformat()
-    with tempfile.TemporaryDirectory(prefix="apps-") as tmp:
-        result = accept.run(Path(tmp).resolve())
-    report = dict(schema="fons.application-acceptance/v1", source=REFERENCE, started_utc=started,
-                  finished_utc=datetime.now(timezone.utc).isoformat(), result="passed", **result)
-    if ci:
-        report["ci"] = ci
-    system = "windows" if os.name == "nt" else report["machine"]["os"]
-    accept.verify_rc.check_native(report, system, REFERENCE)
-    save("apps.json", report)
 
     with tempfile.TemporaryDirectory(dir=out) as work:
         root = Path(work).resolve()
@@ -119,16 +144,28 @@ def main():
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--checkout", type=Path)
     mode.add_argument("--stage", type=Path)
+    mode.add_argument("--applications", type=Path, help=argparse.SUPPRESS)
+    mode.add_argument("--test", action="store_true", help="test the retained review at its own revision")
     p.add_argument("--out", type=Path)
     args = p.parse_args()
     head = live()
     print("Workspace", head, "retained review", REFERENCE, flush=True)
     if args.checkout and not args.out:
         checkout(args.checkout.absolute())
+    elif args.test and not args.out:
+        with tempfile.TemporaryDirectory(prefix="review-") as work:
+            base = Path(work).resolve() / "reference"
+            checkout(base)
+            subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s",
+                            "tests/qualification", "-p", "*_test.py"], cwd=base, check=True, timeout=300)
+            if clean(base) != REFERENCE:
+                raise ValueError("reference changed")
+    elif args.applications and args.out:
+        applications(args.applications.resolve(), args.out.resolve())
     elif args.stage and args.out:
         stage(args.stage.resolve(), args.out.resolve())
     else:
-        p.error("use --checkout DIR or --stage DIR --out DIR")
+        p.error("use --test, --checkout DIR or --stage DIR --out DIR")
     if live() != head:
         raise ValueError("checkout changed")
 

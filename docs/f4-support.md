@@ -2,6 +2,8 @@
 
 English | [简体中文](f4-support.zh-CN.md)
 
+The rebuild commands below target the retained review inputs at `40d5627`. Follow the [F4.3 procedure](f4-3.md) for separate checkouts of the current branch and the retained packages.
+
 The 2026-12-29 [qualification index](evidence/f4/amd64-review-20261229/index.json) qualifies exact combinations for the [private release](f4-release.md) and [Go source review](f4-freeze.md). Use the [machine rules](../tests/qualification/support.json) and the [offline check](f4-production.md) before reusing a result. Nine positive profiles cover three client builds, two private package environments, two container smoke tests and two workspace environments. Do not mix their components.
 
 ## Native observations

@@ -26,6 +26,7 @@ Fons 是使用 Go 开发的应用与插件框架，数据库保存权威状态�
 - [F4 amd64 私有交付](f4-release.zh-CN.md)涵盖 Linux 和 Windows 包、[原生重建与回退](f4-preview.zh-CN.md)以及 [SDK 兼容性检查](f4-compatibility.zh-CN.md)。
 - [F4 最低系统矩阵](f4-support.zh-CN.md)分别记录原生调用方、打包程序和可选服务。离线复核及未决审批见[生产发行规范](f4-production.zh-CN.md)。
 - 用 [F4.1 开发工具和标准模板](f4-tools.zh-CN.md)新建项目，按 [F4.2 安装和回退指南](f4-install.zh-CN.md)维护应用。另见[验收台账试点](releasebook.zh-CN.md)与[私有候选版验收和复现步骤](f4-apps.zh-CN.md)。
+- [F4.3 存储与生产检查](f4-3.zh-CN.md)涵盖有序写入、逐卷测量、SDK 升级和七项未决发行条件。
 - [F0 原型执行](f0-prototypes.zh-CN.md)：一次性实验、用例覆盖、复现命令与原生平台阻塞。
 - [工程开发与决策记录规范](development.zh-CN.md)：人类维护者与不同 coding harness 共用的开发规则、笔记状态及验证边界。
 - [贡献指南](CONTRIBUTING.zh-CN.md)：开发入口、提交要求和统一检查命令。
