@@ -392,6 +392,11 @@ def main():
                     name = f'TestCrashAndExternalReconciliation/{db}/{policy}'
                     check(any(v['test'] == name and v['result'] == f'A10-04 P9 policy={policy} external_effects=1'
                               for v in checks), 'missing external effect evidence '+name)
+            next_receipts = [v['result'] for v in checks if v['test'] == 'TestCrashRedelivery/postgres-next']
+            for point, status, remaining in [('P8', 86, 1), ('after-commit', 87, 2)]:
+                proof = (f'A10-01 point={point} child_exit={status} attempt=2 '
+                         f'observed_in_child=2 expected_after_exit={remaining}')
+                check(proof in next_receipts, 'missing contiguous event recovery '+point)
             names = ['web','sqlite','postgres']
             required={'TestNativeBrowser/'+name for name in names}|{'TestNativeEnvironment','TestNativeContracts/sqlite','TestNativeContracts/postgres'}
             report['browser_tests']=require_tests(run('browser',go,*tagged,'-run',

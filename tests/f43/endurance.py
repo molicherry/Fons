@@ -85,6 +85,33 @@ def check_smoke(folder, filesystem):
                 and len(samples) == 64 and all(type(n) is int and n > 0 for n in samples), "storage observation")
 
 
+def phase_ticks(run):
+    # Start("seed") establishes the clock origin. JSON is written with
+    # sorted keys, so iterating the map would put seed after drain.
+    clock = run["clock"]
+    margin = 10_000_000  # same tolerance as wake_intervals
+    start = 0
+    windows, totals = {}, {}
+    for phase in ("seed", "c1", "c8", "c32", "drain"):
+        end = start + round(run["phases"][phase]["seconds"] * 1e9)
+        windows[phase] = start, end
+        total = stolen = 0
+        for a, b, ticks, lost in clock["cpu_ticks"]:
+            if a >= start + margin and b <= end - margin:
+                total += ticks
+                stolen += lost
+        totals[phase] = total, stolen
+        start = end
+    # Background operations can cross a transition. All foreground writes
+    # finish before the driver starts the next group.
+    for phase, kind, at, ns in clock["stages"]:
+        if kind == "publish_wait" or kind.startswith("record_commit_"):
+            left, right = windows[phase]
+            require(phase != "drain" and left - margin <= at and at + ns <= right + margin,
+                    "publisher outside its phase")
+    return totals
+
+
 def verify_timings(folder, revision, run, attempt):
     index = inventory(folder, revision, run, attempt, timings=True)
     check_smoke(folder, read(folder / "before.json")["selected"]["filesystem"])
@@ -102,6 +129,7 @@ def verify_timings(folder, revision, run, attempt):
             elapsed = tuple(batch["seconds"] for batch in row["load"])
             require(elapsed not in seen, "reused timing process")
             seen.add(elapsed)
+            print(name, row["profile"], row["build"], "phase CPU ticks (total, stolen)", phase_ticks(row))
     require(len(seen) == 16 and inventory(folder, revision, run, attempt, timings=True) == index,
             "incomplete or changed timings")
     print("Verified both diagnostic orders for", revision)

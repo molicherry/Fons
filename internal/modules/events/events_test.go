@@ -197,7 +197,7 @@ func TestCrashRedelivery(t *testing.T) {
 				// The distinct exit status proves both checks ran before COMMIT.
 				var n, receipts int
 				must(t, tx.QueryRow(ctx, "SELECT n,(SELECT count(*) FROM inbox_receipts) FROM effects").Scan(&n, &receipts))
-				if n != 1 || receipts != 1 {
+				if int64(n) != d.Event.Sequence || receipts != n {
 					t.Fatalf("P8 pending effects=%d receipts=%d", n, receipts)
 				}
 				os.Exit(86)
@@ -207,14 +207,28 @@ func TestCrashRedelivery(t *testing.T) {
 		must(t, i.Consume(t.Context(), d))
 		os.Exit(87)
 	}
-	for _, pg := range []bool{false, true} {
-		t.Run(map[bool]string{false: "sqlite", true: "postgres"}[pg], func(t *testing.T) {
+	for _, name := range []string{"sqlite", "postgres", "postgres-next"} {
+		t.Run(name, func(t *testing.T) {
+			pg := name != "sqlite"
 			path := testdb.Location(t, pg)
 			sourcePath := testdb.Location(t, false)
 			source, store := testdb.Domain(t, false, sourcePath, OutboxMigration(false))
 			o := Outbox{Source: source}
 			must(t, o.Subscribe(t.Context(), "s", "receiver"))
-			ev := publish(t, o, "s", 1)
+			before := 0
+			if name == "postgres-next" {
+				// Keep the same P8 and lost-reply cuts for an established
+				// stream, where the lock and receipt share a statement.
+				target, db := receiver(t, pg, path)
+				publish(t, o, "s", 1)
+				first := claim(t, o)
+				i := consumer(target, first.Event.Namespace, "s", first.Consumer)
+				must(t, i.Consume(t.Context(), first))
+				must(t, o.Finish(t.Context(), first, nil))
+				must(t, db.Close())
+				before = 1
+			}
+			ev := publish(t, o, "s", int64(before+1))
 			old := claim(t, o)
 			must(t, store.Close())
 			source, _ = testdb.Domain(t, false, sourcePath, OutboxMigration(false))
@@ -230,21 +244,23 @@ func TestCrashRedelivery(t *testing.T) {
 				command.Env = append(os.Environ(), "FONS_EVENT_CHILD="+point, "FONS_ENVELOPE="+string(raw), "FONS_TARGET_PATH="+path, "FONS_TARGET_PG="+map[bool]string{true: "true", false: "false"}[pg])
 				log, err := command.CombinedOutput()
 				var killed *exec.ExitError
-				want := map[string]int{"P8": 0, "after-commit": 1}[point]
-				if !errors.As(err, &killed) || killed.ExitCode() != 86+want {
+				committed := map[string]int{"P8": 0, "after-commit": 1}[point]
+				if !errors.As(err, &killed) || killed.ExitCode() != 86+committed {
 					t.Fatalf("child %s: %v %s", point, err, log)
 				}
-				t.Logf("A10-01 point=%s child_exit=%d attempt=%d observed_in_child=1 expected_after_exit=%d", point, killed.ExitCode(), d.Attempt, want)
+				want := before + committed
+				t.Logf("A10-01 point=%s child_exit=%d attempt=%d observed_in_child=%d expected_after_exit=%d", point, killed.ExitCode(), d.Attempt, before+1, want)
 				target, db := receiver(t, pg, path)
 				testdb.Count(t, target, "SELECT n FROM effects", want)
 				testdb.Count(t, target, "SELECT count(*) FROM inbox_receipts", want)
-				if want == 1 {
+				testdb.Count(t, target, "SELECT COALESCE(SUM(last_sequence),0) FROM consumer_offsets", want)
+				if committed == 1 {
 					i := consumer(target, d.Event.Namespace, d.Event.Stream, d.Consumer)
 					must(t, i.Consume(t.Context(), d))
 					must(t, o.Finish(t.Context(), d, nil))
-					testdb.Count(t, target, "SELECT n FROM effects", 1)
-					testdb.Count(t, target, "SELECT count(*) FROM inbox_receipts", 1)
-					testdb.Count(t, source, "SELECT acknowledged_sequence FROM event_subscriptions", 1)
+					testdb.Count(t, target, "SELECT n FROM effects", want)
+					testdb.Count(t, target, "SELECT count(*) FROM inbox_receipts", want)
+					testdb.Count(t, source, "SELECT acknowledged_sequence FROM event_subscriptions", want)
 				}
 				must(t, db.Close())
 			}

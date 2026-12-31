@@ -259,6 +259,8 @@ func (i Inbox) lockOffset(c context.Context, tx storage.Tx, e Event) (last, floo
 	return
 }
 
+const receiptInsert = `INSERT INTO inbox_receipts(app_id,consumer_id,source_namespace,stream_id,event_id,stream_sequence,event_contract,payload_digest,received_at)`
+
 // Consume requires the exact registered envelope. The effect sees only the
 // short target transaction. Returning any error rolls back the inbox as well.
 func (i Inbox) Consume(ctx context.Context, d Delivery) error {
@@ -270,6 +272,31 @@ func (i Inbox) Consume(ctx context.Context, d Delivery) error {
 		return fault.New("CONFLICT", "event.digest")
 	}
 	return i.Target.Update(ctx, func(c context.Context, tx storage.Tx) error {
+		if storage.IsPostgres(tx) {
+			// Lock only a contiguous predecessor. PostgreSQL rechecks the
+			// predicate if another receiver advances while we wait. Only
+			// the winner of both receipt keys may run the effect.
+			res, err := tx.Exec(c, receiptInsert+`
+				SELECT app_id,consumer_id,source_namespace,stream_id,?,?,?,?,?
+				FROM consumer_offsets
+				WHERE app_id=? AND consumer_id=? AND source_namespace=? AND stream_id=?
+				  AND last_sequence=? AND retention_floor<=?
+				FOR NO KEY UPDATE ON CONFLICT DO NOTHING`,
+				e.ID, e.Sequence, e.Contract, e.Digest, i.Clock.Millis(),
+				e.App, i.Consumer, e.Namespace, e.Stream, e.Sequence-1, e.Sequence)
+			if err != nil {
+				return err
+			}
+			n, err := res.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if n == 1 {
+				return i.apply(c, tx, e)
+			}
+			// First contact, retention, gaps and conflicts still require
+			// the complete locked checks, including replay identity.
+		}
 		last, floor, err := i.lockOffset(c, tx, e)
 		if err != nil {
 			return err
@@ -298,7 +325,7 @@ func (i Inbox) Consume(ctx context.Context, d Delivery) error {
 		// A new contiguous event cannot have an existing receipt. Let both
 		// unique constraints arbitrate before the owner effect. A conflict
 		// also catches a reused event ID in another stream.
-		res, err := tx.Exec(c, `INSERT INTO inbox_receipts(app_id,consumer_id,source_namespace,stream_id,event_id,stream_sequence,event_contract,payload_digest,received_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`, e.App, i.Consumer, e.Namespace, e.Stream, e.ID, e.Sequence, e.Contract, e.Digest, i.Clock.Millis())
+		res, err := tx.Exec(c, receiptInsert+` VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`, e.App, i.Consumer, e.Namespace, e.Stream, e.ID, e.Sequence, e.Contract, e.Digest, i.Clock.Millis())
 		if err != nil {
 			return err
 		}
@@ -309,9 +336,13 @@ func (i Inbox) Consume(ctx context.Context, d Delivery) error {
 		if n != 1 {
 			return fault.New("CONFLICT", "event.identity")
 		}
-		if err = i.Effect(c, tx, e); err != nil {
-			return err
-		}
-		return ex.Changed(tx.Exec(c, `UPDATE consumer_offsets SET last_sequence=?,revision=revision+1 WHERE app_id=? AND consumer_id=? AND source_namespace=? AND stream_id=? AND last_sequence=?`, e.Sequence, e.App, i.Consumer, e.Namespace, e.Stream, last))
+		return i.apply(c, tx, e)
 	})
+}
+
+func (i Inbox) apply(c context.Context, tx storage.Tx, e Event) error {
+	if err := i.Effect(c, tx, e); err != nil {
+		return err
+	}
+	return ex.Changed(tx.Exec(c, `UPDATE consumer_offsets SET last_sequence=?,revision=revision+1 WHERE app_id=? AND consumer_id=? AND source_namespace=? AND stream_id=? AND last_sequence=?`, e.Sequence, e.App, i.Consumer, e.Namespace, e.Stream, e.Sequence-1))
 }

@@ -31,8 +31,16 @@ func (s *measuredSource) Write(c context.Context, epoch string, fn func(context.
 // Use the same owner, physical engines, event size, ordering and per-turn
 // limit. Measure only dispatch and the target effect, excluding seed time.
 func BenchmarkEventDrain(b *testing.B) {
-	for _, combined := range []bool{false, true} {
-		b.Run(map[bool]string{true: "combined", false: "separate"}[combined], func(b *testing.B) {
+	for _, row := range []struct {
+		name         string
+		combined, pg bool
+	}{
+		{"separate", false, false},
+		{"combined", true, false},
+		{"postgres", true, true},
+	} {
+		b.Run(row.name, func(b *testing.B) {
+			combined := row.combined
 			must := func(err error) {
 				b.Helper()
 				if err != nil {
@@ -40,7 +48,7 @@ func BenchmarkEventDrain(b *testing.B) {
 				}
 			}
 			ctx := b.Context()
-			_, primary := testdb.Domain(b, false, testdb.Location(b, false), InboxMigration(false), storage.Migration{Owner: "test", ID: "1", SQL: "CREATE TABLE effects(n INTEGER); INSERT INTO effects VALUES(0)"})
+			_, primary := testdb.Domain(b, row.pg, testdb.Location(b, row.pg), InboxMigration(row.pg), storage.Migration{Owner: "test", ID: "1", SQL: "CREATE TABLE effects(n INTEGER); INSERT INTO effects VALUES(0)"})
 			pg, err := postgres.OpenSource(ctx, testdb.Postgres(b), primary.Ownership(), core.Identity(), true)
 			must(err)
 			b.Cleanup(func() { pg.Close() })

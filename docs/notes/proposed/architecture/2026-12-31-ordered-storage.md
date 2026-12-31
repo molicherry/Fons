@@ -34,6 +34,10 @@ Separately compare one shared admission per built-in delivery and its ACK or ret
 
 The [offline review](https://github.com/molicherry/Fons/actions/runs/53005354658) on the new timing inventory failed because importing the native checker also required `jsonschema`. Reproduce with Python site packages disabled. Load the native checker only for F2/F3 reports. Keep duplicate-field rejection, byte limits, full native schema verification and the original offline dependencies.
 
+Alphabetic JSON field order puts the initial seed last. That produced a local CPU steal estimate of 29.5% during the drain instead of the chronological 25.4%. Use the driver’s execution order, sum whole CPU intervals per phase and reject publisher waits or record COMMITs outside their phase.
+
+Combining just the PostgreSQL queries improved both rate and the p99 of 16 deliveries in two interleaved trials. Sharing admission did not consistently improve the tail and could delay control operations. Retain separate admission per transaction. Reuse the A10 process cuts before COMMIT and after a lost reply on an established stream. Also check the row lock during the effect, owner rollback and competing retries.
+
 ## Alternatives considered
 
 One sample per member would overcount physical COMMITs. Charging only the leader would omit the same wait on a follower at p99. Whole-process WAL counters include other transactions.

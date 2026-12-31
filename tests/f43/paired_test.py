@@ -61,6 +61,25 @@ class PairTest(unittest.TestCase):
                 self.assertEqual('"incomplete_drain"' in patched["endurance_test.go"], timed)
                 self.assertIn('"receipt"', patched["operation_read.go"])
 
+    def test_chronological_phases(self):
+        import endurance
+
+        ms = 1_000_000
+        row = dict(phases={k: {"seconds": 1} for k in ("c1", "c32", "c8", "drain", "seed")},
+                   clock=dict(cpu_ticks=[[100*ms, 200*ms, 40, 5], [950*ms, 1050*ms, 43, 4],
+                                         [4001*ms, 4101*ms, 20, 1], [4200*ms, 4300*ms, 39, 8]],
+                              stages=[["c32", "publish_wait", 3010*ms, 175*ms],
+                                      ["c32", "commit", 2980*ms, 40*ms]]))
+        self.assertEqual(endurance.phase_ticks(row),
+                         dict(seed=(40, 5), c1=(0, 0), c8=(0, 0), c32=(0, 0), drain=(39, 8)))
+        for bad in (["c8", "publish_wait", 3010*ms, 175*ms],
+                    ["c1", "record_commit_1", 1990*ms, 40*ms],
+                    ["drain", "record_commit_2", 4200*ms, 18*ms]):
+            edited = deepcopy(row)
+            edited["clock"]["stages"].append(bad)
+            with self.assertRaisesRegex(ValueError, "outside its phase"):
+                endurance.phase_ticks(edited)
+
     def test_timing_inventory_is_separate(self):
         import endurance
 

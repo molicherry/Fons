@@ -104,16 +104,20 @@ func TestConcurrentInboxCreation(t *testing.T) {
 			testdb.Count(t, target, "SELECT COUNT(*) FROM consumer_offsets", 0)
 			testdb.Count(t, target, "SELECT n FROM effects", 0)
 			setCapacity(0)
-			const writers = 8
-			start := make(chan struct{})
-			done := make(chan error, writers)
-			for range writers {
-				go func() { <-start; done <- in.Consume(ctx, d) }()
+			concurrent := func(d Delivery) {
+				t.Helper()
+				const writers = 8
+				start := make(chan struct{})
+				done := make(chan error, writers)
+				for range writers {
+					go func() { <-start; done <- in.Consume(ctx, d) }()
+				}
+				close(start)
+				for range writers {
+					must(t, <-done)
+				}
 			}
-			close(start)
-			for range writers {
-				must(t, <-done)
-			}
+			concurrent(d)
 			testdb.Count(t, target, "SELECT streams FROM consumer_capacity", 1)
 			testdb.Count(t, target, "SELECT COUNT(*) FROM consumer_offsets WHERE last_sequence=1 AND revision=2", 1)
 			testdb.Count(t, target, "SELECT COUNT(*) FROM inbox_receipts", 1)
@@ -132,6 +136,53 @@ func TestConcurrentInboxCreation(t *testing.T) {
 				}
 			}
 			testdb.Count(t, target, "SELECT n FROM effects", 1)
+
+			// An existing offset must be locked before the next receipt.
+			// A failed owner effect must leave the entire step retryable.
+			must(t, out.Finish(ctx, d, nil))
+			publish(t, out, "stream", 2)
+			next := claim(t, out)
+			rollback := errors.New("owner rejected delivery")
+			failed := in
+			failed.Effect = func(c context.Context, tx storage.Tx, e Event) error {
+				var last, n int64
+				err := tx.QueryRow(c, `SELECT last_sequence,(SELECT COUNT(*) FROM inbox_receipts WHERE event_id=?) FROM consumer_offsets`, e.ID).Scan(&last, &n)
+				if err != nil {
+					return err
+				}
+				if last != 1 || n != 1 {
+					return errors.New("effect ran without the receipt or after advancing the offset")
+				}
+				if pg {
+					// A separate transaction must already be excluded even
+					// though the offset UPDATE has not run yet.
+					probe := make(chan error, 1)
+					go func() {
+						probe <- target.Update(ctx, func(other context.Context, t storage.Tx) error {
+							var value int64
+							return t.QueryRow(other, "SELECT last_sequence FROM consumer_offsets FOR NO KEY UPDATE NOWAIT").Scan(&value)
+						})
+					}()
+					var state interface{ SQLState() string }
+					if err := <-probe; !errors.As(err, &state) || state.SQLState() != "55P03" {
+						return errors.Join(errors.New("offset not locked during effect"), err)
+					}
+				}
+				if err := in.Effect(c, tx, e); err != nil {
+					return err
+				}
+				return rollback
+			}
+			if err := failed.Consume(ctx, next); !errors.Is(err, rollback) {
+				t.Fatal("unexpected rollback", err)
+			}
+			testdb.Count(t, target, "SELECT COUNT(*) FROM consumer_offsets WHERE last_sequence=1 AND revision=2", 1)
+			testdb.Count(t, target, "SELECT COUNT(*) FROM inbox_receipts", 1)
+			testdb.Count(t, target, "SELECT n FROM effects", 1)
+			concurrent(next)
+			testdb.Count(t, target, "SELECT COUNT(*) FROM consumer_offsets WHERE last_sequence=2 AND revision=3", 1)
+			testdb.Count(t, target, "SELECT COUNT(*) FROM inbox_receipts", 2)
+			testdb.Count(t, target, "SELECT n FROM effects", 2)
 		})
 	}
 }
