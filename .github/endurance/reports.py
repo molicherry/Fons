@@ -22,6 +22,68 @@ def require(ok, name):
         raise ValueError(name)
 
 
+def report_failures(lines, root):
+    # Go also emits logs from successful subtests and from other packages.
+    # Remember only the last source site per test. Never echo the diagnostic.
+    sites = {}
+    races = set()
+    for line in lines:
+        if not line.startswith(b"{"):
+            continue
+        try:
+            item = json.loads(line)
+        except (ValueError, UnicodeError, RecursionError):
+            continue
+        if not isinstance(item, dict):
+            continue
+        test, package = item.get("Test"), item.get("Package", "")
+        if not isinstance(test, str) or not re.fullmatch(r"Test[A-Za-z0-9_/-]+", test):
+            continue
+        if not isinstance(package, str):
+            continue
+        key = package, test
+        action = item.get("Action")
+        if action == "fail":
+            print("Failed test", test)
+            if key in races:
+                print("Race detector reported a race")
+                races.discard(key)
+            if key in sites:
+                print("Last test location", *sites.pop(key))
+        elif action in ("run", "pass", "skip"):
+            sites.pop(key, None)
+            races.discard(key)
+        elif action == "output" and isinstance(item.get("Output"), str):
+            if ("race detected during execution of test" in item["Output"]
+                    or "WARNING: DATA RACE" in item["Output"]):
+                races.add(key)
+            match = re.match(r"^ +([a-z][a-z0-9_]{0,100}_test\.go):([1-9][0-9]{0,5}): (.*)", item["Output"])
+            folder = re.fullmatch(r"fons\.dev/fons/([a-z][a-z0-9_/-]*)", package)
+            if not match or not folder or len(package) > 255:
+                continue
+            filename, number, detail = match.groups()
+            source = root / folder[1] / filename
+            try:
+                if not source.is_file() or source.resolve() != root.resolve() / folder[1] / filename:
+                    continue
+                if int(number) > len(source.read_bytes().splitlines()):
+                    continue
+            except (OSError, RuntimeError):
+                continue
+            category = "unclassified"
+            if "postgres application slot occupied" in detail:
+                category = "occupied"
+            elif "offline SQL session unavailable" in detail:
+                category = "disconnected"
+            elif "context deadline exceeded" in detail:
+                category = "deadline"
+            elif "context canceled" in detail:
+                category = "canceled"
+            elif "SQLSTATE 55006" in detail:
+                category = "database-in-use"
+            sites[key] = (filename, number, category)
+
+
 def collect():
     require(re.fullmatch("[a-f0-9]{40}", TARGET), "revision")
     require(command("git", "rev-parse", "HEAD") == TARGET, "measured identity")
@@ -75,16 +137,8 @@ def collect():
                     print("Failed command", step["name"], step["exit_code"])
                     log = folder / (step["name"] + ".log")
                     if log.is_file():
-                        for line in log.read_bytes().splitlines():
-                            if not line.startswith(b"{"):
-                                continue
-                            try:
-                                item = json.loads(line)
-                            except (ValueError, UnicodeError):
-                                continue
-                            if item.get("Action") == "fail" and re.fullmatch(
-                                    r"Test[A-Za-z0-9_/-]+", item.get("Test", "")):
-                                print("Failed test", item["Test"])
+                        with log.open("rb") as stream:
+                            report_failures(stream, Path.cwd())
         if name != "f2":
             paths.extend(sorted(folder.glob("lifecycle-*.json")))
             paths.extend(sorted(folder.glob("manifest-*.json")))
