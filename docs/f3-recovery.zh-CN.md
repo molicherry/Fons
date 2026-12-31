@@ -47,6 +47,8 @@ go build -trimpath -tags fons_web,fons_data,fons_recovery -o fons-recovery ./cmd
 
 ## 创建并验证备份集
 
+每一代均保存恢复密钥 ID、独立保管的清单摘要和精确 Host 摘要。轮换当前密钥后，旧备份仍绑定原版本。离线验证和恢复时，从独立保管处取回匹配的密钥。密钥不可用或认证失败时，停止操作，保持目标未启用。保留所有受支持恢复点需要的旧版本。[F4.3 演练](f4-3.zh-CN.md)在全新服务上验证两代备份，重查历史回执并核对原始回退副本。
+
 ```bash
 ./fons-recovery backup -root "$source" -bundle "$bundle" -host "$old_host" \
   -key-id "$key_id" -operation cut.001 -writers-stopped -pin-out "$receipt_dir"

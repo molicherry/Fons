@@ -1,0 +1,25 @@
+# Agent Note: Limit synchronous work on a busy ordered record stream
+
+Status: proposed
+
+English | [简体中文](2026-12-31-ordered-storage.zh-CN.md)
+
+## Problem
+
+The merged amd64 checkout at `40d5627` missed the one-second active-cycle p95 on the development volume. Independent file writes also stalled there. The [paired Linux run](https://github.com/molicherry/Fons/actions/runs/52652536036) passed both 900-cycle checks on another disk. [Prior measurements](../../../f3-attached.md#external-clock) saw both stream contention and WAL waits. A device pause can delay the writer holding the stream and every queued publisher.
+
+## Proposal
+
+Separate storage qualification from application timing. Count actual business commits, effects and waiters on disposable PostgreSQL stores. Compare a shorter receipt path and bounded sharing of synchronous work by already waiting built-in replacements. Preserve the [publisher budget](../../implemented/architecture/2026-12-24-publisher-admission.md), source fencing, per-operation authorization, revision checks, receipt replay, contiguous event sequences and post-commit confirmation. Keep unrelated modules, the default executable and public SDK out of the change. Retain a variant only with measured benefit.
+
+## Alternatives considered
+
+Increasing queue depth would hide a bottleneck until more calls accumulate. Switching off WAL synchronization would lose the tested recovery boundary. Measuring only a faster disk would miss stalls that can occur on an actual deployment. A per-volume preflight can expose deployment risk even if a software change helps under contention.
+
+## Acceptance criteria
+
+Use the same Linux amd64 F2 HTTP driver, same durable services, both control stores and the same workload on both sides of a balanced comparison with `40d5627`. Keep all 1, 8 and 32 client groups. Report paired rates, p99, rate variation and any incomplete processes. Separately observe 8-write bursts with file synchronization and the native F3 cycles. Do not mix results from different disks. Exercise AR03–AR07 and AR10 with real PostgreSQL, including interrupted commits, cancellation, queue overflow, revision conflicts, replay, event drain and recovery. Recheck the default binary, Windows amd64 and release boundaries. ARM64 stays deferred.
+
+## Risks
+
+Sharing a transaction can introduce a new wait cycle, couple failed calls or outlive a grant. Any design must bound these effects and preserve operation identity on uncertain commits. No optimization can bound time spent waiting on a nonresponsive storage device.

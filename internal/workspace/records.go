@@ -103,11 +103,14 @@ func (h *Host) recordsOnPostgres(d *core.Domain) bool {
 	return h.config.Driver == "postgres" || d.Ownership().StorageIdentity != h.config.StorageID
 }
 
-func (h *Host) engine(d *core.Domain, revision int64, a actor, after func(json.RawMessage)) (*core.Engine, error) {
+func (h *Host) engine(d *core.Domain, revision int64, a actor, replace bool) (*core.Engine, error) {
 	repo := businessControl{sqlite.NewControl(d.Borrow()), revision, d.Ownership().StorageIdentity}
 	// Every engine belongs to a single call. Notify with the target
 	// already validated and authorized by that invocation.
 	var committed json.RawMessage
+	if replace {
+		d = h.recordWriter(d, func() string { return string(committed) })
+	}
 	// The data build keeps the original plan for an actual SQLite writer.
 	var owner core.Command = &headless.Replacement{}
 	if hasData && !h.recordsOnPostgres(d) {
@@ -125,8 +128,8 @@ func (h *Host) engine(d *core.Domain, revision int64, a actor, after func(json.R
 			return headless.DeploymentPolicy(c, action, target)
 		},
 		Checkpoint: func(c context.Context, point string) error {
-			if point == "after-commit" && after != nil {
-				after(committed)
+			if point == "after-commit" && replace {
+				h.committed(committed)
 			}
 			return nil
 		},
@@ -159,7 +162,7 @@ func (h *Host) read(ctx context.Context, a actor, raw json.RawMessage) (value js
 	return
 }
 func (h *Host) readFrom(c context.Context, d *core.Domain, rev int64, a actor, raw json.RawMessage) (value json.RawMessage, err error) {
-	e, err := h.engine(d, rev, a, nil)
+	e, err := h.engine(d, rev, a, false)
 	if err != nil {
 		return nil, err
 	}
@@ -193,14 +196,11 @@ func (h *Host) invoke(ctx context.Context, a actor, op string, raw json.RawMessa
 			return e
 		}
 		defer h.locks.release(key)
-		e, err := h.engine(h.recordWriter(d), rev, a, h.committed)
+		e, err := h.engine(d, rev, a, true)
 		if err != nil {
 			return err
 		}
-		if !hasData {
-			c = sqlite.RecordCommand(c)
-		}
-		result, err = e.Invoke(c, op, raw)
+		result, err = e.Invoke(h.recordContext(c, d, op), op, raw)
 		if err == nil {
 			h.cacheCommit(c, d, result.Value)
 		}
@@ -248,7 +248,7 @@ func (h *Host) result(ctx context.Context, a actor, op string) (out core.Result,
 		if e != nil {
 			return e
 		}
-		engine, e := h.engine(d, 1, a, nil)
+		engine, e := h.engine(d, 1, a, false)
 		if e != nil {
 			return e
 		}

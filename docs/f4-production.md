@@ -4,6 +4,8 @@ English | [简体中文](f4-production.zh-CN.md)
 
 **Disposition on 2026-12-29.** The [Go source review](f4-freeze.md) passed for a bounded preview. The [measured profiles](f4-support.md) support a private rehearsal. Public release is withheld. The original two archives remain unchanged. The separate [F4.2 application installer](f4-apps.md) is available for private review. No tag, production signature, image or public package was created. A public Git repository alone grants no redistribution rights.
 
+For current workspace changes use the [F4.3 procedure](f4-3.md). Run the historical commands below inside its `40d5627` reference clone. The original validators deliberately refuse changes to product inputs.
+
 ## Evidence and commands
 
 Start from a trusted clean checkout with full Git history and Python 3.12. Review code was introduced at [`19abb71`](https://github.com/molicherry/Fons/commit/19abb71f326a94add0818b7859b202e560ef1ec6). Independently confirm the [index](evidence/f4/amd64-review-20261229/index.json) SHA-256 before setting `pin`. This review used `ec50cafafd51a27d025527e53d747ea3b8cfaea69753ef6e6c7c393056851750`. Treat a digest next to an untrusted download as unverified. The [CI check](../.github/workflows/f4-qualification.yml) catches unintended drift in this branch. It cannot authorize a release or prove that a reviewer approved a change to the verifier itself.

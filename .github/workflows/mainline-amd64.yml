@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, 'feat/f4.3']
 
 permissions:
   contents: read
@@ -53,6 +53,8 @@ jobs:
           python-version: '3.12'
       - name: Prepare the locked dependencies and reviewed Web inputs
         run: |
+          python -B scripts/ci_reference.py --checkout "$RUNNER_TEMP/reference"
+          cd "$RUNNER_TEMP/reference"
           go mod download
           npm ci --prefix web --ignore-scripts --no-audit --no-fund
           npm ci --prefix examples/web/editor --ignore-scripts --no-audit --no-fund
@@ -67,17 +69,14 @@ jobs:
           cd tooling
           go vet -mod=readonly ./...
           go test -mod=readonly -count=1 ./...
-      - name: Exercise the original native Windows delivery and SDK handoff
-        if: runner.os == 'Windows'
-        env:
-          GOPROXY: 'off'
+      - name: Record a separate disk probe on the runner volume
         run: |
-          python -B scripts/verify-f4-windows.py --out "$RUNNER_TEMP/f4-windows"
-          python -B scripts/verify-f4-sdk.py --out "$RUNNER_TEMP/f4-windows/sdk.json"
-      - name: Rebuild both kits and exercise application recovery
+          python -B scripts/ci_volume.py --directory "$RUNNER_TEMP" --out "$RUNNER_TEMP/volume.json"
+          python -B scripts/ci_volume.py --verify "$RUNNER_TEMP/volume.json"
+      - name: Reproduce the retained SDK, delivery, application kits and recovery
         env:
           GOPROXY: 'off'
-        run: python -B tooling/accept.py --out "$RUNNER_TEMP/apps.json"
+        run: python -B scripts/ci_reference.py --stage "$RUNNER_TEMP/reference" --out "$RUNNER_TEMP"
       - name: Verify native Go clients, merge identity and retained package digests
         env:
           GOPROXY: 'off'
@@ -90,3 +89,4 @@ jobs:
           path: |
             ${{ runner.temp }}/apps.json
             ${{ runner.temp }}/mainline.json
+            ${{ runner.temp }}/volume.json

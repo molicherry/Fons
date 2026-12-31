@@ -82,6 +82,8 @@ F4 已对 `fea5bee` 验证 [Linux 和 Windows amd64 私有包](f4-preview.zh-CN.
 
 [F4.1 和 F4.2](f4-apps.zh-CN.md)交付独立的[开发工具和四种模板](f4-tools.zh-CN.md)、[安装维护](f4-install.zh-CN.md)与 amd64 私有候选版 `0.1.0-rc.1`。独立的 [Releasebook 台账试点](releasebook.zh-CN.md)通过公开 SDK 登记真实工作流证据，不具备发行权限。两个 ARM64 目标继续暂缓。
 
+[F4.3](f4-3.zh-CN.md)实测 PostgreSQL 提交争用和各卷同步延迟，复核当前 Go 客户端，按单独标识的私有制品演练七项生产条件。责任人审批、物理恢复及两个暂缓目标仍待落实。
+
 ## 6. 代码边界与验证方式
 
 按主设计的 `cmd/fons`、`core`、`control`、`storage`、`plugin`、`sdk`、`examples` 边界逐步建立代码。F1 只创建已有调用者需要的包；SQL 方言放在适配器，业务表留在示例应用，Wasm 与 Web 不反向成为内核依赖。实现细节优先留在内部包，经过独立应用验证的接口再进入公开 SDK。

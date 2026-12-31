@@ -38,6 +38,18 @@ class MainlineTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ci.event_identity(env, changed, self.revision, self.parents)
 
+    def test_f43_is_bound_to_the_pushed_ref(self):
+        ref = "refs/heads/feat/f4.3"
+        env = dict(self.env, GITHUB_EVENT_NAME="push", GITHUB_REF=ref)
+        payload = dict(ref=ref, after=self.revision)
+        self.assertEqual(ci.event_identity(env, payload, self.revision, self.parents)["ref"], ref)
+        for other in ("refs/heads/main", ref + "-other", "refs/tags/feat/f4.3"):
+            with self.assertRaises(ValueError):
+                ci.event_identity(env, dict(payload, ref=other), self.revision, self.parents)
+        with self.assertRaises(ValueError):
+            ci.event_identity(dict(env, GITHUB_REF=ref + "-other"), dict(payload, ref=ref + "-other"),
+                              self.revision, self.parents)
+
     def test_hosted_ubuntu_preserves_the_actual_kernel_and_pins(self):
         native = ci.read(ci.EVIDENCE / "amd64-review-20261229/ubuntu.json")
         for key in ("ci", "tooling", "started_at", "finished_at"):

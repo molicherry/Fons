@@ -50,11 +50,17 @@ REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintena
          'TestFactSnapshotEscapedBoundary','TestCacheReconnect','TestCacheAccess','TestCacheProbeScope','TestDisplayFallback'}
 
 
-def cases(windows):
+def cases(windows, *, grouped=True):
     tests = COMMON | ({'TestNativeSCM','TestRecoveryFileSharing'} if windows else REDIS)
     if not windows:
         tests.add('TestStalledPublication')
+    if grouped:
+        tests.update({'TestWriteGroupBarrier', 'TestWriteGroupBackpressure', 'TestWriteGroupIndependence',
+                      'TestGroupSavepoints',
+                      'TestLostGroupCommit', 'TestOperationReadSnapshot'})
     required = tests.copy()
+    if grouped:
+        required.update('TestWriteGroupBarrier/'+k for k in ('confirmed', 'unknown', 'lost'))
     required.add('TestConcurrentRecordReplay/sqlite-attached')
     required.update({'TestInterruptedPublisher/cancel', 'TestInterruptedPublisher/disconnect'})
     for name in ('TestRecordPublication', 'TestConcurrentRecordReplay','TestOrderedDeliveryPlans','TestDeliverySequenceHole','TestRecoveryPublication',
@@ -166,9 +172,11 @@ def check_http_restart(report, parent):
               'HTTP restart record count')
 
 
-def check_stalled_publication(observations, windows):
+def check_stalled_publication(observations, windows, *, grouped=True):
     rows = [(v['test'],v['result']) for v in observations if v['result'].startswith('A12 stall ')]
     check(len(rows) == (0 if windows else 2), 'stalled publisher coverage')
+    commits = [(v['test'], v['result']) for v in observations if v['result'].startswith('A12 commits ')]
+    check(len(commits) == (2 if grouped and not windows else 0), 'transaction count coverage')
     if windows:
         return
     for db in ('sqlite','postgres'):
@@ -176,6 +184,12 @@ def check_stalled_publication(observations, windows):
                    r'refilled=16 resumed=34 final=36 reads_us=([0-9]+) held_us=([0-9]+)')
         check(any(test == 'TestStalledPublication/'+db and (m:=re.fullmatch(pattern,line))
                   and 0 < int(m[1]) < int(m[2]) for test,line in rows), 'publisher isolation')
+        if grouped:
+            counts = rf'A12 commits driver={db} records=34 physical=([0-9]+) largest=([234])'
+            # The two writers already held at the barrier each commit alone.
+            check(any(test == 'TestStalledPublication/'+db and (m:=re.fullmatch(counts,line))
+                      and (int(m[1])-2)*int(m[2]) >= 32 and int(m[1])+int(m[2]) <= 35
+                      for test,line in commits), 'unexpected physical transaction count')
 
 
 def check_cache_observations(observations, windows):
@@ -201,7 +215,7 @@ def maintenance_evidence(log, required, windows):
         if event['Action']!='output' or 'Test' not in event:
             continue
         body=event['Output'].strip().partition('.go:')[2].partition(': ')[2]
-        if body.startswith(('A12 stall ','A09 cache ','A09 display ','A11 publication ','A11 reply ','A11 session ','receipt force_','delivery force_','A12 clock ','A10 allocation ','A10 interrupted ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
+        if body.startswith(('A12 stall ','A12 commits ','A09 cache ','A09 display ','A11 publication ','A11 reply ','A11 session ','receipt force_','delivery force_','A12 clock ','A10 allocation ','A10 interrupted ','A12 idle ','A10 handoff ','A11-01 ','A11-02 ','A11-03 ','A11-04 ','A12-02 ','WAL snapshot ',
                             'PostgreSQL snapshot ','primary=')):
             messages.append(body)
             result['observations'].append(dict(test=event['Test'],time=event['Time'],result=body))
@@ -257,7 +271,13 @@ def check_service(out, stop, binaries, shell, validator):
           'service recovery identity')
 
 
-def check_upgrade(r, out, driver, windows, binaries, validator):
+def check_upgrade(r, out, driver, windows, binaries, validator, *, rotation=True):
+    if rotation:
+        keys = r['key_recovery']
+        check(keys['versions'] == ['test.v1', 'test.v2']
+              and keys['offline_refusals'] == ['key', 'authentication', 'key', 'authentication', 'key-version']
+              and keys['old_key_restore_blocked'] is True and keys['matched_receipts'] == keys['reopened_revision'] == 2
+              and type(keys['stop_ms']) is int and 0 <= keys['stop_ms'] <= 5000, 'versioned key restore')
     check(r['passed'] and r['independent_pin'] and r['checked_publication'] and r['used_copy_blocked'] and
           r['old_binary_blocked'] and r['old_command_blocked'] and
           r['rollback_revision']==1 and r['isolated_revision']==2 and r['primary']==driver and
@@ -274,6 +294,10 @@ def check_upgrade(r, out, driver, windows, binaries, validator):
               len(m['artifacts'])==3 and len(m['keys'])==1 and m['state']=='complete' and
               [s['driver'] for s in m['sources']]==[driver,'postgres']+([] if windows else ['redis','redis']),
               'manifest identity')
+        if rotation:
+            version_id = 'test.v1' if op == 'original' else 'test.v2'
+            check(m['keys'] == [dict(key_id=version_id, algorithm_version='aes-256-gcm/v1',
+                                    recovery_ref='env:FONS_RECOVERY_KEY')], 'recovery key version')
         if op=='original':
             old=m['ownership']
         else:
@@ -384,7 +408,7 @@ def main():
     for k in list(env):
         if k.startswith(('FONS_F3_', 'FONS_SOURCE_', 'FONS_RECOVERY_', 'FONS_TEST_RECOVERY_', 'FONS_TEST_P9_')) or k in ('FONS_PRIMARY','FONS_CACHE','FONS_FACTS'):
             del env[k]
-    env.update(GOMAXPROCS='4',GOTOOLCHAIN='local',FONS_F3_REPORT=str(out),FONS_WEB_BUILDS='1',
+    env.update(GOTMPDIR=tempfile.gettempdir(),GOMAXPROCS='4',GOTOOLCHAIN='local',FONS_F3_REPORT=str(out),FONS_WEB_BUILDS='1',
                FONS_F2_ACCEPT='1',PATH=str(Path(go).parent)+os.pathsep+env['PATH'])
     budget=read(F3)
     spec=budget['platform']

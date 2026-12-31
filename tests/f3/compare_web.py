@@ -43,11 +43,14 @@ def build_servers(root, report, prior, current, env, *, profile, tags):
         check(report["binaries"][label] == ref["binaries"][profile]["sha256"], label + " executable")
 
 
-def build_pair(root, report, prior, current, env, *, profile, tags, client_tags):
+def build_pair(root, report, prior, current, env, *, profile, tags, client_tags, baseline_client=False):
     """Build both pinned workspace programs and a single shared load client."""
     build_servers(root, report, prior, current, env, profile=profile, tags=tags)
     client = root / "client"
-    run(ROOT, ["go", "test", "-c", *FLAGS, "-tags", client_tags, "-o", client, "./tests/f2"], env)
+    # The test executable itself imports the Host. Optionally keep its
+    # complete dependency graph on the measured baseline as well.
+    source = root / "src" if baseline_client else ROOT
+    run(source, ["go", "test", "-c", *FLAGS, "-tags", client_tags, "-o", client, "./tests/f2"], env)
     report["client_sha256"] = digest(client)
     return client
 

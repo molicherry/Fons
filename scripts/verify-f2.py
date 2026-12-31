@@ -237,7 +237,9 @@ def main():
     check(not out.is_relative_to(ROOT), 'use a fresh report directory outside the checkout')
     out.mkdir(parents=True,exist_ok=False)
     env = os.environ
-    env.update(GOMAXPROCS='4',GOTOOLCHAIN='local',FONS_GO=go,FONS_F2_ACCEPT='1',
+    # Go 1.26 testing.T.TempDir also honors the build scratch override.
+    # Keep SQLite and the measured workspace on the selected fixture disk.
+    env.update(GOTMPDIR=tempfile.gettempdir(), GOMAXPROCS='4',GOTOOLCHAIN='local',FONS_GO=go,FONS_F2_ACCEPT='1',
                FONS_WEB_BUILDS='1',FONS_F2_BROWSER=str(Path(args.browser).resolve()),FONS_F2_REPORT=str(out),
                PATH=str(Path(go).parent)+os.pathsep+env['PATH'])
     budget = read(ROOT / 'tests/f2/budget.json')

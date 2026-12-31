@@ -82,6 +82,8 @@ The [Go source decision](f4-freeze.md) covers `9b3845b` with unchanged runtime s
 
 [F4.1 and F4.2](f4-apps.md) deliver standalone [developer tools and four templates](f4-tools.md), [installation and maintenance](f4-install.md) and a private `0.1.0-rc.1` on amd64. The independent [Releasebook pilot](releasebook.md) recorded real workflow evidence through the public SDK. It has no publishing authority. Both ARM64 targets stay deferred.
 
+[F4.3](f4-3.md) measures PostgreSQL commit contention and per-volume sync latency, rechecks current Go clients and rehearses the seven production conditions against separately identified private artifacts. Keep owner decisions, physical recovery and both deferred targets open.
+
 ## 6. Code Boundaries and Verification Methods
 
 Build code incrementally along the main design's `cmd/fons`, `core`, `control`, `storage`, `plugin`, `sdk`, and `examples` boundaries. F1 creates packages only for existing callers. SQL dialects stay in adapters; business tables stay in example applications; Wasm and Web do not become dependencies of the core. Keep implementation details in internal packages first; move interfaces into the public SDK after independent application verification.

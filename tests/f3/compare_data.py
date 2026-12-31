@@ -5,6 +5,7 @@ from itertools import permutations
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import statistics as st
 import subprocess
@@ -21,6 +22,13 @@ BASELINES = {
     "application": ("386a352fb22c9d4cf43e39b197d38a81a12b569b", "amd64-application-20261226"),
     "recovery": (RECOVERY, "amd64-recovery-20261226"),
 }
+# Keep the historical F3 evidence set fixed. F4.3 also compares against
+# the measured post-merge Host from the independent Linux run.
+HTTP_BASELINES = {
+    **BASELINES,
+    "mainline": ("40d56278ce88915bb97801a34a45cbe6304899e4", "amd64-mainline-20261230"),
+}
+MAINLINE_CLIENT = "abed6bd1721b56f5011d25f509191935be302fb04b3342f1d853477a3138e1e7"
 TAGS = "fons_web,fons_data"
 ARMS = [(build, driver + "-web") for driver in ("postgres", "sqlite") for build in ("previous", "candidate")]
 
@@ -39,7 +47,12 @@ ORDER = [(i, *arm) for i, group in enumerate(orders()) for arm in group]
 
 
 def parent(baseline):
-    return ROOT / "docs/evidence/f3" / BASELINES[baseline][1] / "linux/f2.json"
+    revision, folder = HTTP_BASELINES[baseline]
+    path = ROOT / "docs/evidence/f3" / folder / "linux/f2.json"
+    if baseline == "mainline":
+        check(digest(path) == "3d6a693555232c92be6eab89e242e90573fa5320bdb4e582445b5610558427c5"
+              and read(path)["commit"] == revision, "mainline Linux F2 reference")
+    return path
 
 
 def summary(rows):
@@ -76,7 +89,7 @@ def validate(report, baseline, current_path, smoke, *, reads=False):
     prior_path = parent(baseline)
     prior, current = read(prior_path), read(current_path)
     check(report["schema"] == schema and report["verdict"] == "passed"
-          and report["previous"] == BASELINES[baseline][0] and report["candidate"] == current["commit"]
+          and report["previous"] == HTTP_BASELINES[baseline][0] and report["candidate"] == current["commit"]
           and report["previous_f2_sha256"] == digest(prior_path) and report["f2_sha256"] == digest(current_path)
           and prior["system"] == current["system"] == "linux" and prior["verdict"] == current["verdict"] == "passed"
           and report["artifacts"] == prior["artifacts"] == current["artifacts"]
@@ -84,6 +97,11 @@ def validate(report, baseline, current_path, smoke, *, reads=False):
           and report["binaries"] == {"previous": prior["binaries"][profile]["sha256"],
                                       "candidate": current["binaries"][profile]["sha256"]}
           and hexadecimal(report["client_sha256"]) and report["gomaxprocs"] == 4, "HTTP inputs")
+    if baseline == "mainline":
+        check(not reads and report["client_sha256"] == MAINLINE_CLIENT, "wrong mainline HTTP client")
+        check(report["candidate"] != report["previous"] and report["budget_sha256"] == digest(
+              ROOT / "tests/f2/budget.json"), "mainline comparison inputs")
+        seen = set()
     if reads:
         check(report["client_sha256"] == paired_reads.CLIENT, "wrong Web query driver")
         budget = read(ROOT / "tests/f2/budget.json")["smoke"]
@@ -94,6 +112,12 @@ def validate(report, baseline, current_path, smoke, *, reads=False):
               and end <= r["started"] < r["ended"] <= report["ended"], "HTTP order")
         end = r["ended"]
         name = r["profile"]
+        if baseline == "mainline":
+            # Each process measures nine independent wall-clock intervals.
+            # Exact copies across any two rows indicate replayed evidence.
+            elapsed = tuple(batch["elapsed_s"] for batch in r["result"]["measured"])
+            check(elapsed not in seen, "reused HTTP process")
+            seen.add(elapsed)
         smoke({name: r["result"]}, report["budget_sha256"], {name})
         if reads:
             paired_reads.verify(r, budget)
@@ -103,16 +127,30 @@ def validate(report, baseline, current_path, smoke, *, reads=False):
     check(report["summary"] == summarize(report["runs"]), "HTTP summary")
 
 
+def timing_failure(output):
+    """Allowlist only rounded client timings from a failed, error-free batch."""
+    lines = output.splitlines()
+    for i, line in enumerate(lines):
+        if i and line.endswith(b": smoke budget exceeded"):
+            m = re.fullmatch(rb"\s*smoke_test.go:\d+: (c\d+-r\d+(?:-warm)?) n=(\d+) c=(\d+) "
+                             rb"p95=(\d+\.\d+)ms p99=(\d+\.\d+)ms t=(\d+\.\d+)s errors=map\[\]", lines[i-1])
+            if m:
+                return dict(batch=m[1].decode(), count=int(m[2]), concurrency=int(m[3]),
+                            p95_ms=float(m[4]), p99_ms=float(m[5]), elapsed_s=float(m[6]), errors=0)
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--baseline", choices=BASELINES, required=True)
+    parser.add_argument("--baseline", choices=HTTP_BASELINES, required=True)
     parser.add_argument("--reads", action="store_true", help="compare Web-only reads and mixed traffic")
     parser.add_argument("--f2", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    check(not args.reads or args.baseline in BASELINES, "use the F2 HTTP client for the mainline comparison")
     dest = args.out.resolve()
     check(not dest.exists() and not dest.is_relative_to(ROOT) and dest.parent.is_dir(), "new external file required")
-    env = dict(os.environ, GOTOOLCHAIN="local", GOFLAGS="", GOWORK="off", GOMAXPROCS="4",
+    env = dict(os.environ, GOTMPDIR=tempfile.gettempdir(), GOTOOLCHAIN="local", GOFLAGS="", GOWORK="off", GOMAXPROCS="4",
                FONS_F2_ACCEPT="1", FONS_WEB_BUILDS="1")
     head = run(ROOT, ["git", "rev-parse", "HEAD"], env)
     check(not run(ROOT, ["git", "status", "--porcelain"], env) and
@@ -125,7 +163,7 @@ def main():
     for name, pin in current["artifacts"].items():
         check(read(ROOT / name / "dist/pin.json")["release"] == pin, "Web pin")
     schema = paired_reads.SCHEMA if args.reads else "fons.full-http-series/v1"
-    report = dict(schema=schema, previous=BASELINES[args.baseline][0], candidate=head,
+    report = dict(schema=schema, previous=HTTP_BASELINES[args.baseline][0], candidate=head,
                   previous_f2_sha256=digest(prior), f2_sha256=digest(latest), gomaxprocs=4,
                   artifacts=current["artifacts"], budget_sha256=current["budget_sha256"],
                   binaries={}, runs=[], started=now(), verdict="incomplete")
@@ -138,7 +176,11 @@ def main():
             report["client_sha256"] = digest(client)
             order, binary, summarize = paired_reads.ORDER, "FONS_F2_WEB_BIN", paired_reads.summary
         else:
-            client = build_pair(root, report, read(prior), current, env, profile="full", tags=TAGS, client_tags=TAGS)
+            mainline = args.baseline == "mainline"
+            client = build_pair(root, report, read(prior), current, env, profile="full", tags=TAGS,
+                                client_tags=TAGS, baseline_client=mainline)
+            if mainline:
+                check(report["client_sha256"] == MAINLINE_CLIENT, "wrong mainline HTTP client")
             order, binary, summarize = ORDER, "FONS_F2_FULL_BIN", summary
         try:
             for i, build, profile in order:
@@ -152,6 +194,13 @@ def main():
                                        env=dict(env, FONS_F2_REPORT=str(folder), **{binary: str(root / build)}),
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
                 row.update(exit=trial.returncode, ended=now())
+                if args.baseline == "mainline" and trial.returncode == 1:
+                    failure = timing_failure(trial.stdout)
+                    if failure and b"SKIP:" not in trial.stdout:
+                        # Keep the paired order even when the old executable
+                        # misses a budget. No partial series qualifies.
+                        row["timing_failure"] = failure
+                        continue
                 trial.check_returncode()
                 check(b"SKIP:" not in trial.stdout and
                       ("--- PASS: TestNativeSmoke/"+profile+" ").encode() in trial.stdout, "missing smoke test")
@@ -161,8 +210,13 @@ def main():
                     extra = folder / "additional.json"
                     row.update(result_sha256=digest(result), additional=read(extra), additional_sha256=digest(extra))
                 smoke({profile: row["result"]}, report["budget_sha256"], {profile})
+            check(digest(client) == report["client_sha256"] and all(
+                  digest(root / name) == pin for name, pin in report["binaries"].items()), "HTTP binaries changed")
             check(run(ROOT, ["git", "rev-parse", "HEAD"], env) == head and
                   not run(ROOT, ["git", "status", "--porcelain"], env), "checkout changed")
+            if any(r["exit"] != 0 for r in report["runs"]):
+                report.update(ended=now(), verdict="failed")
+                raise ValueError("HTTP budget exceeded, retained failed processes")
             report.update(ended=now(), summary=summarize(report["runs"]))
             validate(dict(report, verdict="passed"), args.baseline, latest, smoke, reads=args.reads)
             report["verdict"] = "passed"

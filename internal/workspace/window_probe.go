@@ -37,6 +37,14 @@ func (r *windowProbe) Receipt(c context.Context, tx storage.Tx, key control.Rece
 	if token == nil || tx.SourceIdentity() != r.identity {
 		return r.Repository.Receipt(c, tx, key)
 	}
+	if p, ok := tx.(interface {
+		MissingReceipt(control.ReceiptKey) (control.Window, bool)
+	}); ok {
+		if w, ok := p.MissingReceipt(key); ok {
+			r.pending, r.window = token, w
+			return control.Receipt{}, fault.New("NOT_FOUND", "receipt.missing")
+		}
+	}
 	var w control.Window
 	err := tx.QueryRow(c, `SELECT w.command_id,w.window_epoch,w.retry_window_ms,w.retired_before
  FROM fons_idempotency_windows w WHERE w.app_id=? AND w.command_id=? AND NOT EXISTS(

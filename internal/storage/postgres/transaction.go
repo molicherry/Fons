@@ -21,6 +21,12 @@ import (
 type transactionKey struct{}
 
 func (s *Store) Read(ctx context.Context, fn func(context.Context, storage.Tx) error) error {
+	if p, ok := ctx.Value(operationRead{}).(*initialRead); ok && p.owner == s.own &&
+		ctx.Value(transactionKey{}) == nil && p.used.CompareAndSwap(false, true) {
+		if done, err := s.probe(ctx, p.key, fn); done {
+			return err
+		}
+	}
 	return s.run(ctx, s.own.HostEpoch, true, false, func(c context.Context, t *transaction) error { return fn(c, t) })
 }
 func (s *Store) Write(ctx context.Context, epoch string, fn func(context.Context, storage.Tx) error) error {
@@ -89,8 +95,8 @@ func (s *Store) run(ctx context.Context, epoch string, read, barrier bool, fn fu
 		}
 		return errors.Join(storage.ErrCommitUnknown, err)
 	}
-	if tx.receipt && s.receipts.Load() < seedThreshold {
-		s.receipts.Add(1)
+	if tx.receipts > 0 && s.receipts.Load() < seedThreshold {
+		s.receipts.Add(tx.receipts)
 	}
 	return nil
 }
@@ -109,16 +115,18 @@ type transaction struct {
 	raw      *sql.Tx
 	identity string
 	read     bool
-	receipt  bool
+	receipts uint32
 	closed   atomic.Bool
 	scope    *byte
+	physical context.Context
+	snapshot *operationSnapshot
 }
 
 // ReceiptWritten only marks the transaction. An abort or an uncertain
 // commit must not advance the confirmed sample.
 func (t *transaction) ReceiptWritten() {
 	if !t.read && !t.closed.Load() {
-		t.receipt = true
+		t.receipts = 1
 	}
 }
 
@@ -143,6 +151,9 @@ var errRepositorySQL = errors.New("unsupported repository SQL")
 func (t *transaction) bind(q string) (string, error) {
 	if t.closed.Load() {
 		return "", storage.ErrTransactionClosed
+	}
+	if t.snapshot != nil {
+		return "", errRepositorySQL
 	}
 	q = strings.TrimSpace(q)
 	keyword := q
@@ -215,14 +226,14 @@ func (t *transaction) Exec(c context.Context, q string, args ...any) (sql.Result
 	if t.read {
 		return nil, storage.ErrReadOnly
 	}
-	return t.raw.ExecContext(c, stmt, args...)
+	return t.raw.ExecContext(t.statementContext(c), stmt, args...)
 }
 func (t *transaction) Query(c context.Context, q string, args ...any) (storage.Rows, error) {
 	stmt, err := t.bind(q)
 	if err != nil {
 		return nil, err
 	}
-	rs, err := t.raw.QueryContext(c, stmt, args...)
+	rs, err := t.raw.QueryContext(t.statementContext(c), stmt, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -233,7 +244,7 @@ func (t *transaction) QueryRow(c context.Context, q string, args ...any) storage
 	if err != nil {
 		return row{tx: t, err: err}
 	}
-	return row{t, t.raw.QueryRowContext(c, stmt, args...), nil}
+	return row{t, t.raw.QueryRowContext(t.statementContext(c), stmt, args...), nil}
 }
 
 type row struct {

@@ -16,6 +16,7 @@ import (
 
 	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/fault"
+	"fons.dev/fons/internal/storage"
 	"fons.dev/fons/internal/testdb"
 )
 
@@ -33,7 +34,15 @@ func holdPublication(t *testing.T, dsn string) *pgx.Conn {
 	if err := c.QueryRow(ctx, "SELECT current_database() ~ '^fons_test_[0-9a-f]{24}$'").Scan(&fixture); err != nil || !fixture {
 		t.Fatal("expected private test database")
 	}
-	_, err = c.Exec(ctx, `CREATE FUNCTION hold_record() RETURNS trigger LANGUAGE plpgsql AS $$
+	_, err = c.Exec(ctx, `CREATE TABLE publication_commits(record_id text PRIMARY KEY, xid xid8 NOT NULL);
+    CREATE FUNCTION count_record() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      INSERT INTO publication_commits VALUES(NEW.record_id,pg_current_xact_id());
+      RETURN NEW;
+    END; $$;
+    CREATE TRIGGER count_record_insert
+      AFTER INSERT ON example_transform_records FOR EACH ROW EXECUTE FUNCTION count_record();
+    CREATE FUNCTION hold_record() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN
       PERFORM pg_advisory_xact_lock(7827401, 12);
       RETURN NEW;
@@ -237,6 +246,15 @@ func TestStalledPublication(t *testing.T) {
 			}
 			o.reject("record.result", args{"operation_id": commands[last]["operation_id"]}, "NOT_FOUND")
 			verify(resumed + 1)
+			// xmin can be a subtransaction ID. Count top-level commits
+			// inside the disposable fixture and check the recovery burst.
+			var writes, commits, largest int
+			if e := lock.QueryRow(ctx, `SELECT sum(n),count(*),max(n)
+              FROM (SELECT count(*) AS n FROM publication_commits GROUP BY xid) t`).Scan(&writes, &commits, &largest); e != nil ||
+				writes != resumed || commits >= resumed || largest > storage.MaxWriteGroup || largest < 2 {
+				t.Fatal("unexpected physical commits", writes, commits, largest, e)
+			}
+			t.Logf("A12 commits driver=%s records=%d physical=%d largest=%d", driver, writes, commits, largest)
 			for i, cmd := range commands {
 				got := o.call("record.put", cmd)
 				if result, ok := confirmed[i]; ok {

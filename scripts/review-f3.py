@@ -187,9 +187,11 @@ def recovery(folder, r, p, windows, extended, inputs):
               and api[0]['exit_code'] == 0 and api[0]['argv'][1:] == ['run', '-mod=readonly', './tests/f4/api']
               and api[0]['sha256'] == hashlib.sha256(('Go preview API ' + pin + '\n').encode()).hexdigest(),
               'native Go preview API')
-    passed(r['maintenance'], F3['cases'](windows)[1])
+    # Apply new requirements only to the source revisions that shipped them.
+    grouped = 'internal/core/write_group.go' in inputs
+    passed(r['maintenance'], F3['cases'](windows, grouped=grouped)[1])
     F3['check_cache_observations'](r['maintenance']['observations'], windows)
-    F3['check_stalled_publication'](r['maintenance']['observations'], windows)
+    F3['check_stalled_publication'](r['maintenance']['observations'], windows, grouped=grouped)
     waits = [(v['test'], v['result']) for v in r['maintenance']['observations']
              if v['result'].startswith('A10 interrupted ')]
     check(sorted(waits) == [(f'TestInterruptedPublisher/{mode}',
@@ -203,7 +205,8 @@ def recovery(folder, r, p, windows, extended, inputs):
     if windows:
         F3['check_service'](folder, r['shutdown'], r['binaries'], p['artifacts']['web'], validator)
     for driver in ('sqlite','postgres'):
-        F3['check_upgrade'](r['upgrade'][driver], folder, driver, windows, r['binaries'], validator)
+        F3['check_upgrade'](r['upgrade'][driver], folder, driver, windows, r['binaries'], validator,
+                            rotation='tests/f3/rotated_keys_test.go' in inputs)
 
 
 def platform(folder, commit, original, inputs):
@@ -284,6 +287,13 @@ def negative_checks(folder, inputs):
     for field in ('refilled=16', 'final=36', 'reads_us='):
         original = evidence[i]['result']
         cases.append(('f3.json', ('maintenance','observations',i,'result'), original.replace(field, 'missing')))
+    for i, row in enumerate(evidence):
+        if row['result'].startswith('A12 commits '):
+            cases.append(('f3.json', ('maintenance','observations',i,'result'),
+                          re.sub(r'physical=\d+', 'physical=34', row['result'])))
+    if 'key_recovery' in read(folder/'f3.json')['upgrade']['postgres']:
+        cases.extend([('f3.json', ('upgrade','postgres','key_recovery','versions'), ['test.v1', 'test.v1']),
+                      ('f3.json', ('upgrade','sqlite','key_recovery','matched_receipts'), 1)])
     commands = read(folder/'f2.json')['commands']
     pos = next(i for i, cmd in enumerate(commands) if cmd['name'] == 'web-writer')
     cases.append(('f2.json', ('commands',pos,'argv'), ['go','test','-tags','fons_web,fons_data']))

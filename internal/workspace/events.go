@@ -13,6 +13,7 @@ import (
 	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/modules/events"
 	"fons.dev/fons/internal/storage"
+	"fons.dev/fons/internal/storage/postgres"
 )
 
 const (
@@ -37,11 +38,18 @@ func (h *Host) attachStream(ctx context.Context, d *core.Domain) error {
 // There is one active records binding under shared admission. Only its
 // PostgreSQL command writes contend for the same ordered stream. Attached
 // sources are PostgreSQL, even when the primary uses SQLite.
-func (h *Host) recordWriter(d *core.Domain) *core.Domain {
+func (h *Host) recordWriter(d *core.Domain, target func() string) *core.Domain {
 	if h.data.publishers != nil && h.recordsOnPostgres(d) {
-		return d.WithWriteLimit(h.data.publishers)
+		return d.WithWriteGroups(h.data.groups, target)
 	}
 	return d
+}
+
+func (h *Host) recordContext(c context.Context, d *core.Domain, operation string) context.Context {
+	if h.recordsOnPostgres(d) {
+		return postgres.ProbeOperation(c, d.Ownership(), control.ReceiptKey{CommandID: headless.CommandID, IdempotencyScope: scope, OperationID: operation})
+	}
+	return c
 }
 
 func recordKey(id string) string {

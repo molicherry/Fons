@@ -1,0 +1,112 @@
+"""Recompute the Linux amd64 observations from an independently obtained CI report directory."""
+
+import argparse
+import math
+from pathlib import Path
+import re
+import runpy
+import shutil
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests/f3")]
+
+import ci_volume
+import compare_data
+
+F3 = runpy.run_path(str(ROOT / "scripts/review-f3.py"))
+read, require, digest = (F3[k] for k in ("read", "check", "sha"))
+SERVICES = dict(server_version_num="170012", server_encoding="UTF8", full_page_writes="on",
+                fsync="on", synchronous_commit="on", wal_sync_method="fdatasync")
+PROFILES = ("postgres", "sqlite")
+MODES = ("f3", "f3-extended")
+MANIFESTS = {f"f3/manifest-{p}-{point}.json" for p in PROFILES for point in ("original", "updated")}
+REQUIRED = MANIFESTS | {"before.json", "after.json", "postgres.json", "volume.json", "paired.json",
+                       "f2/report.json", "f2/sources.json", "f3/report.json", "f3-extended/report.json"}
+REQUIRED |= {f"{mode}/lifecycle-{p}{mode[2:]}.json" for p in PROFILES for mode in MODES}
+
+
+def inventory(folder, revision, run, attempt):
+    paths = list(folder.rglob("*"))
+    require(not folder.is_symlink() and not any(p.is_symlink() for p in paths)
+            and {p.relative_to(folder).as_posix() for p in paths if not p.is_dir()} == REQUIRED | {"run.json"}
+            and all(p.is_file() and 0 < p.stat().st_size <= 8 << 20 for p in paths if not p.is_dir()),
+            "incomplete or unexpected input files")
+    row = read(folder / "run.json")
+    require(row["schema"] == "fons.linux-endurance/2" and row["measured"] == revision
+            and re.fullmatch("[0-9a-f]{40}", revision) and row["run"] == run > 0 and row["attempt"] == attempt > 0
+            and row["files"] == {p: digest(folder / p) for p in REQUIRED}, "report identity or bytes")
+    require(row["clean"] is True and row["exit"] == 0 and row["machine"] == "x86_64"
+            and row["network"] == "none" and row["python"].startswith("3.12.") and "14.2.0" in row["cc"]
+            and "Debian GNU/Linux 13" in row["distribution"] and read(folder / "postgres.json") == SERVICES,
+            "unexpected platform or durability settings")
+    return row
+
+
+def disk(folder):
+    probe = ci_volume.read(folder / "volume.json")
+    require(probe["profile"] == "pressure" and probe["system"] == "linux"
+            and probe["filesystem"] in ("ext4", "xfs"), "volume profile")
+    for name in ("before", "after"):
+        row = read(folder / (name + ".json"))["selected"]
+        samples = row["append_and_fdatasync_ns"]
+        require(row["filesystem"] == probe["filesystem"] and row["append_bytes"] == 4096
+                and len(samples) == 64 and all(type(n) is int and n > 0 for n in samples), "storage observation")
+    return ci_volume.validate(probe)
+
+
+def suites(folder, revision):
+    original, sources = F3["sources"](revision)
+    require(read(folder / "f2/sources.json") == sources and "internal/core/write_group.go" in sources
+            and "tests/f3/rotated_keys_test.go" in sources, "source inventory")
+    reports = {k: read(folder / k / "report.json") for k in ("f2", *MODES)}
+    app = reports["f2"]
+    require(app["sources_sha256"] == digest(folder / "f2/sources.json")
+            and all(original["docs/"+k] == v for k, v in app["specifications"].items())
+            and app["services"]["postgres"].split()[0] == "17.12" and "v=8.0.2 " in app["services"]["redis"],
+            "workspace fixtures")
+    F3["workspace"](app, False)
+    for r in reports.values():
+        require(r["commit"] == revision and r["system"] == "linux" and r["arch"] == "x86_64"
+                and r["go"] == "go version go1.26.0 linux/amd64" and r["gomaxprocs"] == 4
+                and r["machine"] == app["machine"] and r["verdict"] == "passed" and r["commands"]
+                and all(c["exit_code"] == 0 for c in r["commands"]), "native test identity")
+    cycles = {}
+    # Reuse the original F3 checker with its canonical input names.
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "linux"
+        target.mkdir()
+        shutil.copyfile(folder / "f2/report.json", target / "f2.json")
+        for key in MANIFESTS:
+            shutil.copyfile(folder / key, target / Path(key).name)
+        for mode in MODES:
+            r = reports[mode]
+            F3["recovery"](target, r, app, False, mode == "f3-extended", sources)
+            for key, row in r["lifecycles"].items():
+                require(read(folder / mode / ("lifecycle-" + key + ".json")) == row, "lifecycle mismatch")
+                calls = sorted(v for group in row["cycle_us"] for v in group)
+                cycles[key] = dict(cycles=row["cycles"], p99_us=calls[math.ceil(.99*len(calls))-1], max_us=calls[-1])
+    return cycles
+
+
+def verify(folder, revision, run, attempt):
+    index = inventory(folder, revision, run, attempt)
+    volume = disk(folder)
+    cycles = suites(folder, revision)
+    pairs = read(folder / "paired.json")
+    compare_data.validate(pairs, "mainline", folder / "f2/report.json", F3["smoke"])
+    require(inventory(folder, revision, run, attempt) == index, "observations changed")
+    print("Verified F2, F3 and all", len(pairs["runs"]), "paired HTTP processes for", revision)
+    print("Lifecycle observations", cycles)
+    print("Independent disk probe requires review", volume["review_required"])
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--reports", required=True, type=Path)
+    cli.add_argument("--revision", required=True)
+    cli.add_argument("--run", required=True, type=int)
+    cli.add_argument("--attempt", required=True, type=int)
+    args = cli.parse_args()
+    verify(args.reports, args.revision, args.run, args.attempt)

@@ -1,0 +1,109 @@
+"""Allowlist reports from an isolated run. Keep service logs and credentials off the artifact."""
+import hashlib
+import json
+import os
+import platform
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path("/r/out")
+DEST = Path("/r/reports")
+TARGET = os.environ["REVISION"]
+
+
+def command(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def require(ok, name):
+    if not ok:
+        raise ValueError(name)
+
+
+def collect():
+    require(re.fullmatch("[a-f0-9]{40}", TARGET), "revision")
+    require(command("git", "rev-parse", "HEAD") == TARGET, "measured identity")
+    run = {
+        "schema": "fons.linux-endurance/2",
+        "run": int(os.environ["RUN_ID"]),
+        "attempt": int(os.environ["ATTEMPT"]),
+        "measured": TARGET,
+        "kernel": platform.release(),
+        "machine": platform.machine(),
+        "python": platform.python_version(),
+        "cc": command("gcc", "--version").splitlines()[0],
+        "glibc": command("getconf", "GNU_LIBC_VERSION"),
+        "distribution": platform.freedesktop_os_release()["PRETTY_NAME"],
+        "separate_runner_disk": os.environ["SEPARATE_STORAGE"] == "yes",
+        "network": "none",
+        "exit": int(sys.argv[1]),
+        "files": {},
+    }
+    clean = not command("git", "status", "--porcelain")
+    run["clean"] = clean
+    cases = {}
+    paths = [ROOT / x for x in ("before.json", "after.json", "postgres.json", "f2/sources.json",
+                                   "volume.json", "paired.json")]
+    for name in ("f2", "f3", "f3-extended"):
+        folder = ROOT / name
+        report = folder / "report.json"
+        if report.is_file():
+            data = json.loads(report.read_bytes())
+            require(data["commit"] == TARGET and data["system"] == "linux", name)
+            cases[name] = data
+            paths.append(report)
+            print(name, data["verdict"])
+            for step in data["commands"]:
+                if step["exit_code"] != 0:
+                    print("Failed command", step["name"], step["exit_code"])
+                    log = folder / (step["name"] + ".log")
+                    if log.is_file():
+                        for line in log.read_bytes().splitlines():
+                            if not line.startswith(b"{"):
+                                continue
+                            try:
+                                item = json.loads(line)
+                            except (ValueError, UnicodeError):
+                                continue
+                            if item.get("Action") == "fail" and re.fullmatch(
+                                    r"Test[A-Za-z0-9_/-]+", item.get("Test", "")):
+                                print("Failed test", item["Test"])
+        if name != "f2":
+            paths.extend(sorted(folder.glob("lifecycle-*.json")))
+            paths.extend(sorted(folder.glob("manifest-*.json")))
+    for path in paths:
+        if not path.is_file():
+            continue
+        raw = path.read_bytes()
+        name = path.relative_to(ROOT).as_posix()
+        require(len(raw) <= 8 * 1024 * 1024 and not path.is_symlink(), name)
+        obj = json.loads(raw)
+        if path.name.startswith("manifest-"):
+            require(len(obj["keys"]) == 1 and obj["keys"][0]["recovery_ref"] == "env:FONS_RECOVERY_KEY", name)
+        for token in (b"postgres://", b"postgresql://", b"redis://", b"password=", b"-----BEGIN ",
+                      b"FONS_RECOVERY_KEY=", b"github_pat_", b"ghp_", b"Authorization:"):
+            require(token not in raw, "private fields")
+        target = DEST / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+        run["files"][name] = hashlib.sha256(raw).hexdigest()
+    (DEST / "run.json").write_text(json.dumps(run, indent=2, sort_keys=True) + "\n")
+    require(clean, "source edits")
+    if not run["exit"]:
+        pair = json.loads((DEST / "paired.json").read_bytes())
+        require(pair["verdict"] == "passed" and pair["candidate"] == TARGET
+                and pair["f2_sha256"] == run["files"]["f2/report.json"] and len(pair["runs"]) == 100,
+                "paired comparison")
+        require("volume.json" in run["files"], "missing volume observations")
+        require(len(cases) == 3 and all(c["verdict"] == "passed" for c in cases.values()), "incomplete")
+        for name, mode in (("f3", "standard"), ("f3-extended", "extended")):
+            c = cases[name]
+            require(c["f2_sha256"] == run["files"]["f2/report.json"] and
+                    c["machine"] == cases["f2"]["machine"] and c["mode"] == mode, name)
+            require(len(c["lifecycles"]) == 2 and all(row["passed"] for row in c["lifecycles"].values()), name)
+
+
+if __name__ == "__main__":
+    collect()

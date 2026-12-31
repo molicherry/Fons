@@ -30,6 +30,7 @@ type dataServices struct {
 	redis      redisServices
 	execution  executionServices
 	publishers chan struct{}
+	groups     *core.WriteGroups
 }
 
 func pgMigrations() []storage.Migration { return postgres.ControlMigrations() }
@@ -96,6 +97,7 @@ func (h *Host) prepareStore(c context.Context, db storage.Database) error {
 func (h *Host) startData(c context.Context) error {
 	if h.config.Events && (h.config.Driver == "postgres" || h.config.Sources) {
 		h.data.publishers = make(chan struct{}, 2)
+		h.data.groups = core.NewWriteGroups(h.data.publishers)
 	}
 	if e := h.attachStream(c, h.primary); e != nil {
 		return e

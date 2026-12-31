@@ -45,17 +45,24 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
+      - name: Check retained inputs and use the measured source tree
+        run: python -B scripts/ci_reference.py --checkout "$RUNNER_TEMP/reference"
+      - name: Exercise offline release decisions and recovery on this revision
+        run: python -B -m unittest discover -s tests/f43 -p '*_test.py'
       - name: Verify measured combinations and refusal cases
+        working-directory: ${{ runner.temp }}/reference
         run: |
           python -B -m unittest discover -s tests/qualification -p '*_test.py'
           python -B tests/qualification/review.py --index-sha256 "$INDEX_SHA256"
       - name: Confirm that this preview cannot be publicly promoted
+        working-directory: ${{ runner.temp }}/reference
         run: |
           if python -B tests/qualification/review.py --index-sha256 "$INDEX_SHA256" --require-public 2>"$RUNNER_TEMP/refusal"; then
             exit 1
           fi
           grep -F 'publication withheld: distribution-license,' "$RUNNER_TEMP/refusal"
       - name: Verify application evidence and the private release boundary
+        working-directory: ${{ runner.temp }}/reference
         run: |
           python -B tooling/verify_rc.py --index-sha256 "$APP_INDEX_SHA256"
           if python -B tooling/verify_rc.py --index-sha256 "$INDEX_SHA256" 2>"$RUNNER_TEMP/wrong-index"; then

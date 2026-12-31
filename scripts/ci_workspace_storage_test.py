@@ -20,7 +20,7 @@ class WorkspaceStorageTests(unittest.TestCase):
         self.system = root / 'system'
         self.runner.mkdir()
         self.system.mkdir()
-        self.env = dict(TMP='old', TEMP='old', GOMAXPROCS='4')
+        self.env = dict(TMP='old', TEMP='old', GOTMPDIR='build-cache', GOMAXPROCS='4')
         self.report = {}
 
         def role(path):
@@ -56,9 +56,9 @@ class WorkspaceStorageTests(unittest.TestCase):
             self.assertNotEqual(*roots)
             for path, child in zip(roots, children.values(), strict=True):
                 self.assertTrue(path.is_relative_to(self.runner))
-                self.assertEqual(child, dict(self.env, TMP=str(path), TEMP=str(path)))
+                self.assertEqual(child, dict(self.env, TMP=str(path), TEMP=str(path), GOTMPDIR=str(path)))
                 (path / 'db').touch()
-        self.assertEqual(self.env, dict(TMP='old', TEMP='old', GOMAXPROCS='4'))
+        self.assertEqual(self.env, dict(TMP='old', TEMP='old', GOTMPDIR='build-cache', GOMAXPROCS='4'))
         self.assertFalse(any(self.runner.iterdir()))
         self.assertFalse(any(self.system.iterdir()))
         self.assertNotIn('runner data', json.dumps(self.report))

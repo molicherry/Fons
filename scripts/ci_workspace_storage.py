@@ -69,7 +69,7 @@ def environments(enabled, env, report):
             data['profiles'][profile] = role(child)
             if child.resolve(strict=True) != child or data['profiles'][profile] != RUNNER:
                 raise ValueError('unexpected lifecycle storage')
-            children[profile] = dict(env, TMP=str(child), TEMP=str(child))
+            children[profile] = dict(env, TMP=str(child), TEMP=str(child), GOTMPDIR=str(child))
         probe(system)
         probe(runner)
         try:

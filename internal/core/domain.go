@@ -27,6 +27,9 @@ type Admission struct {
 }
 type admissionKey struct{}
 type transactionScope struct{}
+
+const transactionTimeout = 3 * time.Second
+
 type admitted struct {
 	host      *Admission
 	exclusive bool
@@ -146,8 +149,9 @@ func (a *Admission) hold(ctx context.Context, exclusive bool, fn func(context.Co
 // unknown-commit state, and adds a binding check evaluated under admission.
 type Domain struct {
 	*physical
-	valid  func() error
-	writes chan struct{}
+	valid      func() error
+	writes     chan struct{}
+	coordinate func(context.Context, *Domain, func(context.Context, storage.Tx) error) error
 }
 type physical struct {
 	host             *Admission
@@ -166,7 +170,7 @@ func (a *Admission) Attach(id string, db storage.Database) (*Domain, error) {
 	return &Domain{physical: &physical{host: a, db: db, id: id, generation: Identity(), budget: newLimit(16, 32)}}, nil
 }
 func (d *Domain) Lease(valid func() error) *Domain {
-	return &Domain{physical: d.physical, writes: d.writes, valid: func() error {
+	return &Domain{physical: d.physical, writes: d.writes, coordinate: d.coordinate, valid: func() error {
 		if d.valid != nil {
 			if e := d.valid(); e != nil {
 				return e
@@ -182,6 +186,7 @@ func (d *Domain) Lease(valid func() error) *Domain {
 func (d *Domain) WithWriteLimit(slots chan struct{}) *Domain {
 	scoped := *d
 	scoped.writes = slots
+	scoped.coordinate = nil
 	return &scoped
 }
 
@@ -227,62 +232,72 @@ func (d *Domain) run(ctx context.Context, read bool, fn func(context.Context, st
 		if err := d.ready(); err != nil {
 			return err
 		}
+		if !read && d.coordinate != nil {
+			return d.coordinate(c, d, fn)
+		}
 		if !read && d.writes != nil {
 			if err := d.budget.take(c, d.writes); err != nil {
 				return err
 			}
 			defer func() { <-d.writes }()
 		}
-		release, err := d.budget.enter(c)
-		if err != nil {
-			return err
-		}
-		defer release()
-		release, err = d.host.host.enter(c)
-		if err != nil {
-			return err
-		}
-		defer release()
-		if err = c.Err(); err != nil {
-			return err
-		}
-		if d.host.blocked.Load() || d.host.pending.Load() {
-			return d.host.verify(c)
-		}
-		if err = d.ready(); err != nil {
-			return err
-		}
-		// The original shared admission may precede discovery of primary
-		// lock loss. The target checks its own fence independently.
-		if d.db != d.host.primary {
-			if err = d.host.verify(c); err != nil {
-				return err
+		return d.execute(c, func(c context.Context) error {
+			if read {
+				return d.db.Read(c, fn)
 			}
-		}
-		c, done := context.WithTimeout(c, 3*time.Second)
-		defer done()
-		c = context.WithValue(c, transactionScope{}, true)
-		if read {
-			err = d.db.Read(c, fn)
-		} else {
-			err = d.db.Write(c, d.Ownership().HostEpoch, fn)
-		}
-		if errors.Is(err, storage.ErrCommitUnknown) {
-			d.pending.Store(true)
-			if d.db == d.host.primary {
-				d.host.pending.Store(true)
-			}
-			return fault.New("COMMIT_UNKNOWN", "source.commit")
-		}
-		if errors.Is(err, storage.ErrOwnershipLost) {
-			d.Stop()
-			if d.db == d.host.primary {
-				d.host.Block()
-			}
-			return fault.New("OWNERSHIP_LOST", "source.epoch")
-		}
-		return err
+			return d.db.Write(c, d.Ownership().HostEpoch, fn)
+		})
 	})
+}
+
+// One execution seat per physical transaction. The caller retains the
+// shared gate and any write permits until this records the outcome.
+func (d *Domain) execute(c context.Context, run func(context.Context) error) error {
+	release, err := d.budget.enter(c)
+	if err != nil {
+		return err
+	}
+	defer release()
+	release, err = d.host.host.enter(c)
+	if err != nil {
+		return err
+	}
+	defer release()
+	if err = c.Err(); err != nil {
+		return err
+	}
+	if d.host.blocked.Load() || d.host.pending.Load() {
+		return d.host.verify(c)
+	}
+	if err = d.ready(); err != nil {
+		return err
+	}
+	// The original shared admission may precede discovery of primary
+	// lock loss. The target checks its own fence independently.
+	if d.db != d.host.primary {
+		if err = d.host.verify(c); err != nil {
+			return err
+		}
+	}
+	c, done := context.WithTimeout(c, transactionTimeout)
+	defer done()
+	c = context.WithValue(c, transactionScope{}, true)
+	err = run(c)
+	if errors.Is(err, storage.ErrCommitUnknown) {
+		d.pending.Store(true)
+		if d.db == d.host.primary {
+			d.host.pending.Store(true)
+		}
+		return fault.New("COMMIT_UNKNOWN", "source.commit")
+	}
+	if errors.Is(err, storage.ErrOwnershipLost) {
+		d.Stop()
+		if d.db == d.host.primary {
+			d.host.Block()
+		}
+		return fault.New("OWNERSHIP_LOST", "source.epoch")
+	}
+	return err
 }
 
 // A borrowed database lets the existing command engine use a domain without

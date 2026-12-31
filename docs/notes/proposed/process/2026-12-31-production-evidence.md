@@ -1,0 +1,27 @@
+# Agent Note: Rehearse the production review on the measured amd64 revision
+
+Status: proposed
+
+English | [简体中文](2026-12-31-production-evidence.zh-CN.md)
+
+## Problem
+
+The [production policy](../../../../tests/qualification/production.json) names seven decisions. Earlier [release checks](../../implemented/process/2026-12-29-production-release-controls.md) establish the private byte set and a transient signing exercise. They cannot show whether a later revision still reproduces the kits, whether recovery works after losing local state, or whether an operator can distinguish a new build from an approval.
+
+## Proposal
+
+Bind the two standard native runners to the exact pushed `feat/f4.3` revision with read-only permissions. Keep PR and `main` verification. Run a separate opt-in Linux endurance check with the pinned userspace, disk diagnostics, paired HTTP client and existing F2 and F3 tests. Reuse the previous client, package, install, recovery and API checks. Collect only allowlisted observations.
+
+For each condition, separate testable inputs and remaining decisions. Review notices, module integrity, compatibility, private artifacts, target support, keys and recovery against pinned evidence. Rehearse role separation, durable sequence and revocation checks, interruption, recovery and key-version mismatch with disposable data and test-only keys. Reject incomplete and inconsistent inputs. Do not publish, authorize distribution or create a stable API promise. Keep the current product, dependency locks and historical evidence intact.
+
+## Alternatives considered
+
+Republishing the private candidate would conflate build and distribution decisions. Updating old manifests would break reproducibility. Keeping signer state only in memory cannot exercise recovery across process restarts. Running every long comparison on every branch push wastes shared runner capacity.
+
+## Acceptance criteria
+
+Verify the revision, events, both native targets, package identities, default CLI and database durability. Recompute measurements from raw rows. Check duplicate, reordered, mismatched and stale decisions, interrupted state changes and recovery without the publisher. Verify that missing owner decisions, deferred targets and untested physical guarantees remain visible. Keep real keys, private packages, database locations and service logs off the public branch.
+
+## Risks
+
+Runner images and storage change. A simulated restore cannot prove physical durability. A private module mirror cannot prove control of public infrastructure. No fixture may replace the independent trust source, time, latest approved state or actual operator approval.

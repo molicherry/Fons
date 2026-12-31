@@ -9,6 +9,7 @@ import (
 	"fons.dev/fons/internal/control"
 	"fons.dev/fons/internal/core"
 	"fons.dev/fons/internal/storage"
+	"fons.dev/fons/internal/storage/sqlite"
 )
 
 const hasData = false
@@ -40,6 +41,9 @@ func (h *Host) domainByIdentity(c context.Context, id string) (*core.Domain, err
 	}
 	return h.primary, nil
 }
-func (h *Host) recordWriter(d *core.Domain) *core.Domain                              { return d }
+func (h *Host) recordContext(c context.Context, _ *core.Domain, _ string) context.Context {
+	return sqlite.RecordCommand(c)
+}
+func (h *Host) recordWriter(d *core.Domain, target func() string) *core.Domain        { return d }
 func (h *Host) recordControl(_ *core.Domain, repo businessControl) control.Repository { return repo }
 func (h *Host) cacheCommit(context.Context, *core.Domain, json.RawMessage)            {}

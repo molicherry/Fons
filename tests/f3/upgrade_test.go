@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"fons.dev/fons/internal/core"
 	rec "fons.dev/fons/internal/recovery"
 	"fons.dev/fons/internal/testdb"
 )
@@ -70,11 +69,11 @@ func TestNativeUpgrade(t *testing.T) {
 			oldEpoch := p.epoch
 			stopped := []int64{p.stop()}
 
-			key := core.Identity() + core.Identity()
-			backup := func(site, exe, op string) (string, string) {
+			keys := newCustody(t, tool)
+			backup := func(site, exe, op, id string) (string, string) {
 				bundle := filepath.Join(t.TempDir(), "set")
 				receipt := filepath.Join(t.TempDir(), "receipt")
-				create := run(t, tool, key, true, nil, "backup", "-root", site, "-bundle", bundle, "-pin-out", receipt, "-host", exe, "-key-id", "test.v1", "-operation", op, "-writers-stopped")
+				create := run(t, tool, keys.load(id), true, nil, "backup", "-root", site, "-bundle", bundle, "-pin-out", receipt, "-host", exe, "-key-id", id, "-operation", op, "-writers-stopped")
 				pin := create["manifest_digest"].(string)
 				manifest := read(t, filepath.Join(bundle, rec.ManifestName))
 				if string(read(t, filepath.Join(receipt, rec.ManifestPinName))) != pin+"\n" || rec.Digest(manifest) != pin || create["verified_releases"] != float64(3) {
@@ -83,17 +82,16 @@ func TestNativeUpgrade(t *testing.T) {
 				must(t, os.WriteFile(filepath.Join(fixture(t, "REPORT"), "manifest-"+driver+"-"+op+".json"), manifest, 0600))
 				return bundle, pin
 			}
-			verify := func(ok bool, key, bundle, pin, exe string) obj {
-				return run(t, tool, key, ok, nil, "verify", "-bundle", bundle, "-key-id", "test.v1", "-pin", pin, "-host", exe)
-			}
-			set, digest := backup(site, previous, "original")
+			set, digest := backup(site, previous, "original", originalKey)
 			services{}.bind(t)
-			verify(false, core.Identity()+core.Identity(), set, digest, previous)
-			verify(false, key, set, digest, current)
-			verify(true, key, set, digest, previous)
+			keys.verify(originalKey, "", set, digest, previous, "key")
+			keys.verify(originalKey, keys.load(updatedKey), set, digest, previous, "authentication")
+			key := keys.load(originalKey)
+			run(t, tool, key, false, nil, "verify", "-bundle", set, "-key-id", originalKey, "-pin", digest, "-host", current)
+			keys.verify(originalKey, key, set, digest, previous, "")
 			other.bind(t)
 			branch := filepath.Join(t.TempDir(), "branch")
-			restore := []string{"restore", "-root", branch, "-bundle", set, "-pin", digest, "-host", previous, "-key-id", "test.v1", "-operation", "upgrade", "-writers-stopped"}
+			restore := []string{"restore", "-root", branch, "-bundle", set, "-pin", digest, "-host", previous, "-key-id", originalKey, "-operation", "upgrade", "-writers-stopped"}
 			result := run(t, tool, key, true, nil, restore...)
 			checkRestore := append([]string{"check-restore"}, restore[1:]...)
 			if redis {
@@ -155,7 +153,7 @@ func TestNativeUpgrade(t *testing.T) {
 				}
 			}
 			// Canary only. This isolated copy has not been exposed to production traffic.
-			p.put("1", "canary")
+			second := p.put("1", "canary")
 			p.wait("event.status", obj{"source_id": "extra"}, "acknowledged_sequence", "1")
 			if v := p.call("execution.status", obj{}); v["task_effects"] != "1" || v["event_effects"] != "2" {
 				t.Fatal("side effects", v)
@@ -168,8 +166,15 @@ func TestNativeUpgrade(t *testing.T) {
 				other.bind(t)
 			}
 			run(t, tool, key, false, nil, checkRestore...)
-			next, nextPin := backup(branch, current, "updated")
-			verify(true, key, next, nextPin, current)
+			next, nextPin := backup(branch, current, "updated", updatedKey)
+			services{}.bind(t)
+			keys.verify(updatedKey, "", next, nextPin, current, "key")
+			keys.verify(updatedKey, key, next, nextPin, current, "authentication")
+			rotated := keys.load(updatedKey)
+			keys.verify(originalKey, rotated, next, nextPin, current, "key-version")
+			keys.verify(updatedKey, rotated, next, nextPin, current, "")
+			keys.verify(originalKey, keys.load(originalKey), set, digest, previous, "")
+			rotation := keys.reopen(pg, redis, current, next, nextPin, first, second)
 			source.bind(t)
 			p = serve(t, previous, site)
 			p.assets()
@@ -180,7 +185,7 @@ func TestNativeUpgrade(t *testing.T) {
 				t.Fatal("rollback replay")
 			}
 			stopped = append(stopped, p.stop())
-			report(t, "upgrade-"+driver, obj{"passed": true, "primary": driver, "postgres_source": true, "redis": redis, "releases": 3, "rollback_revision": 1, "isolated_revision": 2, "old_binary_blocked": true, "old_command_blocked": true, "independent_pin": true, "checked_publication": true, "unavailable_facts_checked": redis, "quiet_cache_fallback": redis, "used_copy_blocked": true, "reauthorization_required": true, "manifest_v1": digest, "manifest_v2": nextPin, "stop_ms": stopped})
+			report(t, "upgrade-"+driver, obj{"passed": true, "primary": driver, "postgres_source": true, "redis": redis, "releases": 3, "rollback_revision": 1, "isolated_revision": 2, "old_binary_blocked": true, "old_command_blocked": true, "independent_pin": true, "checked_publication": true, "unavailable_facts_checked": redis, "quiet_cache_fallback": redis, "used_copy_blocked": true, "reauthorization_required": true, "manifest_v1": digest, "manifest_v2": nextPin, "key_recovery": rotation, "stop_ms": stopped})
 		})
 	}
 }

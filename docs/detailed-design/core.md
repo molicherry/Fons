@@ -14,6 +14,12 @@ This document details the boundaries, durable state, and failure semantics that 
 
 The workspace reuses the core commit protocol via `internal/core.Admission` and `Domain`. Resolve one leased target generation, keep the lease until the operation finishes and check primary ownership at admission and before further target work. A source-local transaction validates its own fence. A role or source change drains the gate. Receipts remain addressable in the original store through immutable window routes.
 
+The built-in PostgreSQL record replacement can prove a missing receipt, the retry window and source identity in one statement on its initial read. This proof belongs to one callback and one full receipt key. A possible replay or missing window uses the ordinary snapshot. The write still checks authority, ownership, the window, the receipt and the record revision again.
+
+For this replacement with ordered events, up to two transactions can publish at once. Each takes one source and one Host slot. A free publisher proceeds immediately. On contention, a caller can take up to four already queued operations for distinct targets in the same physical domain, counting itself. A hot target keeps its order without occupying the other publisher. The shared source queue still holds at most 32 waiters, including followers. No timer waits for a batch. Callers with at most half the three-second transaction budget remaining proceed singly. A group uses the earliest deadline and rechecks each lease and policy independently.
+
+Each member owns a savepoint and a fresh transaction scope. A rejected or canceled member rolls back to its savepoint. Once a member finishes its work, cancellation cannot retract a submitted change. Hold operation locks and admission until physical completion. A failed outer commit confirms no member. Lost confirmation closes conflicting admission for reconciliation by original operation ID. External work, arbitrary commands and SQLite writes cannot borrow this path.
+
 ## 1. Scope and Package Responsibilities (CORE-01)
 
 F1 runs one Application, one Host, one local SQLite primary database, one built-in Go processing chain, and a local management channel. The kernel does not create user, role, tenant, HTTP, task, event, or dynamic-plugin tables. Those capabilities are added through explicit module selection. The minimal business example also uses this SQLite source and shares a transaction domain with the control records, but different owners still manage the tables and write permissions.

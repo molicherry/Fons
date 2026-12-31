@@ -11,6 +11,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tests/qualification"), str(ROOT / "tooling")]
 
+import ci_reference
+import ci_source
 import native
 import verify_rc
 from notebook_build import git, require
@@ -29,8 +31,8 @@ def event_identity(env, payload, revision, parents):
                 and ref == f"refs/pull/{payload['number']}/merge"
                 and parents == [pr["base"]["sha"], pr["head"]["sha"]], "wrong pull request merge")
     else:
-        require(event == "push" and payload["ref"] == ref == "refs/heads/main"
-                and payload["after"] == revision, "expected main push")
+        require(event == "push" and payload["ref"] == ref and ref in ("refs/heads/main", "refs/heads/feat/f4.3")
+                and payload["after"] == revision, "expected main or F4.3 push")
     run, attempt = int(env["GITHUB_RUN_ID"]), int(env["GITHUB_RUN_ATTEMPT"])
     require(run > 0 and attempt > 0, "invalid run")
     return dict(event=event, ref=ref, revision=revision, parents=parents, run=run, attempt=attempt)
@@ -92,7 +94,7 @@ def check_native(result, system):
 
 def main():
     require(sys.version_info[:2] == (3, 12), "use Python 3.12")
-    revision = native.preview.checkout()
+    revision = ci_reference.live()
     parents = git("show", "-s", "--format=%P", revision).decode().split()
     event = event_identity(os.environ, json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes()),
                            revision, parents)
@@ -104,21 +106,23 @@ def main():
         system = "windows" if os.name == "nt" else machine["os"]
         print("Observed runner", machine, flush=True)
         require(system in ("windows", "ubuntu"), "expected native GitHub runner")
-        kits = check_kits(read(out / "apps.json"), system, event)
-        delivery = windows_delivery(out / "f4-windows", event) if system == "windows" else None
-        # The original CLI only accepts the historical feature-branch ref.
-        # Reuse its native checks and bind their result to the actual event.
+        reference = dict(revision=ci_reference.REFERENCE, run=event["run"], attempt=event["attempt"])
+        kits = check_kits(read(out / "apps.json"), system, reference)
+        delivery = windows_delivery(out / "f4-windows", reference) if system == "windows" else None
+        retained = read(out / "reference.json")
+        require(retained["source"] == reference["revision"] and retained["native"]["system"] == machine,
+                "different reference revision or machine")
+        check_native(retained["native"], system)
         os.environ.update(GOENV="off", GOWORK="off", GOTOOLCHAIN="local", GOFLAGS="", GOPROXY="off",
                           GOMAXPROCS="4", GOOS=machine["target"].split("/")[0], GOARCH="amd64",
                           GOAMD64="v1", CGO_ENABLED="1", GOEXPERIMENT="")
         os.environ.pop("NOTEBOOK_EVIDENCE", None)
         require(native.preview.go("version") == "go version go1.26.0 " + machine["target"], "Go toolchain")
-        policy = native.preview.read(native.modules.POLICY)
-        result = native.qualify(root, machine, policy)
-    check_native(result, system)
-    require(native.preview.checkout() == revision, "checkout changed")
-    record = dict(schema="fons.mainline/v1", ci=event, native=result, windows_delivery=delivery,
-                  products=kits["products"], public_release=False)
+        current = ci_source.check(root, machine, revision)
+    require(ci_reference.live() == revision and current["default"] == retained["native"]["default"],
+            "checkout or default CLI changed")
+    record = dict(schema="fons.mainline/v2", ci=event, reference=retained, current=current,
+                  windows_delivery=delivery, products=kits["products"], public_release=False)
     raw = native.delivery.encode(record)
     require(len(raw) <= 32768, "oversized mainline record")
     with (out / "mainline.json").open("xb") as f:

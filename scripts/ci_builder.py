@@ -6,13 +6,14 @@ import shutil
 import subprocess
 import tempfile
 
+import ci_reference
 from ci_mainline import EVIDENCE, ROOT, check_machine, native, read, require
 import builds
 from notebook_build import Consumer, digest
 
 
 def compare(work, host="ubuntu"):
-    revision = native.preview.checkout()
+    revision = ci_reference.live()
     system = native.host(work)
     print("Observed builder", system, flush=True)
     folder = EVIDENCE / "amd64-builds-20261229"
@@ -41,7 +42,7 @@ def compare(work, host="ubuntu"):
     result = dict(reference, tooling=revision, system=system, binaries=measured)
     other = "debian" if host == "ubuntu" else "ubuntu"
     builds.compare(read(folder / (other + ".json")), result)
-    require(native.preview.checkout() == revision, "checkout changed")
+    require(ci_reference.live() == revision, "checkout changed")
     return result
 
 

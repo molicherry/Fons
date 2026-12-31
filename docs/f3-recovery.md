@@ -47,6 +47,8 @@ The examples use Bash variables for absolute paths and a non-secret key identifi
 
 ## Create and verify the set
 
+Keep the recovery key ID, independently stored manifest pin and exact Host digest for each generation. Rotating the active key leaves earlier backups tied to their original versions. Retrieve the matching secret from separate custody for offline verification and for restore. If it is unavailable or authentication fails, stop before opening the target. Retain old versions for every supported restore point. The [F4.3 exercise](f4-3.md) checks both generations on fresh services, replays historical receipt lookups and checks the original rollback copy.
+
 ```bash
 ./fons-recovery backup -root "$source" -bundle "$bundle" -host "$old_host" \
   -key-id "$key_id" -operation cut.001 -writers-stopped -pin-out "$receipt_dir"
