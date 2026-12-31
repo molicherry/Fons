@@ -14,6 +14,7 @@ sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests/f3")]
 
 import ci_volume
 import compare_data
+import compare_workspace
 
 F3 = runpy.run_path(str(ROOT / "scripts/review-f3.py"))
 read, require, digest = (F3[k] for k in ("read", "check", "sha"))
@@ -25,6 +26,7 @@ MANIFESTS = {f"f3/manifest-{p}-{point}.json" for p in PROFILES for point in ("or
 REQUIRED = MANIFESTS | {"before.json", "after.json", "postgres.json", "volume.json", "paired.json",
                        "f2/report.json", "f2/sources.json", "f3/report.json", "f3-extended/report.json"}
 REQUIRED |= {f"{mode}/lifecycle-{p}{mode[2:]}.json" for p in PROFILES for mode in MODES}
+TIMINGS = {"before.json", "after.json", "postgres.json", "clock.json", "inverted.json"}
 
 
 def has_wal(folder):
@@ -33,17 +35,19 @@ def has_wal(folder):
     return "tests/f3/paired_wal.py" in read(folder / "f2/sources.json")
 
 
-def inventory(folder, revision, run, attempt):
+def inventory(folder, revision, run, attempt, *, timings=False):
+    expected = TIMINGS if timings else REQUIRED
     paths = list(folder.rglob("*"))
     require(not folder.is_symlink() and not any(p.is_symlink() for p in paths)
-            and {p.relative_to(folder).as_posix() for p in paths if not p.is_dir()} == REQUIRED | {"run.json"}
+            and {p.relative_to(folder).as_posix() for p in paths if not p.is_dir()} == expected | {"run.json"}
             and all(p.is_file() and 0 < p.stat().st_size <= 8 << 20 for p in paths if not p.is_dir()),
             "incomplete or unexpected input files")
     row = read(folder / "run.json")
-    require(row["schema"] == "fons.linux-endurance/2" and row["measured"] == revision
+    schema = "fons.linux-timings/1" if timings else "fons.linux-endurance/2"
+    require(row["schema"] == schema and row["measured"] == revision
             and re.fullmatch("[0-9a-f]{40}", revision) and row["run"] == run > 0 and row["attempt"] == attempt > 0
-            and row["files"] == {p: digest(folder / p) for p in REQUIRED}, "report identity or bytes")
-    settings = dict(SERVICES, track_wal_io_timing="on") if has_wal(folder) else SERVICES
+            and row["files"] == {p: digest(folder / p) for p in expected}, "report identity or bytes")
+    settings = dict(SERVICES, track_wal_io_timing="on") if timings or has_wal(folder) else SERVICES
     require(row["clean"] is True and row["exit"] == 0 and row["machine"] == "x86_64"
             and row["network"] == "none" and row["python"].startswith("3.12.") and "14.2.0" in row["cc"]
             and "Debian GNU/Linux 13" in row["distribution"] and read(folder / "postgres.json") == settings,
@@ -55,12 +59,39 @@ def disk(folder):
     probe = ci_volume.read(folder / "volume.json")
     require(probe["profile"] == "pressure" and probe["system"] == "linux"
             and probe["filesystem"] in ("ext4", "xfs"), "volume profile")
+    check_smoke(folder, probe["filesystem"])
+    return ci_volume.validate(probe)
+
+
+def check_smoke(folder, filesystem):
+    require(filesystem in ("ext4", "xfs"), "selected filesystem")
     for name in ("before", "after"):
         row = read(folder / (name + ".json"))["selected"]
         samples = row["append_and_fdatasync_ns"]
-        require(row["filesystem"] == probe["filesystem"] and row["append_bytes"] == 4096
+        require(row["filesystem"] == filesystem and row["append_bytes"] == 4096
                 and len(samples) == 64 and all(type(n) is int and n > 0 for n in samples), "storage observation")
-    return ci_volume.validate(probe)
+
+
+def verify_timings(folder, revision, run, attempt):
+    index = inventory(folder, revision, run, attempt, timings=True)
+    check_smoke(folder, read(folder / "before.json")["selected"]["filesystem"])
+    device = index["device"]
+    require(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", device), "expected Linux block device")
+    pins = read(ROOT / "docs/evidence/f3/amd64-20261224/linux/f2.json")["artifacts"]
+    native = dict(commit=revision, budget_sha256=digest(ROOT / "tests/f3/budget.json"))
+    seen = set()
+    for name, inverted in (("clock", False), ("inverted", True)):
+        data = read(folder / (name + ".json"))
+        compare_workspace.REVIEW["long_http"](data, native, pins, mainline=True, inverted=inverted)
+        for row in data["runs"]:
+            require(row["clock"]["disk"]["device"] == device, "device mismatch")
+            # All sixteen processes have independently measured intervals.
+            elapsed = tuple(batch["seconds"] for batch in row["load"])
+            require(elapsed not in seen, "reused timing process")
+            seen.add(elapsed)
+    require(len(seen) == 16 and inventory(folder, revision, run, attempt, timings=True) == index,
+            "incomplete or changed timings")
+    print("Verified both diagnostic orders for", revision)
 
 
 def suites(folder, revision):
@@ -118,5 +149,7 @@ if __name__ == "__main__":
     cli.add_argument("--revision", required=True)
     cli.add_argument("--run", required=True, type=int)
     cli.add_argument("--attempt", required=True, type=int)
+    cli.add_argument("--timings", action="store_true", help="verify a separate instrumented diagnostic")
     args = cli.parse_args()
-    verify(args.reports, args.revision, args.run, args.attempt)
+    check = verify_timings if args.timings else verify
+    check(args.reports, args.revision, args.run, args.attempt)

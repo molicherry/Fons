@@ -9,7 +9,10 @@ permissions:
 
 jobs:
   native:
-    if: contains(github.event.head_commit.message, '[endurance]')
+    if: contains(github.event.head_commit.message, '[endurance]') || contains(github.event.head_commit.message, '[timings]')
+    env:
+      TIMINGS: ${{ contains(github.event.head_commit.message, '[timings]') }}
+      ENDURANCE: ${{ contains(github.event.head_commit.message, '[endurance]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 270
     steps:
@@ -29,6 +32,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test "$TIMINGS" != "$ENDURANCE"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git merge-base --is-ancestor 40d56278ce88915bb97801a34a45cbe6304899e4 "$GITHUB_SHA"
           test "$(uname -m)" = x86_64
@@ -44,6 +48,17 @@ jobs:
           test "$(stat -c %a "$root")" = 700
           [[ $(findmnt -n -o FSTYPE -T "$root") =~ ^(ext4|xfs)$ ]]
           df -hT "$root"
+          if [[ "$TIMINGS" == true ]]; then
+            parent=$(readlink -e "/sys/dev/block/$(findmnt -rn -o MAJ:MIN -T "$root")")
+            if [[ -f "$parent/partition" ]]; then
+              parent=$(dirname "$parent")
+            fi
+            device=$(basename "$parent")
+            [[ "$device" =~ ^[[:alnum:]_-]{1,64}$ ]]
+            test "$parent" = "$(readlink -e "/sys/block/$device")"
+            test -r "$parent/stat"
+            echo "PHASE_DEVICE=$device" >> "$GITHUB_ENV"
+          fi
           echo "TEST_DISK=$root" >> "$GITHUB_ENV"
           echo "SEPARATE_STORAGE=$separate" >> "$GITHUB_ENV"
       - name: Prepare Debian 13 userspace, PostgreSQL 17.12, Redis 8.0.2 and Chrome 154
@@ -52,7 +67,7 @@ jobs:
           set -euo pipefail
           docker build --tag fons-native:local --build-arg UID_NUMBER="$(id -u)" \
             --build-arg GID_NUMBER="$(id -g)" .github/endurance
-      - name: Compare HTTP hosts, run F2 and F3, and measure the selected disk offline
+      - name: Run the selected HTTP and storage checks offline
         shell: bash
         run: |
           set -euo pipefail
@@ -65,12 +80,12 @@ jobs:
           docker run "${args[@]}" fons-native:local prepare
           docker run "${args[@]}" --network none \
             --env "RUN_ID=$GITHUB_RUN_ID" --env "ATTEMPT=$GITHUB_RUN_ATTEMPT" \
-            --env SEPARATE_STORAGE fons-native:local test
+            --env SEPARATE_STORAGE --env "PHASE_DEVICE=${PHASE_DEVICE:-}" fons-native:local test
       - name: Keep only allowlisted check results
         if: ${{ !cancelled() && env.TEST_DISK != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: linux-amd64-endurance-${{ github.sha }}
+          name: linux-amd64-${{ env.TIMINGS == 'true' && 'timings' || 'endurance' }}-${{ github.sha }}
           path: ${{ env.TEST_DISK }}/reports/**/*.json
           if-no-files-found: warn
           retention-days: 7

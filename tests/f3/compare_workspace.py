@@ -210,7 +210,21 @@ def overlay(source, path, longer=False, projections=False, clock=False, device=N
     lifecycle = (source / "internal/workspace/endurance_test.go").read_text()
     active = lifecycle[lifecycle.index("ids := s.traffic()"):lifecycle.index("start := time.Now()")]
     offline = lifecycle[lifecycle.index("// Check the release inventory"):lifecycle.index('s.result["finished_at"]')]
-    patch("workspace/endurance_test.go", [
+    interruption = []
+    if clock:
+        # Drain is measured after all clients have finished. A timeout
+        # still fails the test, but the load timings must survive it.
+        timeout = 's.t.Fatal("drain timed out", meta, stream)'
+        interruption.append((timeout, """
+         s.result["incomplete_drain"]=args{
+           "expected":events, "acknowledged":stream["acknowledged_sequence"],
+           "last":stream["last_sequence"], "effects":meta["event_effects"],
+           "worker_errors":meta["worker_errors"], "failed":stream["failed"],
+         }
+         s.result["phases"]=phaseprobe.Finish()
+         s.save()
+         """ + timeout))
+    patch("workspace/endurance_test.go", interruption + [
         ("beganDrain := time.Now()", 'phaseprobe.Start("drain");beganDrain := time.Now()'),
         (active, 's.result["phases"]=phaseprobe.Finish();s.assertCounts(total,total,0)\n'),
         (offline, 's.result["effects"]=total\n'),
@@ -282,7 +296,7 @@ def interrupted(dest, report, folder, driver, build, code):
     # An interrupted Go process may leave only a partial JSON file. Never
     # copy process logs, command arguments or service configuration.
     failure = dict(number=len(report["runs"]) + 1, profile=driver, build=build, exit=code)
-    keep = ("started_at", "rejected_bytes", "seed", "load", "violation", "phases", "shutdown")
+    keep = ("started_at", "rejected_bytes", "seed", "load", "violation", "phases", "shutdown", "incomplete_drain")
     for name in (f"lifecycle-{driver}.json", "failed-clock.json"):
         try:
             data = json.loads((folder / name).read_bytes())
@@ -386,7 +400,10 @@ def main():
     else:
         REVIEW["paired_http"](report, native, pins)
     with out.open("x") as file:
-        json.dump(report, file, indent=2)
+        if args.mainline:
+            json.dump(report, file, allow_nan=False, separators=(",", ":"))
+        else:
+            json.dump(report, file, indent=2)
         file.write("\n")
 
 

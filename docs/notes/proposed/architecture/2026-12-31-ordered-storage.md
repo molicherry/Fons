@@ -26,6 +26,8 @@ In [the original HTTP clock experiment](../../../f3-attached.md#external-clock) 
 
 Several slow local processes ended with high virtual CPU steal. An end window can include cleanup. Have the same external observer sample system CPU counters every 100 ms. Retain total and stolen ticks per interval and check overlaps on the aligned clock without attributing causality to any one request.
 
+The local `40d5627` completed 21,424 calls but acknowledged only 15,231 deliveries by the 120-second drain limit. The diagnostic originally saved stage timings only after a complete drain. Preserve the measured timings and counts on timeout and keep the result incomplete. Run the full timing comparison in both orders on demand on the existing Linux runner. Bind the test volume to its whole device and validate a separate file inventory and report schema. Keep the original acceptance commands and budgets.
+
 ## Alternatives considered
 
 One sample per member would overcount physical COMMITs. Charging only the leader would omit the same wait on a follower at p99. Whole-process WAL counters include other transactions.

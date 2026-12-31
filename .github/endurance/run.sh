@@ -39,6 +39,12 @@ test -f /r/old
 export GOPROXY=off npm_config_offline=true npm_config_audit=false npm_config_fund=false
 export PGHOST=/r/s PGPORT=5432 PGDATABASE=postgres PGUSER=verifier
 export FONS_TEST_PG='postgres:///postgres?host=/r/s&sslmode=disable'
+review=()
+if [[ -n "${PHASE_DEVICE:-}" ]]; then
+    [[ "$PHASE_DEVICE" =~ ^[[:alnum:]_-]{1,64}$ ]]
+    test -r "/sys/block/$PHASE_DEVICE/stat"
+    review+=(--timings)
+fi
 mkdir "$PGHOST"
 initdb -D /r/pg -U verifier --locale=C --encoding=UTF8 --auth-local=trust --auth-host=reject >/r/init.log
 pg_ctl -D /r/pg -l /r/postgres.log -o "-h '' -k /r/s -p 5432 -c track_wal_io_timing=on" -w start
@@ -46,13 +52,13 @@ finish() {
     local result=$?
     pg_ctl -D /r/pg -m fast -w stop || result=1
     python3 -B scripts/ci_f1_storage.py /r/t >/r/out/after.json || result=1
-    if [[ "$result" == 0 ]]; then
+    if [[ "$result" == 0 && -z "${PHASE_DEVICE:-}" ]]; then
         python3 -B scripts/ci_volume.py --directory /r/t --profile pressure --out /r/out/volume.json || result=1
     fi
     python3 -B /check/reports.py "$result" || result=1
     if [[ "$result" == 0 ]]; then
         python3 -B tests/f43/endurance.py --reports /r/reports --revision "$target" \
-          --run "$RUN_ID" --attempt "$ATTEMPT" || result=1
+          --run "$RUN_ID" --attempt "$ATTEMPT" "${review[@]}" || result=1
     fi
     exit "$result"
 }
@@ -67,8 +73,16 @@ stage() {
     local label=$1
     shift
     echo "Starting $label"
-    "$@" 2>&1 | tee "/r/$label.log" | awk '/^Running [a-z0-9_-]+$/ {print; fflush()}'
+    "$@" 2>&1 | tee "/r/$label.log" | awk '/^Running [a-z0-9_-]+$|^[1-8] (postgres|sqlite) (previous|candidate)$/ {print; fflush()}'
 }
+if [[ -n "${PHASE_DEVICE:-}" ]]; then
+    for folder in web examples/web/editor examples/web/inspector; do
+        npm run build --prefix "$folder"
+    done
+    stage clock python3 -B tests/f3/compare_workspace.py --mainline "$PHASE_DEVICE" --out /r/out/clock.json
+    stage reverse python3 -B tests/f3/compare_workspace.py --mainline "$PHASE_DEVICE" --invert --out /r/out/inverted.json
+    exit 0
+fi
 stage f2 npm run verify:f2 -- --out /r/out/f2
 stage f3 npm run verify:f3 -- --f2 /r/out/f2 --out /r/out/f3
 stage extended npm run verify:f3 -- --extended --f2 /r/out/f2 --out /r/out/f3-extended

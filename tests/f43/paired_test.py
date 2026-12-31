@@ -58,7 +58,29 @@ class PairTest(unittest.TestCase):
                 self.assertIn("shareStage(", patched["probe.go"])
                 self.assertEqual(patched["transaction.go"].count("phaseprobe.Record("), 1)
                 self.assertEqual("phaseprobe.Each(" in patched["transaction.go"], timed)
+                self.assertEqual('"incomplete_drain"' in patched["endurance_test.go"], timed)
                 self.assertIn('"receipt"', patched["operation_read.go"])
+
+    def test_timing_inventory_is_separate(self):
+        import endurance
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            for name in endurance.TIMINGS:
+                data = dict(endurance.SERVICES, track_wal_io_timing="on") if name == "postgres.json" else {}
+                (base / name).write_text(json.dumps(data))
+            row = dict(schema="fons.linux-timings/1", measured="a"*40, run=1, attempt=2, exit=0,
+                       machine="x86_64", network="none", python="3.12.0", cc="14.2.0", clean=True,
+                       distribution="Debian GNU/Linux 13", device="sda",
+                       files={k: workspace.digest(base / k) for k in endurance.TIMINGS})
+            (base / "run.json").write_text(json.dumps(row))
+            args = base, row["measured"], 1, 2
+            self.assertEqual(endurance.inventory(*args, timings=True), row)
+            with self.assertRaisesRegex(ValueError, "input files"):
+                endurance.inventory(*args)
+            (base / "clock.json").write_text("[]")
+            with self.assertRaisesRegex(ValueError, "bytes"):
+                endurance.inventory(*args, timings=True)
 
     def test_observation_only(self):
         log = (b"   smoke_test.go:201: c32-r1 n=192 c=32 p95=1396.22ms p99=1454.95ms t=3.60s errors=map[]\n"

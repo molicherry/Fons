@@ -25,8 +25,9 @@ def require(ok, name):
 def collect():
     require(re.fullmatch("[a-f0-9]{40}", TARGET), "revision")
     require(command("git", "rev-parse", "HEAD") == TARGET, "measured identity")
+    device = os.environ.get("PHASE_DEVICE")
     run = {
-        "schema": "fons.linux-endurance/2",
+        "schema": "fons.linux-timings/1" if device else "fons.linux-endurance/2",
         "run": int(os.environ["RUN_ID"]),
         "attempt": int(os.environ["ATTEMPT"]),
         "measured": TARGET,
@@ -44,9 +45,15 @@ def collect():
     clean = not command("git", "status", "--porcelain")
     run["clean"] = clean
     cases = {}
-    paths = [ROOT / x for x in ("before.json", "after.json", "postgres.json", "f2/sources.json",
-                                   "volume.json", "paired.json")]
-    for name in ("f2", "f3", "f3-extended"):
+    paths = [ROOT / x for x in ("before.json", "after.json", "postgres.json")]
+    if device:
+        require(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", device), "device")
+        run["device"] = device
+        paths.extend(ROOT / x for x in ("clock.json", "inverted.json"))
+    else:
+        paths.extend(ROOT / x for x in ("f2/sources.json", "volume.json", "paired.json"))
+    suites = () if device else ("f2", "f3", "f3-extended")
+    for name in suites:
         folder = ROOT / name
         report = folder / "report.json"
         if report.is_file():
@@ -91,7 +98,7 @@ def collect():
         run["files"][name] = hashlib.sha256(raw).hexdigest()
     (DEST / "run.json").write_text(json.dumps(run, indent=2, sort_keys=True) + "\n")
     require(clean, "source edits")
-    if not run["exit"]:
+    if not run["exit"] and not device:
         pair = json.loads((DEST / "paired.json").read_bytes())
         require(pair["verdict"] == "passed" and pair["candidate"] == TARGET
                 and pair["f2_sha256"] == run["files"]["f2/report.json"] and len(pair["runs"]) == 100,
