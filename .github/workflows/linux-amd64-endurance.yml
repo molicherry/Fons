@@ -9,9 +9,17 @@ permissions:
 
 jobs:
   native:
-    if: contains(github.event.head_commit.message, '[endurance]') || contains(github.event.head_commit.message, '[timings]') || contains(github.event.head_commit.message, '[processors]') || contains(github.event.head_commit.message, '[processor-waves]') || contains(github.event.head_commit.message, '[repeat-interruptions]') || contains(github.event.head_commit.message, '[event-turns]')
+    if: >-
+      contains(github.event.head_commit.message, '[endurance]') ||
+      contains(github.event.head_commit.message, '[timings]') ||
+      contains(github.event.head_commit.message, '[processors]') ||
+      contains(github.event.head_commit.message, '[processor-waves]') ||
+      contains(github.event.head_commit.message, '[repeat-interruptions]') ||
+      contains(github.event.head_commit.message, '[event-turns]') ||
+      contains(github.event.head_commit.message, '[f43-measured]')
     env:
       PROCESSORS: ${{ contains(github.event.head_commit.message, '[processors]') }}
+      MEASURED: ${{ contains(github.event.head_commit.message, '[f43-measured]') }}
       WAVES: ${{ contains(github.event.head_commit.message, '[processor-waves]') }}
       TIMINGS: ${{ contains(github.event.head_commit.message, '[timings]') }}
       ENDURANCE: ${{ contains(github.event.head_commit.message, '[endurance]') }}
@@ -32,10 +40,12 @@ jobs:
         with:
           node-version: '24'
           cache: ''
-      - name: Verify the pushed revision and select disk storage
+      - name: Verify the trigger and select the measured revision
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor 40d56278ce88915bb97801a34a45cbe6304899e4 "$GITHUB_SHA"
           case "$TIMINGS:$ENDURANCE:$PROCESSORS:$WAVES" in
             true:false:false:false|false:true:false:false|false:false:true:false|false:false:false:true) ;;
             *) echo "Select one offline suite" >&2; exit 1 ;;
@@ -44,8 +54,25 @@ jobs:
             echo "The additional checks require endurance"
             exit 1
           fi
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git merge-base --is-ancestor 40d56278ce88915bb97801a34a45cbe6304899e4 "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          target="$GITHUB_SHA"
+          if [[ "$MEASURED" == true ]]; then
+            if [[ "$PROCESSORS" != true ]]; then
+              echo "The F4.3 measured revision requires the standard processor suite" >&2
+              exit 1
+            fi
+            target=db6c021c958f73dd8f89b19bcd31e12e3246008f
+            git merge-base --is-ancestor "$target" "$GITHUB_SHA"
+            git switch --detach "$target"
+          fi
+          test "$(git rev-parse HEAD)" = "$target"
+          test -z "$(git status --porcelain)"
+          echo "Trigger $GITHUB_SHA, measuring $target"
+          echo "TEST_REVISION=$target" >> "$GITHUB_ENV"
+      - name: Select disk storage
+        shell: bash
+        run: |
+          set -euo pipefail
           test "$(uname -m)" = x86_64
           separate=no
           if mountpoint -q /mnt && [[ $(stat -c %d /mnt) != "$(stat -c %d /tmp)" ]] &&
@@ -91,7 +118,7 @@ jobs:
             test -n "$WAVE_DEVICE"
             PROCESSORS=true
           fi
-          args=(--rm --init --env "REVISION=$GITHUB_SHA" --env "PROCESSORS=$PROCESSORS" --cap-drop=ALL --security-opt no-new-privileges --shm-size=1g
+          args=(--rm --init --env "REVISION=$TEST_REVISION" --env "PROCESSORS=$PROCESSORS" --cap-drop=ALL --security-opt no-new-privileges --shm-size=1g
             --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/src"
             --mount "type=bind,src=$TEST_DISK,dst=/r"
             --mount "type=bind,src=$(go env GOROOT),dst=/opt/go,readonly"
@@ -105,7 +132,11 @@ jobs:
         if: ${{ !cancelled() && env.TEST_DISK != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: linux-amd64-${{ env.WAVES == 'true' && 'processors-waves' || env.PROCESSORS == 'true' && 'processors' || env.TIMINGS == 'true' && 'timings' || 'endurance' }}-${{ github.sha }}
+          name: >-
+            linux-amd64-${{ env.MEASURED == 'true' && format('processors-at-{0}-via', env.TEST_REVISION) ||
+            env.WAVES == 'true' && 'processors-waves' ||
+            env.PROCESSORS == 'true' && 'processors' ||
+            env.TIMINGS == 'true' && 'timings' || 'endurance' }}-${{ github.sha }}
           path: ${{ env.TEST_DISK }}/reports/**/*.json
           if-no-files-found: warn
           retention-days: 7
