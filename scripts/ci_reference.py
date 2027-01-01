@@ -15,7 +15,7 @@ REFERENCE = "40d56278ce88915bb97801a34a45cbe6304899e4"
 # The live installer can be built for an exact SDK transition. Pin the
 # entire tooling tree separately. Every retained package is still rebuilt
 # with REFERENCE's own tooling, including its original single-version check.
-INSTALLER_TREE = "8cef7e17c441cd0daa13395e42db3b30f31eb7bb"
+INSTALLER_TREE = "24b8d26801f401ebe881740c1a504efc7d7a3bf8"
 
 # Changes to any of the retained inputs need a new review, including changes
 # to the reviewer. Live workspace code is qualified on its own revision.

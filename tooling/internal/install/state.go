@@ -193,7 +193,7 @@ func (m *manager) commit(s state) error {
 		return err
 	}
 	if err := replace(tmp, filepath.Join(m.root, stateFile)); err != nil {
-		return err
+		return fmt.Errorf("publish selection: %w", err)
 	}
 	m.published = true
 	if err := m.checkpoint("after-publish"); err != nil {

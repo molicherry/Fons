@@ -94,6 +94,8 @@ def check_processes(result):
     children = {parent + "/" + p for p in CUTS}
     stack, passed = [], set()
     started = complete = False
+    waits = {"access": 0, "sharing": 0}
+    phase = ""
     site = category = "unknown"
     for line in result.stdout.splitlines():
         try:
@@ -118,6 +120,26 @@ def check_processes(result):
                 src = TOOLS / "internal/install/manager_test.go"
                 if number <= len(src.read_bytes().splitlines()):
                     site = "manager_test.go:" + str(number)
+                    detail = detail[match.end():].rstrip()
+                    if detail in ("publish-root-access", "publish-root-sharing"):
+                        waits[detail.removeprefix("publish-root-")] += 1
+                        continue
+                    for prefix, name in (("create private root:", "create-root"),
+                                         ("identify private root:", "identify-root"),
+                                         ("prepare first slot: flush slot:", "flush-slot"),
+                                         ("prepare first slot: flush slots directory:", "flush-slots"),
+                                         ("prepare first slot: publish selection:", "publish-selection"),
+                                         ("prepare first slot: selection published,", "sync-selection"),
+                                         ("prepare first slot: initial open:", "first-open"),
+                                         ("prepare first slot: restart:", "restart"),
+                                         ("prepare first slot:", "prepare"),
+                                         ("inspect first slot:", "inspect"),
+                                         ("close maintenance lock:", "close-lock"),
+                                         ("publish installation:", "publish-root"),
+                                         ("installation published,", "sync-parent")):
+                        if detail.startswith(prefix):
+                            phase = " " + name
+                            break
             for message, label in (("being used by another process", "sharing"),
                                    ("Access is denied", "access"), ("context deadline exceeded", "deadline"),
                                    ("expected same application and next revision", "revision"),
@@ -132,10 +154,11 @@ def check_processes(result):
             require((not stack and test == parent or stack == [parent] and test in children)
                     and test not in passed, "duplicate or misplaced installer test")
             stack.append(test)
+            phase = ""
             site = category = "unknown"
         elif action in ("fail", "skip"):
             point = test or "package"
-            raise ValueError(f"installer {action} {point} {site} {category}")
+            raise ValueError(f"installer {action} {point} {site}{phase} {category}")
         else:
             require(action == "pass", "unexpected installer event")
             if test is None:
@@ -145,8 +168,10 @@ def check_processes(result):
                 require(stack and stack[-1] == test, "unmatched installer result")
                 stack.pop()
                 passed.add(test)
+                phase = ""
                 site = category = "unknown"
     require(result.returncode == 0 and complete, "installer test did not complete")
+    return waits
 
 
 def interruptions(env, args, pair, pins):
@@ -158,16 +183,19 @@ def interruptions(env, args, pair, pins):
     command = ["go", "test", "-mod=readonly", "-count=1", "-json", *args,
                "-run", "^TestProcessRecovery$", "./internal/install"]
     inputs = dict(env, FONS_TEST_R1=str(pair[0]), FONS_TEST_R2=str(pair[1]))
+    observed = {"access": 0, "sharing": 0}
     for i in range(1, rounds + 1):
         try:
             result = subprocess.run(command, cwd=TOOLS, env=inputs, capture_output=True, timeout=360)
-            check_processes(result)
+            for name, count in check_processes(result).items():
+                observed[name] += count
             require(list(map(sha, pair)) == pins, "installer packages changed")
         except subprocess.TimeoutExpired:
             raise ValueError(f"installer round {i} timed out") from None
         except ValueError as exc:
             raise ValueError(f"installer round {i} of {rounds} {exc}") from None
         digest.update(result.stdout)
+    print("Fresh installation move waits", observed["access"], "access", observed["sharing"], "sharing", flush=True)
     print("Verified installer recovery", rounds, "rounds", rounds * len(CUTS), "cuts",
           *pins, digest.hexdigest(), flush=True)
     return CUTS

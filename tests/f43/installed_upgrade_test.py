@@ -76,6 +76,14 @@ class RecoveryChecks(unittest.TestCase):
             ("    manager_test.go:61: being used by another process", "manager_test.go:61 sharing"),
             ("    manager_test.go:38: missed after-copy, error expected same application and next revision",
              "manager_test.go:38 revision"),
+            ("    manager_test.go:60: publish installation: Access is denied",
+             "manager_test.go:60 publish-root access"),
+            ("    manager_test.go:60: prepare first slot: publish selection: Access is denied",
+             "manager_test.go:60 publish-selection access"),
+            ("    manager_test.go:60: prepare first slot: flush slot: Access is denied",
+             "manager_test.go:60 flush-slot access"),
+            ("    manager_test.go:60: installation published, check status: Access is denied",
+             "manager_test.go:60 sync-parent access"),
             ("    manager_test.go:99999: private", "unknown unknown"),
             ("    private_test.go:1: private", "unknown unknown"),
         ):
@@ -87,6 +95,19 @@ class RecoveryChecks(unittest.TestCase):
         rows[4]["Test"] = "TestProcessRecovery/private"
         with self.assertRaisesRegex(ValueError, "^unexpected installer test identity$"):
             trial.check_processes(self.result(rows, 1))
+
+    def test_move_waits_use_exact_parent_test_output(self):
+        rows = list(self.events())
+        self.assertEqual(trial.check_processes(self.result(rows)), {"access": 0, "sharing": 0})
+        rows[3:4] = [dict(rows[3], Output=line + "\n") for line in (
+            "    manager_test.go:55: publish-root-access",
+            "    manager_test.go:55: publish-root-sharing",
+            "    manager_test.go:55: publish-root-access",
+            "    manager_test.go:55: publish-root-access private",
+            "    manager_test.go:99999: publish-root-access",
+            "    other_test.go:55: publish-root-sharing",
+        )]
+        self.assertEqual(trial.check_processes(self.result(rows)), {"access": 2, "sharing": 1})
 
     def test_no_last_site_from_a_passing_cut(self):
         rows = list(self.events())

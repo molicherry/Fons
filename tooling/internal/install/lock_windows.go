@@ -54,6 +54,10 @@ func inherit(cmd *exec.Cmd, guard *os.File) error {
 }
 
 func replace(from, to string) error {
+	return moveEntry(from, to, windows.MOVEFILE_REPLACE_EXISTING)
+}
+
+func moveEntry(from, to string, flags uint32) error {
 	a, err := localName(from)
 	if err != nil {
 		return err
@@ -62,5 +66,5 @@ func replace(from, to string) error {
 	if err != nil {
 		return err
 	}
-	return windows.MoveFileEx(a, b, windows.MOVEFILE_WRITE_THROUGH|windows.MOVEFILE_REPLACE_EXISTING)
+	return windows.MoveFileEx(a, b, windows.MOVEFILE_WRITE_THROUGH|flags)
 }

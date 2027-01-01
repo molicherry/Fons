@@ -49,7 +49,13 @@ func TestProcessRecovery(t *testing.T) {
 		t.Run(point, func(t *testing.T) {
 			q := packaged(t, os.Getenv("FONS_TEST_R1"))
 			q.Action, q.Root = "install", filepath.Join(t.TempDir(), "application")
-			first, err := Execute(q)
+			first, err := execute(q, func(name string) error {
+				switch name {
+				case "publish-root-access", "publish-root-sharing":
+					t.Log(name)
+				}
+				return nil
+			})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -98,6 +104,48 @@ func TestProcessRecovery(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPrivateStagePublication(t *testing.T) {
+	parent := t.TempDir()
+	stage, final := filepath.Join(parent, "stage"), filepath.Join(parent, "application")
+	if err := createPrivateDir(stage); err != nil {
+		t.Fatal(err)
+	}
+	original, err := stageInfo(stage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := manager{root: stage, point: func(string) error {
+		t.Fatal("retried a non-transient failure")
+		return nil
+	}}
+	if err := createPrivateDir(final); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.publishFresh(original, final); err == nil || !sameStage(stage, original) {
+		t.Fatal("overwrote an existing directory or lost the original stage")
+	}
+	if err := os.Remove(final); err != nil {
+		t.Fatal(err)
+	}
+	saved := filepath.Join(parent, "saved")
+	if err := os.Rename(stage, saved); err != nil {
+		t.Fatal(err)
+	}
+	if err := createPrivateDir(stage); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.publishFresh(original, final); err == nil || sameStage(stage, original) {
+		t.Fatal("accepted a different private directory")
+	}
+	if _, err := os.Lstat(final); !os.IsNotExist(err) {
+		t.Fatal("published the wrong directory")
+	}
+	m.root, m.point = saved, nil
+	if err := m.publishFresh(original, final); err != nil || !sameStage(final, original) {
+		t.Fatalf("failed to publish original stage: %v", err)
 	}
 }
 

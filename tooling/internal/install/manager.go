@@ -211,6 +211,13 @@ func (m *manager) candidate(q Request) (packageData, error) {
 	return pack, nil
 }
 
+// The parent is controlled by the operator. Refuse a different directory at
+// the staging name, including during cleanup after a failed publication.
+func sameStage(path string, original os.FileInfo) bool {
+	current, err := stageInfo(path)
+	return err == nil && os.SameFile(original, current) && privateDir(path) == nil
+}
+
 func (m *manager) fresh(q Request) (Status, error) {
 	pack, err := m.candidate(q)
 	if err != nil {
@@ -220,10 +227,14 @@ func (m *manager) fresh(q Request) (Status, error) {
 	parent := filepath.Dir(final)
 	m.root = filepath.Join(parent, ".fons-"+id())
 	if err = createPrivateDir(m.root); err != nil {
-		return Status{}, err
+		return Status{}, fmt.Errorf("create private root: %w", err)
+	}
+	staged, err := stageInfo(m.root)
+	if err != nil {
+		return Status{}, fmt.Errorf("identify private root: %w", err)
 	}
 	defer func() {
-		if m.root != final {
+		if m.root != final && sameStage(m.root, staged) {
 			_ = os.RemoveAll(m.root)
 		}
 	}()
@@ -247,17 +258,17 @@ func (m *manager) fresh(q Request) (Status, error) {
 		next.Web = 1
 	}
 	if err = m.prepare(next, pack, "", ""); err != nil {
-		return Status{}, err
+		return Status{}, fmt.Errorf("prepare first slot: %w", err)
 	}
 	result, err := m.status(m.state.current().Initial)
 	if err != nil {
-		return Status{}, err
+		return Status{}, fmt.Errorf("inspect first slot: %w", err)
 	}
 	if err = m.guard.Close(); err != nil {
-		return Status{}, err
+		return Status{}, fmt.Errorf("close maintenance lock: %w", err)
 	}
-	if err = format.Publish(m.root, final); err != nil {
-		return Status{}, err
+	if err = m.publishFresh(staged, final); err != nil {
+		return Status{}, fmt.Errorf("publish installation: %w", err)
 	}
 	m.root = final
 	if err = syncDirectory(parent); err != nil {
@@ -391,10 +402,10 @@ func (m *manager) prepare(next slot, pack packageData, expected, upgrade string)
 		return err
 	}
 	if err := flushTree(dir); err != nil {
-		return err
+		return fmt.Errorf("flush slot: %w", err)
 	}
 	if err := syncDirectory(filepath.Dir(dir)); err != nil {
-		return err
+		return fmt.Errorf("flush slots directory: %w", err)
 	}
 	hold, err := storageLock(m.root, next.ID)
 	if err != nil {

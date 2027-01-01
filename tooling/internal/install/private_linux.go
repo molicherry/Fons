@@ -7,6 +7,8 @@ import (
 	"syscall"
 
 	"golang.org/x/sys/unix"
+
+	"fons.dev/fons/tools/internal/format"
 )
 
 func PrivateMode()                       { unix.Umask(0077) }
@@ -65,3 +67,12 @@ func syncDirectory(path string) error {
 }
 
 func replace(from, to string) error { return os.Rename(from, to) }
+
+func stageInfo(path string) (os.FileInfo, error) { return os.Lstat(path) }
+
+func (m *manager) publishFresh(staged os.FileInfo, final string) error {
+	if !sameStage(m.root, staged) {
+		return errors.New("invalid installation stage")
+	}
+	return format.Publish(m.root, final)
+}
