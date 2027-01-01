@@ -84,6 +84,83 @@ def report_failures(lines, root):
             sites[key] = (filename, number, category)
 
 
+def check_interruptions(lines, rounds):
+    """Recheck each invocation, including every negative receipt and the replay."""
+    require(type(rounds) is int and rounds > 0, "invalid repetitions")
+    cancel = "TestInterruptedPublisher/cancel"
+    restore = "TestRecoveryExternal/postgres"
+    required = {
+        cancel.split("/")[0]: {cancel},
+        restore.split("/")[0]: {restore} | {restore + "/" + k for k in (
+            "backup", "key", "digest", "target", "attempt", "negative", "reference", "duplicate", "partial", "pin")},
+    }
+    totals = dict.fromkeys(required, 0)
+    stack, seen = [], set()
+    started = replay = complete = False
+    for line in lines:
+        row = json.loads(line)
+        require(not complete and row["Package"] == "fons.dev/fons/internal/workspace", "unexpected package")
+        test, action = row.get("Test"), row["Action"]
+        if not started:
+            require(test is None and action == "start", "missing package start")
+            started = True
+        elif action == "output":
+            if test == cancel and "A10 interrupted " in row["Output"]:
+                require(stack and stack[-1] == cancel and not replay and row["Output"].rstrip().endswith(
+                    ": A10 interrupted mode=cancel blocked=2 permits=0 prior=1 confirmed=3"), "publisher evidence")
+                replay = True
+        elif test is None:
+            require(action == "pass" and not stack, "incomplete package")
+            complete = True
+        elif action == "run":
+            if not stack:
+                require(test in required, "unexpected test")
+                seen.clear()
+                replay = False
+            else:
+                require(test in required[stack[0]] and test.rpartition("/")[0] == stack[-1] and test not in seen,
+                        "unexpected subtest")
+                seen.add(test)
+            stack.append(test)
+        else:
+            require(action == "pass" and stack and stack[-1] == test, "interruption test did not pass")
+            stack.pop()
+            if not stack:
+                require(seen == required[test] and replay == (cancel in seen), "missing observations")
+                totals[test] += 1
+    require(complete and all(n == rounds for n in totals.values()), "missing repetitions")
+
+
+def repeat_interruptions():
+    # Separate from the measured commands. Keep all raw output in the disposable container.
+    native = json.loads((ROOT / "f3/report.json").read_bytes())
+    require(native["commit"] == TARGET and native["verdict"] == "passed", "maintenance identity")
+    host = ROOT.parent / "interruptions-host"
+    log = ROOT.parent / "interruptions.log"
+    rounds = 32
+    with (ROOT.parent / "interruptions.stderr").open("xb") as errors:
+        subprocess.run(["go", "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w", "-tags",
+                        "fons_web,fons_data", "-o", host, "./cmd/fons-workspace"],
+                       stdout=errors, stderr=errors, check=True)
+        pin = hashlib.sha256(host.read_bytes()).hexdigest()
+        require(pin == native["binaries"]["full"]["sha256"], "repetition Host")
+        with log.open("xb") as output:
+            result = subprocess.run([
+                "go", "test", "-p", "1", "-mod=readonly", "-json", f"-count={rounds}",
+                "-tags", "fons_web,fons_data,fons_recovery", "-race",
+                "-run", "^(TestRecoveryExternal|TestInterruptedPublisher)$/^(postgres|cancel)$",
+                "-timeout=12m", "./internal/workspace",
+            ], env=dict(os.environ, FONS_F2_ACCEPT="1", FONS_F3_HOST=str(host)), stdout=output, stderr=errors)
+    with log.open("rb") as src:
+        print("Interruption observations", pin, hashlib.file_digest(src, "sha256").hexdigest())
+        src.seek(0)
+        if result.returncode:
+            report_failures(src, Path.cwd())
+            raise ValueError("repetition failed")
+        check_interruptions(src, rounds)
+    print("Verified PostgreSQL P9 and publisher cancellation repetitions", rounds)
+
+
 def collect():
     require(re.fullmatch("[a-f0-9]{40}", TARGET), "revision")
     require(command("git", "rev-parse", "HEAD") == TARGET, "measured identity")
@@ -177,4 +254,7 @@ def collect():
 
 
 if __name__ == "__main__":
-    collect()
+    if sys.argv[1:] == ["--repeat-interruptions"]:
+        repeat_interruptions()
+    else:
+        collect()

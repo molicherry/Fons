@@ -12,7 +12,9 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 with patch.dict(os.environ, REVISION="0" * 40):
-    report_failures = runpy.run_path(str(ROOT / ".github/endurance/reports.py"))["report_failures"]
+    handlers = runpy.run_path(str(ROOT / ".github/endurance/reports.py"))
+    report_failures = handlers["report_failures"]
+    check_interruptions = handlers["check_interruptions"]
 
 
 def event(action, test="TestRestore/postgres", output=None, package="workspace"):
@@ -72,6 +74,41 @@ class FailureLocations(unittest.TestCase):
             event("output", output="    recovery_test.go:1: text", package="../internal/workspace"),
             event("output", output=3), *(event("output", output=s) for s in logs),
             event("fail")), ["Failed test TestRestore/postgres"])
+
+
+class InterruptionChecks(unittest.TestCase):
+    @staticmethod
+    def batch():
+        cancel = "TestInterruptedPublisher"
+        recover = "TestRecoveryExternal"
+        p9 = recover + "/postgres"
+        child = cancel + "/cancel"
+        steps = [event("run", cancel), event("run", child),
+                 event("output", child, "    a_test.go:1: A10 interrupted mode=cancel blocked=2 permits=0 prior=1 confirmed=3\n"),
+                 event("pass", child), event("pass", cancel), event("run", recover), event("run", p9)]
+        for case in ("backup", "key", "digest", "target", "attempt", "negative", "reference", "duplicate", "partial", "pin"):
+            steps.extend([event("run", p9 + "/" + case), event("pass", p9 + "/" + case)])
+        return steps + [event("pass", p9), event("pass", recover)]
+
+    def test_require_each_repetition(self):
+        batch = self.batch()
+        start, end = event("start", None), event("pass", None)
+        rows = [start, *batch, *batch, end]
+        check_interruptions(rows, 2)
+        for change in ([start, *batch, end], rows[1:], rows[:-1], [*rows, end],
+                       [start, *batch[:7], *batch[9:], *batch, end],
+                       [start, *batch[:7], *batch[7:9], *batch[7:], *batch, end]):
+            with self.assertRaises(ValueError):
+                check_interruptions(change, 2)
+
+    def test_reject_partial_or_skipped_replay(self):
+        batch = self.batch()
+        for change in (batch[:2] + batch[3:], batch[:3] + batch[2:], [batch[0], event("skip")],
+                       [s.replace(b"permits=0", b"permits=1") for s in batch],
+                       [s.replace(b'"pass"', b'"fail"') for s in batch],
+                       [s.replace(b"internal/workspace", b"internal/storage") for s in batch]):
+            with self.assertRaises(ValueError):
+                check_interruptions([event("start", None), *change, event("pass", None)], 1)
 
 
 if __name__ == "__main__":

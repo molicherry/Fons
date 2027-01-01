@@ -9,11 +9,12 @@ permissions:
 
 jobs:
   native:
-    if: contains(github.event.head_commit.message, '[endurance]') || contains(github.event.head_commit.message, '[timings]') || contains(github.event.head_commit.message, '[processors]')
+    if: contains(github.event.head_commit.message, '[endurance]') || contains(github.event.head_commit.message, '[timings]') || contains(github.event.head_commit.message, '[processors]') || contains(github.event.head_commit.message, '[repeat-interruptions]')
     env:
       PROCESSORS: ${{ contains(github.event.head_commit.message, '[processors]') }}
       TIMINGS: ${{ contains(github.event.head_commit.message, '[timings]') }}
       ENDURANCE: ${{ contains(github.event.head_commit.message, '[endurance]') }}
+      REPEAT_INTERRUPTS: ${{ contains(github.event.head_commit.message, '[repeat-interruptions]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 270
     steps:
@@ -37,6 +38,10 @@ jobs:
             true:false:false|false:true:false|false:false:true) ;;
             *) echo "Select one offline suite" >&2; exit 1 ;;
           esac
+          if [[ "$REPEAT_INTERRUPTS" == true && "$ENDURANCE" != true ]]; then
+            echo "Repeating interruptions requires endurance"
+            exit 1
+          fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git merge-base --is-ancestor 40d56278ce88915bb97801a34a45cbe6304899e4 "$GITHUB_SHA"
           test "$(uname -m)" = x86_64
@@ -84,7 +89,7 @@ jobs:
           docker run "${args[@]}" fons-native:local prepare
           docker run "${args[@]}" --network none \
             --env "RUN_ID=$GITHUB_RUN_ID" --env "ATTEMPT=$GITHUB_RUN_ATTEMPT" \
-            --env SEPARATE_STORAGE --env "PHASE_DEVICE=${PHASE_DEVICE:-}" fons-native:local test
+            --env REPEAT_INTERRUPTS --env SEPARATE_STORAGE --env "PHASE_DEVICE=${PHASE_DEVICE:-}" fons-native:local test
       - name: Keep only allowlisted check results
         if: ${{ !cancelled() && env.TEST_DISK != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

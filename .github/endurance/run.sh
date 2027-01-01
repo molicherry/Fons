@@ -118,4 +118,7 @@ stage f2 npm run verify:f2 -- --out /r/out/f2
 stage f3 npm run verify:f3 -- --f2 /r/out/f2 --out /r/out/f3
 stage extended npm run verify:f3 -- --extended --f2 /r/out/f2 --out /r/out/f3-extended
 stage paired python3 -B tests/f3/compare_data.py --baseline mainline --wal --f2 /r/out/f2 --out /r/out/paired.json
+if [[ "${REPEAT_INTERRUPTS:-false}" == true ]]; then
+    python3 -B /check/reports.py --repeat-interruptions
+fi
 test -z "$(git status --porcelain)"
