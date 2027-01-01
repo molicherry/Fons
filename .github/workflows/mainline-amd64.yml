@@ -66,6 +66,7 @@ jobs:
         run: |
           python -B -m unittest discover -s scripts -p 'ci_*_test.py'
           python -B -m unittest discover -s tests/f4 -p '*_test.py'
+          python -B -m unittest discover -s tests/f43 -p 'installed_upgrade_test.py'
           cd tooling
           go vet -mod=readonly ./...
           go test -mod=readonly -count=1 ./...
@@ -82,6 +83,7 @@ jobs:
       - name: Verify native Go clients, merge identity and retained package digests
         env:
           GOPROXY: 'off'
+          FONS_F43_REPEAT_INSTALL: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/f4.3' && contains(github.event.head_commit.message, '[repeat-install]') && '1' || '0' }}
         run: python -B scripts/ci_mainline.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

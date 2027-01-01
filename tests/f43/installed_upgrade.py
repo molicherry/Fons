@@ -1,5 +1,6 @@
 """Exercise one exact SDK change through the native installer. No distributable outputs."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -86,14 +87,89 @@ def build(cwd, env, target, binary, args):
         artifacts.check_info(artifacts.parse(raw), OS, main, expected, "0")
 
 
-def interruptions(env, args, pair):
-    result = subprocess.check_output(["go", "test", "-mod=readonly", "-count=1", "-json", *args,
-                                      "-run", "^TestProcessRecovery$", "./internal/install"], cwd=TOOLS,
-                                     env=dict(env, FONS_TEST_R1=str(pair[0]), FONS_TEST_R2=str(pair[1])), timeout=360)
-    rows = [json.loads(line) for line in result.splitlines()]
-    passed = sorted(row["Test"] for row in rows if row["Action"] == "pass" and "Test" in row)
-    require(not any(row["Action"] in ("fail", "skip") for row in rows)
-            and passed == ["TestProcessRecovery"] + ["TestProcessRecovery/" + p for p in CUTS], "process cuts")
+def check_processes(result):
+    """Validate one complete go test invocation. Never log the child output."""
+    package = "fons.dev/fons/tools/internal/install"
+    parent = "TestProcessRecovery"
+    children = {parent + "/" + p for p in CUTS}
+    stack, passed = [], set()
+    started = complete = False
+    site = category = "unknown"
+    for line in result.stdout.splitlines():
+        try:
+            row = json.loads(line)
+        except (ValueError, RecursionError):
+            raise ValueError("invalid installer test event") from None
+        require(isinstance(row, dict) and not complete, "unexpected installer test event")
+        action, test = row.get("Action"), row.get("Test")
+        require(row.get("Package") == package and (test is None or test == parent or
+                isinstance(test, str) and test in children), "unexpected installer test identity")
+        if not started:
+            require(action == "start" and test is None, "installer test did not start")
+            started = True
+        elif action == "output":
+            # Child stderr, paths and startup responses can contain private data.
+            if not stack or stack[-1] != test or not isinstance(row.get("Output"), str):
+                continue
+            detail = row["Output"]
+            match = re.match(r"^\s+manager_test\.go:([1-9][0-9]{0,4}): ", detail)
+            if match:
+                number = int(match[1])
+                src = TOOLS / "internal/install/manager_test.go"
+                if number <= len(src.read_bytes().splitlines()):
+                    site = "manager_test.go:" + str(number)
+            for message, label in (("being used by another process", "sharing"),
+                                   ("Access is denied", "access"), ("context deadline exceeded", "deadline"),
+                                   ("expected same application and next revision", "revision"),
+                                   ("invalid local entry", "entry"), ("busy or unavailable lock", "lock"),
+                                   ("unsafe installation owner or DACL", "owner"), ("unsafe lock", "unsafe-lock"),
+                                   ("application startup probe failed", "startup"),
+                                   ("probe identity mismatch", "identity"), ("TempDir RemoveAll", "cleanup")):
+                if message in detail:
+                    category = label
+                    break
+        elif action == "run":
+            require((not stack and test == parent or stack == [parent] and test in children)
+                    and test not in passed, "duplicate or misplaced installer test")
+            stack.append(test)
+            site = category = "unknown"
+        elif action in ("fail", "skip"):
+            point = test or "package"
+            raise ValueError(f"installer {action} {point} {site} {category}")
+        else:
+            require(action == "pass", "unexpected installer event")
+            if test is None:
+                require(not stack and passed == children | {parent}, "incomplete process cuts")
+                complete = True
+            else:
+                require(stack and stack[-1] == test, "unmatched installer result")
+                stack.pop()
+                passed.add(test)
+                site = category = "unknown"
+    require(result.returncode == 0 and complete, "installer test did not complete")
+
+
+def interruptions(env, args, pair, pins):
+    repeat = env.get("FONS_F43_REPEAT_INSTALL", "0")
+    require(repeat in ("0", "1"), "installer repetition mode")
+    rounds = 16 if repeat == "1" else 1
+    require(list(map(sha, pair)) == pins, "installer packages changed before process checks")
+    digest = hashlib.sha256()
+    command = ["go", "test", "-mod=readonly", "-count=1", "-json", *args,
+               "-run", "^TestProcessRecovery$", "./internal/install"]
+    inputs = dict(env, FONS_TEST_R1=str(pair[0]), FONS_TEST_R2=str(pair[1]))
+    for i in range(1, rounds + 1):
+        try:
+            result = subprocess.run(command, cwd=TOOLS, env=inputs, capture_output=True, timeout=360)
+            check_processes(result)
+            require(list(map(sha, pair)) == pins, "installer packages changed")
+        except subprocess.TimeoutExpired:
+            raise ValueError(f"installer round {i} timed out") from None
+        except ValueError as exc:
+            raise ValueError(f"installer round {i} of {rounds} {exc}") from None
+        digest.update(result.stdout)
+    print("Verified installer recovery", rounds, "rounds", rounds * len(CUTS), "cuts",
+          *pins, digest.hexdigest(), flush=True)
     return CUTS
 
 
@@ -202,10 +278,12 @@ def exercise(work, reference, fixtures, projects, programs, rows, module):
             subprocess.run([assembler, folder, path, other], env=env, check=True, timeout=60)
         require(sha(package) == sha(repeat), "package not reproducible")
         pair.append(package)
-    require(sha(pair[0]) == prior["applications"][pair[0].name] and
-            sha(pair[1]) != prior["applications"][pair[1].name], "wrong SDK packages")
+    packages = list(map(sha, pair))
+    require(packages[0] == prior["applications"][pair[0].name] and
+            packages[1] != prior["applications"][pair[1].name], "wrong SDK packages")
     return dict(schema="fons.installed-upgrade/v1", previous_installer=sha(old), default_installer=sha(default),
                 review_installer=sha(new), cross_lock_refused=True,
-                manifests=pins, packages=list(map(sha, pair)), programs=list(map(sha, programs)),
-                operations=switch(work, original, regular, trial, pair, rows), cuts=interruptions(env, args, pair),
+                manifests=pins, packages=packages, programs=list(map(sha, programs)),
+                operations=switch(work, original, regular, trial, pair, rows),
+                cuts=interruptions(env, args, pair, packages),
                 reproducible=True, public_release=False)

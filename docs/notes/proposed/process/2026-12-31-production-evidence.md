@@ -60,6 +60,10 @@ Allow one additional diagnostic after the paired HTTP measurements of an explici
 
 Six unit tests passed for the [repetition checker](../../../../.github/endurance/reports.py). The workflow accepted four valid flag combinations and rejected the other twelve. After reviewing the original 40 and 24 rounds, the runner command rebuilt a byte-identical Host from `bddb10d`. Another 32 P9 interruptions, 320 receipt refusals and 32 publisher cancellations with replay passed on isolated PostgreSQL.
 
+In the [first Windows kit run](https://github.com/molicherry/Fons/actions/runs/53090895264/attempts/1) at `1fdfb8e`, the installer completed the two-package switch, then `go test -json` for `TestProcessRecovery` exited 1. The Python wrapper consumed stdout without examining it on failure. The original evidence identifies neither a failing cut nor its cause. Keep it, rerun that job and report the cut, validated test source location and fixed error category on future failures. Do not echo paths, child output, test data or linker arguments.
+
+Recheck the existing process cuts on both amd64 systems with the exact two packages built from the reviewed inputs. On a selected branch push, run all five in fresh test processes 16 times. Verify the package, parent and every cut in each invocation, reject any interruption, skip or failure, and check for package drift. Keep ordinary runs at one invocation and existing timeouts. Leave the installer, lock rules, package manifests and current SDK unchanged.
+
 ## Alternatives considered
 
 Republishing the private candidate would conflate build and distribution decisions. Updating old manifests would break reproducibility. Keeping signer state only in memory cannot exercise recovery across process restarts. Running every long comparison on every branch push wastes shared runner capacity. Retrying the entire Windows job cannot prevent another collision. Skipping the intentional write lock would omit the busy shutdown case.
@@ -67,6 +71,8 @@ Republishing the private candidate would conflate build and distribution decisio
 ## Acceptance criteria
 
 Verify the revision, events, both native targets, package identities, default CLI and database durability. Recompute measurements from raw rows. Check duplicate, reordered, mismatched and stale decisions, interrupted state changes and recovery without the publisher. Verify that missing owner decisions, deferred targets and untested physical guarantees remain visible. Keep real keys, private packages, database locations and service logs off the public branch.
+
+All six [installer harness tests](../../../../tests/f43/installed_upgrade_test.py) passed. On Linux, the five existing process cuts passed with the retained Releasebook ZIPs. Removing, duplicating or replacing native Go test events, truncating the stream and changing the exit code produced 87 refusals. Supplying revision 1 in place of revision 2 exercised a real failure in the first cut. The diagnostic reported `after-copy`, `manager_test.go:38` and the category `revision`. Neither package changed. This control does not identify the cause of the earlier Windows failure.
 
 ## Risks
 
