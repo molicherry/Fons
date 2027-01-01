@@ -10,6 +10,8 @@ With eight writers, allocating an ordered sequence in the business database wait
 
 ## Decision
 
+For the built-in PostgreSQL replacement only, [F4.3](2026-12-31-ordered-storage.md) permits several logical commands to share this physical transaction. Each retains a separate receipt and ordered event. The target ACK boundary is unchanged.
+
 Keep the stream increment as a separate statement, so a waiting publisher sees the committed subscription change on its next PostgreSQL snapshot. Then charge capacity, insert the envelope and fan out using a single data-modifying CTE in the original transaction. Offer this as an optional PostgreSQL write operation with the same SQL checks. Keep the portable path. For existing inbox offsets lock and read in one statement. Create and charge a missing offset once, then recheck concurrent creation. Keep receipt identity, ordering, effect and offset CAS in one transaction.
 
 ## Alternatives considered

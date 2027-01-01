@@ -1,0 +1,229 @@
+{
+  "all-redis": {
+    "log_sha256": "d03a884792efbf9794069d65fc8a03cefbf093eedadaa98e22462507616bdf50",
+    "passed": 54,
+    "repeat": 3
+  },
+  "benchmark_sha256": "91648cacaabb9e22544a7e157f3618a7682353851ff19cad392a53f6f25bd09e",
+  "candidate": "3906e21e4ac2079d247f7653ed3f1763bfce23fe",
+  "measured_pairs": 1024,
+  "pairs_per_series": 1040,
+  "paused_redis": [
+    {
+      "arm": "baseline",
+      "failures": {
+        "cached first revision": 2,
+        "uncached second revision": 1
+      },
+      "log_sha256": "9f977fd5c9074c22489b3e3c5e6313bb626d824751c9abed4efddd7dbafbd737",
+      "max_confirmed_us_on_pass": 109253,
+      "passed": 17,
+      "runs": 20
+    },
+    {
+      "arm": "baseline, instrumented",
+      "failures": {
+        "cached first revision": 4
+      },
+      "log_sha256": "9e3fe335b1da1c4c47145c4ca946e82357687fcf8ef4c3befa962033f1b98c7a",
+      "max_confirmed_us_on_pass": 71164,
+      "missed_replay_update_us": [
+        31148,
+        26624,
+        32593,
+        25142
+      ],
+      "passed": 20,
+      "runs": 24
+    },
+    {
+      "arm": "direct probe, instrumented",
+      "failures": {},
+      "log_sha256": "0ed9103e0895a8fc2118e983b0812788385543584d833b44dbe6dd4cd2f48f6b",
+      "max_confirmed_us_on_pass": 102283,
+      "passed": 32,
+      "runs": 32
+    },
+    {
+      "arm": "pipeline, instrumented",
+      "failures": {},
+      "log_sha256": "f40b30c540f21afba27b37d0947c37d4e5a5337ab2294f12257693b77f19e618",
+      "max_confirmed_us_on_pass": 83009,
+      "passed": 24,
+      "runs": 24
+    },
+    {
+      "arm": "pipeline and direct probe, instrumented",
+      "failures": {},
+      "log_sha256": "b9cbf2a7d4caf55bdc5312b08678ca24ad0501c9f7feea476f5558999d1f5aa1",
+      "max_confirmed_us_on_pass": 87964,
+      "passed": 32,
+      "runs": 32
+    },
+    {
+      "arm": "pipeline and one direct probe",
+      "failures": {},
+      "log_sha256": "75b6253901750bea70f37a4da0a83722ba404b6a4af41957351799944c6bfb7b",
+      "max_confirmed_us_on_pass": 92636,
+      "passed": 40,
+      "runs": 40
+    },
+    {
+      "arm": "one direct probe, broader suite",
+      "failures": {
+        "dependency temporarily unavailable": 1
+      },
+      "log_sha256": "118949571462ee040daff394cba24316fe764b935e1615e3e2f5783504c44954",
+      "max_confirmed_us_on_pass": 70637,
+      "passed": 2,
+      "runs": 3
+    },
+    {
+      "arm": "final, broader suite",
+      "failures": {},
+      "first_probe_unavailable": [
+        1
+      ],
+      "log_sha256": "bf758408411e6669d7f40b4b5d301086ab73d102754cfc5e9d757a8e118fc703",
+      "max_confirmed_us_on_pass": 41284,
+      "passed": 3,
+      "runs": 3
+    },
+    {
+      "arm": "final",
+      "failures": {},
+      "first_probe_unavailable": [
+        31
+      ],
+      "log_sha256": "bce3c318c8b6e9111841f838f297a3bb6715b7b5d59526c46fdda61d87685138",
+      "max_confirmed_us_on_pass": 129159,
+      "passed": 40,
+      "runs": 40
+    }
+  ],
+  "previous": "9bae452b19bdcee67d938b3fb9a759b7f41fe751",
+  "related-fixed": {
+    "log_sha256": "bf758408411e6669d7f40b4b5d301086ab73d102754cfc5e9d757a8e118fc703",
+    "passed": 63,
+    "repeat": 3
+  },
+  "schema": "fons.cache-connection-observations/1",
+  "scope": "Linux amd64 with Redis 8.0.2 over a private local socket. Fresh clients alternate first position within adjacent pairs. One connection per sample. First_command includes setup and EXISTS. Times are nearest-rank. No maximum latency guarantee. Pause checks are separate sequential race tests, not paired estimates.",
+  "series": [
+    {
+      "checks": {
+        "pipeline": {
+          "ge_25ms": 0,
+          "max_ms": 18.578677,
+          "p50_ms": 0.234594,
+          "p95_ms": 2.158237,
+          "p99_ms": 5.023931
+        },
+        "pipeline_faster": 886,
+        "separate": {
+          "ge_25ms": 0,
+          "max_ms": 20.139614,
+          "p50_ms": 0.690908,
+          "p95_ms": 8.436312,
+          "p99_ms": 14.989451
+        }
+      },
+      "first_command": {
+        "pipeline": {
+          "ge_25ms": 3,
+          "max_ms": 70.328677,
+          "p50_ms": 0.898045,
+          "p95_ms": 5.999414,
+          "p99_ms": 11.544723
+        },
+        "pipeline_faster": 721,
+        "separate": {
+          "ge_25ms": 2,
+          "max_ms": 33.44238,
+          "p50_ms": 1.469849,
+          "p95_ms": 11.068384,
+          "p99_ms": 19.631096
+        }
+      },
+      "log_sha256": "c289ab80a7eb51765e3442d253da2b1facdec1fb76b885fc111500f6fac866b3",
+      "race": false
+    },
+    {
+      "checks": {
+        "pipeline": {
+          "ge_25ms": 0,
+          "max_ms": 15.564204,
+          "p50_ms": 0.187062,
+          "p95_ms": 1.972342,
+          "p99_ms": 5.55527
+        },
+        "pipeline_faster": 832,
+        "separate": {
+          "ge_25ms": 1,
+          "max_ms": 32.408886,
+          "p50_ms": 0.520846,
+          "p95_ms": 5.373525,
+          "p99_ms": 12.725145
+        }
+      },
+      "first_command": {
+        "pipeline": {
+          "ge_25ms": 2,
+          "max_ms": 51.674345,
+          "p50_ms": 0.734408,
+          "p95_ms": 5.269001,
+          "p99_ms": 10.018529
+        },
+        "pipeline_faster": 686,
+        "separate": {
+          "ge_25ms": 4,
+          "max_ms": 36.505027,
+          "p50_ms": 1.086229,
+          "p95_ms": 7.645113,
+          "p99_ms": 16.081129
+        }
+      },
+      "log_sha256": "432dfda4a4b4fdb29f2d71680d70ff2ba7dfb830688fd0ce999d5177c16a1ab3",
+      "race": false
+    },
+    {
+      "checks": {
+        "pipeline": {
+          "ge_25ms": 2,
+          "max_ms": 57.31081,
+          "p50_ms": 0.336067,
+          "p95_ms": 2.643314,
+          "p99_ms": 5.341171
+        },
+        "pipeline_faster": 850,
+        "separate": {
+          "ge_25ms": 3,
+          "max_ms": 30.836813,
+          "p50_ms": 0.772346,
+          "p95_ms": 6.959773,
+          "p99_ms": 15.207491
+        }
+      },
+      "first_command": {
+        "pipeline": {
+          "ge_25ms": 3,
+          "max_ms": 143.29716,
+          "p50_ms": 1.302436,
+          "p95_ms": 7.198284,
+          "p99_ms": 14.999406
+        },
+        "pipeline_faster": 687,
+        "separate": {
+          "ge_25ms": 6,
+          "max_ms": 57.807439,
+          "p50_ms": 1.710471,
+          "p95_ms": 10.468339,
+          "p99_ms": 19.996659
+        }
+      },
+      "log_sha256": "726969db6cb99d3623a01edf00bfe555a5f5d52b8bfdfec12a69ae986d72dc94",
+      "race": true
+    }
+  ],
+  "warmup_pairs": 16
+}

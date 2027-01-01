@@ -10,6 +10,8 @@ In the Windows amd64 trial on 1478e69, draining after 12,016 mixed writes took 1
 
 ## Decision
 
+[F4.3](2026-12-31-ordered-storage.md) combines the offset lock with receipt insertion for a contiguous PostgreSQL delivery. The target transaction and acknowledgment boundary below still apply.
+
 Under A10 and A12 continue with a new turn after a full successful turn. Enumerate all ready sources each time, retain the per-source quota, recheck cancellation and acquire no future claim. Idle and failed turns wait for the regular poll. Keep task polling separate. Combine the PostgreSQL delivery and subscription compare-and-set in one statement. Use SQLite's existing immediate writer reservation. For a new contiguous event insert the unique receipt before its effect. Recheck prior receipts for duplicates.
 
 ## Alternatives considered

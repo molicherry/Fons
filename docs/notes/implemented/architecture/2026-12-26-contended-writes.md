@@ -10,6 +10,8 @@ On Linux, [Web commands](../../../f3-web-writes.md#web-client) still wait throug
 
 ## Decision
 
+For ordered PostgreSQL replacements, [F4.3](2026-12-31-ordered-storage.md) now includes ownership in the initial missing-receipt query and permits a bounded shared transaction under pressure. The Web-only SQLite rules here still apply.
+
 In the Web-only SQLite workspace, let up to six already waiting built-in record replacements on the same owner share a FULL commit. Stop at the end of the current queue with no timer or worker. Keep all four read loans available and allow two simultaneous preflight reads from these commands. Give each member an independent callback scope and savepoint, hold operation locks, admission and source permits through commit and acknowledge a change only after confirmation. A lost transaction aborts the group. An unknown outcome stops subsequent record writes and requires reopening to resolve the original operation IDs. Generic owners, application Hosts and data-enabled workspaces retain their separate transactions.
 
 The Web-only path and active PostgreSQL record stores use the unique key and conditional revision update for input-only replacements. On PostgreSQL, check the initial receipt absence and the retry window in one statement per transaction. Only the next matching window lookup can use that result. Preserve the two publisher permits, stream order, snapshot, queue budgets, WAL, ownership fence and the insert-side receipt check. With data support and SQLite control, keep the original plan for local records. [The attached-source comparison](../../../f3-application.md#attached) led to extending both PostgreSQL changes to attached records. There is no persisted contract or default build change.

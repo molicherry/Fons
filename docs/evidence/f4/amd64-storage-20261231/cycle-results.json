@@ -1,0 +1,1573 @@
+{
+  "adapter_sha256": {
+    "candidate": {
+      "operation_read.go": "c642c31f9aee60d53e6c0dc8bae3c700151a4106011cc7b36f875f077fef1093",
+      "transaction.go": "55c0770e8259fb91e71e6ad5424f57f5a6f7308ab591f212a328df25173650a2",
+      "write_group.go": "87922980663a68b6736a22f81674de7dbfda4824834ab17da6cf99f10f3d3852"
+    },
+    "deadline": {
+      "operation_read.go": "462413ba7362752fd84b9862a813a7c3c3827b807ee4d4b2a84000c5e88a1ffc",
+      "transaction.go": "16b5912a1b5ca95e929de3a76b2ced621aa0845e2b57ee55a7faf7e31cc65c0f",
+      "write_group.go": "87922980663a68b6736a22f81674de7dbfda4824834ab17da6cf99f10f3d3852"
+    },
+    "original": {
+      "operation_read.go": "c06b3b116316fd9e4107f62f6d0ebda52884f5e89ed725f59dd26e6df8fac9fb",
+      "transaction.go": "67dbc07baaf9246f9ca230f6d7af2e0369881d375363f80d9e014bcd788e8cfb",
+      "write_group.go": "eda00ee9f9227f480ad0bcd18659fb0e0cb7900b5ffd309c4f46bc447e22140b"
+    }
+  },
+  "baseline": "e260cc0cc222be09488ae1734e0e0946fa62a8e9",
+  "budget_sha256": "3212d57ffb4c0b14682f3a5d0902b08ae9203367a558bab0533e67a3d77cf552",
+  "controls": {
+    "brief": "Occupy both publisher permits for 60 ms.",
+    "holds": "Occupy both permits until after all replies.",
+    "late": "Hold both permits for 1500 ms.",
+    "passing": "No deliberate wait.",
+    "receipts": "Access exclusive lock on the command receipt table.",
+    "records": "Access exclusive lock on the record table."
+  },
+  "first_lookup_replay": {
+    "completed": 17,
+    "evidence_sha256": "069604126640c1fdd3dcbd13a582a6e39b778a05196adf34aded3a3ac0b42769",
+    "observed": 18,
+    "planned": 32,
+    "reason": "A worker failure counter changed or an event failure appeared after the first status. No final delivery result for the stopped process. Only the first 17 processes reached the final replay and count checks.",
+    "status": "failed"
+  },
+  "method": "Linux amd64, PostgreSQL 17.12 and Redis 8.0.2 on tmpfs. Test-only driver with race detection. Eight concurrent HTTP commands per fresh source after A12 session setup, before seeding. Failure expected under each sustained block or a 1500 ms delay. Recheck SQL counts after release. Worker errors during a block are retained. No classification of the earlier hosted failure.",
+  "official_measurement": false,
+  "on_return": [
+    {
+      "evidence_sha256": "5af8a7b72b6f0fca96b2cba51af9d5743791dda35f7d98794c75fa799d32a084",
+      "observed_at_checkout": true,
+      "processes": 18,
+      "return_check": false,
+      "test_sha256": "b9c9a6477eeeb19613b8eeb1e3255a1e0a39a8b5f61edd94be6bbc63b8fb8e42",
+      "totals": {
+        "absent_after_release": 144,
+        "acknowledged": 144,
+        "bad_at_begin": 4,
+        "closed_checkouts": 80,
+        "confirmed_lookups": 288,
+        "discarded_on_return": 0,
+        "increase_after_first_status": 2,
+        "later_errors": 11,
+        "original": 144,
+        "other_failed_checkouts": 1,
+        "permits_in_use": 0,
+        "records": 144,
+        "worker_bad_connections": 4,
+        "worker_deadlines": 7,
+        "worker_errors_observed": 8,
+        "writes_including_replay": 288
+      }
+    },
+    {
+      "evidence_sha256": "fd52aa7936752a6e8f6f3fcddb842a360090ebb81c5448d9c54db9940dbe9b01",
+      "observed_at_checkout": false,
+      "processes": 18,
+      "return_check": true,
+      "test_sha256": "0c3402c623eda1d9b1bcddf1b0527cdd919d4c985b4a4cea2b1056aa5a998dd7",
+      "totals": {
+        "absent_after_release": 144,
+        "acknowledged": 144,
+        "bad_at_begin": 0,
+        "closed_checkouts": 0,
+        "confirmed_lookups": 288,
+        "discarded_on_return": 138,
+        "increase_after_first_status": 1,
+        "later_errors": 1,
+        "original": 144,
+        "other_failed_checkouts": 0,
+        "permits_in_use": 0,
+        "records": 144,
+        "worker_bad_connections": 0,
+        "worker_deadlines": 1,
+        "worker_errors_observed": 0,
+        "writes_including_replay": 288
+      }
+    }
+  ],
+  "original_failure": {
+    "archive": "sha256:8ab8e3d0d684d1f0d86d48473354e175e4aabb51afe9b48f438c7297d5e62360",
+    "artifact": 18377767611,
+    "attempt": 1,
+    "budget": "sha256:3212d57ffb4c0b14682f3a5d0902b08ae9203367a558bab0533e67a3d77cf552",
+    "completed_cycles": 863,
+    "host": "a3a6c062d454d156f84c461cd8e20cc109545d86e038b70989c9eb7f55ca01a7",
+    "initial_drain_ms": 12747,
+    "interpretation": "Client observations only. No HTTP status or response body was retained. No conclusion on transaction outcome or cause. The last resource checkpoint predates the failure. The extended run did not reach the idle phase, paired comparison or disk pressure check.",
+    "job": 164354882158,
+    "last_resource_sample": {
+      "cycles": 860,
+      "disk_bytes": 111990539,
+      "elapsed_ms": 1720000,
+      "goroutines": 9,
+      "handles": 31,
+      "max_pg_connections": 8,
+      "peak_rss_bytes": 42614784,
+      "rss_bytes": 41177088,
+      "sessions": 0,
+      "streams": 0,
+      "workers": 2
+    },
+    "preceding_cycle_us": [
+      5898,
+      7482,
+      8367,
+      9455,
+      10327,
+      11658,
+      12426,
+      14184
+    ],
+    "previous_max_us": [
+      {
+        "cycle": 862,
+        "maximum": 173156
+      },
+      {
+        "cycle": 477,
+        "maximum": 86354
+      },
+      {
+        "cycle": 383,
+        "maximum": 27427
+      },
+      {
+        "cycle": 860,
+        "maximum": 22913
+      }
+    ],
+    "profile": "sqlite-extended",
+    "report_sha256": "6c8495761b239ae39306eac852176a368fe55e4b7e3f76a9778d5b40460c8c1f",
+    "revision": "e260cc0cc222be09488ae1734e0e0946fa62a8e9",
+    "run": 53076147237,
+    "schema": "fons.rejected-lifecycle/1",
+    "stopped_cycle_us": [
+      3001966,
+      3001969,
+      3002002,
+      3002074,
+      3002102,
+      3002142,
+      3002164,
+      3002211
+    ],
+    "verdict": "failed",
+    "violation": {
+      "concurrency": 8,
+      "error_rate": 1,
+      "errors": 8,
+      "name": "tick.864",
+      "p50_ms": 3002.074,
+      "p95_ms": 3002.211,
+      "p99_ms": 3002.211,
+      "requests": 8,
+      "seconds": 3.00232611,
+      "throughput_rps": 2.664600615287591
+    }
+  },
+  "original_failure_sha256": "002c6263310e26ae7815c82db88d17a859a43f6ce865744799380d04fd3a999c",
+  "probe_admission": [
+    {
+      "evidence_sha256": "a5e44b61255fc69b8fa2b05839a3a231c182888404b8c5dc1f8b5fb153f3462a",
+      "independent_us": {
+        "max": 607623,
+        "median": 601655.5,
+        "min": 600434
+      },
+      "limit": 8,
+      "processes": 18,
+      "program_sha256": "c3c828e4c2e598fcd5ff92b0386f11ead37147f7e8b4fef96306ae1754160520",
+      "totals": {
+        "acks": 144,
+        "committed_at_unlock": 0,
+        "confirmed_after_replay": 144,
+        "other_reads": 18,
+        "read_ok": 0,
+        "requests": 144,
+        "worker_errors": 9
+      }
+    },
+    {
+      "evidence_sha256": "dabd3fe26308f5eb6a1c9ea71205d99a8261dd3001385c84ad8312f867935e1c",
+      "independent_us": {
+        "max": 70970,
+        "median": 3423.0,
+        "min": 1685
+      },
+      "limit": 7,
+      "processes": 18,
+      "program_sha256": "d57b44303641521fb9836df2506fd0f5e3308524b2aa58173b0807f2a820f60c",
+      "totals": {
+        "acks": 144,
+        "committed_at_unlock": 0,
+        "confirmed_after_replay": 144,
+        "other_reads": 18,
+        "read_ok": 18,
+        "requests": 144,
+        "worker_errors": 0
+      }
+    }
+  ],
+  "probe_comparison": {
+    "effects": 201600,
+    "method": "Same pinned mainline client on tmpfs, original 4 calibration processes and all 24 four-arm permutations. 192 operations in each measured batch. Controls change only the maximum simultaneous initial probes. Each balanced block covers four consecutive orders with all positions. Keep the six leave-one-block-out ranges separate from measured values.",
+    "processes": 100,
+    "profiles": {
+      "postgres-web": {
+        "1": {
+          "balanced_blocks": [
+            {
+              "cv_pp": 5.7005,
+              "p99_ms": 2.5476,
+              "rate_pct": 16.2702
+            },
+            {
+              "cv_pp": -2.6914,
+              "p99_ms": -18.2221,
+              "rate_pct": 24.4275
+            },
+            {
+              "cv_pp": 10.5414,
+              "p99_ms": 7.0722,
+              "rate_pct": -17.0415
+            },
+            {
+              "cv_pp": -0.1973,
+              "p99_ms": -7.1903,
+              "rate_pct": 8.849
+            },
+            {
+              "cv_pp": 9.5215,
+              "p99_ms": -8.5532,
+              "rate_pct": 25.323
+            },
+            {
+              "cv_pp": 6.3481,
+              "p99_ms": -7.0139,
+              "rate_pct": 13.5968
+            }
+          ],
+          "change": {
+            "cv_pp": 3.9099,
+            "p99_ms": 0.7443,
+            "rate_pct": 11.505
+          },
+          "eight": {
+            "cv_pct": 30.9496,
+            "max_p99_ms": 263.3768,
+            "p99_ms": 32.3269,
+            "rps": 105.6948
+          },
+          "favorable_blocks": {
+            "cv_pp": 2,
+            "p99_ms": 4,
+            "rate_pct": 5
+          },
+          "paired_wins_of_24": {
+            "faster": 18,
+            "lower_cv": 7,
+            "lower_p99": 16
+          },
+          "range_omitting_one_block": {
+            "cv_pp": [
+              1.075,
+              6.3761
+            ],
+            "p99_ms": [
+              -3.5988,
+              3.6341
+            ],
+            "rate_pct": [
+              7.6646,
+              18.2077
+            ]
+          },
+          "seven": {
+            "cv_pct": 34.8595,
+            "max_p99_ms": 106.6209,
+            "p99_ms": 33.0712,
+            "rps": 117.855
+          }
+        },
+        "32": {
+          "balanced_blocks": [
+            {
+              "cv_pp": -1.3313,
+              "p99_ms": -36.4746,
+              "rate_pct": 16.8454
+            },
+            {
+              "cv_pp": -12.693,
+              "p99_ms": -94.5995,
+              "rate_pct": 32.4345
+            },
+            {
+              "cv_pp": 5.2866,
+              "p99_ms": 3.5819,
+              "rate_pct": -9.9433
+            },
+            {
+              "cv_pp": 2.1772,
+              "p99_ms": -5.6618,
+              "rate_pct": 0.4455
+            },
+            {
+              "cv_pp": 15.4132,
+              "p99_ms": -6.8307,
+              "rate_pct": -11.2746
+            },
+            {
+              "cv_pp": 13.9696,
+              "p99_ms": 28.3332,
+              "rate_pct": -1.2335
+            }
+          ],
+          "change": {
+            "cv_pp": 2.3889,
+            "p99_ms": -4.4932,
+            "rate_pct": 4.7273
+          },
+          "eight": {
+            "cv_pct": 26.8893,
+            "max_p99_ms": 326.0896,
+            "p99_ms": 125.994,
+            "rps": 335.5813
+          },
+          "favorable_blocks": {
+            "cv_pp": 2,
+            "p99_ms": 4,
+            "rate_pct": 3
+          },
+          "paired_wins_of_24": {
+            "faster": 13,
+            "lower_cv": 17,
+            "lower_p99": 15
+          },
+          "range_omitting_one_block": {
+            "cv_pp": [
+              -0.167,
+              6.5755
+            ],
+            "p99_ms": [
+              -6.7226,
+              -3.3438
+            ],
+            "rate_pct": [
+              -1.2806,
+              7.99
+            ]
+          },
+          "seven": {
+            "cv_pct": 29.2782,
+            "max_p99_ms": 349.0843,
+            "p99_ms": 121.5008,
+            "rps": 351.4453
+          }
+        },
+        "8": {
+          "balanced_blocks": [
+            {
+              "cv_pp": 28.3463,
+              "p99_ms": 11.9056,
+              "rate_pct": -17.7798
+            },
+            {
+              "cv_pp": -3.0199,
+              "p99_ms": -20.7457,
+              "rate_pct": 19.0132
+            },
+            {
+              "cv_pp": -4.5168,
+              "p99_ms": 3.0972,
+              "rate_pct": -13.916
+            },
+            {
+              "cv_pp": -13.4892,
+              "p99_ms": -13.8432,
+              "rate_pct": 20.1913
+            },
+            {
+              "cv_pp": -1.8701,
+              "p99_ms": -10.8113,
+              "rate_pct": 15.1553
+            },
+            {
+              "cv_pp": -7.7837,
+              "p99_ms": -6.8027,
+              "rate_pct": 6.4715
+            }
+          ],
+          "change": {
+            "cv_pp": -0.5483,
+            "p99_ms": -9.4939,
+            "rate_pct": 2.7006
+          },
+          "eight": {
+            "cv_pct": 32.9668,
+            "max_p99_ms": 209.2434,
+            "p99_ms": 50.1528,
+            "rps": 316.981
+          },
+          "favorable_blocks": {
+            "cv_pp": 5,
+            "p99_ms": 4,
+            "rate_pct": 4
+          },
+          "paired_wins_of_24": {
+            "faster": 14,
+            "lower_cv": 16,
+            "lower_p99": 13
+          },
+          "range_omitting_one_block": {
+            "cv_pp": [
+              -5.5872,
+              1.5747
+            ],
+            "p99_ms": [
+              -11.6907,
+              -6.2083
+            ],
+            "rate_pct": [
+              -1.6758,
+              9.2802
+            ]
+          },
+          "seven": {
+            "cv_pct": 32.4184,
+            "max_p99_ms": 254.3755,
+            "p99_ms": 40.659,
+            "rps": 325.5414
+          }
+        }
+      },
+      "sqlite-web": {
+        "1": {
+          "balanced_blocks": [
+            {
+              "cv_pp": -15.0813,
+              "p99_ms": 8.6465,
+              "rate_pct": -19.7782
+            },
+            {
+              "cv_pp": -16.18,
+              "p99_ms": 7.3501,
+              "rate_pct": 3.1445
+            },
+            {
+              "cv_pp": 3.0466,
+              "p99_ms": 4.7533,
+              "rate_pct": -5.0895
+            },
+            {
+              "cv_pp": 7.6871,
+              "p99_ms": 6.9843,
+              "rate_pct": -12.5331
+            },
+            {
+              "cv_pp": -5.0012,
+              "p99_ms": -4.0709,
+              "rate_pct": 1.9639
+            },
+            {
+              "cv_pp": -5.5173,
+              "p99_ms": -3.8726,
+              "rate_pct": 11.4588
+            }
+          ],
+          "change": {
+            "cv_pp": -0.922,
+            "p99_ms": 4.829,
+            "rate_pct": -4.4745
+          },
+          "eight": {
+            "cv_pct": 36.5654,
+            "max_p99_ms": 181.6779,
+            "p99_ms": 25.0981,
+            "rps": 149.757
+          },
+          "favorable_blocks": {
+            "cv_pp": 4,
+            "p99_ms": 2,
+            "rate_pct": 3
+          },
+          "paired_wins_of_24": {
+            "faster": 10,
+            "lower_cv": 18,
+            "lower_p99": 11
+          },
+          "range_omitting_one_block": {
+            "cv_pp": [
+              -3.4261,
+              1.4056
+            ],
+            "p99_ms": [
+              2.9422,
+              7.2904
+            ],
+            "rate_pct": [
+              -7.2308,
+              -0.0715
+            ]
+          },
+          "seven": {
+            "cv_pct": 35.6434,
+            "max_p99_ms": 159.6272,
+            "p99_ms": 29.9271,
+            "rps": 143.0562
+          }
+        },
+        "32": {
+          "balanced_blocks": [
+            {
+              "cv_pp": 5.5134,
+              "p99_ms": 10.377,
+              "rate_pct": -7.5641
+            },
+            {
+              "cv_pp": 18.0588,
+              "p99_ms": -72.6053,
+              "rate_pct": 14.6482
+            },
+            {
+              "cv_pp": -16.7416,
+              "p99_ms": -34.9237,
+              "rate_pct": 7.5826
+            },
+            {
+              "cv_pp": 13.3225,
+              "p99_ms": -15.5712,
+              "rate_pct": 12.6452
+            },
+            {
+              "cv_pp": -12.0334,
+              "p99_ms": -21.1519,
+              "rate_pct": 13.7788
+            },
+            {
+              "cv_pp": -10.0732,
+              "p99_ms": -52.2539,
+              "rate_pct": 39.8911
+            }
+          ],
+          "change": {
+            "cv_pp": -1.4053,
+            "p99_ms": -29.9012,
+            "rate_pct": 11.8405
+          },
+          "eight": {
+            "cv_pct": 34.1415,
+            "max_p99_ms": 332.4834,
+            "p99_ms": 136.53,
+            "rps": 328.2479
+          },
+          "favorable_blocks": {
+            "cv_pp": 3,
+            "p99_ms": 5,
+            "rate_pct": 5
+          },
+          "paired_wins_of_24": {
+            "faster": 13,
+            "lower_cv": 15,
+            "lower_p99": 17
+          },
+          "range_omitting_one_block": {
+            "cv_pp": [
+              -4.8883,
+              1.9272
+            ],
+            "p99_ms": [
+              -40.4463,
+              -25.1214
+            ],
+            "rate_pct": [
+              7.4884,
+              17.0354
+            ]
+          },
+          "seven": {
+            "cv_pct": 32.7362,
+            "max_p99_ms": 359.4055,
+            "p99_ms": 106.6288,
+            "rps": 367.114
+          }
+        },
+        "8": {
+          "balanced_blocks": [
+            {
+              "cv_pp": -2.3726,
+              "p99_ms": 4.0363,
+              "rate_pct": 2.4398
+            },
+            {
+              "cv_pp": 8.7165,
+              "p99_ms": 4.6462,
+              "rate_pct": -16.5166
+            },
+            {
+              "cv_pp": 6.6568,
+              "p99_ms": 16.2168,
+              "rate_pct": -21.1123
+            },
+            {
+              "cv_pp": 9.6923,
+              "p99_ms": -11.9002,
+              "rate_pct": 7.9319
+            },
+            {
+              "cv_pp": -8.9551,
+              "p99_ms": -1.1409,
+              "rate_pct": 6.3901
+            },
+            {
+              "cv_pp": -3.7045,
+              "p99_ms": -1.2927,
+              "rate_pct": 9.3135
+            }
+          ],
+          "change": {
+            "cv_pp": 2.1287,
+            "p99_ms": 2.8091,
+            "rate_pct": -2.6424
+          },
+          "eight": {
+            "cv_pct": 32.6334,
+            "max_p99_ms": 359.0067,
+            "p99_ms": 49.9736,
+            "rps": 332.5253
+          },
+          "favorable_blocks": {
+            "cv_pp": 3,
+            "p99_ms": 3,
+            "rate_pct": 4
+          },
+          "paired_wins_of_24": {
+            "faster": 12,
+            "lower_cv": 10,
+            "lower_p99": 11
+          },
+          "range_omitting_one_block": {
+            "cv_pp": [
+              -0.2893,
+              4.5114
+            ],
+            "p99_ms": [
+              -0.277,
+              4.8985
+            ],
+            "rate_pct": [
+              -4.8048,
+              0.9936
+            ]
+          },
+          "seven": {
+            "cv_pct": 34.7621,
+            "max_p99_ms": 332.3045,
+            "p99_ms": 52.7827,
+            "rps": 323.7386
+          }
+        }
+      }
+    },
+    "programs": {
+      "7": {
+        "adapter": {
+          "operation_read.go": "c642c31f9aee60d53e6c0dc8bae3c700151a4106011cc7b36f875f077fef1093",
+          "store.go": "1cebf6ff6dfdecd9021b5fb1547a4d7979619c97938146e5a4e739710c41ef4d",
+          "transaction.go": "55c0770e8259fb91e71e6ad5424f57f5a6f7308ab591f212a328df25173650a2",
+          "write_group.go": "87922980663a68b6736a22f81674de7dbfda4824834ab17da6cf99f10f3d3852"
+        },
+        "sha256": "6819adbea863125139dbba320ab264a18c3f3d004a966f528d4a8aef91ac009b"
+      },
+      "8": {
+        "adapter": {
+          "operation_read.go": "462413ba7362752fd84b9862a813a7c3c3827b807ee4d4b2a84000c5e88a1ffc",
+          "store.go": "57ce5d55b99674a8f7f02c60a3907f78f63c84a06909adf355a23e248ab76081",
+          "transaction.go": "55c0770e8259fb91e71e6ad5424f57f5a6f7308ab591f212a328df25173650a2",
+          "write_group.go": "87922980663a68b6736a22f81674de7dbfda4824834ab17da6cf99f10f3d3852"
+        },
+        "sha256": "f9ec63ecf14089c15c3d905c46e75d48aa51621f22cb0c2613e9b5f03f7e12c5"
+      }
+    },
+    "report_sha256": "f0f70dacbeb7e32276887c029fd917aa7529573c7c81d2a39a7c2ef050090bb2",
+    "source": "e260cc0cc222be09488ae1734e0e0946fa62a8e9",
+    "tester_sha256": "abed6bd1721b56f5011d25f509191935be302fb04b3342f1d853477a3138e1e7"
+  },
+  "revision": "db6c021c958f73dd8f89b19bcd31e12e3246008f",
+  "schema": "fons.cycle-controls/v1",
+  "selected_probe_limit": 7,
+  "series": [
+    {
+      "adapter": "original",
+      "control_groups": {
+        "receipts": {
+          "confirmed": 0,
+          "count": 16,
+          "errors": 128,
+          "outcomes": {
+            "HTTP 500 INTERNAL": 10,
+            "HTTP 504 DEADLINE_EXCEEDED": 118
+          },
+          "peaks_ms": [
+            3039.02,
+            3207.38
+          ],
+          "publishers": [
+            0,
+            0
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              8,
+              8
+            ],
+            "publisher-queue": [
+              0,
+              0
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              1,
+              2
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.235,
+            1262.338
+          ],
+          "snapshot_time_ms": [
+            2.304,
+            36.812
+          ],
+          "worker_errors": 1
+        },
+        "records": {
+          "confirmed": 0,
+          "count": 16,
+          "errors": 128,
+          "outcomes": {
+            "HTTP 504 DEADLINE_EXCEEDED": 128
+          },
+          "peaks_ms": [
+            3033.576,
+            3206.118
+          ],
+          "publishers": [
+            2,
+            2
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              2,
+              2
+            ],
+            "publisher-queue": [
+              6,
+              6
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              0,
+              0
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.331,
+            1252.011
+          ],
+          "snapshot_time_ms": [
+            1.732,
+            20.925
+          ],
+          "worker_errors": 0
+        }
+      },
+      "evidence_sha256": "5dac9cead8666c13cd4c9771607407efc900ba99ee968096eb0d7ef356e357a0",
+      "fixture_sha256": "8860c2c55812be44fe8a81dc3bbfc3d03230d54125609f8360ebfae66993e744",
+      "internal_timing_markers": true,
+      "observed_after_deadline": {
+        "before_go_timer": 2,
+        "server_canceled": 10
+      },
+      "outcomes_under_sustained_block": {
+        "HTTP 500 INTERNAL": 10,
+        "HTTP 504 DEADLINE_EXCEEDED": 246
+      },
+      "processes": 32,
+      "processes_with_worker_errors": 1,
+      "program_sha256": "338221bad224ffdb2585b1608c1ea6785b45899a7a07e7cac98b22886d61d0ef",
+      "rebuilt": true,
+      "reconcile_after_unlock": false,
+      "requests": 256,
+      "store_sha256": "9b769bd61ab5b6f479fcf7474af809941fadfab3eab31f64acb8685d284a5a13",
+      "test_overlays": {
+        "internal/core/engine.go": "cc5c3ae4313bd4840cc081a309d60f418ad9b339c6141e3e97ab4ff497255acc",
+        "internal/modules/webapi/server.go": "b1adfe3d4817639c2fb32a6236a29a7ffa7086e76155ead6ea10df8cff035d35",
+        "internal/storage/postgres/operation_read.go": "0bea9cddabfbdde90a91b031db0900e6254d91340e72a68024f00ebef6b71211",
+        "internal/storage/postgres/transaction.go": "0be223c3de6703e2b6ecdd76dc9cf059c22164720bbf2a27ae16ddc21656f887",
+        "internal/storage/postgres/write_group.go": "5c52867611e53fedc3128fde38daf6a69a1c2c4f155be837a4e83d9cf76f8a9c",
+        "internal/workspace/endurance_test.go": "b84ac5e6cd782dd6809c221054464ba8b5adc3d34baedabca3ab17a845389273"
+      }
+    },
+    {
+      "adapter": "deadline",
+      "control_groups": {
+        "receipts": {
+          "confirmed": 0,
+          "count": 16,
+          "errors": 128,
+          "outcomes": {
+            "HTTP 504 DEADLINE_EXCEEDED": 128
+          },
+          "peaks_ms": [
+            3030.955,
+            3149.869
+          ],
+          "publishers": [
+            0,
+            0
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              8,
+              8
+            ],
+            "publisher-queue": [
+              0,
+              0
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              1,
+              2
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.186,
+            1258.559
+          ],
+          "snapshot_time_ms": [
+            0.892,
+            39.021
+          ],
+          "worker_errors": 4
+        },
+        "records": {
+          "confirmed": 0,
+          "count": 16,
+          "errors": 128,
+          "outcomes": {
+            "HTTP 504 DEADLINE_EXCEEDED": 128
+          },
+          "peaks_ms": [
+            3027.595,
+            3280.384
+          ],
+          "publishers": [
+            2,
+            2
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              2,
+              3
+            ],
+            "publisher-queue": [
+              6,
+              6
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              0,
+              0
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.096,
+            1253.371
+          ],
+          "snapshot_time_ms": [
+            1.058,
+            41.354
+          ],
+          "worker_errors": 0
+        }
+      },
+      "evidence_sha256": "65123476d37d166861b7e070bf87f17c25a0a7d094107a4d82812d8f11a0f13d",
+      "fixture_sha256": "8860c2c55812be44fe8a81dc3bbfc3d03230d54125609f8360ebfae66993e744",
+      "internal_timing_markers": true,
+      "observed_after_deadline": {
+        "bad_conn": 1,
+        "before_go_timer": 6,
+        "canceled": 1,
+        "server_canceled": 9
+      },
+      "outcomes_under_sustained_block": {
+        "HTTP 504 DEADLINE_EXCEEDED": 256
+      },
+      "processes": 32,
+      "processes_with_worker_errors": 3,
+      "program_sha256": "faef4330711feee78aa03fe232508268d80cfb1997258435c2319fa0cf43947e",
+      "rebuilt": true,
+      "reconcile_after_unlock": false,
+      "requests": 256,
+      "store_sha256": "9b769bd61ab5b6f479fcf7474af809941fadfab3eab31f64acb8685d284a5a13",
+      "test_overlays": {
+        "internal/core/engine.go": "cc5c3ae4313bd4840cc081a309d60f418ad9b339c6141e3e97ab4ff497255acc",
+        "internal/modules/webapi/server.go": "b1adfe3d4817639c2fb32a6236a29a7ffa7086e76155ead6ea10df8cff035d35",
+        "internal/storage/postgres/operation_read.go": "afcb445ce1269dfdaea51dfb0b231316fed411a0280160b9e6c864be8c9bdbef",
+        "internal/storage/postgres/transaction.go": "3ef53138cb6b0358a85d844389ac6940195ed26f3b0794491d39c5547ec83b06",
+        "internal/storage/postgres/write_group.go": "23b9f587de1eb7b0e251e7cd4c5be19bcec9fc7decf2a5eae59854549bcd05bc",
+        "internal/workspace/endurance_test.go": "b84ac5e6cd782dd6809c221054464ba8b5adc3d34baedabca3ab17a845389273"
+      }
+    },
+    {
+      "adapter": "deadline",
+      "control_groups": {
+        "brief": {
+          "confirmed": 48,
+          "count": 6,
+          "errors": 0,
+          "outcomes": {},
+          "peaks_ms": [
+            105.324,
+            158.809
+          ],
+          "publishers": [],
+          "sites": {},
+          "snapshot_after_dispatch_ms": [],
+          "snapshot_time_ms": [],
+          "worker_errors": 0
+        },
+        "holds": {
+          "confirmed": 0,
+          "count": 6,
+          "errors": 48,
+          "outcomes": {
+            "HTTP 504 DEADLINE_EXCEEDED": 48
+          },
+          "peaks_ms": [
+            3032.981,
+            3116.459
+          ],
+          "publishers": [
+            2,
+            2
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              0,
+              2
+            ],
+            "publisher-queue": [
+              8,
+              8
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              0,
+              0
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.242,
+            1300.008
+          ],
+          "snapshot_time_ms": [
+            0.849,
+            24.107
+          ],
+          "worker_errors": 0
+        },
+        "late": {
+          "confirmed": 0,
+          "count": 6,
+          "errors": 0,
+          "outcomes": {
+            "ok": 48
+          },
+          "peaks_ms": [
+            1549.592,
+            1661.841
+          ],
+          "publishers": [
+            2,
+            2
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              0,
+              0
+            ],
+            "publisher-queue": [
+              8,
+              8
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              0,
+              0
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.15,
+            1251.156
+          ],
+          "snapshot_time_ms": [
+            0.882,
+            10.151
+          ],
+          "worker_errors": 0
+        },
+        "passing": {
+          "confirmed": 48,
+          "count": 6,
+          "errors": 0,
+          "outcomes": {},
+          "peaks_ms": [
+            81.262,
+            173.117
+          ],
+          "publishers": [],
+          "sites": {},
+          "snapshot_after_dispatch_ms": [],
+          "snapshot_time_ms": [],
+          "worker_errors": 0
+        },
+        "receipts": {
+          "confirmed": 0,
+          "count": 6,
+          "errors": 48,
+          "outcomes": {
+            "HTTP 504 DEADLINE_EXCEEDED": 48
+          },
+          "peaks_ms": [
+            3043.988,
+            3128.877
+          ],
+          "publishers": [
+            0,
+            0
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              8,
+              8
+            ],
+            "publisher-queue": [
+              0,
+              0
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              1,
+              2
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.422,
+            1252.361
+          ],
+          "snapshot_time_ms": [
+            1.697,
+            9.878
+          ],
+          "worker_errors": 0
+        },
+        "records": {
+          "confirmed": 0,
+          "count": 6,
+          "errors": 48,
+          "outcomes": {
+            "HTTP 504 DEADLINE_EXCEEDED": 48
+          },
+          "peaks_ms": [
+            3046.495,
+            3178.272
+          ],
+          "publishers": [
+            2,
+            2
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              2,
+              2
+            ],
+            "publisher-queue": [
+              6,
+              6
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              0,
+              0
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.92,
+            1253.527
+          ],
+          "snapshot_time_ms": [
+            0.874,
+            27.808
+          ],
+          "worker_errors": 0
+        }
+      },
+      "evidence_sha256": "440d586ca0dfc5ba59e82a2a1beef49e851c3ed4600f205b0aa70ebc0380c8e1",
+      "fixture_sha256": "8860c2c55812be44fe8a81dc3bbfc3d03230d54125609f8360ebfae66993e744",
+      "internal_timing_markers": false,
+      "outcomes_under_sustained_block": {
+        "HTTP 504 DEADLINE_EXCEEDED": 144
+      },
+      "processes": 36,
+      "processes_with_worker_errors": 0,
+      "program_sha256": "bf9d9ef9725b25a9268f0e0f3dcf4e95c4cdd9088f714f8ef4c513e7d40a46f1",
+      "rebuilt": true,
+      "reconcile_after_unlock": false,
+      "requests": 288,
+      "store_sha256": "9b769bd61ab5b6f479fcf7474af809941fadfab3eab31f64acb8685d284a5a13",
+      "test_overlays": {
+        "internal/workspace/endurance_test.go": "b84ac5e6cd782dd6809c221054464ba8b5adc3d34baedabca3ab17a845389273"
+      }
+    },
+    {
+      "adapter": "candidate",
+      "control_groups": {
+        "brief": {
+          "confirmed": 48,
+          "count": 6,
+          "errors": 0,
+          "outcomes": {},
+          "peaks_ms": [
+            121.42,
+            302.51
+          ],
+          "publishers": [],
+          "sites": {},
+          "snapshot_after_dispatch_ms": [],
+          "snapshot_time_ms": [],
+          "worker_errors": 0
+        },
+        "holds": {
+          "confirmed": 0,
+          "count": 6,
+          "errors": 48,
+          "outcomes": {
+            "HTTP 504 DEADLINE_EXCEEDED": 48
+          },
+          "peaks_ms": [
+            3028.045,
+            3121.239
+          ],
+          "publishers": [
+            2,
+            2
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              0,
+              0
+            ],
+            "publisher-queue": [
+              8,
+              8
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              0,
+              0
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.329,
+            1252.663
+          ],
+          "snapshot_time_ms": [
+            1.096,
+            42.495
+          ],
+          "worker_errors": 0
+        },
+        "late": {
+          "confirmed": 0,
+          "count": 6,
+          "errors": 0,
+          "outcomes": {
+            "ok": 48
+          },
+          "peaks_ms": [
+            1552.51,
+            1971.102
+          ],
+          "publishers": [
+            2,
+            2
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              0,
+              0
+            ],
+            "publisher-queue": [
+              8,
+              8
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              0,
+              0
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.151,
+            1253.991
+          ],
+          "snapshot_time_ms": [
+            0.979,
+            45.104
+          ],
+          "worker_errors": 0
+        },
+        "passing": {
+          "confirmed": 48,
+          "count": 6,
+          "errors": 0,
+          "outcomes": {},
+          "peaks_ms": [
+            98.538,
+            172.409
+          ],
+          "publishers": [],
+          "sites": {},
+          "snapshot_after_dispatch_ms": [],
+          "snapshot_time_ms": [],
+          "worker_errors": 0
+        },
+        "receipts": {
+          "confirmed": 0,
+          "count": 6,
+          "errors": 48,
+          "outcomes": {
+            "HTTP 504 DEADLINE_EXCEEDED": 48
+          },
+          "peaks_ms": [
+            3049.87,
+            3207.694
+          ],
+          "publishers": [
+            0,
+            0
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              7,
+              7
+            ],
+            "publisher-queue": [
+              0,
+              0
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              0,
+              0
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.728,
+            1251.371
+          ],
+          "snapshot_time_ms": [
+            1.16,
+            18.325
+          ],
+          "worker_errors": 0
+        },
+        "records": {
+          "confirmed": 0,
+          "count": 6,
+          "errors": 48,
+          "outcomes": {
+            "HTTP 504 DEADLINE_EXCEEDED": 48
+          },
+          "peaks_ms": [
+            3048.806,
+            3323.098
+          ],
+          "publishers": [
+            2,
+            2
+          ],
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              2,
+              2
+            ],
+            "publisher-queue": [
+              6,
+              6
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              0,
+              0
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.406,
+            1260.926
+          ],
+          "snapshot_time_ms": [
+            2.547,
+            45.816
+          ],
+          "worker_errors": 0
+        }
+      },
+      "evidence_sha256": "29170b76102441a91576aa006de3f5a7812e6639832286c6b366ef37ff64709a",
+      "fixture_sha256": "8860c2c55812be44fe8a81dc3bbfc3d03230d54125609f8360ebfae66993e744",
+      "internal_timing_markers": false,
+      "outcomes_under_sustained_block": {
+        "HTTP 504 DEADLINE_EXCEEDED": 144
+      },
+      "processes": 36,
+      "processes_with_worker_errors": 0,
+      "program_sha256": "f5cbb7c3ac53cc8457cc1534da2eff8a9d84a2d69c74bc1e139f92398c0be3f6",
+      "rebuilt": true,
+      "reconcile_after_unlock": false,
+      "requests": 288,
+      "store_sha256": "1cebf6ff6dfdecd9021b5fb1547a4d7979619c97938146e5a4e739710c41ef4d",
+      "test_overlays": {
+        "internal/workspace/endurance_test.go": "b84ac5e6cd782dd6809c221054464ba8b5adc3d34baedabca3ab17a845389273"
+      }
+    },
+    {
+      "adapter": "candidate",
+      "control_groups": {
+        "receipts": {
+          "confirmed": 0,
+          "count": 16,
+          "errors": 128,
+          "outcomes": {
+            "HTTP 504 DEADLINE_EXCEEDED": 128
+          },
+          "peaks_ms": [
+            3036.75,
+            3202.503
+          ],
+          "publishers": [
+            0,
+            0
+          ],
+          "reconciled": {
+            "absent_after_release": 128,
+            "acknowledged": 128,
+            "confirmed_lookups": 256,
+            "original": 128,
+            "permits_in_use": 0,
+            "records": 128,
+            "writes_including_replay": 256
+          },
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              7,
+              7
+            ],
+            "publisher-queue": [
+              0,
+              0
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              0,
+              0
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.383,
+            1258.63
+          ],
+          "snapshot_time_ms": [
+            0.824,
+            27.404
+          ],
+          "worker_errors": 0
+        },
+        "records": {
+          "confirmed": 0,
+          "count": 16,
+          "errors": 128,
+          "outcomes": {
+            "HTTP 504 DEADLINE_EXCEEDED": 128
+          },
+          "peaks_ms": [
+            3047.539,
+            3257.173
+          ],
+          "publishers": [
+            2,
+            2
+          ],
+          "reconciled": {
+            "absent_after_release": 128,
+            "acknowledged": 128,
+            "confirmed_lookups": 256,
+            "original": 128,
+            "permits_in_use": 0,
+            "records": 128,
+            "writes_including_replay": 256
+          },
+          "sites": {
+            "http-client": [
+              8,
+              8
+            ],
+            "postgres-driver": [
+              2,
+              2
+            ],
+            "publisher-queue": [
+              6,
+              6
+            ],
+            "sql-commit": [
+              0,
+              0
+            ],
+            "sql-connection": [
+              0,
+              0
+            ]
+          },
+          "snapshot_after_dispatch_ms": [
+            1250.164,
+            1263.47
+          ],
+          "snapshot_time_ms": [
+            0.818,
+            20.87
+          ],
+          "worker_errors": 0
+        }
+      },
+      "evidence_sha256": "b814c8c04b0e4a40e2e2fc1de5d8188499714e2c76d3c213bf4892e60245bba0",
+      "fixture_sha256": "ae68051ece2ddbec665e7492c54e27a4cae23480ccdea99c1764dc93667fdf99",
+      "internal_timing_markers": false,
+      "outcomes_under_sustained_block": {
+        "HTTP 504 DEADLINE_EXCEEDED": 256
+      },
+      "processes": 32,
+      "processes_with_worker_errors": 0,
+      "program_sha256": "8af358d781755db6e63b472fa0905bb83230797c120774a27ded65d64f07320b",
+      "rebuilt": true,
+      "reconcile_after_unlock": true,
+      "requests": 256,
+      "store_sha256": "1cebf6ff6dfdecd9021b5fb1547a4d7979619c97938146e5a4e739710c41ef4d",
+      "test_overlays": {
+        "internal/workspace/endurance_load_test.go": "137d375df721309802f0f60805357bb72a0df891ba7f49945b72b401053e948e",
+        "internal/workspace/endurance_test.go": "296fec110dd3013420e92dea1779091b477d7e5a943e7c539e37e25a4e740b05"
+      }
+    }
+  ],
+  "storage_revision": "1fdfb8ef16526ed7257ea3958631432bb1f9e2e3",
+  "variants": {
+    "candidate": "Includes the conflict conversion guard, pool return validation and seven initial probe slots per store.",
+    "deadline": "Precommit deadline classification, before preserving a joined storage signal during conflict conversion.",
+    "original": "Parent PostgreSQL adapter with the new test driver."
+  }
+}

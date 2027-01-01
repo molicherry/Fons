@@ -1,0 +1,372 @@
+{
+  "commit": "cc4b657c056ea11834b72e7a37c77488193897ea",
+  "full_repeat": {
+    "f2_sha256": "a30b1c93c3a54d0b684885420bd33edd43d00404800853f438185376521bd81c",
+    "passed_including_subtests": 202,
+    "verdict": "passed"
+  },
+  "incident": {
+    "cases_passed": 200,
+    "commit": "cc4b657c056ea11834b72e7a37c77488193897ea",
+    "failed": "TestConcurrentProjection/postgres",
+    "host_window": [
+      {
+        "covered_ms": 100.997,
+        "inside_before_250ms": 1,
+        "io_ms": 0,
+        "nr_throttled": 0,
+        "scope": "stats",
+        "sha256": "ba5c425fe0be3dc5e8d83adc534e079afa96481996c50ec9f1a839ecf85484e1"
+      },
+      {
+        "covered_ms": 100.997,
+        "inside_before_250ms": 1,
+        "scope": "vcpu",
+        "sha256": "fd3cfaa93b6ba44f415bacf481bbb7582eb58ef7a23f90e1dc707512bac7d2d5",
+        "steal_pct": 25.926
+      }
+    ],
+    "log_sha256": "63c8c7564b4900c72ddf2e80fde37491d8e44f1978a9742638e862cfd28dbba7",
+    "observed": "SQL revision 2 on second cold display",
+    "report_sha256": "178d7592312b2974c7daf0a1c7cc119daf738ec11f96f8a8334c29d75ecf5c37",
+    "scope": "Only whole samples in the 250 ms before the test log. The log does not distinguish a failed lookup from a failed refill."
+  },
+  "injections": {
+    "first": "Redis paused at the first lookup",
+    "refill": "Wait for the context to expire on the cold field authoritative reread",
+    "second": "Redis paused at the second lookup"
+  },
+  "postgres": "17.12",
+  "race": true,
+  "redis": "8.0.2",
+  "runs": {
+    "first": {
+      "log_sha256": "dfe7242b0eaa355d5bad99e03f1e7ffd2695f428e7c8f93c33b4bf39882d7596",
+      "overlay": {
+        "cache.go": "bafea8d2fccc683e09da28ca416d50e948db2d37fa98b22a1e5809a29171f4b8",
+        "cache_linux_test.go": "8306d8527712d23151f58f222f0faaeab0c40133b69377582cd3a3d8e5a14108"
+      },
+      "profiles": {
+        "postgres": {
+          "counts": {
+            "READY true|LOOK false false|SQL true|READY true|LOOK false true|SQL true|LOAD|FILL true": 4,
+            "fail": 4
+          },
+          "timings": {
+            "FILL": {
+              "max_us": 11749,
+              "median_us": 9786.5,
+              "n": 4,
+              "p99_us": 11749
+            },
+            "LOAD": {
+              "max_us": 8887,
+              "median_us": 6499.5,
+              "n": 4,
+              "p99_us": 8887
+            },
+            "LOOK-miss": {
+              "max_us": 83389,
+              "median_us": 47125.5,
+              "n": 8,
+              "p99_us": 83389
+            },
+            "SQL": {
+              "max_us": 41550,
+              "median_us": 7524.0,
+              "n": 8,
+              "p99_us": 41550
+            }
+          }
+        },
+        "sqlite": {
+          "counts": {
+            "READY true|LOOK false false|SQL true|READY true|LOOK false true|SQL true|LOAD|FILL true": 4,
+            "fail": 4
+          },
+          "timings": {
+            "FILL": {
+              "max_us": 26902,
+              "median_us": 8791.5,
+              "n": 4,
+              "p99_us": 26902
+            },
+            "LOAD": {
+              "max_us": 9231,
+              "median_us": 5115.0,
+              "n": 4,
+              "p99_us": 9231
+            },
+            "LOOK-miss": {
+              "max_us": 77135,
+              "median_us": 65859.5,
+              "n": 8,
+              "p99_us": 77135
+            },
+            "SQL": {
+              "max_us": 49186,
+              "median_us": 9130.0,
+              "n": 8,
+              "p99_us": 49186
+            }
+          }
+        }
+      }
+    },
+    "original": {
+      "log_sha256": "6a6e6e82cf6c3a820cc2c750d79f271bcd045d4e333a3f998ff9f1a1b98d2fae",
+      "profiles": {
+        "postgres": {
+          "counts": {
+            "pass": 40
+          },
+          "timings": {}
+        },
+        "sqlite": {
+          "counts": {
+            "pass": 40
+          },
+          "timings": {}
+        }
+      }
+    },
+    "refill": {
+      "log_sha256": "3d8f638bccb40d15cdd31e862e0389a5b68867c5e4d28f18d315b4fba72d06a3",
+      "overlay": {
+        "cache.go": "20d249809ed39b2ed0da8872091bd108504ce80c51ebb909a8058dca1876a452"
+      },
+      "profiles": {
+        "postgres": {
+          "counts": {
+            "READY true|LOOK false true|SQL true|LOAD|FILL false|READY true|LOOK false true|SQL true|LOAD|FILL false": 4,
+            "fail": 4
+          },
+          "timings": {
+            "FILL": {
+              "max_us": 210585,
+              "median_us": 201525.0,
+              "n": 8,
+              "p99_us": 210585
+            },
+            "LOAD": {
+              "max_us": 208939,
+              "median_us": 200533.5,
+              "n": 8,
+              "p99_us": 208939
+            },
+            "LOOK-miss": {
+              "max_us": 868,
+              "median_us": 532.0,
+              "n": 8,
+              "p99_us": 868
+            },
+            "SQL": {
+              "max_us": 4641,
+              "median_us": 2607.0,
+              "n": 8,
+              "p99_us": 4641
+            }
+          }
+        },
+        "sqlite": {
+          "counts": {
+            "READY true|LOOK false true|SQL true|LOAD|FILL false|READY true|LOOK false true|SQL true|LOAD|FILL false": 4,
+            "fail": 4
+          },
+          "timings": {
+            "FILL": {
+              "max_us": 218187,
+              "median_us": 201451.5,
+              "n": 8,
+              "p99_us": 218187
+            },
+            "LOAD": {
+              "max_us": 216324,
+              "median_us": 200460.5,
+              "n": 8,
+              "p99_us": 216324
+            },
+            "LOOK-miss": {
+              "max_us": 1870,
+              "median_us": 498.5,
+              "n": 8,
+              "p99_us": 1870
+            },
+            "SQL": {
+              "max_us": 14216,
+              "median_us": 2744.5,
+              "n": 8,
+              "p99_us": 14216
+            }
+          }
+        }
+      }
+    },
+    "second": {
+      "log_sha256": "01722df860ebb3f63c241b5a91fb5bb3a8b01deada5638ed577f7f7e7bafc30a",
+      "overlay": {
+        "cache.go": "bafea8d2fccc683e09da28ca416d50e948db2d37fa98b22a1e5809a29171f4b8",
+        "cache_linux_test.go": "2489a2434728ea0e2ddfe4ea8b22a111a61c5da539d492d7d1b5b85590ed9567"
+      },
+      "profiles": {
+        "postgres": {
+          "counts": {
+            "READY true|LOOK false true|SQL true|LOAD|FILL true|READY true|LOOK false false|SQL true": 4,
+            "fail": 4
+          },
+          "timings": {
+            "FILL": {
+              "max_us": 8697,
+              "median_us": 5479.0,
+              "n": 4,
+              "p99_us": 8697
+            },
+            "LOAD": {
+              "max_us": 6701,
+              "median_us": 3750.5,
+              "n": 4,
+              "p99_us": 6701
+            },
+            "LOOK-miss": {
+              "max_us": 76585,
+              "median_us": 38814.5,
+              "n": 8,
+              "p99_us": 76585
+            },
+            "SQL": {
+              "max_us": 5201,
+              "median_us": 2924.5,
+              "n": 8,
+              "p99_us": 5201
+            }
+          }
+        },
+        "sqlite": {
+          "counts": {
+            "READY true|LOOK false true|SQL true|LOAD|FILL true|READY true|LOOK false false|SQL true": 4,
+            "fail": 4
+          },
+          "timings": {
+            "FILL": {
+              "max_us": 5590,
+              "median_us": 3834.0,
+              "n": 4,
+              "p99_us": 5590
+            },
+            "LOAD": {
+              "max_us": 3116,
+              "median_us": 2490.0,
+              "n": 4,
+              "p99_us": 3116
+            },
+            "LOOK-miss": {
+              "max_us": 76521,
+              "median_us": 38525.5,
+              "n": 8,
+              "p99_us": 76521
+            },
+            "SQL": {
+              "max_us": 2723,
+              "median_us": 2284.0,
+              "n": 8,
+              "p99_us": 2723
+            }
+          }
+        }
+      }
+    },
+    "timed": {
+      "log_sha256": "0e0fe0a51b77ceced4248d6b6541a1074b8a8c99719da61b220b815c88e020de",
+      "overlay": {
+        "cache.go": "bafea8d2fccc683e09da28ca416d50e948db2d37fa98b22a1e5809a29171f4b8"
+      },
+      "profiles": {
+        "postgres": {
+          "counts": {
+            "READY true|LOOK false true|SQL true|LOAD|FILL true|READY true|LOOK true true": 64,
+            "pass": 64
+          },
+          "timings": {
+            "FILL": {
+              "max_us": 22780,
+              "median_us": 3446.0,
+              "n": 64,
+              "p99_us": 22780
+            },
+            "LOAD": {
+              "max_us": 17559,
+              "median_us": 2144.0,
+              "n": 64,
+              "p99_us": 17559
+            },
+            "LOOK-hit": {
+              "max_us": 6479,
+              "median_us": 644.0,
+              "n": 64,
+              "p99_us": 6479
+            },
+            "LOOK-miss": {
+              "max_us": 4072,
+              "median_us": 337.0,
+              "n": 64,
+              "p99_us": 4072
+            },
+            "SQL": {
+              "max_us": 11328,
+              "median_us": 2234.0,
+              "n": 64,
+              "p99_us": 11328
+            }
+          }
+        },
+        "sqlite": {
+          "counts": {
+            "READY true|LOOK false true|SQL true|LOAD|FILL true|READY true|LOOK true true": 64,
+            "pass": 64
+          },
+          "timings": {
+            "FILL": {
+              "max_us": 18803,
+              "median_us": 3453.5,
+              "n": 64,
+              "p99_us": 18803
+            },
+            "LOAD": {
+              "max_us": 8211,
+              "median_us": 1943.5,
+              "n": 64,
+              "p99_us": 8211
+            },
+            "LOOK-hit": {
+              "max_us": 8002,
+              "median_us": 630.5,
+              "n": 64,
+              "p99_us": 8002
+            },
+            "LOOK-miss": {
+              "max_us": 2271,
+              "median_us": 299.0,
+              "n": 64,
+              "p99_us": 2271
+            },
+            "SQL": {
+              "max_us": 17831,
+              "median_us": 1774.5,
+              "n": 64,
+              "p99_us": 17831
+            }
+          }
+        }
+      }
+    }
+  },
+  "schema": "fons.display-interruption/1",
+  "scope": "Only temporary diagnostic builds inject faults. Normal and controlled cases use the Go race detector. No retry credit.",
+  "signals": {
+    "FILL": "refresh returned without error",
+    "LOAD": "conditional authoritative reread",
+    "LOOK": "hit and no error",
+    "READY": "open cache",
+    "SQL": "SQL result returned"
+  }
+}

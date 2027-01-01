@@ -2,7 +2,7 @@
 
 [English](f0-prototypes.md) | 简体中文
 
-`prototypes/f0` 中的一次性实验对应 [F0-E01～E04](acceptance-spec.zh-CN.md#15-f0-风险实验交付)。它们是测试夹具，不是生产框架或已发布 SDK。本次不修改验收规范。
+`prototypes/f0` 中的一次性实验对应 [F0-E01～E04](acceptance-spec.zh-CN.md#15-f0-风险实验交付规格)。它们是测试夹具，不是生产框架或已发布 SDK。本次不修改验收规范。
 
 | 实验 | 可执行证据 | 仍然存在的边界 |
 | --- | --- | --- |

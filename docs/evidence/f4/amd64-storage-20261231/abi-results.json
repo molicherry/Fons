@@ -1,0 +1,448 @@
+{
+  "budget": {
+    "errors": 0,
+    "max_rss_kib": 262144,
+    "p95_ms": 250,
+    "p99_ms": 1000,
+    "throughput_per_second": 20
+  },
+  "description": "A repeats the original wasm3 command. B adds Linux getrusage for the whole test process outside each timed row. The selected rate, p95, p99 and process counters are for single-worker 4 KiB compute. Block counters sum all 18 timed rows. No attribution to the original failure.",
+  "design": "ABBABAABABBABAAB",
+  "diagnostic_sha256": "9be0c18398f14be13c26d02b4e66aeffb8a1c4edf1b1fff90b440a2ec7de6eea",
+  "first": {
+    "failed": [
+      {
+        "calls_per_second": 18.00216462095892,
+        "input_bytes": 4096,
+        "p95_ns": 97806907,
+        "p99_ns": 116930126,
+        "reasons": [
+          "rate"
+        ],
+        "row": 15,
+        "task": "compute",
+        "workers": 1
+      }
+    ],
+    "max_p95_ns": 97806907,
+    "max_p99_ns": 145336466,
+    "p95_ns": 97806907,
+    "p99_ns": 116930126,
+    "rate": 18.00216462095892,
+    "rss_over": false
+  },
+  "go_args": [
+    "test",
+    "-tags",
+    "fons_wasm,fons_cost",
+    "-count=1",
+    "-v",
+    "-run",
+    "^TestProcessorV1Costs$/^wasm3$",
+    "./internal/plugin/wasm"
+  ],
+  "guest": "sha256:9b7454779ba1964ab57bcb4f09addbee6c29f146bc9b99d8d3a017c3c3a133b3",
+  "independent": [
+    {
+      "failed": [],
+      "max_p95_ns": 164886185,
+      "max_p99_ns": 192243546,
+      "p95_ns": 50467653,
+      "p99_ns": 63809707,
+      "rate": 26.226872459671526,
+      "rss_over": false
+    },
+    {
+      "failed": [],
+      "max_p95_ns": 196590117,
+      "max_p99_ns": 221555839,
+      "p95_ns": 50903456,
+      "p99_ns": 86655176,
+      "rate": 25.52054661517597,
+      "rss_over": false
+    },
+    {
+      "failed": [
+        {
+          "calls_per_second": 19.620772160431393,
+          "input_bytes": 4096,
+          "p95_ns": 76294208,
+          "p99_ns": 269827772,
+          "reasons": [
+            "rate"
+          ],
+          "row": 15,
+          "task": "compute",
+          "workers": 1
+        }
+      ],
+      "max_p95_ns": 145547266,
+      "max_p99_ns": 269827772,
+      "p95_ns": 76294208,
+      "p99_ns": 269827772,
+      "rate": 19.620772160431393,
+      "rss_over": false
+    }
+  ],
+  "instrumented_sha256": "57a0b03bf9f7cc3e5c37d70cf09da9573011083c4ed195afd414f8cefc7698cf",
+  "observations_sha256": "5abc13b2d88130095a92017f8041136ff05fdef8eeb7d623599647bf4a61494d",
+  "official_measurement": false,
+  "revision": "db6c021c958f73dd8f89b19bcd31e12e3246008f",
+  "run_sha256": "e4314f3cd8594d24271f601b0e55f48b7a84a343b8e6a1d37c40f23e6a5dd133",
+  "schema": "fons.processor-timing/1",
+  "test_sha256": "2d5fd283f6a358158de2544b4b7d796eee2752a21c6cb960a3bc5cb8ad139d3c",
+  "trials": [
+    {
+      "arm": "A",
+      "failed": [],
+      "index": 1,
+      "max_p95_ns": 126353123,
+      "max_p99_ns": 152957425,
+      "p95_ns": 69440822,
+      "p99_ns": 89426264,
+      "rate": 21.520351866378373,
+      "rss_over": false
+    },
+    {
+      "arm": "B",
+      "blocks": {
+        "inblock": 0,
+        "majflt": 0,
+        "oublock": 0
+      },
+      "failed": [],
+      "index": 2,
+      "max_p95_ns": 123051664,
+      "max_p99_ns": 136384104,
+      "p95_ns": 63137121,
+      "p99_ns": 108573124,
+      "process": {
+        "elapsed_ns": 4297523739,
+        "inblock": 0,
+        "majflt": 0,
+        "minflt": 357,
+        "nivcsw": 24,
+        "nvcsw": 2463,
+        "oublock": 0,
+        "system_ns": 111969000,
+        "user_ns": 4364684000
+      },
+      "rate": 23.26921410404337,
+      "rss_over": false
+    },
+    {
+      "arm": "B",
+      "blocks": {
+        "inblock": 0,
+        "majflt": 0,
+        "oublock": 0
+      },
+      "failed": [],
+      "index": 3,
+      "max_p95_ns": 162499145,
+      "max_p99_ns": 263918138,
+      "p95_ns": 54125396,
+      "p99_ns": 59129944,
+      "process": {
+        "elapsed_ns": 3540821213,
+        "inblock": 0,
+        "majflt": 0,
+        "minflt": 5,
+        "nivcsw": 17,
+        "nvcsw": 2361,
+        "oublock": 0,
+        "system_ns": 58651000,
+        "user_ns": 3587547000
+      },
+      "rate": 28.242035952804827,
+      "rss_over": false
+    },
+    {
+      "arm": "A",
+      "failed": [],
+      "index": 4,
+      "max_p95_ns": 174083760,
+      "max_p99_ns": 210482623,
+      "p95_ns": 71478855,
+      "p99_ns": 107360989,
+      "rate": 21.227667790583155,
+      "rss_over": false
+    },
+    {
+      "arm": "B",
+      "blocks": {
+        "inblock": 0,
+        "majflt": 0,
+        "oublock": 0
+      },
+      "failed": [
+        {
+          "calls_per_second": 59.881234553448415,
+          "input_bytes": 4096,
+          "p95_ns": 280227626,
+          "p99_ns": 402999680,
+          "process": {
+            "elapsed_ns": 1669972250,
+            "inblock": 0,
+            "majflt": 0,
+            "minflt": 6,
+            "nivcsw": 48,
+            "nvcsw": 779,
+            "oublock": 0,
+            "system_ns": 166142000,
+            "user_ns": 5724444000
+          },
+          "reasons": [
+            "p95"
+          ],
+          "row": 10,
+          "task": "transform",
+          "workers": 4
+        }
+      ],
+      "index": 5,
+      "max_p95_ns": 280227626,
+      "max_p99_ns": 402999680,
+      "p95_ns": 59069383,
+      "p99_ns": 109227330,
+      "process": {
+        "elapsed_ns": 3981006647,
+        "inblock": 0,
+        "majflt": 0,
+        "minflt": 7,
+        "nivcsw": 147,
+        "nvcsw": 2427,
+        "oublock": 0,
+        "system_ns": 83734000,
+        "user_ns": 3994162000
+      },
+      "rate": 25.11927481340877,
+      "rss_over": false
+    },
+    {
+      "arm": "A",
+      "failed": [],
+      "index": 6,
+      "max_p95_ns": 95997834,
+      "max_p99_ns": 108788656,
+      "p95_ns": 51119134,
+      "p99_ns": 66518530,
+      "rate": 26.326101081865673,
+      "rss_over": false
+    },
+    {
+      "arm": "A",
+      "failed": [],
+      "index": 7,
+      "max_p95_ns": 89119626,
+      "max_p99_ns": 129118831,
+      "p95_ns": 63346816,
+      "p99_ns": 69126744,
+      "rate": 25.206819578902145,
+      "rss_over": false
+    },
+    {
+      "arm": "B",
+      "blocks": {
+        "inblock": 0,
+        "majflt": 0,
+        "oublock": 0
+      },
+      "failed": [],
+      "index": 8,
+      "max_p95_ns": 142422155,
+      "max_p99_ns": 168107560,
+      "p95_ns": 53423381,
+      "p99_ns": 86349022,
+      "process": {
+        "elapsed_ns": 4260381556,
+        "inblock": 0,
+        "majflt": 0,
+        "minflt": 7,
+        "nivcsw": 183,
+        "nvcsw": 2485,
+        "oublock": 0,
+        "system_ns": 120139000,
+        "user_ns": 4261719000
+      },
+      "rate": 23.47207607712214,
+      "rss_over": false
+    },
+    {
+      "arm": "A",
+      "failed": [],
+      "index": 9,
+      "max_p95_ns": 168032296,
+      "max_p99_ns": 202009606,
+      "p95_ns": 58330902,
+      "p99_ns": 73577545,
+      "rate": 23.671276745022805,
+      "rss_over": false
+    },
+    {
+      "arm": "B",
+      "blocks": {
+        "inblock": 0,
+        "majflt": 0,
+        "oublock": 0
+      },
+      "failed": [],
+      "index": 10,
+      "max_p95_ns": 168267433,
+      "max_p99_ns": 205434059,
+      "p95_ns": 59572194,
+      "p99_ns": 73205131,
+      "process": {
+        "elapsed_ns": 4371870118,
+        "inblock": 0,
+        "majflt": 0,
+        "minflt": 4,
+        "nivcsw": 27,
+        "nvcsw": 2529,
+        "oublock": 0,
+        "system_ns": 135527000,
+        "user_ns": 4396802000
+      },
+      "rate": 22.873506600362365,
+      "rss_over": false
+    },
+    {
+      "arm": "B",
+      "blocks": {
+        "inblock": 0,
+        "majflt": 0,
+        "oublock": 0
+      },
+      "failed": [],
+      "index": 11,
+      "max_p95_ns": 132711682,
+      "max_p99_ns": 179805674,
+      "p95_ns": 74579799,
+      "p99_ns": 104487897,
+      "process": {
+        "elapsed_ns": 4723243091,
+        "inblock": 0,
+        "majflt": 0,
+        "minflt": 5,
+        "nivcsw": 283,
+        "nvcsw": 2573,
+        "oublock": 0,
+        "system_ns": 136090000,
+        "user_ns": 4750070000
+      },
+      "rate": 21.171893564095196,
+      "rss_over": false
+    },
+    {
+      "arm": "A",
+      "failed": [],
+      "index": 12,
+      "max_p95_ns": 89507241,
+      "max_p99_ns": 106652901,
+      "p95_ns": 83372166,
+      "p99_ns": 106652901,
+      "rate": 21.73920139437151,
+      "rss_over": false
+    },
+    {
+      "arm": "B",
+      "blocks": {
+        "inblock": 0,
+        "majflt": 0,
+        "oublock": 0
+      },
+      "failed": [
+        {
+          "calls_per_second": 110.0144861024503,
+          "input_bytes": 4096,
+          "p95_ns": 363675647,
+          "p99_ns": 396997458,
+          "process": {
+            "elapsed_ns": 908971205,
+            "inblock": 0,
+            "majflt": 0,
+            "minflt": 0,
+            "nivcsw": 10,
+            "nvcsw": 2146,
+            "oublock": 0,
+            "system_ns": 22260000,
+            "user_ns": 2656127000
+          },
+          "reasons": [
+            "p95"
+          ],
+          "row": 11,
+          "task": "transform",
+          "workers": 8
+        }
+      ],
+      "index": 13,
+      "max_p95_ns": 363675647,
+      "max_p99_ns": 396997458,
+      "p95_ns": 65428138,
+      "p99_ns": 75047716,
+      "process": {
+        "elapsed_ns": 4312980204,
+        "inblock": 0,
+        "majflt": 0,
+        "minflt": 1,
+        "nivcsw": 169,
+        "nvcsw": 2497,
+        "oublock": 0,
+        "system_ns": 121994000,
+        "user_ns": 4307589000
+      },
+      "rate": 23.185824017290113,
+      "rss_over": false
+    },
+    {
+      "arm": "A",
+      "failed": [],
+      "index": 14,
+      "max_p95_ns": 122438932,
+      "max_p99_ns": 143776442,
+      "p95_ns": 47589993,
+      "p99_ns": 57252895,
+      "rate": 29.9702904929927,
+      "rss_over": false
+    },
+    {
+      "arm": "A",
+      "failed": [],
+      "index": 15,
+      "max_p95_ns": 120069097,
+      "max_p99_ns": 151088430,
+      "p95_ns": 79974824,
+      "p99_ns": 98156474,
+      "rate": 21.76017124788234,
+      "rss_over": false
+    },
+    {
+      "arm": "B",
+      "blocks": {
+        "inblock": 0,
+        "majflt": 0,
+        "oublock": 0
+      },
+      "failed": [],
+      "index": 16,
+      "max_p95_ns": 145197660,
+      "max_p99_ns": 167776738,
+      "p95_ns": 62904839,
+      "p99_ns": 69384535,
+      "process": {
+        "elapsed_ns": 4898379439,
+        "inblock": 0,
+        "majflt": 0,
+        "minflt": 0,
+        "nivcsw": 59,
+        "nvcsw": 2606,
+        "oublock": 0,
+        "system_ns": 110223000,
+        "user_ns": 4936772000
+      },
+      "rate": 20.414915023490895,
+      "rss_over": false
+    }
+  ]
+}

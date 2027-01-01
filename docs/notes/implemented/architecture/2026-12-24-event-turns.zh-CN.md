@@ -10,6 +10,8 @@ Status: implemented
 
 ## Decision
 
+[F4.3](2026-12-31-ordered-storage.zh-CN.md) 在 PostgreSQL 接收连续事件时用一条语句加锁并插入回执。下文的目标事务和确认边界保持不变。
+
 按 A10 和 A12，成功投递满额后开启新一轮。每轮重新枚举所有就绪来源，保留各来源配额，检查取消，不提前认领下轮事件。空闲及失败轮次仍等待常规轮询。任务单独轮询。PostgreSQL 将投递与订阅的条件更新放在一条语句。SQLite 使用已有的立即写预留。连续新事件先插入唯一回执，再执行效果。重复投递仍需核对历史回执。
 
 ## Alternatives considered

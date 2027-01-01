@@ -10,6 +10,8 @@ The first [two-writer trial](2026-12-24-stream-connection-budget.md) reduced con
 
 ## Decision
 
+Under [the F4.3 grouping rule](2026-12-31-ordered-storage.md), one publishing permit and one execution slot cover one physical transaction. Followers keep their waiting places until its outcome is known.
+
 Use a shared source wait budget. A publisher first tries for a place in its two-writer group. Only a blocked acquisition consumes one of the 32 source queue slots. Once the group can proceed, take a source slot and a Host slot as usual. Waiting twice never means owning two queue positions. Every operation faces the original deadline, ownership, lease and pending checks. An unrelated operation can still take a free execution slot even when all queue positions hold publishers.
 
 ## Alternatives considered

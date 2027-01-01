@@ -10,6 +10,8 @@ Status: implemented
 
 ## Decision
 
+仅对内置 PostgreSQL 替换，[F4.3](2026-12-31-ordered-storage.zh-CN.md) 允许多条逻辑命令共享一次物理事务。每条仍有独立回执和有序事件，目标端的 ACK 边界保持不变。
+
 保留单独的流序号递增语句，确保等锁方在 PostgreSQL 的下一条语句快照中能读到已提交的订阅变更。再在原事务以单条可写 CTE 完成容量扣减、信封插入和投递分发。仅作为 PostgreSQL 可选写操作，采用相同 SQL 检查，保留通用路径。已有收件箱位点用单条语句锁定并读取，缺失时仅首次创建者扣减容量，并复查并发创建结果。回执身份、顺序、效果和位点 CAS 继续同事务。
 
 ## Alternatives considered

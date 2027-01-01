@@ -1,0 +1,1124 @@
+{
+  "budget_sha256": "3212d57ffb4c0b14682f3a5d0902b08ae9203367a558bab0533e67a3d77cf552",
+  "hosted": [
+    {
+      "archive_sha256": "f77ddd856e16d9e08c7ba18fb72d6611ef221fe769f81c3d4d03f58980793473",
+      "attempt": 1,
+      "files": {
+        "after.json": "b6dbeaa3c17b54ab5a3e717e40585ba841507a551536c3adaf3fa881f157d9ee",
+        "before.json": "646b04f4c28677e3cfce2c523a9654c6424bb197cbb162fe7318d580bd385004",
+        "clock.json": "46691129f05c5e1e3131392c93f6e1958c44030276cd54f67e51fc5e97e8b762",
+        "inverted.json": "44291f5eb4570cf3d98fd781ceedfcece57081a0b0550dc21d401fcd3675a3e0",
+        "postgres.json": "2f7f6652c7c911f577e10d912eaf22d9f7ef69c8d417945caafd1751cba0eccd"
+      },
+      "manifest_sha256": "dc0e1a3befc86942ff4811c7847567e535b58812e93773157838d666fac4cbfd",
+      "negative_controls": 24,
+      "revision": "c271ba975440443d27ae59c5a48f25f3eb44ab9a",
+      "run": 53005354746,
+      "summaries": {
+        "postgres-candidate": {
+          "commits_by_width": [
+            20409,
+            2,
+            1,
+            272
+          ],
+          "max_drain_seconds": 33.517229074,
+          "overlap_ns": {
+            "commit": 903846496,
+            "disk": 884832494,
+            "gap": 0,
+            "record": 870226626,
+            "sequence": 883045271,
+            "throttled": 0
+          },
+          "publisher_wait_ge100ms": 100,
+          "publisher_wait_ge250ms": 42,
+          "queue_at_that_rank_ms": 477.234834,
+          "waiting_ns": 1051213266,
+          "worst_batch_p99_ms": 490.689
+        },
+        "postgres-previous": {
+          "commits_by_width": [
+            21504,
+            0,
+            0,
+            0
+          ],
+          "max_drain_seconds": 33.627175658,
+          "overlap_ns": {
+            "commit": 2484758014,
+            "disk": 2134421056,
+            "gap": 0,
+            "record": 2423529264,
+            "sequence": 2397797025,
+            "throttled": 0
+          },
+          "publisher_wait_ge100ms": 211,
+          "publisher_wait_ge250ms": 127,
+          "queue_at_that_rank_ms": 648.831994,
+          "waiting_ns": 2989002546,
+          "worst_batch_p99_ms": 762.378
+        },
+        "sqlite-candidate": {
+          "commits_by_width": [
+            19544,
+            2,
+            0,
+            489
+          ],
+          "max_drain_seconds": 23.061433253,
+          "overlap_ns": {
+            "commit": 0,
+            "disk": 0,
+            "gap": 0,
+            "record": 0,
+            "sequence": 0,
+            "throttled": 0
+          },
+          "publisher_wait_ge100ms": 0,
+          "publisher_wait_ge250ms": 0,
+          "queue_at_that_rank_ms": 35.72083,
+          "waiting_ns": 0,
+          "worst_batch_p99_ms": 58.436
+        },
+        "sqlite-previous": {
+          "commits_by_width": [
+            21504,
+            0,
+            0,
+            0
+          ],
+          "max_drain_seconds": 23.031642287,
+          "overlap_ns": {
+            "commit": 0,
+            "disk": 0,
+            "gap": 0,
+            "record": 0,
+            "sequence": 0,
+            "throttled": 0
+          },
+          "publisher_wait_ge100ms": 0,
+          "publisher_wait_ge250ms": 0,
+          "queue_at_that_rank_ms": 76.527148,
+          "waiting_ns": 0,
+          "worst_batch_p99_ms": 81.143
+        }
+      },
+      "workers": [
+        {
+          "build": "previous",
+          "c32": {
+            "commits_by_width": [
+              5376,
+              0,
+              0,
+              0
+            ],
+            "overlap_ns": {
+              "commit": 1196349905,
+              "disk": 965637596,
+              "gap": 0,
+              "record": 1179221945,
+              "sequence": 1172396497,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 115,
+            "publisher_wait_ge250ms": 56,
+            "queue_at_that_rank_ms": 375.035316,
+            "record_commit_max_ms": 210.501363,
+            "waiting_ns": 1465215721,
+            "worst_batch_p99_ms": 381.992
+          },
+          "drain_seconds": 33.007807661,
+          "effects": 21424,
+          "order": 0,
+          "phase_ticks": {
+            "c1": [
+              952,
+              0
+            ],
+            "c32": [
+              3478,
+              0
+            ],
+            "c8": [
+              3410,
+              0
+            ],
+            "drain": [
+              12670,
+              0
+            ],
+            "seed": [
+              5684,
+              0
+            ]
+          },
+          "process": 0,
+          "profile": "postgres"
+        },
+        {
+          "build": "candidate",
+          "c32": {
+            "commits_by_width": [
+              5058,
+              1,
+              0,
+              79
+            ],
+            "overlap_ns": {
+              "commit": 178626915,
+              "disk": 154887902,
+              "gap": 0,
+              "record": 177137385,
+              "sequence": 176718252,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 28,
+            "publisher_wait_ge250ms": 0,
+            "queue_at_that_rank_ms": 46.848107,
+            "record_commit_max_ms": 108.598762,
+            "waiting_ns": 217777304,
+            "worst_batch_p99_ms": 68.437
+          },
+          "drain_seconds": 33.515526516,
+          "effects": 21424,
+          "order": 0,
+          "phase_ticks": {
+            "c1": [
+              833,
+              0
+            ],
+            "c32": [
+              2950,
+              0
+            ],
+            "c8": [
+              2839,
+              0
+            ],
+            "drain": [
+              12873,
+              0
+            ],
+            "seed": [
+              5405,
+              0
+            ]
+          },
+          "process": 1,
+          "profile": "postgres"
+        },
+        {
+          "build": "candidate",
+          "c32": {
+            "commits_by_width": [
+              5164,
+              0,
+              0,
+              53
+            ],
+            "overlap_ns": {
+              "commit": 450047110,
+              "disk": 451665362,
+              "gap": 0,
+              "record": 430178405,
+              "sequence": 438130922,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 40,
+            "publisher_wait_ge250ms": 24,
+            "queue_at_that_rank_ms": 477.234834,
+            "record_commit_max_ms": 173.395218,
+            "waiting_ns": 527426155,
+            "worst_batch_p99_ms": 490.689
+          },
+          "drain_seconds": 33.414248048,
+          "effects": 21424,
+          "order": 0,
+          "phase_ticks": {
+            "c1": [
+              870,
+              0
+            ],
+            "c32": [
+              3047,
+              0
+            ],
+            "c8": [
+              2852,
+              0
+            ],
+            "drain": [
+              12795,
+              0
+            ],
+            "seed": [
+              5462,
+              0
+            ]
+          },
+          "process": 2,
+          "profile": "postgres"
+        },
+        {
+          "build": "previous",
+          "c32": {
+            "commits_by_width": [
+              5376,
+              0,
+              0,
+              0
+            ],
+            "overlap_ns": {
+              "commit": 502832809,
+              "disk": 412685944,
+              "gap": 0,
+              "record": 489360965,
+              "sequence": 479267714,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 40,
+            "publisher_wait_ge250ms": 31,
+            "queue_at_that_rank_ms": 539.054679,
+            "record_commit_max_ms": 110.387089,
+            "waiting_ns": 587955168,
+            "worst_batch_p99_ms": 544.515
+          },
+          "drain_seconds": 32.697533835,
+          "effects": 21424,
+          "order": 0,
+          "phase_ticks": {
+            "c1": [
+              867,
+              0
+            ],
+            "c32": [
+              3114,
+              0
+            ],
+            "c8": [
+              2905,
+              0
+            ],
+            "drain": [
+              12562,
+              0
+            ],
+            "seed": [
+              5478,
+              0
+            ]
+          },
+          "process": 3,
+          "profile": "postgres"
+        },
+        {
+          "build": "candidate",
+          "c32": {
+            "commits_by_width": [
+              4736,
+              0,
+              0,
+              160
+            ],
+            "overlap_ns": {
+              "commit": 0,
+              "disk": 0,
+              "gap": 0,
+              "record": 0,
+              "sequence": 0,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 0,
+            "publisher_wait_ge250ms": 0,
+            "queue_at_that_rank_ms": 32.81801,
+            "record_commit_max_ms": 6.091005,
+            "waiting_ns": 0,
+            "worst_batch_p99_ms": 57.619
+          },
+          "drain_seconds": 22.732035548,
+          "effects": 21424,
+          "order": 0,
+          "phase_ticks": {
+            "c1": [
+              642,
+              0
+            ],
+            "c32": [
+              2615,
+              0
+            ],
+            "c8": [
+              2612,
+              0
+            ],
+            "drain": [
+              8717,
+              0
+            ],
+            "seed": [
+              4944,
+              0
+            ]
+          },
+          "process": 4,
+          "profile": "sqlite"
+        },
+        {
+          "build": "previous",
+          "c32": {
+            "commits_by_width": [
+              5376,
+              0,
+              0,
+              0
+            ],
+            "overlap_ns": {
+              "commit": 0,
+              "disk": 0,
+              "gap": 0,
+              "record": 0,
+              "sequence": 0,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 0,
+            "publisher_wait_ge250ms": 0,
+            "queue_at_that_rank_ms": 34.888373,
+            "record_commit_max_ms": 9.099374,
+            "waiting_ns": 0,
+            "worst_batch_p99_ms": 53.364
+          },
+          "drain_seconds": 22.542844637,
+          "effects": 21424,
+          "order": 0,
+          "phase_ticks": {
+            "c1": [
+              680,
+              0
+            ],
+            "c32": [
+              2647,
+              0
+            ],
+            "c8": [
+              2638,
+              0
+            ],
+            "drain": [
+              8619,
+              0
+            ],
+            "seed": [
+              4907,
+              0
+            ]
+          },
+          "process": 5,
+          "profile": "sqlite"
+        },
+        {
+          "build": "previous",
+          "c32": {
+            "commits_by_width": [
+              5376,
+              0,
+              0,
+              0
+            ],
+            "overlap_ns": {
+              "commit": 0,
+              "disk": 0,
+              "gap": 0,
+              "record": 0,
+              "sequence": 0,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 0,
+            "publisher_wait_ge250ms": 0,
+            "queue_at_that_rank_ms": 38.931072,
+            "record_commit_max_ms": 7.659427,
+            "waiting_ns": 0,
+            "worst_batch_p99_ms": 57.466
+          },
+          "drain_seconds": 22.726623432,
+          "effects": 21424,
+          "order": 0,
+          "phase_ticks": {
+            "c1": [
+              716,
+              0
+            ],
+            "c32": [
+              2639,
+              0
+            ],
+            "c8": [
+              2631,
+              0
+            ],
+            "drain": [
+              8763,
+              0
+            ],
+            "seed": [
+              4990,
+              0
+            ]
+          },
+          "process": 6,
+          "profile": "sqlite"
+        },
+        {
+          "build": "candidate",
+          "c32": {
+            "commits_by_width": [
+              4870,
+              1,
+              0,
+              126
+            ],
+            "overlap_ns": {
+              "commit": 0,
+              "disk": 0,
+              "gap": 0,
+              "record": 0,
+              "sequence": 0,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 0,
+            "publisher_wait_ge250ms": 0,
+            "queue_at_that_rank_ms": 38.948908,
+            "record_commit_max_ms": 8.123458,
+            "waiting_ns": 0,
+            "worst_batch_p99_ms": 56.778
+          },
+          "drain_seconds": 22.732681098,
+          "effects": 21424,
+          "order": 0,
+          "phase_ticks": {
+            "c1": [
+              644,
+              0
+            ],
+            "c32": [
+              2592,
+              0
+            ],
+            "c8": [
+              2603,
+              0
+            ],
+            "drain": [
+              8697,
+              0
+            ],
+            "seed": [
+              4939,
+              0
+            ]
+          },
+          "process": 7,
+          "profile": "sqlite"
+        },
+        {
+          "build": "candidate",
+          "c32": {
+            "commits_by_width": [
+              5081,
+              0,
+              1,
+              73
+            ],
+            "overlap_ns": {
+              "commit": 275172471,
+              "disk": 278279230,
+              "gap": 0,
+              "record": 262910836,
+              "sequence": 268196097,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 32,
+            "publisher_wait_ge250ms": 18,
+            "queue_at_that_rank_ms": 297.790271,
+            "record_commit_max_ms": 92.965484,
+            "waiting_ns": 306009807,
+            "worst_batch_p99_ms": 324.56
+          },
+          "drain_seconds": 33.517229074,
+          "effects": 21424,
+          "order": 1,
+          "phase_ticks": {
+            "c1": [
+              797,
+              0
+            ],
+            "c32": [
+              3055,
+              0
+            ],
+            "c8": [
+              2864,
+              0
+            ],
+            "drain": [
+              12882,
+              0
+            ],
+            "seed": [
+              5438,
+              0
+            ]
+          },
+          "process": 0,
+          "profile": "postgres"
+        },
+        {
+          "build": "previous",
+          "c32": {
+            "commits_by_width": [
+              5376,
+              0,
+              0,
+              0
+            ],
+            "overlap_ns": {
+              "commit": 785575300,
+              "disk": 756097516,
+              "gap": 0,
+              "record": 754946354,
+              "sequence": 746132814,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 56,
+            "publisher_wait_ge250ms": 40,
+            "queue_at_that_rank_ms": 648.831994,
+            "record_commit_max_ms": 133.688456,
+            "waiting_ns": 935831657,
+            "worst_batch_p99_ms": 762.378
+          },
+          "drain_seconds": 32.693284421,
+          "effects": 21424,
+          "order": 1,
+          "phase_ticks": {
+            "c1": [
+              874,
+              0
+            ],
+            "c32": [
+              3289,
+              0
+            ],
+            "c8": [
+              2934,
+              0
+            ],
+            "drain": [
+              12542,
+              0
+            ],
+            "seed": [
+              5482,
+              0
+            ]
+          },
+          "process": 1,
+          "profile": "postgres"
+        },
+        {
+          "build": "previous",
+          "c32": {
+            "commits_by_width": [
+              5376,
+              0,
+              0,
+              0
+            ],
+            "overlap_ns": {
+              "commit": 0,
+              "disk": 0,
+              "gap": 0,
+              "record": 0,
+              "sequence": 0,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 0,
+            "publisher_wait_ge250ms": 0,
+            "queue_at_that_rank_ms": 49.339623,
+            "record_commit_max_ms": 9.855318,
+            "waiting_ns": 0,
+            "worst_batch_p99_ms": 61.861
+          },
+          "drain_seconds": 33.627175658,
+          "effects": 21424,
+          "order": 1,
+          "phase_ticks": {
+            "c1": [
+              872,
+              0
+            ],
+            "c32": [
+              2926,
+              0
+            ],
+            "c8": [
+              2902,
+              0
+            ],
+            "drain": [
+              12900,
+              0
+            ],
+            "seed": [
+              5551,
+              0
+            ]
+          },
+          "process": 2,
+          "profile": "postgres"
+        },
+        {
+          "build": "candidate",
+          "c32": {
+            "commits_by_width": [
+              5106,
+              1,
+              0,
+              67
+            ],
+            "overlap_ns": {
+              "commit": 0,
+              "disk": 0,
+              "gap": 0,
+              "record": 0,
+              "sequence": 0,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 0,
+            "publisher_wait_ge250ms": 0,
+            "queue_at_that_rank_ms": 44.547781,
+            "record_commit_max_ms": 6.609991,
+            "waiting_ns": 0,
+            "worst_batch_p99_ms": 59.888
+          },
+          "drain_seconds": 33.514956246,
+          "effects": 21424,
+          "order": 1,
+          "phase_ticks": {
+            "c1": [
+              831,
+              0
+            ],
+            "c32": [
+              2906,
+              0
+            ],
+            "c8": [
+              2847,
+              0
+            ],
+            "drain": [
+              12878,
+              0
+            ],
+            "seed": [
+              5464,
+              0
+            ]
+          },
+          "process": 3,
+          "profile": "postgres"
+        },
+        {
+          "build": "previous",
+          "c32": {
+            "commits_by_width": [
+              5376,
+              0,
+              0,
+              0
+            ],
+            "overlap_ns": {
+              "commit": 0,
+              "disk": 0,
+              "gap": 0,
+              "record": 0,
+              "sequence": 0,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 0,
+            "publisher_wait_ge250ms": 0,
+            "queue_at_that_rank_ms": 35.476602,
+            "record_commit_max_ms": 7.983205,
+            "waiting_ns": 0,
+            "worst_batch_p99_ms": 53.596
+          },
+          "drain_seconds": 23.031642287,
+          "effects": 21424,
+          "order": 1,
+          "phase_ticks": {
+            "c1": [
+              684,
+              0
+            ],
+            "c32": [
+              2595,
+              0
+            ],
+            "c8": [
+              2609,
+              0
+            ],
+            "drain": [
+              8880,
+              0
+            ],
+            "seed": [
+              5028,
+              0
+            ]
+          },
+          "process": 4,
+          "profile": "sqlite"
+        },
+        {
+          "build": "candidate",
+          "c32": {
+            "commits_by_width": [
+              5020,
+              0,
+              0,
+              89
+            ],
+            "overlap_ns": {
+              "commit": 0,
+              "disk": 0,
+              "gap": 0,
+              "record": 0,
+              "sequence": 0,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 0,
+            "publisher_wait_ge250ms": 0,
+            "queue_at_that_rank_ms": 43.737619,
+            "record_commit_max_ms": 7.400893,
+            "waiting_ns": 0,
+            "worst_batch_p99_ms": 57.263
+          },
+          "drain_seconds": 22.443798627,
+          "effects": 21424,
+          "order": 1,
+          "phase_ticks": {
+            "c1": [
+              641,
+              0
+            ],
+            "c32": [
+              2609,
+              0
+            ],
+            "c8": [
+              2604,
+              0
+            ],
+            "drain": [
+              8619,
+              0
+            ],
+            "seed": [
+              4945,
+              0
+            ]
+          },
+          "process": 5,
+          "profile": "sqlite"
+        },
+        {
+          "build": "candidate",
+          "c32": {
+            "commits_by_width": [
+              4918,
+              1,
+              0,
+              114
+            ],
+            "overlap_ns": {
+              "commit": 0,
+              "disk": 0,
+              "gap": 0,
+              "record": 0,
+              "sequence": 0,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 0,
+            "publisher_wait_ge250ms": 0,
+            "queue_at_that_rank_ms": 35.72083,
+            "record_commit_max_ms": 11.226324,
+            "waiting_ns": 0,
+            "worst_batch_p99_ms": 58.436
+          },
+          "drain_seconds": 23.061433253,
+          "effects": 21424,
+          "order": 1,
+          "phase_ticks": {
+            "c1": [
+              645,
+              0
+            ],
+            "c32": [
+              2630,
+              0
+            ],
+            "c8": [
+              2604,
+              0
+            ],
+            "drain": [
+              8852,
+              0
+            ],
+            "seed": [
+              4941,
+              0
+            ]
+          },
+          "process": 6,
+          "profile": "sqlite"
+        },
+        {
+          "build": "previous",
+          "c32": {
+            "commits_by_width": [
+              5376,
+              0,
+              0,
+              0
+            ],
+            "overlap_ns": {
+              "commit": 0,
+              "disk": 0,
+              "gap": 0,
+              "record": 0,
+              "sequence": 0,
+              "throttled": 0
+            },
+            "publisher_wait_ge100ms": 0,
+            "publisher_wait_ge250ms": 0,
+            "queue_at_that_rank_ms": 76.527148,
+            "record_commit_max_ms": 29.946238,
+            "waiting_ns": 0,
+            "worst_batch_p99_ms": 81.143
+          },
+          "drain_seconds": 22.730143572,
+          "effects": 21424,
+          "order": 1,
+          "phase_ticks": {
+            "c1": [
+              720,
+              0
+            ],
+            "c32": [
+              2643,
+              0
+            ],
+            "c8": [
+              2651,
+              0
+            ],
+            "drain": [
+              8709,
+              0
+            ],
+            "seed": [
+              5060,
+              0
+            ]
+          },
+          "process": 7,
+          "profile": "sqlite"
+        }
+      ]
+    }
+  ],
+  "incomplete_local": [
+    {
+      "acknowledged": 15231,
+      "build": "previous",
+      "effects": 15231,
+      "failed": 0,
+      "limit_seconds": 120,
+      "log_sha256": "375435b5b6cbe0b8d73f087fe74d7d9cc0a1cffbe922e9ad1beead43246df417",
+      "profile": "postgres",
+      "revision": "40d56278ce88915bb97801a34a45cbe6304899e4",
+      "run_sha256": "ae01fc2cc340dbd552d24b5f81e939fbbc40e585af7b64fe0038dbf4aaf0afbb",
+      "source": "timeout log",
+      "worker_errors": 0,
+      "writes": 21424
+    },
+    {
+      "acknowledged": 11220,
+      "build": "candidate",
+      "c32_commit_max_ms": 40.417304,
+      "c32_wait_p99_ms": 451.798541,
+      "drain_steal_percent": 25.403,
+      "drain_stolen_ticks": 17921,
+      "drain_system_ticks": 70547,
+      "effects": 11220,
+      "failed": 0,
+      "limit_seconds": 120,
+      "profile": "postgres",
+      "revision": "9e694416659342f410d310a2dc7381d595b00de4",
+      "run_sha256": "fd69a7711e60b324f18031f214ef354aebfa3c438bddb7f283bb61e0eeb2a8fe",
+      "seconds": 120.053314706,
+      "source": "timeout report",
+      "worker_errors": 0,
+      "writes": 12016
+    }
+  ],
+  "mainline": "40d56278ce88915bb97801a34a45cbe6304899e4",
+  "schema": "fons.publisher-observations/1",
+  "scope": "Linux amd64 diagnostic. Each hosted process includes 10000 seed writes and 51 batches of 32 warm-up and 192 measured calls. c32 covers 24 batches including warm-up except HTTP ranks. Entry i in commits_by_width counts confirmed business commits for i+1 receipts. Time is computed from interval unions within a process. Resources overlap. Only publisher waits >=100 ms and record commit, commit or sequence samples >=10 ms enter intersections. CPU totals are system ticks sampled in whole bins with a 10 ms inset. No causal attribution.",
+  "subsequent_local": [
+    {
+      "c32_wait_max_ms": 90.896473,
+      "c32_worst_batch_p99_ms": 118.763,
+      "commits_by_width": {
+        "c1": [
+          672,
+          0,
+          0,
+          0
+        ],
+        "c32": [
+          62,
+          5,
+          0,
+          150
+        ],
+        "c8": [
+          218,
+          55,
+          48,
+          50
+        ],
+        "seed": [
+          1255,
+          767,
+          1385,
+          764
+        ]
+      },
+      "completed": true,
+      "effects": 12016,
+      "phase_ticks": {
+        "c1": [
+          5299,
+          1354
+        ],
+        "c32": [
+          725,
+          60
+        ],
+        "c8": [
+          653,
+          37
+        ],
+        "drain": [
+          69101,
+          16557
+        ],
+        "seed": [
+          44523,
+          16343
+        ]
+      },
+      "profile": "postgres",
+      "revision": "9bae452b19bdcee67d938b3fb9a759b7f41fe751",
+      "run_sha256": "fc3b90b98f83e1c9a9e48a6f5a4478afc71786da88efa5be355812c6b5c40d04",
+      "seconds": {
+        "c1": 9.467767833,
+        "c32": 1.486392834,
+        "c8": 1.440543304,
+        "drain": 119.503910056,
+        "seed": 75.938146817
+      },
+      "workload": "standard A12 diagnostic overlay",
+      "writes": 12016
+    },
+    {
+      "c32_wait_max_ms": 182.05707,
+      "c32_worst_batch_p99_ms": 228.151,
+      "commits_by_width": {
+        "c1": [
+          672,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "c32": [
+          12,
+          6,
+          0,
+          162,
+          0,
+          0
+        ],
+        "c8": [
+          89,
+          60,
+          77,
+          58,
+          0,
+          0
+        ],
+        "seed": [
+          1247,
+          734,
+          1380,
+          785,
+          1,
+          0
+        ]
+      },
+      "completed": true,
+      "effects": 12016,
+      "phase_ticks": {
+        "c1": [
+          6432,
+          1746
+        ],
+        "c32": [
+          1707,
+          436
+        ],
+        "c8": [
+          2463,
+          850
+        ],
+        "drain": [
+          46036,
+          9175
+        ],
+        "seed": [
+          35072,
+          11675
+        ]
+      },
+      "profile": "postgres",
+      "revision": "db6c021c958f73dd8f89b19bcd31e12e3246008f",
+      "run_sha256": "df5a6176dc9f165d9923384e962388c5cc6fb38e8f1e045e10bcff8793d3a34d",
+      "seconds": {
+        "c1": 11.204028854,
+        "c32": 3.119233511,
+        "c8": 4.402383918,
+        "drain": 81.10682733,
+        "seed": 60.810924961
+      },
+      "workload": "standard A12 diagnostic overlay",
+      "writes": 12016
+    }
+  ]
+}

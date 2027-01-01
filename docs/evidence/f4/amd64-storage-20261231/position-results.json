@@ -1,0 +1,4311 @@
+{
+  "comparison": "Repetitions one, two and three within each process. 24 equal sets of 192 calls per build and profile at each position. Rates by position use medians. The three mean rates at each concurrency define the between-position variance. Divide by the population variance of all 72 batch rates to obtain its share. No exclusions or adjustments.",
+  "schema": "fons.position-variation/1",
+  "trials": [
+    {
+      "commit": "40aa870207df31e21ee962816612839ad70fa479",
+      "input_sha256": "e1fe470302d545d00edfde6708ec0d5a2e4784d8a4e1e18575533b5e8ffc8d0c",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 5.939,
+              "max_third": 16,
+              "min_second": 6,
+              "p50_p50": [
+                2.8483,
+                2.8265,
+                2.7653
+              ],
+              "p99_p50": [
+                27.9745,
+                27.5724,
+                17.3854
+              ],
+              "rate_p50": [
+                248.4569,
+                279.3579,
+                321.6344
+              ],
+              "residual_sd_div_mean_pct": 31.9488,
+              "total_cv_pct": 32.942
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.867,
+              "max_third": 10,
+              "min_second": 9,
+              "p50_p50": [
+                2.973,
+                2.9192,
+                2.9401
+              ],
+              "p99_p50": [
+                21.3114,
+                21.2396,
+                18.5661
+              ],
+              "rate_p50": [
+                277.6449,
+                292.1351,
+                306.7583
+              ],
+              "residual_sd_div_mean_pct": 24.5632,
+              "total_cv_pct": 24.7957
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.283,
+              "max_third": 6,
+              "min_second": 7,
+              "p50_p50": [
+                40.9963,
+                40.2831,
+                40.2548
+              ],
+              "p99_p50": [
+                62.5295,
+                66.8417,
+                80.322
+              ],
+              "rate_p50": [
+                696.4945,
+                689.6535,
+                650.0394
+              ],
+              "residual_sd_div_mean_pct": 26.5968,
+              "total_cv_pct": 26.6345
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.241,
+              "max_third": 5,
+              "min_second": 4,
+              "p50_p50": [
+                39.5198,
+                39.5946,
+                41.3399
+              ],
+              "p99_p50": [
+                70.19,
+                69.7363,
+                75.7176
+              ],
+              "rate_p50": [
+                681.3462,
+                696.2289,
+                631.0922
+              ],
+              "residual_sd_div_mean_pct": 26.7974,
+              "total_cv_pct": 26.9653
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.669,
+              "max_third": 7,
+              "min_second": 5,
+              "p50_p50": [
+                11.2988,
+                10.9682,
+                11.0458
+              ],
+              "p99_p50": [
+                30.6635,
+                24.4766,
+                35.9166
+              ],
+              "rate_p50": [
+                680.2082,
+                686.2436,
+                651.9114
+              ],
+              "residual_sd_div_mean_pct": 29.3358,
+              "total_cv_pct": 29.4344
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.086,
+              "max_third": 5,
+              "min_second": 4,
+              "p50_p50": [
+                10.14,
+                9.861,
+                9.8899
+              ],
+              "p99_p50": [
+                33.8358,
+                33.96,
+                34.4842
+              ],
+              "rate_p50": [
+                654.6529,
+                692.7781,
+                667.871
+              ],
+              "residual_sd_div_mean_pct": 25.0557,
+              "total_cv_pct": 25.1929
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.031,
+              "max_third": 12,
+              "min_second": 8,
+              "p50_p50": [
+                2.0988,
+                2.1077,
+                2.0965
+              ],
+              "p99_p50": [
+                16.5916,
+                20.6624,
+                21.4043
+              ],
+              "rate_p50": [
+                362.6715,
+                373.8573,
+                368.051
+              ],
+              "residual_sd_div_mean_pct": 25.7892,
+              "total_cv_pct": 25.7932
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 0.021,
+              "max_third": 11,
+              "min_second": 9,
+              "p50_p50": [
+                2.2451,
+                2.259,
+                2.2438
+              ],
+              "p99_p50": [
+                21.4492,
+                24.1523,
+                27.2019
+              ],
+              "rate_p50": [
+                341.7026,
+                348.9832,
+                343.7135
+              ],
+              "residual_sd_div_mean_pct": 28.0954,
+              "total_cv_pct": 28.0984
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 1.966,
+              "max_third": 10,
+              "min_second": 7,
+              "p50_p50": [
+                39.8567,
+                39.7082,
+                39.9122
+              ],
+              "p99_p50": [
+                96.2927,
+                63.0165,
+                66.0987
+              ],
+              "rate_p50": [
+                646.2374,
+                668.9986,
+                674.4011
+              ],
+              "residual_sd_div_mean_pct": 26.625,
+              "total_cv_pct": 26.8907
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 3.27,
+              "max_third": 6,
+              "min_second": 6,
+              "p50_p50": [
+                36.4013,
+                36.3611,
+                38.6804
+              ],
+              "p99_p50": [
+                69.2285,
+                71.508,
+                82.6796
+              ],
+              "rate_p50": [
+                726.1269,
+                700.6398,
+                664.1344
+              ],
+              "residual_sd_div_mean_pct": 27.8051,
+              "total_cv_pct": 28.2712
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.656,
+              "max_third": 10,
+              "min_second": 8,
+              "p50_p50": [
+                9.8051,
+                9.6999,
+                9.6664
+              ],
+              "p99_p50": [
+                33.1776,
+                31.9957,
+                32.9642
+              ],
+              "rate_p50": [
+                718.245,
+                707.9615,
+                675.9344
+              ],
+              "residual_sd_div_mean_pct": 23.4403,
+              "total_cv_pct": 23.5176
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.283,
+              "max_third": 8,
+              "min_second": 10,
+              "p50_p50": [
+                9.4074,
+                9.0856,
+                8.9921
+              ],
+              "p99_p50": [
+                40.7091,
+                43.2613,
+                41.1852
+              ],
+              "rate_p50": [
+                648.9145,
+                694.1585,
+                698.8199
+              ],
+              "residual_sd_div_mean_pct": 27.376,
+              "total_cv_pct": 27.5534
+            }
+          }
+        }
+      },
+      "run": 52920927215
+    },
+    {
+      "commit": "07302fc1f5e2efdbc5aa538ba14195fdc7b84630",
+      "input_sha256": "d7c92d38a42602b9f89adc58ff219dba7162a01df0b86896706a6aad54dee4b8",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 68.062,
+              "max_third": 9,
+              "min_second": 0,
+              "p50_p50": [
+                4.048,
+                3.9135,
+                3.9596
+              ],
+              "p99_p50": [
+                7.9665,
+                6.1383,
+                6.2415
+              ],
+              "rate_p50": [
+                238.7695,
+                253.0753,
+                250.9638
+              ],
+              "residual_sd_div_mean_pct": 1.6856,
+              "total_cv_pct": 2.9826
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 72.328,
+              "max_third": 12,
+              "min_second": 0,
+              "p50_p50": [
+                4.2673,
+                4.1226,
+                4.1479
+              ],
+              "p99_p50": [
+                8.4004,
+                5.9899,
+                6.1583
+              ],
+              "rate_p50": [
+                226.5541,
+                244.4491,
+                240.5726
+              ],
+              "residual_sd_div_mean_pct": 1.8852,
+              "total_cv_pct": 3.5838
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.365,
+              "max_third": 7,
+              "min_second": 5,
+              "p50_p50": [
+                54.9293,
+                54.7634,
+                54.8367
+              ],
+              "p99_p50": [
+                73.1449,
+                72.8625,
+                74.0524
+              ],
+              "rate_p50": [
+                566.6318,
+                568.4393,
+                566.3047
+              ],
+              "residual_sd_div_mean_pct": 3.4051,
+              "total_cv_pct": 3.4114
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 0.373,
+              "max_third": 8,
+              "min_second": 7,
+              "p50_p50": [
+                54.0417,
+                53.5798,
+                54.198
+              ],
+              "p99_p50": [
+                69.4511,
+                68.5488,
+                68.4552
+              ],
+              "rate_p50": [
+                577.0053,
+                576.8481,
+                575.0376
+              ],
+              "residual_sd_div_mean_pct": 2.6111,
+              "total_cv_pct": 2.616
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 36.451,
+              "max_third": 12,
+              "min_second": 2,
+              "p50_p50": [
+                15.6769,
+                15.2116,
+                15.2556
+              ],
+              "p99_p50": [
+                24.3636,
+                19.2345,
+                19.1521
+              ],
+              "rate_p50": [
+                528.6579,
+                553.1568,
+                551.5067
+              ],
+              "residual_sd_div_mean_pct": 3.3179,
+              "total_cv_pct": 4.1621
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 32.055,
+              "max_third": 9,
+              "min_second": 0,
+              "p50_p50": [
+                13.9866,
+                13.6343,
+                13.721
+              ],
+              "p99_p50": [
+                20.6711,
+                18.2299,
+                17.9468
+              ],
+              "rate_p50": [
+                552.9666,
+                574.2682,
+                572.5812
+              ],
+              "residual_sd_div_mean_pct": 2.6016,
+              "total_cv_pct": 3.1561
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 61.513,
+              "max_third": 16,
+              "min_second": 0,
+              "p50_p50": [
+                2.9945,
+                2.9121,
+                2.9122
+              ],
+              "p99_p50": [
+                6.6025,
+                5.1556,
+                4.9861
+              ],
+              "rate_p50": [
+                322.8696,
+                339.6818,
+                339.5868
+              ],
+              "residual_sd_div_mean_pct": 2.1285,
+              "total_cv_pct": 3.431
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 77.299,
+              "max_third": 6,
+              "min_second": 0,
+              "p50_p50": [
+                3.2544,
+                3.0729,
+                3.146
+              ],
+              "p99_p50": [
+                6.7629,
+                5.0963,
+                5.0789
+              ],
+              "rate_p50": [
+                295.7117,
+                323.1628,
+                316.3725
+              ],
+              "residual_sd_div_mean_pct": 1.8871,
+              "total_cv_pct": 3.9606
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 3.929,
+              "max_third": 3,
+              "min_second": 9,
+              "p50_p50": [
+                54.7585,
+                54.4676,
+                55.1322
+              ],
+              "p99_p50": [
+                68.9015,
+                70.0707,
+                70.5959
+              ],
+              "rate_p50": [
+                571.336,
+                573.1844,
+                566.5713
+              ],
+              "residual_sd_div_mean_pct": 2.1149,
+              "total_cv_pct": 2.1577
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.66,
+              "max_third": 8,
+              "min_second": 8,
+              "p50_p50": [
+                48.1539,
+                48.5672,
+                48.5439
+              ],
+              "p99_p50": [
+                62.4325,
+                61.561,
+                59.825
+              ],
+              "rate_p50": [
+                642.416,
+                640.8327,
+                639.0746
+              ],
+              "residual_sd_div_mean_pct": 2.1039,
+              "total_cv_pct": 2.1216
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 35.562,
+              "max_third": 12,
+              "min_second": 1,
+              "p50_p50": [
+                13.6552,
+                13.3483,
+                13.405
+              ],
+              "p99_p50": [
+                23.2192,
+                18.7705,
+                18.9182
+              ],
+              "rate_p50": [
+                558.6972,
+                583.7022,
+                585.463
+              ],
+              "residual_sd_div_mean_pct": 2.4174,
+              "total_cv_pct": 3.0115
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 29.086,
+              "max_third": 13,
+              "min_second": 4,
+              "p50_p50": [
+                12.7525,
+                12.3684,
+                12.2434
+              ],
+              "p99_p50": [
+                18.8188,
+                16.9663,
+                16.9759
+              ],
+              "rate_p50": [
+                604.1454,
+                627.6279,
+                634.1242
+              ],
+              "residual_sd_div_mean_pct": 3.1606,
+              "total_cv_pct": 3.7532
+            }
+          }
+        }
+      },
+      "run": 52924575880
+    },
+    {
+      "commit": "ae1be93f27c1578763fd67a50123887a77ed5c42",
+      "input_sha256": "3ade6bfedd7f6a6361fb922584fbb082a8f42fa94ebcc7e919b1602aad7cd890",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 6.102,
+              "max_third": 12,
+              "min_second": 16,
+              "p50_p50": [
+                2.1634,
+                2.2601,
+                2.1862
+              ],
+              "p99_p50": [
+                4.9635,
+                3.1759,
+                3.0429
+              ],
+              "rate_p50": [
+                438.5303,
+                415.6007,
+                445.0876
+              ],
+              "residual_sd_div_mean_pct": 8.3252,
+              "total_cv_pct": 8.5915
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 15.869,
+              "max_third": 17,
+              "min_second": 11,
+              "p50_p50": [
+                2.3433,
+                2.3007,
+                2.2524
+              ],
+              "p99_p50": [
+                4.9384,
+                3.1107,
+                3.0852
+              ],
+              "rate_p50": [
+                409.3946,
+                421.7342,
+                446.3721
+              ],
+              "residual_sd_div_mean_pct": 8.9727,
+              "total_cv_pct": 9.7824
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 1.618,
+              "max_third": 11,
+              "min_second": 4,
+              "p50_p50": [
+                33.594,
+                33.8944,
+                33.5825
+              ],
+              "p99_p50": [
+                45.33,
+                44.4633,
+                44.7384
+              ],
+              "rate_p50": [
+                911.8619,
+                925.0715,
+                924.3824
+              ],
+              "residual_sd_div_mean_pct": 10.1333,
+              "total_cv_pct": 10.2163
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 0.502,
+              "max_third": 6,
+              "min_second": 9,
+              "p50_p50": [
+                32.9839,
+                33.6141,
+                32.8211
+              ],
+              "p99_p50": [
+                42.6731,
+                42.798,
+                42.4312
+              ],
+              "rate_p50": [
+                942.8733,
+                927.4419,
+                930.5354
+              ],
+              "residual_sd_div_mean_pct": 7.267,
+              "total_cv_pct": 7.2853
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 1.032,
+              "max_third": 11,
+              "min_second": 6,
+              "p50_p50": [
+                9.202,
+                9.209,
+                8.9297
+              ],
+              "p99_p50": [
+                14.5433,
+                12.5364,
+                11.8275
+              ],
+              "rate_p50": [
+                894.5059,
+                899.7616,
+                895.0433
+              ],
+              "residual_sd_div_mean_pct": 7.7855,
+              "total_cv_pct": 7.826
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 8.095,
+              "max_third": 10,
+              "min_second": 5,
+              "p50_p50": [
+                8.7464,
+                8.4708,
+                8.2572
+              ],
+              "p99_p50": [
+                13.357,
+                11.3791,
+                10.8447
+              ],
+              "rate_p50": [
+                894.6176,
+                915.7601,
+                950.7086
+              ],
+              "residual_sd_div_mean_pct": 6.6947,
+              "total_cv_pct": 6.9833
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 4.313,
+              "max_third": 8,
+              "min_second": 13,
+              "p50_p50": [
+                1.6498,
+                1.7986,
+                1.7877
+              ],
+              "p99_p50": [
+                4.7963,
+                2.6601,
+                2.5799
+              ],
+              "rate_p50": [
+                557.4616,
+                529.0903,
+                544.9985
+              ],
+              "residual_sd_div_mean_pct": 8.0327,
+              "total_cv_pct": 8.2117
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 18.649,
+              "max_third": 17,
+              "min_second": 20,
+              "p50_p50": [
+                1.7722,
+                1.9576,
+                1.7368
+              ],
+              "p99_p50": [
+                4.3122,
+                2.7031,
+                2.6058
+              ],
+              "rate_p50": [
+                539.4106,
+                494.8112,
+                559.9189
+              ],
+              "residual_sd_div_mean_pct": 7.8021,
+              "total_cv_pct": 8.6503
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.39,
+              "max_third": 7,
+              "min_second": 8,
+              "p50_p50": [
+                32.9133,
+                32.0266,
+                33.3146
+              ],
+              "p99_p50": [
+                43.0282,
+                42.7633,
+                42.4283
+              ],
+              "rate_p50": [
+                931.6162,
+                968.3923,
+                939.336
+              ],
+              "residual_sd_div_mean_pct": 6.9818,
+              "total_cv_pct": 6.9955
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.818,
+              "max_third": 7,
+              "min_second": 11,
+              "p50_p50": [
+                30.8855,
+                30.9573,
+                30.967
+              ],
+              "p99_p50": [
+                39.1618,
+                41.0944,
+                39.5343
+              ],
+              "rate_p50": [
+                1010.6129,
+                991.2396,
+                1009.3832
+              ],
+              "residual_sd_div_mean_pct": 6.3387,
+              "total_cv_pct": 6.3971
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 11.976,
+              "max_third": 13,
+              "min_second": 4,
+              "p50_p50": [
+                8.4992,
+                8.221,
+                8.0338
+              ],
+              "p99_p50": [
+                15.2072,
+                12.5172,
+                11.4539
+              ],
+              "rate_p50": [
+                918.1736,
+                947.4738,
+                964.4761
+              ],
+              "residual_sd_div_mean_pct": 7.2973,
+              "total_cv_pct": 7.7778
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 6.063,
+              "max_third": 15,
+              "min_second": 4,
+              "p50_p50": [
+                8.2479,
+                8.0717,
+                7.8775
+              ],
+              "p99_p50": [
+                12.5328,
+                11.3019,
+                10.6959
+              ],
+              "rate_p50": [
+                932.7468,
+                967.1709,
+                986.6689
+              ],
+              "residual_sd_div_mean_pct": 6.928,
+              "total_cv_pct": 7.1481
+            }
+          }
+        }
+      },
+      "run": 52941345432
+    },
+    {
+      "commit": "5b98da316faa7c943d204353fdc3a7703039b18e",
+      "input_sha256": "a8c275320df476d9d876729bad65a6dfd9ddea918929d6fea809c115345060f7",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.808,
+              "max_third": 2,
+              "min_second": 14,
+              "p50_p50": [
+                2.02,
+                2.1094,
+                2.1038
+              ],
+              "p99_p50": [
+                4.6682,
+                2.8841,
+                2.7209
+              ],
+              "rate_p50": [
+                475.7179,
+                459.8258,
+                464.7956
+              ],
+              "residual_sd_div_mean_pct": 7.2173,
+              "total_cv_pct": 7.2466
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 7.106,
+              "max_third": 19,
+              "min_second": 19,
+              "p50_p50": [
+                2.1375,
+                2.2249,
+                2.1041
+              ],
+              "p99_p50": [
+                4.334,
+                3.0133,
+                2.7514
+              ],
+              "rate_p50": [
+                453.0708,
+                438.7774,
+                479.7323
+              ],
+              "residual_sd_div_mean_pct": 12.481,
+              "total_cv_pct": 12.9496
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 7.19,
+              "max_third": 6,
+              "min_second": 13,
+              "p50_p50": [
+                29.4169,
+                29.7053,
+                29.5278
+              ],
+              "p99_p50": [
+                36.8095,
+                36.9131,
+                36.606
+              ],
+              "rate_p50": [
+                1065.8195,
+                1058.0316,
+                1062.2948
+              ],
+              "residual_sd_div_mean_pct": 6.9706,
+              "total_cv_pct": 7.2356
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 3.73,
+              "max_third": 10,
+              "min_second": 9,
+              "p50_p50": [
+                29.3874,
+                29.8382,
+                29.7901
+              ],
+              "p99_p50": [
+                37.8928,
+                37.9681,
+                37.0427
+              ],
+              "rate_p50": [
+                1060.9367,
+                1046.4977,
+                1056.6071
+              ],
+              "residual_sd_div_mean_pct": 13.5343,
+              "total_cv_pct": 13.794
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 16.066,
+              "max_third": 13,
+              "min_second": 2,
+              "p50_p50": [
+                7.7047,
+                7.4933,
+                7.4836
+              ],
+              "p99_p50": [
+                12.0396,
+                9.7138,
+                9.3833
+              ],
+              "rate_p50": [
+                1002.0536,
+                1047.2546,
+                1050.11
+              ],
+              "residual_sd_div_mean_pct": 5.1956,
+              "total_cv_pct": 5.6711
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 17.166,
+              "max_third": 12,
+              "min_second": 2,
+              "p50_p50": [
+                7.8781,
+                7.6221,
+                7.6079
+              ],
+              "p99_p50": [
+                12.0174,
+                9.9799,
+                9.7277
+              ],
+              "rate_p50": [
+                979.8606,
+                1026.9759,
+                1032.1147
+              ],
+              "residual_sd_div_mean_pct": 5.0178,
+              "total_cv_pct": 5.5133
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.505,
+              "max_third": 2,
+              "min_second": 16,
+              "p50_p50": [
+                1.5187,
+                1.67,
+                1.6662
+              ],
+              "p99_p50": [
+                4.0029,
+                2.3376,
+                2.2893
+              ],
+              "rate_p50": [
+                614.5746,
+                580.308,
+                582.3791
+              ],
+              "residual_sd_div_mean_pct": 13.3386,
+              "total_cv_pct": 13.3725
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.926,
+              "max_third": 14,
+              "min_second": 18,
+              "p50_p50": [
+                1.6727,
+                1.7749,
+                1.7158
+              ],
+              "p99_p50": [
+                4.2258,
+                2.3592,
+                2.3402
+              ],
+              "rate_p50": [
+                569.2842,
+                546.5843,
+                578.9004
+              ],
+              "residual_sd_div_mean_pct": 8.4693,
+              "total_cv_pct": 8.5521
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.894,
+              "max_third": 11,
+              "min_second": 11,
+              "p50_p50": [
+                28.1055,
+                27.6629,
+                27.591
+              ],
+              "p99_p50": [
+                34.7202,
+                34.5754,
+                34.0632
+              ],
+              "rate_p50": [
+                1121.6371,
+                1132.2408,
+                1137.3864
+              ],
+              "residual_sd_div_mean_pct": 13.5598,
+              "total_cv_pct": 13.6209
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 0.178,
+              "max_third": 7,
+              "min_second": 6,
+              "p50_p50": [
+                28.3929,
+                27.9656,
+                28.6336
+              ],
+              "p99_p50": [
+                35.8321,
+                34.9737,
+                35.5929
+              ],
+              "rate_p50": [
+                1103.7265,
+                1105.995,
+                1089.9674
+              ],
+              "residual_sd_div_mean_pct": 19.6691,
+              "total_cv_pct": 19.6866
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 34.292,
+              "max_third": 16,
+              "min_second": 3,
+              "p50_p50": [
+                7.34,
+                7.16,
+                7.0358
+              ],
+              "p99_p50": [
+                11.5022,
+                9.8296,
+                8.8753
+              ],
+              "rate_p50": [
+                1046.4833,
+                1096.8,
+                1120.8843
+              ],
+              "residual_sd_div_mean_pct": 4.0936,
+              "total_cv_pct": 5.05
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 0.276,
+              "max_third": 7,
+              "min_second": 11,
+              "p50_p50": [
+                7.2109,
+                7.31,
+                7.233
+              ],
+              "p99_p50": [
+                10.4899,
+                9.7214,
+                9.1234
+              ],
+              "rate_p50": [
+                1089.4847,
+                1074.4896,
+                1086.3319
+              ],
+              "residual_sd_div_mean_pct": 18.1049,
+              "total_cv_pct": 18.1299
+            }
+          }
+        }
+      },
+      "run": 52955712378
+    },
+    {
+      "commit": "657ce4fadfc6565bf98d4161819ddde98ef332fe",
+      "input_sha256": "8480207403a936cd6e4e0011f9c12c183e0d4d9a9372302dd795f4963a3ab7b0",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 75.861,
+              "max_third": 12,
+              "min_second": 0,
+              "p50_p50": [
+                4.1681,
+                4.0239,
+                4.0157
+              ],
+              "p99_p50": [
+                8.1714,
+                5.5508,
+                5.4617
+              ],
+              "rate_p50": [
+                231.4919,
+                246.9717,
+                246.0349
+              ],
+              "residual_sd_div_mean_pct": 1.6597,
+              "total_cv_pct": 3.3781
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 68.133,
+              "max_third": 14,
+              "min_second": 0,
+              "p50_p50": [
+                4.3936,
+                4.2649,
+                4.2416
+              ],
+              "p99_p50": [
+                8.5212,
+                5.7447,
+                6.0325
+              ],
+              "rate_p50": [
+                219.705,
+                233.8482,
+                231.88
+              ],
+              "residual_sd_div_mean_pct": 1.7625,
+              "total_cv_pct": 3.1223
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 1.327,
+              "max_third": 7,
+              "min_second": 6,
+              "p50_p50": [
+                54.1634,
+                54.1592,
+                53.8086
+              ],
+              "p99_p50": [
+                68.521,
+                68.7896,
+                68.496
+              ],
+              "rate_p50": [
+                577.1107,
+                577.5227,
+                574.422
+              ],
+              "residual_sd_div_mean_pct": 3.0652,
+              "total_cv_pct": 3.0858
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 0.524,
+              "max_third": 7,
+              "min_second": 8,
+              "p50_p50": [
+                54.2828,
+                55.0142,
+                54.5642
+              ],
+              "p99_p50": [
+                70.7154,
+                70.2914,
+                70.7219
+              ],
+              "rate_p50": [
+                571.567,
+                568.605,
+                571.0009
+              ],
+              "residual_sd_div_mean_pct": 2.4542,
+              "total_cv_pct": 2.4607
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 35.641,
+              "max_third": 11,
+              "min_second": 4,
+              "p50_p50": [
+                13.9725,
+                13.7048,
+                13.642
+              ],
+              "p99_p50": [
+                21.6022,
+                17.9226,
+                18.8025
+              ],
+              "rate_p50": [
+                552.4821,
+                574.411,
+                571.4384
+              ],
+              "residual_sd_div_mean_pct": 2.3265,
+              "total_cv_pct": 2.9
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 41.505,
+              "max_third": 13,
+              "min_second": 2,
+              "p50_p50": [
+                14.1861,
+                13.8361,
+                13.6634
+              ],
+              "p99_p50": [
+                22.2765,
+                18.4589,
+                17.8377
+              ],
+              "rate_p50": [
+                541.194,
+                570.5402,
+                568.4998
+              ],
+              "residual_sd_div_mean_pct": 3.15,
+              "total_cv_pct": 4.1186
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 80.707,
+              "max_third": 7,
+              "min_second": 0,
+              "p50_p50": [
+                3.1018,
+                2.9506,
+                2.9811
+              ],
+              "p99_p50": [
+                6.4955,
+                4.2309,
+                4.3677
+              ],
+              "rate_p50": [
+                308.0223,
+                334.1658,
+                328.4538
+              ],
+              "residual_sd_div_mean_pct": 1.7115,
+              "total_cv_pct": 3.8966
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 66.218,
+              "max_third": 10,
+              "min_second": 0,
+              "p50_p50": [
+                3.3313,
+                3.1906,
+                3.2186
+              ],
+              "p99_p50": [
+                6.2427,
+                4.687,
+                5.2351
+              ],
+              "rate_p50": [
+                290.7274,
+                307.5605,
+                305.0344
+              ],
+              "residual_sd_div_mean_pct": 1.832,
+              "total_cv_pct": 3.152
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 5.663,
+              "max_third": 7,
+              "min_second": 6,
+              "p50_p50": [
+                49.1677,
+                48.2289,
+                48.4197
+              ],
+              "p99_p50": [
+                63.7153,
+                60.7726,
+                61.5138
+              ],
+              "rate_p50": [
+                630.8365,
+                641.3197,
+                636.5244
+              ],
+              "residual_sd_div_mean_pct": 3.1863,
+              "total_cv_pct": 3.2806
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 3.817,
+              "max_third": 11,
+              "min_second": 6,
+              "p50_p50": [
+                49.0968,
+                48.9955,
+                48.3318
+              ],
+              "p99_p50": [
+                61.5243,
+                62.4529,
+                63.2026
+              ],
+              "rate_p50": [
+                636.0375,
+                636.9344,
+                640.5835
+              ],
+              "residual_sd_div_mean_pct": 3.0162,
+              "total_cv_pct": 3.0755
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 24.914,
+              "max_third": 13,
+              "min_second": 5,
+              "p50_p50": [
+                12.6863,
+                12.3701,
+                12.2857
+              ],
+              "p99_p50": [
+                19.3463,
+                17.447,
+                16.8487
+              ],
+              "rate_p50": [
+                603.5268,
+                631.7889,
+                634.3699
+              ],
+              "residual_sd_div_mean_pct": 3.1971,
+              "total_cv_pct": 3.6896
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 36.199,
+              "max_third": 19,
+              "min_second": 5,
+              "p50_p50": [
+                13.0702,
+                12.6686,
+                12.4125
+              ],
+              "p99_p50": [
+                19.0794,
+                17.5794,
+                16.0793
+              ],
+              "rate_p50": [
+                591.7394,
+                616.0258,
+                630.5547
+              ],
+              "residual_sd_div_mean_pct": 3.0385,
+              "total_cv_pct": 3.804
+            }
+          }
+        }
+      },
+      "run": 52971177148
+    },
+    {
+      "commit": "9bae452b19bdcee67d938b3fb9a759b7f41fe751",
+      "input_sha256": "8bec78818df26e5614816afb94f981b37529adfb6548fc93e051ec372b43df68",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 87.348,
+              "max_third": 10,
+              "min_second": 0,
+              "p50_p50": [
+                3.9799,
+                3.8317,
+                3.8423
+              ],
+              "p99_p50": [
+                8.469,
+                4.9434,
+                4.9388
+              ],
+              "rate_p50": [
+                243.5268,
+                262.4438,
+                261.3028
+              ],
+              "residual_sd_div_mean_pct": 1.293,
+              "total_cv_pct": 3.635
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 76.763,
+              "max_third": 14,
+              "min_second": 0,
+              "p50_p50": [
+                4.2227,
+                4.0704,
+                4.0767
+              ],
+              "p99_p50": [
+                8.4833,
+                5.3361,
+                5.3119
+              ],
+              "rate_p50": [
+                231.1025,
+                247.3578,
+                246.5943
+              ],
+              "residual_sd_div_mean_pct": 1.6972,
+              "total_cv_pct": 3.5209
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 1.81,
+              "max_third": 6,
+              "min_second": 9,
+              "p50_p50": [
+                52.2992,
+                52.0046,
+                51.6779
+              ],
+              "p99_p50": [
+                65.7159,
+                65.066,
+                65.1677
+              ],
+              "rate_p50": [
+                598.0359,
+                603.4944,
+                600.8518
+              ],
+              "residual_sd_div_mean_pct": 2.461,
+              "total_cv_pct": 2.4835
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 8.922,
+              "max_third": 10,
+              "min_second": 13,
+              "p50_p50": [
+                52.1925,
+                52.8311,
+                52.2022
+              ],
+              "p99_p50": [
+                66.4152,
+                67.7321,
+                67.2119
+              ],
+              "rate_p50": [
+                599.1213,
+                591.6239,
+                598.0325
+              ],
+              "residual_sd_div_mean_pct": 2.1422,
+              "total_cv_pct": 2.2447
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 44.165,
+              "max_third": 11,
+              "min_second": 4,
+              "p50_p50": [
+                13.4415,
+                13.0975,
+                13.1373
+              ],
+              "p99_p50": [
+                21.7318,
+                17.3107,
+                16.9213
+              ],
+              "rate_p50": [
+                576.3743,
+                598.7286,
+                597.4949
+              ],
+              "residual_sd_div_mean_pct": 2.4147,
+              "total_cv_pct": 3.2316
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 27.203,
+              "max_third": 12,
+              "min_second": 3,
+              "p50_p50": [
+                13.6562,
+                13.3062,
+                13.1936
+              ],
+              "p99_p50": [
+                21.1378,
+                17.3977,
+                17.5706
+              ],
+              "rate_p50": [
+                566.4177,
+                588.1127,
+                591.9139
+              ],
+              "residual_sd_div_mean_pct": 3.1998,
+              "total_cv_pct": 3.7503
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 78.823,
+              "max_third": 18,
+              "min_second": 0,
+              "p50_p50": [
+                2.9651,
+                2.8707,
+                2.8453
+              ],
+              "p99_p50": [
+                7.3626,
+                4.1482,
+                4.0824
+              ],
+              "rate_p50": [
+                325.0679,
+                346.712,
+                350.0011
+              ],
+              "residual_sd_div_mean_pct": 1.6992,
+              "total_cv_pct": 3.6925
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 82.149,
+              "max_third": 5,
+              "min_second": 0,
+              "p50_p50": [
+                3.209,
+                3.0634,
+                3.098
+              ],
+              "p99_p50": [
+                6.9435,
+                4.2418,
+                4.4832
+              ],
+              "rate_p50": [
+                302.0015,
+                325.6137,
+                321.4247
+              ],
+              "residual_sd_div_mean_pct": 1.5233,
+              "total_cv_pct": 3.6055
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 4.313,
+              "max_third": 10,
+              "min_second": 10,
+              "p50_p50": [
+                46.6932,
+                46.4792,
+                45.8483
+              ],
+              "p99_p50": [
+                60.2054,
+                58.7192,
+                58.1301
+              ],
+              "rate_p50": [
+                660.9088,
+                663.1935,
+                665.6437
+              ],
+              "residual_sd_div_mean_pct": 2.6729,
+              "total_cv_pct": 2.7325
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 3.158,
+              "max_third": 13,
+              "min_second": 5,
+              "p50_p50": [
+                48.1216,
+                47.3562,
+                47.3205
+              ],
+              "p99_p50": [
+                60.8875,
+                61.1838,
+                58.8495
+              ],
+              "rate_p50": [
+                648.3432,
+                652.1109,
+                660.5231
+              ],
+              "residual_sd_div_mean_pct": 2.3051,
+              "total_cv_pct": 2.3424
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 30.61,
+              "max_third": 13,
+              "min_second": 4,
+              "p50_p50": [
+                12.303,
+                11.9947,
+                11.919
+              ],
+              "p99_p50": [
+                19.4325,
+                16.8606,
+                16.7313
+              ],
+              "rate_p50": [
+                621.6192,
+                653.7608,
+                653.9108
+              ],
+              "residual_sd_div_mean_pct": 3.1997,
+              "total_cv_pct": 3.8411
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 28.669,
+              "max_third": 11,
+              "min_second": 4,
+              "p50_p50": [
+                12.4427,
+                12.1837,
+                12.2198
+              ],
+              "p99_p50": [
+                18.4789,
+                15.7352,
+                15.4966
+              ],
+              "rate_p50": [
+                623.7386,
+                644.6986,
+                644.0731
+              ],
+              "residual_sd_div_mean_pct": 2.5917,
+              "total_cv_pct": 3.0686
+            }
+          }
+        }
+      },
+      "run": 53010165141
+    },
+    {
+      "commit": "3906e21e4ac2079d247f7653ed3f1763bfce23fe",
+      "input_sha256": "cad1178397753e9a4587a8dc63c44737611cb6197d441a70198b3a642545b0e0",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 1.57,
+              "max_third": 10,
+              "min_second": 13,
+              "p50_p50": [
+                1.9256,
+                2.0315,
+                1.9994
+              ],
+              "p99_p50": [
+                4.1593,
+                2.6911,
+                2.6217
+              ],
+              "rate_p50": [
+                494.0467,
+                480.2931,
+                488.5898
+              ],
+              "residual_sd_div_mean_pct": 12.0468,
+              "total_cv_pct": 12.1425
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 21.749,
+              "max_third": 23,
+              "min_second": 18,
+              "p50_p50": [
+                2.0438,
+                2.1281,
+                2.0118
+              ],
+              "p99_p50": [
+                4.396,
+                2.8027,
+                2.7123
+              ],
+              "rate_p50": [
+                471.5005,
+                457.6686,
+                495.4471
+              ],
+              "residual_sd_div_mean_pct": 7.9385,
+              "total_cv_pct": 8.9742
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.45,
+              "max_third": 6,
+              "min_second": 6,
+              "p50_p50": [
+                28.5856,
+                28.6619,
+                28.9107
+              ],
+              "p99_p50": [
+                35.9953,
+                36.266,
+                36.2654
+              ],
+              "rate_p50": [
+                1091.0897,
+                1090.256,
+                1078.6775
+              ],
+              "residual_sd_div_mean_pct": 7.9512,
+              "total_cv_pct": 7.9691
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 2.554,
+              "max_third": 6,
+              "min_second": 7,
+              "p50_p50": [
+                28.6147,
+                28.824,
+                28.9625
+              ],
+              "p99_p50": [
+                36.3499,
+                36.9849,
+                36.8332
+              ],
+              "rate_p50": [
+                1090.6799,
+                1081.6369,
+                1078.8757
+              ],
+              "residual_sd_div_mean_pct": 11.0408,
+              "total_cv_pct": 11.1846
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 1.544,
+              "max_third": 11,
+              "min_second": 7,
+              "p50_p50": [
+                7.3582,
+                7.3875,
+                7.2772
+              ],
+              "p99_p50": [
+                11.6256,
+                9.8377,
+                9.5638
+              ],
+              "rate_p50": [
+                1042.2217,
+                1056.7037,
+                1079.0245
+              ],
+              "residual_sd_div_mean_pct": 10.6752,
+              "total_cv_pct": 10.7586
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.978,
+              "max_third": 13,
+              "min_second": 5,
+              "p50_p50": [
+                7.6803,
+                7.3919,
+                7.46
+              ],
+              "p99_p50": [
+                12.0945,
+                10.2177,
+                9.6991
+              ],
+              "rate_p50": [
+                1014.8542,
+                1049.9442,
+                1059.3248
+              ],
+              "residual_sd_div_mean_pct": 8.6686,
+              "total_cv_pct": 8.7556
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 13.78,
+              "max_third": 0,
+              "min_second": 13,
+              "p50_p50": [
+                1.4259,
+                1.6077,
+                1.6268
+              ],
+              "p99_p50": [
+                4.1455,
+                2.26,
+                2.2279
+              ],
+              "rate_p50": [
+                645.617,
+                596.01,
+                594.1789
+              ],
+              "residual_sd_div_mean_pct": 9.0766,
+              "total_cv_pct": 9.775
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 2.619,
+              "max_third": 10,
+              "min_second": 18,
+              "p50_p50": [
+                1.5898,
+                1.7045,
+                1.6674
+              ],
+              "p99_p50": [
+                4.3154,
+                2.361,
+                2.3196
+              ],
+              "rate_p50": [
+                590.8214,
+                569.836,
+                593.8126
+              ],
+              "residual_sd_div_mean_pct": 13.4263,
+              "total_cv_pct": 13.6057
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 2.12,
+              "max_third": 5,
+              "min_second": 5,
+              "p50_p50": [
+                26.8901,
+                26.9891,
+                27.3968
+              ],
+              "p99_p50": [
+                33.6291,
+                33.9398,
+                33.6739
+              ],
+              "rate_p50": [
+                1159.547,
+                1161.194,
+                1137.5913
+              ],
+              "residual_sd_div_mean_pct": 10.1914,
+              "total_cv_pct": 10.3012
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 0.526,
+              "max_third": 3,
+              "min_second": 6,
+              "p50_p50": [
+                26.9845,
+                27.065,
+                27.3461
+              ],
+              "p99_p50": [
+                34.2569,
+                34.5953,
+                34.2959
+              ],
+              "rate_p50": [
+                1157.6741,
+                1153.7987,
+                1149.0218
+              ],
+              "residual_sd_div_mean_pct": 13.9363,
+              "total_cv_pct": 13.9731
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 2.124,
+              "max_third": 8,
+              "min_second": 2,
+              "p50_p50": [
+                7.2046,
+                6.8603,
+                6.9249
+              ],
+              "p99_p50": [
+                11.2677,
+                9.1182,
+                8.8947
+              ],
+              "rate_p50": [
+                1073.1394,
+                1145.8115,
+                1137.667
+              ],
+              "residual_sd_div_mean_pct": 12.8931,
+              "total_cv_pct": 13.0323
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.086,
+              "max_third": 8,
+              "min_second": 12,
+              "p50_p50": [
+                6.7151,
+                7.0937,
+                6.8987
+              ],
+              "p99_p50": [
+                10.2878,
+                9.5531,
+                8.7834
+              ],
+              "rate_p50": [
+                1150.5306,
+                1108.9713,
+                1143.0635
+              ],
+              "residual_sd_div_mean_pct": 13.4372,
+              "total_cv_pct": 13.5108
+            }
+          }
+        }
+      },
+      "run": 53018843308
+    },
+    {
+      "commit": "9b16e9e36eb9b2ccda4ec97a460d47110f70c252",
+      "input_sha256": "94f57fe804e47a3582dcb94aca629d37e4ede7c4c8da83d87d02134d4b2ea278",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 93.15,
+              "max_third": 24,
+              "min_second": 24,
+              "p50_p50": [
+                2.1475,
+                2.2383,
+                2.1203
+              ],
+              "p99_p50": [
+                4.3235,
+                2.8958,
+                2.839
+              ],
+              "rate_p50": [
+                446.182,
+                434.2806,
+                469.9797
+              ],
+              "residual_sd_div_mean_pct": 0.8891,
+              "total_cv_pct": 3.3973
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 29.747,
+              "max_third": 10,
+              "min_second": 19,
+              "p50_p50": [
+                2.2611,
+                2.334,
+                2.3111
+              ],
+              "p99_p50": [
+                4.6097,
+                3.0799,
+                3.0357
+              ],
+              "rate_p50": [
+                426.9845,
+                421.342,
+                428.1333
+              ],
+              "residual_sd_div_mean_pct": 1.2814,
+              "total_cv_pct": 1.5288
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.59,
+              "max_third": 7,
+              "min_second": 10,
+              "p50_p50": [
+                31.0089,
+                30.9699,
+                30.9863
+              ],
+              "p99_p50": [
+                39.2295,
+                39.6521,
+                38.9485
+              ],
+              "rate_p50": [
+                1011.2474,
+                1010.3119,
+                1009.1455
+              ],
+              "residual_sd_div_mean_pct": 1.7802,
+              "total_cv_pct": 1.7854
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 0.6,
+              "max_third": 9,
+              "min_second": 6,
+              "p50_p50": [
+                31.2908,
+                31.2981,
+                31.4017
+              ],
+              "p99_p50": [
+                39.9357,
+                40.0224,
+                39.6428
+              ],
+              "rate_p50": [
+                1001.5167,
+                999.9071,
+                998.3663
+              ],
+              "residual_sd_div_mean_pct": 1.6957,
+              "total_cv_pct": 1.7008
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 52.626,
+              "max_third": 15,
+              "min_second": 1,
+              "p50_p50": [
+                8.2197,
+                7.9146,
+                7.8776
+              ],
+              "p99_p50": [
+                13.3773,
+                9.9797,
+                10.0137
+              ],
+              "rate_p50": [
+                937.813,
+                997.3355,
+                997.7196
+              ],
+              "residual_sd_div_mean_pct": 2.765,
+              "total_cv_pct": 4.0172
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 61.531,
+              "max_third": 16,
+              "min_second": 2,
+              "p50_p50": [
+                8.2327,
+                8.0295,
+                7.9336
+              ],
+              "p99_p50": [
+                12.5123,
+                10.2846,
+                10.2036
+              ],
+              "rate_p50": [
+                940.8494,
+                977.657,
+                988.5882
+              ],
+              "residual_sd_div_mean_pct": 1.7425,
+              "total_cv_pct": 2.8094
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 92.678,
+              "max_third": 24,
+              "min_second": 24,
+              "p50_p50": [
+                1.6684,
+                1.8154,
+                1.5875
+              ],
+              "p99_p50": [
+                4.2418,
+                2.5006,
+                2.3986
+              ],
+              "rate_p50": [
+                564.8496,
+                532.3737,
+                600.1168
+              ],
+              "residual_sd_div_mean_pct": 1.373,
+              "total_cv_pct": 5.0739
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 52.777,
+              "max_third": 13,
+              "min_second": 23,
+              "p50_p50": [
+                1.7839,
+                1.9024,
+                1.8625
+              ],
+              "p99_p50": [
+                4.1741,
+                2.5991,
+                2.6298
+              ],
+              "rate_p50": [
+                532.3854,
+                521.5856,
+                533.1074
+              ],
+              "residual_sd_div_mean_pct": 1.0029,
+              "total_cv_pct": 1.4594
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 3.533,
+              "max_third": 7,
+              "min_second": 6,
+              "p50_p50": [
+                29.6519,
+                29.2541,
+                29.5091
+              ],
+              "p99_p50": [
+                37.0389,
+                36.1567,
+                36.5584
+              ],
+              "rate_p50": [
+                1063.7744,
+                1077.7827,
+                1066.5847
+              ],
+              "residual_sd_div_mean_pct": 2.4057,
+              "total_cv_pct": 2.4493
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 5.203,
+              "max_third": 9,
+              "min_second": 8,
+              "p50_p50": [
+                29.5249,
+                29.68,
+                29.9159
+              ],
+              "p99_p50": [
+                37.6542,
+                37.2924,
+                37.07
+              ],
+              "rate_p50": [
+                1065.8134,
+                1059.1444,
+                1058.5117
+              ],
+              "residual_sd_div_mean_pct": 2.1646,
+              "total_cv_pct": 2.2232
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 34.606,
+              "max_third": 14,
+              "min_second": 1,
+              "p50_p50": [
+                7.8693,
+                7.5389,
+                7.5368
+              ],
+              "p99_p50": [
+                12.0517,
+                10.1247,
+                9.7316
+              ],
+              "rate_p50": [
+                980.48,
+                1037.1291,
+                1043.3103
+              ],
+              "residual_sd_div_mean_pct": 3.9318,
+              "total_cv_pct": 4.8621
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 58.013,
+              "max_third": 18,
+              "min_second": 1,
+              "p50_p50": [
+                7.9151,
+                7.6486,
+                7.6247
+              ],
+              "p99_p50": [
+                12.1896,
+                10.239,
+                9.6035
+              ],
+              "rate_p50": [
+                975.8189,
+                1020.1506,
+                1034.4096
+              ],
+              "residual_sd_div_mean_pct": 2.2536,
+              "total_cv_pct": 3.4779
+            }
+          }
+        }
+      },
+      "run": 53035638795
+    },
+    {
+      "commit": "a856c9c79cb585725087d7ca30b339c0f0577e2c",
+      "input_sha256": "4a7ab9c1fd968abf8b107faffd37de2e5bb1b7ba3000fb59524c25c3f1575daf",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 92.078,
+              "max_third": 24,
+              "min_second": 24,
+              "p50_p50": [
+                2.1872,
+                2.2677,
+                2.1192
+              ],
+              "p99_p50": [
+                4.4128,
+                3.0081,
+                2.9521
+              ],
+              "rate_p50": [
+                439.7514,
+                428.7283,
+                467.4756
+              ],
+              "residual_sd_div_mean_pct": 1.0636,
+              "total_cv_pct": 3.7787
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.846,
+              "max_third": 5,
+              "min_second": 10,
+              "p50_p50": [
+                2.299,
+                2.3357,
+                2.3439
+              ],
+              "p99_p50": [
+                4.6881,
+                3.0923,
+                3.1062
+              ],
+              "rate_p50": [
+                420.2117,
+                420.9763,
+                420.9178
+              ],
+              "residual_sd_div_mean_pct": 1.1638,
+              "total_cv_pct": 1.1746
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 2.172,
+              "max_third": 9,
+              "min_second": 10,
+              "p50_p50": [
+                31.7388,
+                32.0063,
+                31.9744
+              ],
+              "p99_p50": [
+                40.3,
+                41.1245,
+                40.6834
+              ],
+              "rate_p50": [
+                988.449,
+                975.2286,
+                980.6966
+              ],
+              "residual_sd_div_mean_pct": 1.6812,
+              "total_cv_pct": 1.6997
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 4.797,
+              "max_third": 12,
+              "min_second": 9,
+              "p50_p50": [
+                32.1976,
+                32.1752,
+                32.0036
+              ],
+              "p99_p50": [
+                40.799,
+                40.9432,
+                40.445
+              ],
+              "rate_p50": [
+                977.7763,
+                970.6071,
+                980.1157
+              ],
+              "residual_sd_div_mean_pct": 2.7456,
+              "total_cv_pct": 2.8139
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 57.824,
+              "max_third": 19,
+              "min_second": 2,
+              "p50_p50": [
+                8.4094,
+                8.1541,
+                8.0304
+              ],
+              "p99_p50": [
+                12.6666,
+                10.3859,
+                10.2971
+              ],
+              "rate_p50": [
+                925.0723,
+                964.0115,
+                977.2993
+              ],
+              "residual_sd_div_mean_pct": 2.1957,
+              "total_cv_pct": 3.3809
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 61.901,
+              "max_third": 13,
+              "min_second": 1,
+              "p50_p50": [
+                8.42,
+                8.1622,
+                8.1665
+              ],
+              "p99_p50": [
+                12.7087,
+                10.4263,
+                10.3592
+              ],
+              "rate_p50": [
+                919.5406,
+                965.5141,
+                962.7334
+              ],
+              "residual_sd_div_mean_pct": 1.8592,
+              "total_cv_pct": 3.0121
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 88.164,
+              "max_third": 23,
+              "min_second": 23,
+              "p50_p50": [
+                1.6903,
+                1.8306,
+                1.6129
+              ],
+              "p99_p50": [
+                4.2374,
+                2.5923,
+                2.4643
+              ],
+              "rate_p50": [
+                557.8815,
+                527.753,
+                591.3626
+              ],
+              "residual_sd_div_mean_pct": 1.652,
+              "total_cv_pct": 4.8017
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 7.934,
+              "max_third": 9,
+              "min_second": 17,
+              "p50_p50": [
+                1.8014,
+                1.9004,
+                1.8838
+              ],
+              "p99_p50": [
+                4.085,
+                2.6495,
+                2.6885
+              ],
+              "rate_p50": [
+                524.1509,
+                519.5563,
+                524.6133
+              ],
+              "residual_sd_div_mean_pct": 1.5499,
+              "total_cv_pct": 1.6153
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 2.114,
+              "max_third": 10,
+              "min_second": 10,
+              "p50_p50": [
+                29.8231,
+                30.2349,
+                29.965
+              ],
+              "p99_p50": [
+                37.7613,
+                37.7922,
+                37.4447
+              ],
+              "rate_p50": [
+                1045.4963,
+                1038.2664,
+                1042.1004
+              ],
+              "residual_sd_div_mean_pct": 2.2184,
+              "total_cv_pct": 2.2423
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 2.929,
+              "max_third": 5,
+              "min_second": 6,
+              "p50_p50": [
+                30.2138,
+                30.6444,
+                30.4665
+              ],
+              "p99_p50": [
+                38.6057,
+                38.4104,
+                39.5841
+              ],
+              "rate_p50": [
+                1037.1928,
+                1028.1698,
+                1023.1051
+              ],
+              "residual_sd_div_mean_pct": 2.1708,
+              "total_cv_pct": 2.2033
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 46.063,
+              "max_third": 18,
+              "min_second": 4,
+              "p50_p50": [
+                7.9601,
+                7.7887,
+                7.6562
+              ],
+              "p99_p50": [
+                11.9146,
+                10.6713,
+                10.0481
+              ],
+              "rate_p50": [
+                968.6252,
+                1002.6783,
+                1022.9245
+              ],
+              "residual_sd_div_mean_pct": 2.3081,
+              "total_cv_pct": 3.1427
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 50.233,
+              "max_third": 17,
+              "min_second": 2,
+              "p50_p50": [
+                8.0314,
+                7.8611,
+                7.7931
+              ],
+              "p99_p50": [
+                12.3102,
+                10.6181,
+                9.998
+              ],
+              "rate_p50": [
+                955.0117,
+                997.4504,
+                1010.8941
+              ],
+              "residual_sd_div_mean_pct": 2.3865,
+              "total_cv_pct": 3.3829
+            }
+          }
+        }
+      },
+      "run": 53050188671
+    },
+    {
+      "commit": "bdbdbf5a1e9e89304e5a64117e049209b6530b5a",
+      "input_sha256": "087d6924f14c330c9f3ba84b0c12e11eacfe463e96390495448a1b56b297d878",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 86.133,
+              "max_third": 24,
+              "min_second": 24,
+              "p50_p50": [
+                2.1374,
+                2.2332,
+                2.117
+              ],
+              "p99_p50": [
+                4.3053,
+                2.9476,
+                2.9278
+              ],
+              "rate_p50": [
+                449.4981,
+                435.9578,
+                468.3893
+              ],
+              "residual_sd_div_mean_pct": 1.24,
+              "total_cv_pct": 3.3299
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 33.782,
+              "max_third": 11,
+              "min_second": 21,
+              "p50_p50": [
+                2.2529,
+                2.322,
+                2.3063
+              ],
+              "p99_p50": [
+                4.3904,
+                3.0351,
+                3.0485
+              ],
+              "rate_p50": [
+                430.7245,
+                421.7567,
+                428.4179
+              ],
+              "residual_sd_div_mean_pct": 1.4577,
+              "total_cv_pct": 1.7914
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 2.687,
+              "max_third": 7,
+              "min_second": 6,
+              "p50_p50": [
+                30.9689,
+                30.5476,
+                30.9952
+              ],
+              "p99_p50": [
+                38.8642,
+                39.4687,
+                38.6696
+              ],
+              "rate_p50": [
+                1013.7071,
+                1017.0763,
+                1011.363
+              ],
+              "residual_sd_div_mean_pct": 1.6189,
+              "total_cv_pct": 1.6411
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 0.283,
+              "max_third": 11,
+              "min_second": 6,
+              "p50_p50": [
+                30.9099,
+                30.932,
+                31.0295
+              ],
+              "p99_p50": [
+                39.3452,
+                39.7343,
+                39.3428
+              ],
+              "rate_p50": [
+                1008.8491,
+                1012.7775,
+                1010.3671
+              ],
+              "residual_sd_div_mean_pct": 2.5007,
+              "total_cv_pct": 2.5043
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 56.679,
+              "max_third": 12,
+              "min_second": 1,
+              "p50_p50": [
+                8.1581,
+                7.8904,
+                7.8425
+              ],
+              "p99_p50": [
+                13.3454,
+                10.1138,
+                9.8206
+              ],
+              "rate_p50": [
+                946.3034,
+                999.9805,
+                1000.8226
+              ],
+              "residual_sd_div_mean_pct": 2.24,
+              "total_cv_pct": 3.4033
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 63.039,
+              "max_third": 11,
+              "min_second": 2,
+              "p50_p50": [
+                8.2374,
+                7.9424,
+                7.9763
+              ],
+              "p99_p50": [
+                12.9097,
+                10.1097,
+                10.1416
+              ],
+              "rate_p50": [
+                942.5684,
+                989.8177,
+                987.692
+              ],
+              "residual_sd_div_mean_pct": 1.8243,
+              "total_cv_pct": 3.0007
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 86.813,
+              "max_third": 23,
+              "min_second": 23,
+              "p50_p50": [
+                1.6675,
+                1.8051,
+                1.5937
+              ],
+              "p99_p50": [
+                4.0776,
+                2.5439,
+                2.3761
+              ],
+              "rate_p50": [
+                564.2918,
+                535.12,
+                601.3991
+              ],
+              "residual_sd_div_mean_pct": 1.8328,
+              "total_cv_pct": 5.0469
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 45.53,
+              "max_third": 13,
+              "min_second": 20,
+              "p50_p50": [
+                1.7811,
+                1.8841,
+                1.8571
+              ],
+              "p99_p50": [
+                4.0451,
+                2.6264,
+                2.6049
+              ],
+              "rate_p50": [
+                536.3264,
+                523.3457,
+                535.8076
+              ],
+              "residual_sd_div_mean_pct": 1.1437,
+              "total_cv_pct": 1.5497
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 4.692,
+              "max_third": 9,
+              "min_second": 12,
+              "p50_p50": [
+                29.2199,
+                29.5058,
+                29.2257
+              ],
+              "p99_p50": [
+                36.3235,
+                37.0552,
+                36.4369
+              ],
+              "rate_p50": [
+                1073.7973,
+                1061.2285,
+                1069.7033
+              ],
+              "residual_sd_div_mean_pct": 2.0819,
+              "total_cv_pct": 2.1325
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 2.668,
+              "max_third": 4,
+              "min_second": 3,
+              "p50_p50": [
+                29.6949,
+                29.6805,
+                29.907
+              ],
+              "p99_p50": [
+                37.7864,
+                37.205,
+                37.3283
+              ],
+              "rate_p50": [
+                1061.786,
+                1062.8019,
+                1053.7361
+              ],
+              "residual_sd_div_mean_pct": 2.3756,
+              "total_cv_pct": 2.4079
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 50.253,
+              "max_third": 18,
+              "min_second": 0,
+              "p50_p50": [
+                7.8417,
+                7.5714,
+                7.5017
+              ],
+              "p99_p50": [
+                12.0499,
+                9.8654,
+                9.6319
+              ],
+              "rate_p50": [
+                990.1808,
+                1037.0862,
+                1055.0531
+              ],
+              "residual_sd_div_mean_pct": 2.8497,
+              "total_cv_pct": 4.0404
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 59.299,
+              "max_third": 19,
+              "min_second": 1,
+              "p50_p50": [
+                7.8732,
+                7.6349,
+                7.5391
+              ],
+              "p99_p50": [
+                12.0152,
+                10.0163,
+                9.5573
+              ],
+              "rate_p50": [
+                982.7208,
+                1028.4448,
+                1042.4176
+              ],
+              "residual_sd_div_mean_pct": 2.1124,
+              "total_cv_pct": 3.3111
+            }
+          }
+        }
+      },
+      "run": 53055298924
+    },
+    {
+      "commit": "cc4b657c056ea11834b72e7a37c77488193897ea",
+      "input_sha256": "57f52daa6c1c5a9b7bf4709f363e5be1b06072069ff5c7fc131bb90e419f40b6",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 88.309,
+              "max_third": 9,
+              "min_second": 0,
+              "p50_p50": [
+                3.9568,
+                3.8188,
+                3.8319
+              ],
+              "p99_p50": [
+                7.5142,
+                4.9006,
+                4.9993
+              ],
+              "rate_p50": [
+                246.0686,
+                265.6996,
+                262.2303
+              ],
+              "residual_sd_div_mean_pct": 1.195,
+              "total_cv_pct": 3.495
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 79.682,
+              "max_third": 8,
+              "min_second": 0,
+              "p50_p50": [
+                4.1938,
+                4.0481,
+                4.0781
+              ],
+              "p99_p50": [
+                7.5626,
+                5.0354,
+                5.3051
+              ],
+              "rate_p50": [
+                233.0449,
+                251.0215,
+                246.2636
+              ],
+              "residual_sd_div_mean_pct": 1.5536,
+              "total_cv_pct": 3.4467
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 1.117,
+              "max_third": 8,
+              "min_second": 6,
+              "p50_p50": [
+                51.8015,
+                51.7355,
+                51.7164
+              ],
+              "p99_p50": [
+                65.0734,
+                65.7531,
+                65.4047
+              ],
+              "rate_p50": [
+                604.8775,
+                603.3606,
+                605.0526
+              ],
+              "residual_sd_div_mean_pct": 2.5546,
+              "total_cv_pct": 2.569
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 5.449,
+              "max_third": 4,
+              "min_second": 5,
+              "p50_p50": [
+                51.9913,
+                52.4363,
+                52.8551
+              ],
+              "p99_p50": [
+                67.3294,
+                66.7506,
+                67.7181
+              ],
+              "rate_p50": [
+                597.248,
+                597.0069,
+                591.1931
+              ],
+              "residual_sd_div_mean_pct": 2.3423,
+              "total_cv_pct": 2.4089
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 59.732,
+              "max_third": 16,
+              "min_second": 3,
+              "p50_p50": [
+                13.5392,
+                13.1476,
+                13.0594
+              ],
+              "p99_p50": [
+                20.7088,
+                16.9907,
+                16.3317
+              ],
+              "rate_p50": [
+                573.4273,
+                596.458,
+                605.9779
+              ],
+              "residual_sd_div_mean_pct": 1.8703,
+              "total_cv_pct": 2.9473
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 44.645,
+              "max_third": 12,
+              "min_second": 2,
+              "p50_p50": [
+                13.6646,
+                13.2996,
+                13.2107
+              ],
+              "p99_p50": [
+                20.8938,
+                17.0736,
+                17.1594
+              ],
+              "rate_p50": [
+                570.3851,
+                591.0173,
+                591.4723
+              ],
+              "residual_sd_div_mean_pct": 2.0824,
+              "total_cv_pct": 2.7989
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 85.394,
+              "max_third": 16,
+              "min_second": 0,
+              "p50_p50": [
+                2.9347,
+                2.8538,
+                2.8349
+              ],
+              "p99_p50": [
+                6.2548,
+                4.0947,
+                3.8887
+              ],
+              "rate_p50": [
+                330.2554,
+                351.1024,
+                355.1813
+              ],
+              "residual_sd_div_mean_pct": 1.3107,
+              "total_cv_pct": 3.4296
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 84.271,
+              "max_third": 4,
+              "min_second": 0,
+              "p50_p50": [
+                3.1814,
+                3.0321,
+                3.0769
+              ],
+              "p99_p50": [
+                5.0957,
+                4.1126,
+                4.282
+              ],
+              "rate_p50": [
+                307.8635,
+                331.7526,
+                325.8905
+              ],
+              "residual_sd_div_mean_pct": 1.357,
+              "total_cv_pct": 3.4216
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 6.502,
+              "max_third": 11,
+              "min_second": 9,
+              "p50_p50": [
+                47.107,
+                47.0571,
+                46.1463
+              ],
+              "p99_p50": [
+                59.1582,
+                58.5012,
+                57.8462
+              ],
+              "rate_p50": [
+                660.8734,
+                660.2935,
+                670.9695
+              ],
+              "residual_sd_div_mean_pct": 2.1617,
+              "total_cv_pct": 2.2356
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 6.231,
+              "max_third": 11,
+              "min_second": 11,
+              "p50_p50": [
+                47.5122,
+                47.065,
+                46.8156
+              ],
+              "p99_p50": [
+                59.6121,
+                60.8061,
+                59.7732
+              ],
+              "rate_p50": [
+                658.5476,
+                659.3057,
+                663.0891
+              ],
+              "residual_sd_div_mean_pct": 2.3659,
+              "total_cv_pct": 2.4432
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 53.446,
+              "max_third": 18,
+              "min_second": 2,
+              "p50_p50": [
+                12.2178,
+                11.9332,
+                11.643
+              ],
+              "p99_p50": [
+                18.0488,
+                15.9687,
+                15.1293
+              ],
+              "rate_p50": [
+                632.96,
+                654.4574,
+                674.072
+              ],
+              "residual_sd_div_mean_pct": 2.2925,
+              "total_cv_pct": 3.36
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 34.203,
+              "max_third": 15,
+              "min_second": 4,
+              "p50_p50": [
+                12.5136,
+                11.9185,
+                12.0281
+              ],
+              "p99_p50": [
+                18.1782,
+                15.8181,
+                15.5238
+              ],
+              "rate_p50": [
+                619.8717,
+                660.1316,
+                655.3682
+              ],
+              "residual_sd_div_mean_pct": 3.2055,
+              "total_cv_pct": 3.9518
+            }
+          }
+        }
+      },
+      "run": 53059613323
+    },
+    {
+      "commit": "e260cc0cc222be09488ae1734e0e0946fa62a8e9",
+      "input_sha256": "b1480326f4cb288e4959172ee9ed4b2180ce12bbf9b9855cf6bb74abd89d787e",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 20.175,
+              "max_third": 9,
+              "min_second": 15,
+              "p50_p50": [
+                1.9548,
+                2.0458,
+                2.0331
+              ],
+              "p99_p50": [
+                4.3926,
+                2.6809,
+                2.6623
+              ],
+              "rate_p50": [
+                490.345,
+                474.6243,
+                481.8141
+              ],
+              "residual_sd_div_mean_pct": 2.632,
+              "total_cv_pct": 2.9459
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 53.287,
+              "max_third": 23,
+              "min_second": 20,
+              "p50_p50": [
+                2.082,
+                2.1641,
+                2.0316
+              ],
+              "p99_p50": [
+                4.231,
+                2.783,
+                2.7089
+              ],
+              "rate_p50": [
+                459.5797,
+                450.5263,
+                490.3521
+              ],
+              "residual_sd_div_mean_pct": 3.4291,
+              "total_cv_pct": 5.0173
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.118,
+              "max_third": 8,
+              "min_second": 8,
+              "p50_p50": [
+                29.1465,
+                29.8071,
+                29.5802
+              ],
+              "p99_p50": [
+                36.1552,
+                36.8086,
+                36.8259
+              ],
+              "rate_p50": [
+                1075.3408,
+                1052.8286,
+                1063.7628
+              ],
+              "residual_sd_div_mean_pct": 4.4085,
+              "total_cv_pct": 4.4111
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.532,
+              "max_third": 7,
+              "min_second": 8,
+              "p50_p50": [
+                29.6038,
+                29.8205,
+                29.7866
+              ],
+              "p99_p50": [
+                38.1329,
+                37.5687,
+                37.5504
+              ],
+              "rate_p50": [
+                1045.1656,
+                1046.7808,
+                1037.8615
+              ],
+              "residual_sd_div_mean_pct": 4.3674,
+              "total_cv_pct": 4.4012
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 3.325,
+              "max_third": 10,
+              "min_second": 7,
+              "p50_p50": [
+                7.5986,
+                7.4361,
+                7.4187
+              ],
+              "p99_p50": [
+                12.152,
+                10.099,
+                9.8076
+              ],
+              "rate_p50": [
+                1025.05,
+                1047.4584,
+                1057.3889
+              ],
+              "residual_sd_div_mean_pct": 5.3115,
+              "total_cv_pct": 5.402
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 21.373,
+              "max_third": 13,
+              "min_second": 1,
+              "p50_p50": [
+                7.7375,
+                7.518,
+                7.5737
+              ],
+              "p99_p50": [
+                12.1876,
+                10.0815,
+                9.8904
+              ],
+              "rate_p50": [
+                1001.7047,
+                1041.3964,
+                1033.8476
+              ],
+              "residual_sd_div_mean_pct": 3.8464,
+              "total_cv_pct": 4.3378
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 18.622,
+              "max_third": 1,
+              "min_second": 12,
+              "p50_p50": [
+                1.4463,
+                1.6249,
+                1.6356
+              ],
+              "p99_p50": [
+                4.3512,
+                2.2856,
+                2.277
+              ],
+              "rate_p50": [
+                635.4154,
+                596.6933,
+                591.5825
+              ],
+              "residual_sd_div_mean_pct": 5.8486,
+              "total_cv_pct": 6.4833
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 49.914,
+              "max_third": 19,
+              "min_second": 21,
+              "p50_p50": [
+                1.5892,
+                1.7357,
+                1.6492
+              ],
+              "p99_p50": [
+                4.2083,
+                2.3779,
+                2.3314
+              ],
+              "rate_p50": [
+                590.0307,
+                559.6969,
+                605.3803
+              ],
+              "residual_sd_div_mean_pct": 3.0285,
+              "total_cv_pct": 4.2792
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 4.215,
+              "max_third": 4,
+              "min_second": 5,
+              "p50_p50": [
+                27.2786,
+                26.9429,
+                27.3491
+              ],
+              "p99_p50": [
+                35.7944,
+                33.5053,
+                34.2982
+              ],
+              "rate_p50": [
+                1135.7239,
+                1150.3377,
+                1141.6856
+              ],
+              "residual_sd_div_mean_pct": 4.0208,
+              "total_cv_pct": 4.1084
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 2.39,
+              "max_third": 4,
+              "min_second": 8,
+              "p50_p50": [
+                27.7218,
+                27.8537,
+                28.2866
+              ],
+              "p99_p50": [
+                35.2862,
+                35.6628,
+                35.1697
+              ],
+              "rate_p50": [
+                1132.0344,
+                1117.6991,
+                1115.9634
+              ],
+              "residual_sd_div_mean_pct": 9.7628,
+              "total_cv_pct": 9.8816
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 10.72,
+              "max_third": 11,
+              "min_second": 4,
+              "p50_p50": [
+                7.1085,
+                7.086,
+                7.037
+              ],
+              "p99_p50": [
+                11.2286,
+                9.4833,
+                8.9802
+              ],
+              "rate_p50": [
+                1081.8288,
+                1104.734,
+                1114.3176
+              ],
+              "residual_sd_div_mean_pct": 5.6935,
+              "total_cv_pct": 6.0257
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 5.85,
+              "max_third": 9,
+              "min_second": 16,
+              "p50_p50": [
+                6.9646,
+                7.1852,
+                7.0086
+              ],
+              "p99_p50": [
+                9.8054,
+                9.5717,
+                8.7873
+              ],
+              "rate_p50": [
+                1119.5729,
+                1090.0513,
+                1132.2268
+              ],
+              "residual_sd_div_mean_pct": 5.0255,
+              "total_cv_pct": 5.1793
+            }
+          }
+        }
+      },
+      "run": 53076147237
+    },
+    {
+      "commit": "1fdfb8ef16526ed7257ea3958631432bb1f9e2e3",
+      "input_sha256": "a4ced06874e3718f192627f7ab20cb910cc17994017e5d5721a897d8735bc807",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 71.615,
+              "max_third": 15,
+              "min_second": 0,
+              "p50_p50": [
+                3.9377,
+                3.8036,
+                3.7936
+              ],
+              "p99_p50": [
+                9.3736,
+                7.4176,
+                6.4439
+              ],
+              "rate_p50": [
+                243.9142,
+                260.0961,
+                261.4634
+              ],
+              "residual_sd_div_mean_pct": 2.026,
+              "total_cv_pct": 3.8027
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 76.372,
+              "max_third": 9,
+              "min_second": 0,
+              "p50_p50": [
+                4.1668,
+                4.009,
+                4.0242
+              ],
+              "p99_p50": [
+                9.6233,
+                6.4551,
+                8.2155
+              ],
+              "rate_p50": [
+                231.2907,
+                249.48,
+                245.6074
+              ],
+              "residual_sd_div_mean_pct": 1.7828,
+              "total_cv_pct": 3.6676
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 1.251,
+              "max_third": 5,
+              "min_second": 5,
+              "p50_p50": [
+                51.4968,
+                51.5039,
+                51.3315
+              ],
+              "p99_p50": [
+                64.4269,
+                65.3765,
+                65.6438
+              ],
+              "rate_p50": [
+                597.9228,
+                598.8042,
+                596.5141
+              ],
+              "residual_sd_div_mean_pct": 2.1178,
+              "total_cv_pct": 2.1312
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.65,
+              "max_third": 9,
+              "min_second": 10,
+              "p50_p50": [
+                51.7851,
+                52.2544,
+                52.2271
+              ],
+              "p99_p50": [
+                66.1801,
+                66.8057,
+                66.5688
+              ],
+              "rate_p50": [
+                590.6275,
+                583.2607,
+                594.57
+              ],
+              "residual_sd_div_mean_pct": 3.4215,
+              "total_cv_pct": 3.4501
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 38.629,
+              "max_third": 8,
+              "min_second": 1,
+              "p50_p50": [
+                13.3306,
+                12.9184,
+                12.9807
+              ],
+              "p99_p50": [
+                22.1669,
+                19.4095,
+                19.4305
+              ],
+              "rate_p50": [
+                568.9089,
+                600.5207,
+                595.539
+              ],
+              "residual_sd_div_mean_pct": 2.4854,
+              "total_cv_pct": 3.1725
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 43.751,
+              "max_third": 14,
+              "min_second": 2,
+              "p50_p50": [
+                13.5789,
+                13.1074,
+                13.0178
+              ],
+              "p99_p50": [
+                22.5671,
+                18.2301,
+                18.4408
+              ],
+              "rate_p50": [
+                565.9318,
+                591.9315,
+                596.9774
+              ],
+              "residual_sd_div_mean_pct": 3.0408,
+              "total_cv_pct": 4.0544
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 57.871,
+              "max_third": 9,
+              "min_second": 0,
+              "p50_p50": [
+                2.92,
+                2.8031,
+                2.838
+              ],
+              "p99_p50": [
+                8.3778,
+                5.9542,
+                5.6909
+              ],
+              "rate_p50": [
+                325.5164,
+                347.6488,
+                341.6524
+              ],
+              "residual_sd_div_mean_pct": 2.4212,
+              "total_cv_pct": 3.7303
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 11.246,
+              "max_third": 6,
+              "min_second": 1,
+              "p50_p50": [
+                3.1555,
+                3.0338,
+                3.0727
+              ],
+              "p99_p50": [
+                8.9141,
+                6.7818,
+                6.014
+              ],
+              "rate_p50": [
+                301.5233,
+                325.9055,
+                317.9771
+              ],
+              "residual_sd_div_mean_pct": 7.0786,
+              "total_cv_pct": 7.5137
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 2.308,
+              "max_third": 7,
+              "min_second": 6,
+              "p50_p50": [
+                46.4878,
+                46.4775,
+                46.1936
+              ],
+              "p99_p50": [
+                60.9208,
+                58.0585,
+                60.6796
+              ],
+              "rate_p50": [
+                652.5118,
+                661.8383,
+                657.5991
+              ],
+              "residual_sd_div_mean_pct": 3.3682,
+              "total_cv_pct": 3.4077
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 1.872,
+              "max_third": 11,
+              "min_second": 7,
+              "p50_p50": [
+                47.0648,
+                46.9345,
+                47.1412
+              ],
+              "p99_p50": [
+                59.5259,
+                60.1387,
+                61.067
+              ],
+              "rate_p50": [
+                656.0131,
+                660.4556,
+                660.8628
+              ],
+              "residual_sd_div_mean_pct": 3.1686,
+              "total_cv_pct": 3.1987
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 34.517,
+              "max_third": 15,
+              "min_second": 6,
+              "p50_p50": [
+                12.1306,
+                11.7963,
+                11.75
+              ],
+              "p99_p50": [
+                19.2912,
+                19.5254,
+                17.0142
+              ],
+              "rate_p50": [
+                631.5073,
+                651.7189,
+                661.1399
+              ],
+              "residual_sd_div_mean_pct": 2.7899,
+              "total_cv_pct": 3.4477
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 32.647,
+              "max_third": 9,
+              "min_second": 3,
+              "p50_p50": [
+                12.1292,
+                11.7971,
+                11.9064
+              ],
+              "p99_p50": [
+                21.8065,
+                18.3164,
+                18.0076
+              ],
+              "rate_p50": [
+                619.1741,
+                653.4786,
+                648.1185
+              ],
+              "residual_sd_div_mean_pct": 3.0308,
+              "total_cv_pct": 3.693
+            }
+          }
+        }
+      },
+      "run": 53090895275
+    },
+    {
+      "commit": "b700e73c5d1601801d5b2c5f34d03a2b559ed16b",
+      "input_sha256": "5069b323da018bb0cfe3d34272530b5a9e53a0c61bedd40a6d62e1a09865de37",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 1.557,
+              "max_third": 6,
+              "min_second": 4,
+              "p50_p50": [
+                2.799,
+                2.779,
+                2.8058
+              ],
+              "p99_p50": [
+                7.2702,
+                5.5458,
+                7.7552
+              ],
+              "rate_p50": [
+                339.2592,
+                349.1733,
+                338.0957
+              ],
+              "residual_sd_div_mean_pct": 15.6775,
+              "total_cv_pct": 15.801
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 7.486,
+              "max_third": 6,
+              "min_second": 4,
+              "p50_p50": [
+                2.9812,
+                2.8879,
+                2.955
+              ],
+              "p99_p50": [
+                9.4927,
+                5.51,
+                6.2186
+              ],
+              "rate_p50": [
+                318.4313,
+                342.0549,
+                319.2914
+              ],
+              "residual_sd_div_mean_pct": 11.939,
+              "total_cv_pct": 12.4126
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 0.991,
+              "max_third": 13,
+              "min_second": 9,
+              "p50_p50": [
+                38.1715,
+                38.9318,
+                38.5725
+              ],
+              "p99_p50": [
+                49.5142,
+                49.1598,
+                48.87
+              ],
+              "rate_p50": [
+                794.7446,
+                792.6446,
+                805.2809
+              ],
+              "residual_sd_div_mean_pct": 12.8842,
+              "total_cv_pct": 12.9485
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 2.48,
+              "max_third": 8,
+              "min_second": 9,
+              "p50_p50": [
+                39.3564,
+                39.361,
+                39.6989
+              ],
+              "p99_p50": [
+                50.4498,
+                53.1004,
+                50.3713
+              ],
+              "rate_p50": [
+                776.5589,
+                775.1181,
+                784.6399
+              ],
+              "residual_sd_div_mean_pct": 12.468,
+              "total_cv_pct": 12.6256
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 4.111,
+              "max_third": 11,
+              "min_second": 6,
+              "p50_p50": [
+                10.0016,
+                9.7312,
+                9.57
+              ],
+              "p99_p50": [
+                17.0518,
+                14.6616,
+                16.0737
+              ],
+              "rate_p50": [
+                761.4198,
+                791.0398,
+                789.3325
+              ],
+              "residual_sd_div_mean_pct": 8.4144,
+              "total_cv_pct": 8.5929
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 12.104,
+              "max_third": 8,
+              "min_second": 2,
+              "p50_p50": [
+                10.1059,
+                9.8217,
+                9.8449
+              ],
+              "p99_p50": [
+                16.2449,
+                13.4154,
+                14.4909
+              ],
+              "rate_p50": [
+                747.71,
+                789.3166,
+                781.6823
+              ],
+              "residual_sd_div_mean_pct": 10.1874,
+              "total_cv_pct": 10.8662
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 8.602,
+              "max_third": 17,
+              "min_second": 14,
+              "p50_p50": [
+                2.0661,
+                2.1181,
+                1.9759
+              ],
+              "p99_p50": [
+                6.2408,
+                3.703,
+                3.017
+              ],
+              "rate_p50": [
+                452.5819,
+                455.3666,
+                485.6401
+              ],
+              "residual_sd_div_mean_pct": 15.5477,
+              "total_cv_pct": 16.2629
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 2.962,
+              "max_third": 4,
+              "min_second": 1,
+              "p50_p50": [
+                2.2317,
+                2.1804,
+                2.2632
+              ],
+              "p99_p50": [
+                5.9371,
+                3.839,
+                5.5734
+              ],
+              "rate_p50": [
+                423.2992,
+                449.7547,
+                413.8171
+              ],
+              "residual_sd_div_mean_pct": 17.9175,
+              "total_cv_pct": 18.1889
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 5.171,
+              "max_third": 11,
+              "min_second": 8,
+              "p50_p50": [
+                35.0443,
+                35.0693,
+                34.7675
+              ],
+              "p99_p50": [
+                48.2259,
+                44.2824,
+                45.2447
+              ],
+              "rate_p50": [
+                849.4493,
+                885.3847,
+                890.3605
+              ],
+              "residual_sd_div_mean_pct": 18.3861,
+              "total_cv_pct": 18.8808
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 2.303,
+              "max_third": 10,
+              "min_second": 11,
+              "p50_p50": [
+                35.4727,
+                35.8263,
+                35.5978
+              ],
+              "p99_p50": [
+                46.4008,
+                47.7763,
+                46.6485
+              ],
+              "rate_p50": [
+                851.9,
+                855.0364,
+                864.9499
+              ],
+              "residual_sd_div_mean_pct": 18.4055,
+              "total_cv_pct": 18.6212
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 9.295,
+              "max_third": 11,
+              "min_second": 6,
+              "p50_p50": [
+                8.9959,
+                8.7756,
+                8.7794
+              ],
+              "p99_p50": [
+                16.431,
+                13.3911,
+                14.5112
+              ],
+              "rate_p50": [
+                823.5126,
+                876.3113,
+                870.2778
+              ],
+              "residual_sd_div_mean_pct": 11.1293,
+              "total_cv_pct": 11.6856
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 5.723,
+              "max_third": 11,
+              "min_second": 7,
+              "p50_p50": [
+                9.098,
+                9.0574,
+                9.0105
+              ],
+              "p99_p50": [
+                15.9986,
+                15.0287,
+                13.2357
+              ],
+              "rate_p50": [
+                820.4648,
+                843.4784,
+                857.6673
+              ],
+              "residual_sd_div_mean_pct": 16.0417,
+              "total_cv_pct": 16.5215
+            }
+          }
+        }
+      },
+      "run": 53093375431
+    },
+    {
+      "commit": "db6c021c958f73dd8f89b19bcd31e12e3246008f",
+      "input_sha256": "bd1d3a3f7038e52db1fea5fda0bff23a93c1d4b195b06d001b9e72a89f4d43a3",
+      "profiles": {
+        "postgres-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 92.072,
+              "max_third": 24,
+              "min_second": 23,
+              "p50_p50": [
+                2.2014,
+                2.2875,
+                2.133
+              ],
+              "p99_p50": [
+                4.7139,
+                3.0231,
+                2.9671
+              ],
+              "rate_p50": [
+                433.8532,
+                424.1587,
+                464.0668
+              ],
+              "residual_sd_div_mean_pct": 1.0987,
+              "total_cv_pct": 3.9023
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 7.04,
+              "max_third": 5,
+              "min_second": 12,
+              "p50_p50": [
+                2.3302,
+                2.3698,
+                2.3737
+              ],
+              "p99_p50": [
+                4.4662,
+                3.1053,
+                3.0799
+              ],
+              "rate_p50": [
+                418.4952,
+                415.8395,
+                416.9488
+              ],
+              "residual_sd_div_mean_pct": 0.7965,
+              "total_cv_pct": 0.8261
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 4.506,
+              "max_third": 6,
+              "min_second": 9,
+              "p50_p50": [
+                31.6353,
+                31.92,
+                31.8413
+              ],
+              "p99_p50": [
+                39.8743,
+                40.6862,
+                40.8945
+              ],
+              "rate_p50": [
+                991.867,
+                981.9559,
+                983.8651
+              ],
+              "residual_sd_div_mean_pct": 1.6432,
+              "total_cv_pct": 1.6815
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 2.844,
+              "max_third": 11,
+              "min_second": 10,
+              "p50_p50": [
+                31.945,
+                32.2072,
+                32.0314
+              ],
+              "p99_p50": [
+                40.4848,
+                41.1095,
+                40.1818
+              ],
+              "rate_p50": [
+                978.0742,
+                973.7033,
+                980.0377
+              ],
+              "residual_sd_div_mean_pct": 3.3473,
+              "total_cv_pct": 3.3959
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 53.149,
+              "max_third": 11,
+              "min_second": 1,
+              "p50_p50": [
+                8.451,
+                8.0823,
+                8.1553
+              ],
+              "p99_p50": [
+                13.7282,
+                10.3058,
+                10.1373
+              ],
+              "rate_p50": [
+                911.782,
+                970.1513,
+                968.528
+              ],
+              "residual_sd_div_mean_pct": 2.4279,
+              "total_cv_pct": 3.5471
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 29.354,
+              "max_third": 11,
+              "min_second": 1,
+              "p50_p50": [
+                8.4607,
+                8.2327,
+                8.1414
+              ],
+              "p99_p50": [
+                12.629,
+                10.681,
+                10.373
+              ],
+              "rate_p50": [
+                913.2049,
+                953.8647,
+                964.8627
+              ],
+              "residual_sd_div_mean_pct": 3.2954,
+              "total_cv_pct": 3.9207
+            }
+          }
+        },
+        "sqlite-web": {
+          "1": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 94.823,
+              "max_third": 24,
+              "min_second": 24,
+              "p50_p50": [
+                1.7127,
+                1.8534,
+                1.6167
+              ],
+              "p99_p50": [
+                4.4404,
+                2.6153,
+                2.4738
+              ],
+              "rate_p50": [
+                551.0417,
+                521.6777,
+                588.3059
+              ],
+              "residual_sd_div_mean_pct": 1.1285,
+              "total_cv_pct": 4.9595
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 3.911,
+              "max_third": 5,
+              "min_second": 16,
+              "p50_p50": [
+                1.8343,
+                1.9192,
+                1.913
+              ],
+              "p99_p50": [
+                4.1509,
+                2.6973,
+                2.6435
+              ],
+              "rate_p50": [
+                521.5399,
+                516.2394,
+                519.4527
+              ],
+              "residual_sd_div_mean_pct": 1.273,
+              "total_cv_pct": 1.2986
+            }
+          },
+          "32": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 6.682,
+              "max_third": 10,
+              "min_second": 12,
+              "p50_p50": [
+                29.8343,
+                30.1813,
+                30.0177
+              ],
+              "p99_p50": [
+                37.2246,
+                38.0439,
+                37.0685
+              ],
+              "rate_p50": [
+                1050.4356,
+                1037.9861,
+                1042.0387
+              ],
+              "residual_sd_div_mean_pct": 2.4375,
+              "total_cv_pct": 2.5233
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 5.395,
+              "max_third": 5,
+              "min_second": 8,
+              "p50_p50": [
+                30.1255,
+                30.5065,
+                30.6935
+              ],
+              "p99_p50": [
+                38.6275,
+                39.2988,
+                38.5959
+              ],
+              "rate_p50": [
+                1036.4661,
+                1032.8598,
+                1028.5427
+              ],
+              "residual_sd_div_mean_pct": 1.6291,
+              "total_cv_pct": 1.6749
+            }
+          },
+          "8": {
+            "candidate": {
+              "fraction_of_variance_from_position_pct": 61.609,
+              "max_third": 16,
+              "min_second": 1,
+              "p50_p50": [
+                7.9673,
+                7.7662,
+                7.7068
+              ],
+              "p99_p50": [
+                12.229,
+                10.1408,
+                9.926
+              ],
+              "rate_p50": [
+                968.0404,
+                1007.6971,
+                1021.692
+              ],
+              "residual_sd_div_mean_pct": 1.8234,
+              "total_cv_pct": 2.9428
+            },
+            "previous": {
+              "fraction_of_variance_from_position_pct": 64.972,
+              "max_third": 17,
+              "min_second": 1,
+              "p50_p50": [
+                8.0856,
+                7.8581,
+                7.8239
+              ],
+              "p99_p50": [
+                12.5376,
+                10.2344,
+                9.8721
+              ],
+              "rate_p50": [
+                956.0367,
+                1001.3937,
+                1015.4938
+              ],
+              "residual_sd_div_mean_pct": 1.8871,
+              "total_cv_pct": 3.1885
+            }
+          }
+        }
+      },
+      "run": 53101377832
+    }
+  ]
+}
