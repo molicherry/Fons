@@ -90,7 +90,16 @@ def applications(base, out):
     ci = job()
     started = datetime.now(timezone.utc).isoformat()
     with tempfile.TemporaryDirectory(prefix="apps-") as tmp:
-        result = accept.run(Path(tmp).resolve())
+        try:
+            result = accept.run(Path(tmp).resolve())
+        except AssertionError as exc:
+            # The historical checkout must run as-is. Decode the original
+            # failed test only, using its source locations and no live imports.
+            events = runpy.run_path(str(ROOT / "tests/f43/installer_events.py"))
+            brief = events["retained_failure"](exc, accept.lifecycle, base / "tooling")
+            if brief is None:
+                raise
+            raise AssertionError(brief) from None
     report = dict(schema="fons.application-acceptance/v1", source=REFERENCE, started_utc=started,
                   finished_utc=datetime.now(timezone.utc).isoformat(), result="passed", **result)
     if ci:

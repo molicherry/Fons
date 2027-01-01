@@ -7,6 +7,7 @@ from unittest.mock import patch
 import zipfile
 
 import installed_upgrade as trial
+from installer_events import retained_failure
 
 
 class InstallerTest(unittest.TestCase):
@@ -114,6 +115,63 @@ class RecoveryChecks(unittest.TestCase):
         rows[3]["Output"] = "    manager_test.go:61: Access is denied"
         rows[7]["Action"] = "fail"
         with self.assertRaisesRegex(ValueError, "after-migration unknown unknown$"):
+            trial.check_processes(self.result(rows, 1))
+
+    def retained(self, result, tools=trial.TOOLS):
+        # The reference uses this exact command and keeps the Go events on
+        # the CompletedProcess. Exercise the real exception path once.
+        with patch.object(subprocess, "run", return_value=result) as run:
+            try:
+                trial.lifecycle.crash_checks(None, ["first", "next"])
+            except AssertionError as exc:
+                run.assert_called_once()
+                return retained_failure(exc, trial.lifecycle, tools)
+        self.fail("expected a failed recovery command")
+
+    def test_retained_failure_is_scoped_and_sanitized(self):
+        command = ["go", "test", "-json", "-count=1", "-run", "^TestProcessRecovery$", "./internal/install"]
+        rows = list(self.events())
+        rows[3]["Output"] = "    manager_test.go:55: Access is denied hidden path"
+        rows[4]["Action"] = "fail"
+        result = self.result(rows, 1)
+        result.args = command
+        self.assertEqual(self.retained(result),
+                         "retained installer fail TestProcessRecovery/after-copy manager_test.go:55 access")
+        self.assertIsNone(self.retained(result, trial.TOOLS.parent))
+        with patch.object(subprocess, "run", return_value=result):
+            try:
+                trial.lifecycle.command(command, trial.TOOLS)
+            except AssertionError as exc:
+                self.assertIsNone(retained_failure(exc, trial.lifecycle, trial.TOOLS))
+            else:
+                self.fail("the same command outside crash_checks must still fail")
+        result.args = command + ["extra"]
+        self.assertIsNone(self.retained(result))
+
+    def test_retained_bad_events_cannot_become_success_or_expose_output(self):
+        command = ["go", "test", "-json", "-count=1", "-run", "^TestProcessRecovery$", "./internal/install"]
+        rows = list(self.events())
+        rows[4]["Test"] = "TestProcessRecovery/hidden"
+        for body, expected in [
+            (self.result(rows, 1).stdout, "unexpected installer test identity"),
+            (self.result(self.events(), 1).stdout, "installer test did not complete"),
+            (b"hidden child output", "invalid installer test event"),
+            (b"?" * (2**20 + 1), "installer failed without a usable event stream"),
+        ]:
+            result = subprocess.CompletedProcess(command, 1, body, b"hidden stderr")
+            self.assertEqual(self.retained(result), "retained " + expected)
+
+    def test_wait_and_prior_message_are_not_failure_sites(self):
+        rows = list(self.events())
+        rows[3]["Output"] = "    manager_test.go:55: publish-root-access"
+        rows[4]["Action"] = "fail"
+        with self.assertRaisesRegex(ValueError, "after-copy unknown unknown$"):
+            trial.check_processes(self.result(rows, 1))
+        rows[3:4] = [dict(rows[3], Output=line) for line in (
+            "    manager_test.go:55: publish installation: Access is denied",
+            "    manager_test.go:61: a different failure",
+        )]
+        with self.assertRaisesRegex(ValueError, "after-copy manager_test.go:61 unknown$"):
             trial.check_processes(self.result(rows, 1))
 
     def test_no_retry_after_failure(self):

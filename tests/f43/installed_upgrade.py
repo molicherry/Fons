@@ -19,11 +19,11 @@ from notebook_build import files, require
 import lifecycle
 import operations
 from exercises import EXE, OS, sha
+from installer_events import CUTS, check_processes as review_processes
 
 REVIEW = "fons_install_review"
 LINK = "fons.dev/fons/tools/internal/format."
 INSTALL = "fons-install" + EXE
-CUTS = ["after-copy", "after-migration", "after-publish", "before-publish", "removing"]
 
 
 def reviewed():
@@ -88,90 +88,7 @@ def build(cwd, env, target, binary, args):
 
 
 def check_processes(result):
-    """Validate one complete go test invocation. Never log the child output."""
-    package = "fons.dev/fons/tools/internal/install"
-    parent = "TestProcessRecovery"
-    children = {parent + "/" + p for p in CUTS}
-    stack, passed = [], set()
-    started = complete = False
-    waits = {"access": 0, "sharing": 0}
-    phase = ""
-    site = category = "unknown"
-    for line in result.stdout.splitlines():
-        try:
-            row = json.loads(line)
-        except (ValueError, RecursionError):
-            raise ValueError("invalid installer test event") from None
-        require(isinstance(row, dict) and not complete, "unexpected installer test event")
-        action, test = row.get("Action"), row.get("Test")
-        require(row.get("Package") == package and (test is None or test == parent or
-                isinstance(test, str) and test in children), "unexpected installer test identity")
-        if not started:
-            require(action == "start" and test is None, "installer test did not start")
-            started = True
-        elif action == "output":
-            # Child stderr, paths and startup responses can contain private data.
-            if not stack or stack[-1] != test or not isinstance(row.get("Output"), str):
-                continue
-            detail = row["Output"]
-            match = re.match(r"^\s+manager_test\.go:([1-9][0-9]{0,4}): ", detail)
-            if match:
-                number = int(match[1])
-                src = TOOLS / "internal/install/manager_test.go"
-                if number <= len(src.read_bytes().splitlines()):
-                    site = "manager_test.go:" + str(number)
-                    detail = detail[match.end():].rstrip()
-                    if detail in ("publish-root-access", "publish-root-sharing"):
-                        waits[detail.removeprefix("publish-root-")] += 1
-                        continue
-                    for prefix, name in (("create private root:", "create-root"),
-                                         ("identify private root:", "identify-root"),
-                                         ("prepare first slot: flush slot:", "flush-slot"),
-                                         ("prepare first slot: flush slots directory:", "flush-slots"),
-                                         ("prepare first slot: publish selection:", "publish-selection"),
-                                         ("prepare first slot: selection published,", "sync-selection"),
-                                         ("prepare first slot: initial open:", "first-open"),
-                                         ("prepare first slot: restart:", "restart"),
-                                         ("prepare first slot:", "prepare"),
-                                         ("inspect first slot:", "inspect"),
-                                         ("close maintenance lock:", "close-lock"),
-                                         ("publish installation:", "publish-root"),
-                                         ("installation published,", "sync-parent")):
-                        if detail.startswith(prefix):
-                            phase = " " + name
-                            break
-            for message, label in (("being used by another process", "sharing"),
-                                   ("Access is denied", "access"), ("context deadline exceeded", "deadline"),
-                                   ("expected same application and next revision", "revision"),
-                                   ("invalid local entry", "entry"), ("busy or unavailable lock", "lock"),
-                                   ("unsafe installation owner or DACL", "owner"), ("unsafe lock", "unsafe-lock"),
-                                   ("application startup probe failed", "startup"),
-                                   ("probe identity mismatch", "identity"), ("TempDir RemoveAll", "cleanup")):
-                if message in detail:
-                    category = label
-                    break
-        elif action == "run":
-            require((not stack and test == parent or stack == [parent] and test in children)
-                    and test not in passed, "duplicate or misplaced installer test")
-            stack.append(test)
-            phase = ""
-            site = category = "unknown"
-        elif action in ("fail", "skip"):
-            point = test or "package"
-            raise ValueError(f"installer {action} {point} {site}{phase} {category}")
-        else:
-            require(action == "pass", "unexpected installer event")
-            if test is None:
-                require(not stack and passed == children | {parent}, "incomplete process cuts")
-                complete = True
-            else:
-                require(stack and stack[-1] == test, "unmatched installer result")
-                stack.pop()
-                passed.add(test)
-                phase = ""
-                site = category = "unknown"
-    require(result.returncode == 0 and complete, "installer test did not complete")
-    return waits
+    return review_processes(result, TOOLS)
 
 
 def interruptions(env, args, pair, pins):
