@@ -15,6 +15,30 @@ To exercise an older schema 2 deployment in the [native verifier](f2a-processors
 
 The [native acceptance results](f2a-acceptance.md) cover Linux amd64 and Windows Server 2022 amd64, including real previous executables. A separate [Linux interruption drill](evidence/f2a/amd64-20261223/publication-linux.json) records the files visible at five publication boundaries.
 
+<a id="activation-recovery"></a>
+
+## Activation timeout or lost reply
+
+Keep the original `plugin apply` request and `operation_id`. These two read-only checks refer to the first activation of `example.trim` in the [two-processor example](f2a-processors.md). Use the original binary, configuration and operation ID for your deployment. Pause further binding or switching until you reconcile the outcome.
+
+```sh
+op=activate-example.trim
+query_rc=0
+bin/fons-wasm --json --config var/f2a-demo/app.json operation get --operation-id "$op" || query_rc=$?
+printf 'operation get exit code %s\n' "$query_rc"
+bin/fons-wasm --json --config var/f2a-demo/app.json plugin status
+```
+
+Check `ok` on the query response first. A successful lookup can exit nonzero because the CLI also reports failure of the original operation. Check `result.operation_id`, `kind`, `expected_revision`, `state`, `step` and `effective`. In `plugin status`, compare the selection revision and release digest in `plugins`, the runtime state in `observations` and the order in `binding.providers`. Activation and binding are separate operations.
+
+| Observation | Next action |
+| --- | --- |
+| `succeeded` with `effective=true` | Treat the operation as complete. Confirm current selection and readiness. Subsequent changes may have taken effect. |
+| `failed / desired-not-applied` with `effective=false` | Replaying the same request and ID returns that terminal outcome. Changing the request under the same ID causes a conflict. Check that the previous selection and binding remain usable and address the cause of the timeout. If activation is still needed, submit with the current selection revision and a new operation ID. |
+| Still staged, `desired-committed`, a failed lookup, or state inconsistent with selection | Keep the original ID and artifacts. Let any ongoing operation finish and check again. If `needs_restart=true`, restart the Host with the same program and configuration to reconcile persisted state. Recheck both the operation and plugin status before proceeding. |
+
+Initial compilation time can differ from regular application latency. `DEADLINE_EXCEEDED` or a lost connection alone cannot tell you whether the selection committed. If the service remains unavailable after restart, check [processor recovery mode](f2a-processors.md). Preserve the original database for reconciliation.
+
 ## Switch one processor online
 
 After installing and activating the two [demo processors](f2a-processors.md), keep the Host running. Read `plugin status` first. These commands assume the original wrap selection is enabled at revision `"2"`. Both versions may carry the same version label.

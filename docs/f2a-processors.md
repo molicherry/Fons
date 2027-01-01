@@ -104,6 +104,8 @@ With the grant revoked, `plugin status` returns `ready=false` and `status` repor
 
 Each operation ID is reusable only for the same request. Use `operation get --operation-id ID` after a lost response. An operation may be staged, durably selected, or actually effective. A failed operation returns a nonzero CLI exit even when the status lookup itself succeeds. Unconfirmed control commits block admission until a fresh Host reconciles the durable choice. With the same executable, `start --processors --recovery` permits diagnostics, disabling, revoking and rebinding to the built-in provider without starting guests. Stop and restart normally to serve commands.
 
+After an activation timeout or lost reply, [reconcile the operation, current selection and binding](f2a-recovery.md#activation-recovery) before proceeding.
+
 ## Execution and authorization
 
 - The [owner](../examples/headless/processor.go) projects only record ID and decimal revision into the snapshot. Each step receives an object with one `text` string and must return the same shape within 1,024 UTF-8 bytes. The optional config `value` is at most 255 UTF-8 bytes. The last provider alone may propose `example.transform-plan/v1` for the exact target, revision and final text. Only the owner writes.

@@ -104,6 +104,8 @@ run_fons_demo stop --timeout-ms 5000
 
 同一个操作 ID 只能重放同一请求。响应丢失后，用 `operation get --operation-id ID` 核对。操作可能处于已登记、选择已持久化或已实际生效等阶段。操作失败时，即使查询本身成功，CLI 也会返回非零退出码。控制提交结果不明时，Host 会阻断准入，直到新 Host 按持久记录完成核对。用同一可执行文件执行 `start --processors --recovery` 可在不启动插件实例的情况下诊断、禁用、撤权或重新绑定内置处理器。停止后正常启动即可提供业务服务。
 
+激活请求超时或响应丢失时，按[激活核对步骤](f2a-recovery.zh-CN.md#activation-recovery)检查原操作、当前选择和绑定，再决定是否继续。
+
 ## 调度与授权
 
 - [业务模块](../examples/headless/processor.go)只把记录 ID 和十进制修订号投影到快照。每一步接收并返回仅含 `text` 字符串的对象，文本上限为 1,024 个 UTF-8 字节。可选配置 `value` 上限为 255 个 UTF-8 字节。仅末段可提出 `example.transform-plan/v1`，目标、修订号和最终文本必须完全匹配。写入由业务模块执行。

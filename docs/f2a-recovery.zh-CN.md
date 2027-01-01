@@ -15,6 +15,30 @@
 
 [原生验收结果](f2a-acceptance.zh-CN.md)覆盖 Linux amd64 和 Windows Server 2022 amd64，包括真实旧版程序。另一次 [Linux 中断演练](evidence/f2a/amd64-20261223/publication-linux.json)记录了五个发布节点上可见的文件。
 
+<a id="activation-recovery"></a>
+
+## 激活超时或响应丢失
+
+保留原 `plugin apply` 请求和 `operation_id`。下面是[双处理器示例](f2a-processors.zh-CN.md)中首次激活 `example.trim` 后的两条只读检查。其他部署请使用原程序、配置及操作编号。发生超时后，先暂停后续的绑定或切换。
+
+```sh
+op=activate-example.trim
+query_rc=0
+bin/fons-wasm --json --config var/f2a-demo/app.json operation get --operation-id "$op" || query_rc=$?
+printf 'operation get exit code %s\n' "$query_rc"
+bin/fons-wasm --json --config var/f2a-demo/app.json plugin status
+```
+
+先检查查询响应的 `ok`。查询成功也可能返回非零退出码，因为命令同时报告原操作的失败。核对 `result.operation_id`、`kind`、`expected_revision`、`state`、`step` 和 `effective`。再从 `plugin status` 查看 `plugins` 中的选择修订号和发布摘要、`observations` 中的实际状态及 `binding.providers` 的顺序。激活和绑定是两次独立操作。
+
+| 观察结果 | 接着做什么 |
+| --- | --- |
+| `succeeded`，`effective=true` | 按已完成处理。核对当前选择和就绪状态。后来可能已有其他变更。 |
+| `failed / desired-not-applied`，`effective=false` | 同编号重放原请求会返回相同终态，改请求会发生冲突。确认旧选择和绑定仍有效，排除超时原因后，如仍需激活，用当前选择修订号和新操作编号提交。 |
+| 仍在暂存、显示 `desired-committed`、查询失败，或状态与选择不一致 | 保留原编号和制品，等待进行中的操作结束再查。若 `needs_restart=true`，用原程序和配置重启 Host，让它按持久记录核对。重新查询操作和插件状态后再决定能否继续。 |
+
+首次编译和例行业务调用有不同的耗时。仅收到 `DEADLINE_EXCEEDED` 或连接断开，无法判断新选择是否已提交。若重启后仍不能提供服务，请按[处理器恢复模式](f2a-processors.zh-CN.md)排查。保留原库供核对。
+
 ## 在线切换单个处理器
 
 按[双处理器示例](f2a-processors.zh-CN.md)完成安装和激活，保持 Host 运行。先读 `plugin status`。以下命令假设原 wrap 已启用，选择修订号为 `"2"`。两个制品可以有相同的版本号。
