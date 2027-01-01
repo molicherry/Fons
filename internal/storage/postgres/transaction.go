@@ -5,6 +5,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"errors"
 	"strconv"
 	"strings"
@@ -66,12 +67,12 @@ func (s *Store) run(ctx context.Context, epoch string, read, barrier bool, fn fu
 	}
 	raw, err := s.db.BeginTx(ctx, opts)
 	if err != nil {
-		return err
+		return beforeCommit(ctx, err)
 	}
 	defer raw.Rollback()
 	o, err := scanOwner(raw.QueryRowContext(ctx, "SELECT "+ownershipColumns+" FROM "+s.table+" WHERE slot=1 AND format_version=1"+suffix))
 	if err != nil {
-		return err
+		return beforeCommit(ctx, err)
 	}
 	if o != s.own {
 		s.lost.Store(true)
@@ -83,7 +84,7 @@ func (s *Store) run(ctx context.Context, epoch string, read, barrier bool, fn fu
 		return fn(context.WithValue(ctx, transactionKey{}, true), tx)
 	}()
 	if err != nil {
-		return known(err)
+		return known(beforeCommit(ctx, err))
 	}
 	if err = ctx.Err(); err != nil {
 		return err
@@ -107,11 +108,41 @@ func (s *Store) run(ctx context.Context, epoch string, read, barrier bool, fn fu
 	}
 	return nil
 }
+
+// PostgreSQL can report a canceled statement before the Go deadline
+// callback runs. database/sql can instead finish rolling back while a
+// statement returns. Only classify a single failure before COMMIT, and
+// only after this transaction's own deadline. An operator can cancel a
+// query (57014) at any time.
+func beforeCommit(ctx context.Context, err error) error {
+	end, ok := ctx.Deadline()
+	if !ok || time.Until(end) > 0 || ctx.Err() == context.Canceled {
+		return err
+	}
+	// Follow single wrappers such as pgconn.PrepareError. A joined
+	// error can also carry ownership loss or an uncertain outcome.
+	for cause := err; cause != nil; cause = errors.Unwrap(cause) {
+		switch cause {
+		case context.Canceled, driver.ErrBadConn, sql.ErrConnDone, sql.ErrTxDone:
+			return context.DeadlineExceeded
+		}
+		if pg, ok := cause.(*pgconn.PgError); ok && pg.Code == "57014" {
+			return context.DeadlineExceeded
+		}
+	}
+	return err
+}
+
 func known(err error) error {
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) {
 		switch pg.Code {
 		case "23505", "40001", "40P01":
+			// A callback may join a constraint error with a stronger
+			// storage signal. Leave that signal for the source fence.
+			if errors.Is(err, storage.ErrCommitUnknown) || errors.Is(err, storage.ErrOwnershipLost) {
+				return err
+			}
 			return fault.New("CONFLICT", "transaction.retry-required")
 		}
 	}

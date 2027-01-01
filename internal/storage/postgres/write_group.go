@@ -69,7 +69,7 @@ func applyMember(physical context.Context, t *transaction, w *storage.GroupMembe
 		return err
 	}
 	if err = w.Apply(context.WithValue(c, transactionKey{}, true), t); err != nil {
-		return known(err)
+		return known(beforeCommit(c, err))
 	}
 	return c.Err()
 }

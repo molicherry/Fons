@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -98,13 +97,13 @@ func (w *webTrial) close() {
 	}
 }
 
-func (w *webTrial) write(ctx context.Context, id, text string) (int, error) {
+func (w *webTrial) write(ctx context.Context, id, text string) (int, []byte, error) {
 	op := w.window + core.Identity()
 	b := args{"operation_id": op, "contract_version": "1.0.0", "expected_bindings": args{"workspace.editor": w.binding},
 		"input": args{"record_id": id, "expected_revision": "0", "text": text}}
 	raw, status, e := w.exchange(ctx, "commands/example.transform.put", b)
 	if e != nil || status != 200 {
-		return status, e
+		return status, raw, e
 	}
 	var r struct {
 		ID     string     `json:"operation_id"`
@@ -112,9 +111,9 @@ func (w *webTrial) write(ctx context.Context, id, text string) (int, error) {
 		Result projection `json:"result"`
 	}
 	if json.Unmarshal(raw, &r) != nil || r.Status != "succeeded" || r.ID != op || r.Result.ID != id || r.Result.Revision != 1 || r.Result.Text != strings.ToUpper(text) {
-		return status, errors.New("command result mismatch")
+		return status, nil, loadFailure("result-mismatch")
 	}
-	return status, nil
+	return status, nil, nil
 }
 
 // The seed goes through the same HTTP, transaction, receipt and delivery
@@ -138,14 +137,14 @@ func (w *webTrial) batch(prefix string, concurrency, count int) args {
 				}
 				id := fmt.Sprintf("%s-%d", prefix, i)
 				began := w.clock.now()
-				code, e := w.write(t.Context(), id, text)
+				code, response, e := w.write(t.Context(), id, text)
 				delays[i] = w.clock.elapsed(began).Microseconds()
 				if e != nil {
 					failures[i] = e
 				} else if code != 200 {
-					failures[i] = fmt.Errorf("HTTP %d", code)
+					failures[i] = rejectedWrite(code, response)
 				} else if delays[i] <= 0 {
-					failures[i] = errors.New("invalid request interval")
+					failures[i] = loadFailure("invalid-interval")
 				}
 			}
 		})
@@ -154,23 +153,28 @@ func (w *webTrial) batch(prefix string, concurrency, count int) args {
 		work <- i
 	}
 	close(work)
+	tick := strings.HasPrefix(prefix, "tick.")
+	var stop func() *cycleSnapshot
+	if tick && count == concurrency && count == w.budget.Life.Writes {
+		stop = watchCycle(w.h.data.publishers, time.Duration(b.P95*float64(time.Millisecond)))
+	}
 	wg.Wait()
 	elapsed := w.clock.elapsed(start)
+	var snapshot *cycleSnapshot
+	if stop != nil {
+		snapshot = stop()
+	}
 	if elapsed <= 0 {
 		t.Fatal("invalid batch interval")
 	}
 	bad := 0
-	var first error
 	for _, e := range failures {
 		if e != nil {
 			bad++
-			if first == nil {
-				first = e
-			}
 		}
 	}
 	slices.Sort(delays)
-	if strings.HasPrefix(prefix, "tick.") {
+	if tick {
 		// Retain each group's actual readings, including an over-budget one.
 		// Serialize them once at exit, outside the measured request path.
 		w.cycleUS = append(w.cycleUS, delays)
@@ -180,8 +184,12 @@ func (w *webTrial) batch(prefix string, concurrency, count int) args {
 		"p50_ms": ms(50), "p95_ms": ms(95), "p99_ms": ms(99), "errors": bad, "error_rate": float64(bad) / float64(count)}
 	if bad > b.Errors || ms(95) > b.P95 || ms(99) > b.P99 {
 		w.result["violation"] = result
+		w.result["load_outcomes"] = loadOutcomes(failures)
+		if snapshot != nil {
+			w.result["cycle_snapshot"] = snapshot
+		}
 		w.save()
-		t.Fatalf("load exceeded %+v %v", result, first)
+		t.Fatalf("load exceeded %+v %v", result, w.result["load_outcomes"])
 	}
 	return result
 }
@@ -191,7 +199,7 @@ func (s *trial) load() int {
 	defer w.close()
 	b := s.budget.Load
 	for _, n := range b.Reject {
-		if code, e := w.write(s.t.Context(), "reject", strings.Repeat("r", n)); e != nil || code != 429 {
+		if code, _, e := w.write(s.t.Context(), "reject", strings.Repeat("r", n)); e != nil || code != 429 {
 			s.t.Fatal("oversize", n, code, e)
 		}
 		if s.call("record.get", args{"record_id": "reject"})["revision"] != "0" {

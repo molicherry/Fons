@@ -194,8 +194,11 @@ def recovery(folder, r, p, windows, extended, inputs):
     pressure = 'internal/storage/postgres/commit_pressure_test.go' in inputs
     stalled = 'internal/storage/postgres/commit_pressure.go' in inputs
     backend_exit = 'internal/workspace/recovery_backend_test.go' in inputs
+    cycle_evidence = 'internal/workspace/endurance_wait_test.go' in inputs
+    statement_deadlines = 'internal/storage/postgres/deadline_test.go' in inputs
     passed(r['maintenance'], F3['cases'](windows, grouped=grouped, reconciliation=reconciliation,
-                                         pressure=pressure, stalled=stalled, backend_exit=backend_exit)[1])
+                                         pressure=pressure, stalled=stalled, backend_exit=backend_exit,
+                                         cycle_evidence=cycle_evidence, statement_deadlines=statement_deadlines)[1])
     if reconciliation:
         F3['check_group_reconciliation'](r['maintenance']['observations'], stalled=stalled)
     F3['check_cache_observations'](r['maintenance']['observations'], windows)
@@ -340,6 +343,17 @@ def negative_checks(folder, inputs):
         ('f3.json', ('http_restart','profiles','web','shutdown_ms'), 5001),
     ])
     recovery_tests = read(folder/'f3.json')['maintenance']['required']
+    if 'internal/storage/postgres/deadline_test.go' in inputs:
+        for name in ('TestPrecommitDeadline', 'TestExpiredStatementRollback', 'TestProbeCapacity',
+                     'TestApplicationPoolReturn',
+                     'TestApplicationPoolReturn/closed', 'TestApplicationPoolReturn/transaction'):
+            cases.append(('f3.json', ('maintenance','required'), [t for t in recovery_tests if t != name]))
+    if 'internal/workspace/endurance_wait_test.go' in inputs:
+        cases.append(('f3.json', ('maintenance','required'),
+                      [t for t in recovery_tests if t != 'TestCycleFailureEvidence']))
+        cycle = read(folder/'f3.json')['lifecycles']['sqlite']
+        for field in ('violation', 'load_outcomes', 'cycle_snapshot'):
+            cases.append(('f3.json', ('lifecycles','sqlite'), {**cycle, field: {}}))
     if 'tests/f4/go-preview.json' in inputs:
         cases.append(('f3.json', ('go_api_sha256',), '0'*64))
         cases.append(('f3.json', ('maintenance','required'),

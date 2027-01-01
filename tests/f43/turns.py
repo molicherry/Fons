@@ -19,7 +19,7 @@ import compare_data as data
 from compare_web import FLAGS, build_pair, read, run
 from compare_workspace import check, digest
 
-PROBE = Path(__file__).with_name("testdata") / "workspace" / "turns.go"
+PROBE = Path(__file__).resolve().with_name("testdata") / "workspace" / "turns.go"
 ARMS = ("candidate", "previous", "previous-offset", "candidate-offset")
 EFFECTS = 2016
 BATCH = 192

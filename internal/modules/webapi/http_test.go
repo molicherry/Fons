@@ -3,12 +3,46 @@
 package webapi
 
 import (
-	"fons.dev/fons/internal/core"
+	"context"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"fons.dev/fons/internal/core"
+	"fons.dev/fons/internal/fault"
 )
+
+func TestCommandFailureResponses(t *testing.T) {
+	var s Server
+	op := strings.Repeat("e", 32) + ".1800000000000." + strings.Repeat("a", 32)
+	for _, tc := range []struct {
+		err          error
+		status       int
+		code, action string
+	}{
+		{context.DeadlineExceeded, 504, "DEADLINE_EXCEEDED", "none"},
+		{context.Canceled, 400, "INVALID_ARGUMENT", "none"},
+		{errors.Join(context.DeadlineExceeded, fault.New("COMMIT_UNKNOWN", "source.commit")), 503, "COMMIT_UNKNOWN", "reconcile"},
+		{errors.Join(fault.New("OWNERSHIP_LOST", "source.epoch"), context.DeadlineExceeded), 503, "OWNERSHIP_LOST", "reconcile"},
+	} {
+		w := httptest.NewRecorder()
+		s.failure(w, "request", op, tc.err)
+		var reply struct {
+			Operation string `json:"operation_id"`
+			Error     struct {
+				Code, Action string
+				Retryable    *bool
+			}
+		}
+		if json.Unmarshal(w.Body.Bytes(), &reply) != nil || w.Code != tc.status || reply.Operation != op ||
+			reply.Error.Code != tc.code || reply.Error.Action != tc.action || reply.Error.Retryable == nil || *reply.Error.Retryable {
+			t.Fatal("wrong recovery advice", tc.code, w.Code)
+		}
+	}
+}
 
 func TestHTTPBudgetAndIdentity(t *testing.T) {
 	s, u := apiServer(t)

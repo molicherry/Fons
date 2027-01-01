@@ -45,6 +45,14 @@ func (t *transaction) MissingReceipt(key control.ReceiptKey) (control.Window, bo
 func (s *Store) probe(ctx context.Context, k control.ReceiptKey, fn func(context.Context, storage.Tx) error) (bool, error) {
 	c, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
+	// A lock on the receipt table can stall every initial read. Leave
+	// room in the shared pool for unrelated work on this source.
+	select {
+	case s.initialReads <- struct{}{}:
+		defer func() { <-s.initialReads }()
+	case <-c.Done():
+		return true, c.Err()
+	}
 	if err := s.Verify(c); err != nil {
 		return true, err
 	}
@@ -62,7 +70,7 @@ func (s *Store) probe(ctx context.Context, k control.ReceiptKey, fn func(context
 		return false, nil
 	}
 	if err != nil {
-		return true, err
+		return true, beforeCommit(c, err)
 	}
 	if o != s.own {
 		s.lost.Store(true)

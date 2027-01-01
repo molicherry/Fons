@@ -50,7 +50,8 @@ REDIS = {'TestRecoveryFactIsolation','TestJointRecoveryRedis','TestRedisMaintena
          'TestFactSnapshotEscapedBoundary','TestCacheReconnect','TestCacheAccess','TestCacheProbeScope','TestDisplayFallback'}
 
 
-def cases(windows, *, grouped=True, reconciliation=True, pressure=True, stalled=True, backend_exit=True):
+def cases(windows, *, grouped=True, reconciliation=True, pressure=True, stalled=True, backend_exit=True,
+          cycle_evidence=True, statement_deadlines=True):
     tests = COMMON | ({'TestNativeSCM','TestRecoveryFileSharing'} if windows else REDIS)
     if not windows:
         tests.add('TestStalledPublication')
@@ -64,7 +65,14 @@ def cases(windows, *, grouped=True, reconciliation=True, pressure=True, stalled=
         tests.update({'TestWriteGroupPressure', 'TestCommitPressure'})
     if backend_exit:
         tests.add('TestRecoveryBackendExit')
+    if cycle_evidence:
+        tests.add('TestCycleFailureEvidence')
+    if statement_deadlines:
+        tests.update({'TestPrecommitDeadline', 'TestExpiredStatementRollback', 'TestProbeCapacity',
+                      'TestApplicationPoolReturn'})
     required = tests.copy()
+    if statement_deadlines:
+        required.update('TestApplicationPoolReturn/'+k for k in ('closed', 'transaction'))
     if backend_exit:
         required.update('TestRecoveryBackendExit/'+k for k in ('primary', 'extra', 'persistent', 'other', 'arrival', 'cancel'))
     if grouped and pressure:
@@ -357,7 +365,8 @@ def check_slopes(samples, rates):
 def check_life(r, name, budget, extended, windows):
     l,load=budget['lifecycle'],budget['load']
     duration=l['extended_linux_phase_seconds'] if extended else l['active_seconds']
-    check(r['passed'] and r['profile']==name and r['budget_digest']=='sha256:'+sha(F3) and
+    check(r['passed'] is True and {'violation', 'load_outcomes', 'cycle_snapshot'}.isdisjoint(r) and
+          r['profile']==name and r['budget_digest']=='sha256:'+sha(F3) and
           r['active_seconds']==r['idle_seconds']==duration and r['redis']==(not windows),
           'lifecycle identity')
     check(r['cycles']>=duration*1000/l['cycle_ms']*l['minimum_cycles_fraction'] and

@@ -9,6 +9,14 @@ probe = runpy.run_path(str(Path(__file__).with_name("turns.py")))
 
 
 class EventTurns(unittest.TestCase):
+    def test_probe_path(self):
+        # Go resolves an overlay relative to the checkout being built.
+        # The previous checkout predates this probe.
+        source = Path(__file__).resolve().with_name("turns.py")
+        loaded = runpy.run_path(str(source.relative_to(Path.cwd(), walk_up=True)))
+        self.assertTrue(loaded["PROBE"].is_absolute())
+        self.assertTrue(loaded["PROBE"].is_file())
+
     def test_orders(self):
         runs = list(probe["order"]())
         self.assertEqual(len(runs), 64)

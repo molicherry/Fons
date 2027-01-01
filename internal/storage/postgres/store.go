@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"database/sql/driver"
 	"encoding/hex"
 	"errors"
 	"math"
@@ -45,6 +46,7 @@ type Store struct {
 	table         string
 	keeper        *pgx.Conn
 	permit        chan struct{}
+	initialReads  chan struct{}
 	probes        atomic.Uint64
 	receipts      atomic.Uint32
 	commitHistory atomic.Uint32
@@ -149,7 +151,7 @@ func open(ctx context.Context, dsn string, own storage.Ownership, expected strin
 		pool.StatementCacheCapacity = min(pool.StatementCacheCapacity, 128)
 		pool.DefaultQueryExecMode = pgx.QueryExecModeCacheStatement
 	}
-	s := &Store{db: stdlib.OpenDB(*pool), own: next, table: table, permit: make(chan struct{}, 1), stopped: make(chan struct{}), done: make(chan struct{})}
+	s := &Store{db: sql.OpenDB(applicationConnector{stdlib.GetConnector(*pool)}), own: next, table: table, permit: make(chan struct{}, 1), initialReads: make(chan struct{}, maxConnections-1), stopped: make(chan struct{}), done: make(chan struct{})}
 	s.db.SetMaxOpenConns(maxConnections)
 	s.db.SetMaxIdleConns(maxConnections)
 	if primary {
@@ -164,6 +166,26 @@ func open(ctx context.Context, dsn string, own storage.Ownership, expected strin
 		return nil, err
 	}
 	return s, nil
+}
+
+// pgx can close a connection on statement cancellation without returning
+// driver.ErrBadConn. Check it on return, before database/sql hands it
+// directly to a waiting caller. Keep the pgx checkout checks as well.
+type applicationConnector struct{ driver.Connector }
+
+type applicationConn struct{ *stdlib.Conn }
+
+func (p applicationConnector) Connect(ctx context.Context) (driver.Conn, error) {
+	raw, err := p.Connector.Connect(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &applicationConn{raw.(*stdlib.Conn)}, nil
+}
+
+func (c *applicationConn) IsValid() bool {
+	pg := c.Conn.Conn().PgConn()
+	return !pg.IsClosed() && !pg.IsBusy() && pg.TxStatus() == 'I'
 }
 
 func closeSession(conn *pgx.Conn) {
