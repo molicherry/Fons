@@ -46,13 +46,21 @@ test "$1" = test
 export GOPROXY=off npm_config_offline=true npm_config_audit=false npm_config_fund=false
 if [[ "$processors" == true ]]; then
     test -z "${PHASE_DEVICE:-}"
+    observe=()
+    mode=--processors
+    if [[ -n "${WAVE_DEVICE:-}" ]]; then
+        [[ "$WAVE_DEVICE" =~ ^[[:alnum:]_-]{1,64}$ ]]
+        test -r "/sys/block/$WAVE_DEVICE/stat"
+        observe=(--wave-device "$WAVE_DEVICE")
+        mode=--processor-waves
+    fi
     export FONS_F1_DATA_DIR="$TMPDIR"
     finish_processors() {
         local result=$?
         python3 -B scripts/ci_f1_storage.py /r/t >/r/out/after.json || result=1
         python3 -B /check/reports.py "$result" || result=1
         if [[ "$result" == 0 ]]; then
-            python3 -B tests/f43/endurance.py --processors --reports /r/reports --revision "$target" \
+            python3 -B tests/f43/endurance.py "$mode" --reports /r/reports --revision "$target" \
               --run "$RUN_ID" --attempt "$ATTEMPT" || result=1
         fi
         exit "$result"
@@ -62,10 +70,11 @@ if [[ "$processors" == true ]]; then
     python3 -B scripts/ci_f1_storage.py /r/t >/r/out/before.json
     npm run verify:f1 -- --out /r/out/f1
     npm run verify:f2a -- --budget-runs 3 --out /r/out/f2a --previous /r/previous --previous-pin "sha256:$prior"
-    npm run verify:f3:processors -- --f2a /r/out/f2a --out /r/out/processors.json
-    npm run verify:f3:processors -- --extended --f2a /r/out/f2a --out /r/out/processors-extended.json
+    npm run verify:f3:processors -- --f2a /r/out/f2a --out /r/out/processors.json "${observe[@]}"
+    npm run verify:f3:processors -- --extended --f2a /r/out/f2a --out /r/out/processors-extended.json "${observe[@]}"
     exit 0
 fi
+test -z "${WAVE_DEVICE:-}"
 test -f /r/default
 test -f /r/old
 export PGHOST=/r/s PGPORT=5432 PGDATABASE=postgres PGUSER=verifier

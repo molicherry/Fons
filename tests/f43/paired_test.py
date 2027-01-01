@@ -139,9 +139,20 @@ class PairTest(unittest.TestCase):
             (base / "run.json").write_text(json.dumps(row))
             args = base, row["measured"], 1, 2
             self.assertEqual(endurance.inventory(*args, processors=True), row)
-            for opts in ({}, dict(timings=True), dict(timings=True, processors=True)):
+            for opts in ({}, dict(timings=True), dict(timings=True, processors=True), dict(waves=True)):
                 with self.assertRaises(ValueError):
                     endurance.inventory(*args, **opts)
+            with self.assertRaises(ValueError):
+                endurance.inventory(*args, processors=True, waves=True)
+            observed = row | dict(schema="fons.linux-processor-waves/1", device="vda")
+            (base / "run.json").write_text(json.dumps(observed))
+            self.assertEqual(endurance.inventory(*args, processors=True, waves=True), observed)
+            with self.assertRaises(ValueError):
+                endurance.inventory(*args, processors=True)
+            (base / "run.json").write_text(json.dumps(observed | dict(device="../other")))
+            with self.assertRaises(ValueError):
+                endurance.inventory(*args, processors=True, waves=True)
+            (base / "run.json").write_text(json.dumps(row))
             (base / "processors-extended.json").write_text("[]")
             with self.assertRaisesRegex(ValueError, "bytes"):
                 endurance.inventory(*args, processors=True)

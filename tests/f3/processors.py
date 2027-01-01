@@ -187,7 +187,7 @@ def timing_details(before, after, release, completed):
                 slowest_wave=index+1, reply_offsets_ms=arrivals)
 
 
-def burst(app, prefix, clients, count, expected):
+def burst(app, prefix, clients, count, expected, *, sampler=None):
     check(count % clients == 0, 'partial wave')
     window = app.window()
     accepted, rejected, intents = [], [], []
@@ -224,10 +224,17 @@ def burst(app, prefix, clients, count, expected):
     # starts. The elapsed time includes gaps between waves and excludes retry.
     barrier = Barrier(clients, action=lambda: release.append(CLOCK()), timeout=10)
     completed, issued = [], []
+    waves = []
     before = host_cpu(app)
     with ThreadPoolExecutor(max_workers=clients) as pool:
         for first in range(0, count, clients):
+            if sampler is not None:
+                initial = sampler.before(app.process.pid)
+                if not waves:
+                    origin = initial[0]
             rows = list(pool.map(invoke, range(first, first + clients)))
+            if sampler is not None:
+                waves.append(sampler.after(app.process.pid, initial, release[-1], rows, origin))
             wave_accepted.append(sum(r[2] is None for r in rows))
             check(wave_accepted[-1] >= LOAD['burst']['minimum_accepted_per_wave'],
                   'wave made no progress')
@@ -257,8 +264,11 @@ def burst(app, prefix, clients, count, expected):
     ok = (elapsed <= LOAD['maximum_seconds'] and rate >= LOAD['throughput_accepted_per_second'] and
           timings['p95_ms'] <= limit['p95_ms'] and timings['p99_ms'] <= limit['p99_ms'] and
           (not denied or denied['p95_ms'] <= limit['p95_ms'] and denied['p99_ms'] <= limit['p99_ms']))
+    timing = timing_details(before, after, release, completed)
+    if sampler is not None:
+        timing['waves'] = waves
     return dict(name=prefix, clients=clients, requests=count, seconds=elapsed, accepted=len(accepted),
-                timing=timing_details(before, after, release, completed),
+                timing=timing,
                 accepted_per_second=rate, wave_accepted=wave_accepted, success_ms=timings,
                 denied_ms=denied, rejected=len(rejected),
                 reasons=dict(reasons), retried=len(retries), retry_ms=percentiles(retries), errors=0, passed=ok)
@@ -330,7 +340,7 @@ def check_resources(profile):
               for s in all_samples), 'Host resources')
 
 
-def lifecycle(app, ids, packages, seconds, expected_ops, report):
+def lifecycle(app, ids, packages, seconds, expected_ops, report, *, sampler=None):
     duration = LIFE['cycle_seconds']
     loops = seconds // duration
     check(loops * duration == seconds and
@@ -354,7 +364,8 @@ def lifecycle(app, ids, packages, seconds, expected_ops, report):
         gen = inspect_plugin(app, ids)
         check(gen and gen not in seen, 'reused generation')
         seen.add(gen)
-        row = burst(app, f'cycle-{i+1}', LIFE['concurrency'], LIFE['requests_per_cycle'], expected_ops)
+        row = burst(app, f'cycle-{i+1}', LIFE['concurrency'], LIFE['requests_per_cycle'],
+                    expected_ops, sampler=sampler)
         row.update(disable_check_ms=(activate-off)*1000, activation_ms=(ready-activate)*1000)
         report['cycles'].append(row)
         check(row['activation_ms'] <= LIFE['activation_deadline_ms'] and row['passed'], 'cycle budget')
@@ -375,7 +386,7 @@ def lifecycle(app, ids, packages, seconds, expected_ops, report):
     check_idle(idle, seconds, rates)
 
 
-def run_profile(root, binary, profile, packages, seconds, result):
+def run_profile(root, binary, profile, packages, seconds, result, *, sampler=None):
     ids = CHAIN[profile]
     optional = profile != 'builtin'
     flags = ['--processors'] if optional else []
@@ -411,7 +422,7 @@ def run_profile(root, binary, profile, packages, seconds, result):
         result['after_load'] = effects(app, expected)
         if profile == 'pipeline':
             result['lifecycle'] = {}
-            lifecycle(app, ids, packages, seconds, expected, result['lifecycle'])
+            lifecycle(app, ids, packages, seconds, expected, result['lifecycle'], sampler=sampler)
         save(app, first, 'replay')
         result['after_replay'] = effects(app, expected)
         samples.append(process_sample(app, start))
@@ -486,13 +497,20 @@ def check_rounds(rows, expected, *, diagnostic=False):
         check(r['passed'] is within and (within or diagnostic), 'load budget ' + name)
 
 
-def validate(report):
+def wave_tools():
+    return runpy.run_path(str(SPEC.with_name('processor_waves.py')))
+
+
+def validate(report, *, wave_device=None):
     """Cross-check the recorded workload, including every rejected intent."""
     check(report['receipt_controls'] == receipt_controls(), 'receipt controls')
     clock = report['clock']
     check(clock['name'] == 'perf_counter' and clock['monotonic'] and not clock['adjustable'] and
           clock['implementation'] and 0 < clock['resolution_seconds'] < .001, 'clock resolution')
-    check(report['schema'] == 'fons.processor-measurements/v1' and
+    tools = wave_tools() if wave_device is not None else None
+    check(('wave_clock' in report) == bool(tools) and (not tools or report['system'] == 'linux'),
+          'processor observation mode')
+    check(report['schema'] == (tools['SCHEMA'] if tools else 'fons.processor-measurements/v1') and
           report['arch'] == 'amd64' and report['gomaxprocs'] == 4 and
           report['system'] in ('linux', 'windows') and
           report['go'] == 'go version go1.26.0 ' + report['system'] + '/amd64' and
@@ -532,6 +550,12 @@ def validate(report):
             expected.extend((f'cycle-{i+1}', LIFE['concurrency'], LIFE['requests_per_cycle']) for i in range(n))
         check(len(v['requests']) == len(plan) and len(rows) == len(expected), 'missing load round')
         check_rounds(rows, expected)
+        check(all('waves' not in r['timing'] for r in v['requests']), 'unexpected foreground observer')
+        for r in life.get('cycles', []):
+            if tools:
+                tools['validate'](report['wave_clock'], wave_device, r)
+            else:
+                check('waves' not in r['timing'], 'unexpected wave observer')
         for phase, total in [('seed',0), ('after_load',1+sum(row[2] for row in plan)),
                              ('after_replay',1+sum(row[2] for row in expected)),
                              ('after_restart',1+sum(row[2] for row in expected))]:
@@ -546,7 +570,10 @@ def main():
     parser.add_argument('--extended', action='store_true', help='30 min active, 30 min idle on Linux')
     parser.add_argument('--runner-data', action='store_true',
                         help='place new Host data on the separate Windows runner NTFS volume')
+    parser.add_argument('--wave-device', help='Linux diagnostic only, parent block device for the data directory')
     args = parser.parse_args()
+    if args.wave_device is not None and sys.platform != 'linux':
+        parser.error('--wave-device requires Linux')
     if args.runner_data and not WINDOWS:
         parser.error('--runner-data requires a Windows runner')
     source, out = args.f2a.resolve(), args.out.resolve()
@@ -607,6 +634,11 @@ def main():
                 data = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='p3-data-', dir=root))).resolve()
                 report['data_volume'] = native.winclient.volume_role(data)
                 check(data.parent == root and report['data_volume'] == volume, 'unexpected data location')
+            sampler = None
+            if args.wave_device is not None:
+                tools = wave_tools()
+                sampler = tools['Sampler'](data, args.wave_device)
+                report.update(schema=tools['SCHEMA'], wave_clock=sampler.metadata)
             bins = {}
             for key, flags in [('default', []), ('processors', ['-tags','fons_wasm'])]:
                 bins[key] = path / (key + ('.exe' if WINDOWS else ''))
@@ -620,10 +652,11 @@ def main():
                 print('Running native processor load', name, flush=True)
                 report['profiles'][name] = {}
                 binary = bins['default' if name == 'builtin' else 'processors']
-                run_profile(data/name, binary, name, packages, seconds, report['profiles'][name])
+                run_profile(data/name, binary, name, packages, seconds, report['profiles'][name],
+                            sampler=sampler)
                 F2A['save'](out, report)
         check(inputs == F2A['source_index']() and not output('git','status','--porcelain'), 'source drift')
-        validate(report)
+        validate(report, wave_device=args.wave_device)
         report['verdict'] = 'passed'
     finally:
         report['finished_at'] = now()

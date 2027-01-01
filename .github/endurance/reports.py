@@ -166,9 +166,11 @@ def collect():
     require(command("git", "rev-parse", "HEAD") == TARGET, "measured identity")
     device = os.environ.get("PHASE_DEVICE")
     processors = os.environ.get("PROCESSORS") == "true"
-    require(not (device and processors), "ambiguous measurement")
+    waves = os.environ.get("WAVE_DEVICE")
+    require(not (device and processors) and (not waves or processors), "ambiguous measurement")
     run = {
-        "schema": ("fons.linux-processors/1" if processors else
+        "schema": ("fons.linux-processor-waves/1" if waves else
+                   "fons.linux-processors/1" if processors else
                    "fons.linux-timings/1" if device else "fons.linux-endurance/2"),
         "run": int(os.environ["RUN_ID"]),
         "attempt": int(os.environ["ATTEMPT"]),
@@ -188,6 +190,9 @@ def collect():
     run["clean"] = clean
     cases = {}
     paths = [ROOT / "before.json", ROOT / "after.json"]
+    if waves:
+        require(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", waves), "wave device")
+        run["device"] = waves
     if processors:
         paths.extend(ROOT / x for x in ("f1/run.json", "f1/metrics.json", "f2a/run.json", "f2a/sources.json",
                                         "processors.json", "processors-extended.json"))

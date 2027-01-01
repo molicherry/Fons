@@ -9,9 +9,10 @@ permissions:
 
 jobs:
   native:
-    if: contains(github.event.head_commit.message, '[endurance]') || contains(github.event.head_commit.message, '[timings]') || contains(github.event.head_commit.message, '[processors]') || contains(github.event.head_commit.message, '[repeat-interruptions]') || contains(github.event.head_commit.message, '[event-turns]')
+    if: contains(github.event.head_commit.message, '[endurance]') || contains(github.event.head_commit.message, '[timings]') || contains(github.event.head_commit.message, '[processors]') || contains(github.event.head_commit.message, '[processor-waves]') || contains(github.event.head_commit.message, '[repeat-interruptions]') || contains(github.event.head_commit.message, '[event-turns]')
     env:
       PROCESSORS: ${{ contains(github.event.head_commit.message, '[processors]') }}
+      WAVES: ${{ contains(github.event.head_commit.message, '[processor-waves]') }}
       TIMINGS: ${{ contains(github.event.head_commit.message, '[timings]') }}
       ENDURANCE: ${{ contains(github.event.head_commit.message, '[endurance]') }}
       REPEAT_INTERRUPTS: ${{ contains(github.event.head_commit.message, '[repeat-interruptions]') }}
@@ -35,8 +36,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          case "$TIMINGS:$ENDURANCE:$PROCESSORS" in
-            true:false:false|false:true:false|false:false:true) ;;
+          case "$TIMINGS:$ENDURANCE:$PROCESSORS:$WAVES" in
+            true:false:false:false|false:true:false:false|false:false:true:false|false:false:false:true) ;;
             *) echo "Select one offline suite" >&2; exit 1 ;;
           esac
           if [[ ( "$REPEAT_INTERRUPTS" == true || "$EVENT_TURNS" == true ) && "$ENDURANCE" != true ]]; then
@@ -58,7 +59,7 @@ jobs:
           test "$(stat -c %a "$root")" = 700
           [[ $(findmnt -n -o FSTYPE -T "$root") =~ ^(ext4|xfs)$ ]]
           df -hT "$root"
-          if [[ "$TIMINGS" == true ]]; then
+          if [[ "$TIMINGS" == true || "$WAVES" == true ]]; then
             parent=$(readlink -e "/sys/dev/block/$(findmnt -rn -o MAJ:MIN -T "$root")")
             if [[ -f "$parent/partition" ]]; then
               parent=$(dirname "$parent")
@@ -67,7 +68,11 @@ jobs:
             [[ "$device" =~ ^[[:alnum:]_-]{1,64}$ ]]
             test "$parent" = "$(readlink -e "/sys/block/$device")"
             test -r "$parent/stat"
-            echo "PHASE_DEVICE=$device" >> "$GITHUB_ENV"
+            if [[ "$WAVES" == true ]]; then
+              echo "WAVE_DEVICE=$device" >> "$GITHUB_ENV"
+            else
+              echo "PHASE_DEVICE=$device" >> "$GITHUB_ENV"
+            fi
           fi
           echo "TEST_DISK=$root" >> "$GITHUB_ENV"
           echo "SEPARATE_STORAGE=$separate" >> "$GITHUB_ENV"
@@ -82,7 +87,11 @@ jobs:
         run: |
           set -euo pipefail
           node_root=$(dirname "$(dirname "$(command -v node)")")
-          args=(--rm --init --env "REVISION=$GITHUB_SHA" --env PROCESSORS --cap-drop=ALL --security-opt no-new-privileges --shm-size=1g
+          if [[ "$WAVES" == true ]]; then
+            test -n "$WAVE_DEVICE"
+            PROCESSORS=true
+          fi
+          args=(--rm --init --env "REVISION=$GITHUB_SHA" --env "PROCESSORS=$PROCESSORS" --cap-drop=ALL --security-opt no-new-privileges --shm-size=1g
             --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/src"
             --mount "type=bind,src=$TEST_DISK,dst=/r"
             --mount "type=bind,src=$(go env GOROOT),dst=/opt/go,readonly"
@@ -90,12 +99,13 @@ jobs:
           docker run "${args[@]}" fons-native:local prepare
           docker run "${args[@]}" --network none \
             --env "RUN_ID=$GITHUB_RUN_ID" --env "ATTEMPT=$GITHUB_RUN_ATTEMPT" \
-            --env REPEAT_INTERRUPTS --env EVENT_TURNS --env SEPARATE_STORAGE --env "PHASE_DEVICE=${PHASE_DEVICE:-}" fons-native:local test
+            --env REPEAT_INTERRUPTS --env EVENT_TURNS --env SEPARATE_STORAGE --env "PHASE_DEVICE=${PHASE_DEVICE:-}" \
+            --env "WAVE_DEVICE=${WAVE_DEVICE:-}" fons-native:local test
       - name: Keep only allowlisted check results
         if: ${{ !cancelled() && env.TEST_DISK != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: linux-amd64-${{ env.PROCESSORS == 'true' && 'processors' || env.TIMINGS == 'true' && 'timings' || 'endurance' }}-${{ github.sha }}
+          name: linux-amd64-${{ env.WAVES == 'true' && 'processors-waves' || env.PROCESSORS == 'true' && 'processors' || env.TIMINGS == 'true' && 'timings' || 'endurance' }}-${{ github.sha }}
           path: ${{ env.TEST_DISK }}/reports/**/*.json
           if-no-files-found: warn
           retention-days: 7

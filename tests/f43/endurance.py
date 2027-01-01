@@ -49,8 +49,8 @@ def has_wal(folder):
     return "tests/f3/paired_wal.py" in read(folder / "f2/sources.json")
 
 
-def inventory(folder, revision, run, attempt, *, timings=False, processors=False):
-    require(not (timings and processors), "ambiguous suite")
+def inventory(folder, revision, run, attempt, *, timings=False, processors=False, waves=False):
+    require(not (timings and processors) and (not waves or processors), "ambiguous suite")
     expected = PROCESSORS if processors else TIMINGS if timings else REQUIRED
     paths = list(folder.rglob("*"))
     require(not folder.is_symlink() and not any(p.is_symlink() for p in paths)
@@ -58,7 +58,13 @@ def inventory(folder, revision, run, attempt, *, timings=False, processors=False
             and all(p.is_file() and 0 < p.stat().st_size <= MAX_REPORT for p in paths if not p.is_dir()),
             "incomplete or unexpected input files")
     row = read(folder / "run.json")
-    schema = ("fons.linux-processors/1" if processors else
+    if waves:
+        require(isinstance(row.get("device"), str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", row["device"]),
+                "wave device")
+    elif processors:
+        require("device" not in row, "unexpected wave device")
+    schema = ("fons.linux-processor-waves/1" if waves else
+              "fons.linux-processors/1" if processors else
               "fons.linux-timings/1" if timings else "fons.linux-endurance/2")
     require(all(type(n) is int for n in (row["run"], row["attempt"], row["exit"], run, attempt))
             and row["schema"] == schema and row["measured"] == revision
@@ -118,8 +124,8 @@ def processor_inputs(base, parent, reference, revision):
                 "build steps")
 
 
-def verify_processors(folder, revision, run, attempt):
-    index = inventory(folder, revision, run, attempt, processors=True)
+def verify_processors(folder, revision, run, attempt, *, waves=False):
+    index = inventory(folder, revision, run, attempt, processors=True, waves=waves)
     check_smoke(folder, read(folder / "before.json")["selected"]["filesystem"])
     review = native_review()
     base = read(folder / "f1/run.json")
@@ -138,9 +144,10 @@ def verify_processors(folder, revision, run, attempt):
                 and row["release_pins"] == parent["performance"]["release_pins"]
                 and all(row[k] == parent[k] for k in ("commit", "go", "binaries", "sources_sha256",
                                                       "system", "verdict")), "processor load identity")
-        review["LOAD"]["validate"](row)
+        review["LOAD"]["validate"](row, wave_device=index["device"] if waves else None)
         print("Verified", mode, "processor cycles", len(row["profiles"]["pipeline"]["lifecycle"]["cycles"]))
-    require(inventory(folder, revision, run, attempt, processors=True) == index, "observations changed")
+    require(inventory(folder, revision, run, attempt, processors=True, waves=waves) == index,
+            "observations changed")
 
 
 def phase_ticks(run):
@@ -253,6 +260,12 @@ if __name__ == "__main__":
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--timings", action="store_true", help="verify a separate instrumented diagnostic")
     mode.add_argument("--processors", action="store_true", help="check pinned F1, F2a and both processor runs")
+    mode.add_argument("--processor-waves", action="store_true", help="verify instrumented Linux processor waves")
     args = cli.parse_args()
-    check = verify_processors if args.processors else verify_timings if args.timings else verify
-    check(args.reports, args.revision, args.run, args.attempt)
+    identity = (args.reports, args.revision, args.run, args.attempt)
+    if args.processors or args.processor_waves:
+        verify_processors(*identity, waves=args.processor_waves)
+    elif args.timings:
+        verify_timings(*identity)
+    else:
+        verify(*identity)
