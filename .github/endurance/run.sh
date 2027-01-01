@@ -78,7 +78,10 @@ if [[ -n "${PHASE_DEVICE:-}" ]]; then
 fi
 mkdir "$PGHOST"
 initdb -D /r/pg -U verifier --locale=C --encoding=UTF8 --auth-local=trust --auth-host=reject >/r/init.log
-pg_ctl -D /r/pg -l /r/postgres.log -o "-h '' -k /r/s -p 5432 -c track_wal_io_timing=on" -w start
+start_postgres() {
+    pg_ctl -D /r/pg -l /r/postgres.log -o "-h '' -k /r/s -p 5432 -c track_wal_io_timing=on" -w start
+}
+start_postgres
 finish() {
     local result=$?
     pg_ctl -D /r/pg -m fast -w stop || result=1
@@ -90,6 +93,12 @@ finish() {
     if [[ "$result" == 0 ]]; then
         python3 -B tests/f43/endurance.py --reports /r/reports --revision "$target" \
           --run "$RUN_ID" --attempt "$ATTEMPT" "${review[@]}" || result=1
+    fi
+    # Keep timing overlays outside the native, paired and disk measurements.
+    if [[ "$result" == 0 && "${EVENT_TURNS:-false}" == true ]]; then
+        start_postgres
+        python3 -B tests/f43/turns.py --f2 /r/out/f2 || result=1
+        pg_ctl -D /r/pg -m fast -w stop || result=1
     fi
     exit "$result"
 }
